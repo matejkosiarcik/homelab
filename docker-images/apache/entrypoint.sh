@@ -112,27 +112,12 @@ PROXY_PROMETHEUS_EXPORTER_URL='http://apache-prometheus-exporter:9117'
 export PROXY_PROMETHEUS_EXPORTER_URL
 
 # Wait for certificates to exist before starting
+log INFO 'Waiting for certificates before starting'
 if timeout 90s sh <<EOF
-log() {
-    # \$1 - log level
-    # \$2+ - message
-
-    log_level="\${1}"
-    shift
-    log_timestamp="\$(date "${datetime_format}")"
-    printf '%s\n' "\${*}" | while IFS= read -r log_message || [ -n "\${log_message}" ]; do
-        printf '%s [%s]: %s\n' "\${log_timestamp}" "\${log_level}" "\${log_message}"
-    done >&2
-}
-
-if [ -e '/homelab/certs/fullchain.pem' ]; then
-    return 0
-fi
-log INFO 'Waiting for certificate before starting'
-while [ ! -e '/homelab/certs/fullchain.pem' ]; do
+set -euf
+until [ -e '/homelab/certs/fullchain.pem' ]; do
     sleep 1
 done
-sleep 1
 EOF
 then
     true
@@ -141,6 +126,8 @@ else
     log ERROR 'Timeout error: Apache certificate did not become available'
     exit "${timeout_status}"
 fi
+log INFO 'Certificates are available'
+sleep 1
 
 # Watch certificates in background
 inotifywait --monitor --event modify --format '%w%f' --include 'fullchain\.pem' '/homelab/certs' | while IFS= read -r _; do
