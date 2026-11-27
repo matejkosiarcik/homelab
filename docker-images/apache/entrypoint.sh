@@ -1,6 +1,20 @@
 #!/bin/sh
 set -euf
 
+# shellcheck source=/dev/null
+. '/homelab/check-volume.sh'
+check_volume 'ro' '/homelab/certs'
+check_volume 'rw' '/homelab/logs/apache'
+check_volume 'rw' '/homelab/logs/healthcheck'
+
+if [ "$(find '/homelab/users' -type f | wc -l)" -lt '1' ]; then
+    printf 'No user files found in /homelab/users\n' >&2
+    exit 1
+fi
+find '/homelab/users' -type f | while IFS= read -r file; do
+    check_readonly_file "${file}"
+done
+
 # Define portable datetime format
 date_supports_milliseconds="$(date '+%3N')"
 case "${date_supports_milliseconds}" in
@@ -98,7 +112,7 @@ PROXY_PROMETHEUS_EXPORTER_URL='http://apache-prometheus-exporter:9117'
 export PROXY_PROMETHEUS_EXPORTER_URL
 
 # Wait for certificates to exist before starting
-timeout 90s sh <<EOF
+if timeout 90s sh <<EOF
 log() {
     # \$1 - log level
     # \$2+ - message
@@ -120,6 +134,13 @@ while [ ! -e '/homelab/certs/fullchain.pem' ]; do
 done
 sleep 1
 EOF
+then
+    true
+else
+    timeout_status="${?}"
+    log ERROR 'Timeout error: Apache certificate did not become available'
+    exit "${timeout_status}"
+fi
 
 # Watch certificates in background
 inotifywait --monitor --event modify --format '%w%f' --include 'fullchain\.pem' '/homelab/certs' | while IFS= read -r _; do

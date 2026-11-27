@@ -210,6 +210,7 @@ COPY ./docker-images/apache/www /homelab/www
 COPY --from=htaccess_config_3 /homelab/.htaccess /homelab/www/
 COPY --from=errors_build /homelab/dist/out /homelab/www/.apache/errors
 COPY ./docker-images/apache/entrypoint.sh /homelab/
+COPY ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
 COPY --from=healthcheck_build /homelab/healthcheck /homelab/bin/
 
 FROM scratch AS prefinal
@@ -321,5 +322,5 @@ ENV HOMELAB_CONTAINER_NAME="apache" \
     PATH="/homelab/bin:${PATH}" \
     TZ="Europe/Bratislava"
 USER homelab
-HEALTHCHECK --interval=10s --start-period=2m --timeout=5s --retries=1 CMD [ "healthcheck", "--endpoint", "{\"url\":\"https://localhost:443/.apache\",\"insecure\":true}" ]
+HEALTHCHECK --interval=10s --start-period=2m --timeout=10s --retries=1 CMD [ "healthcheck", "--endpoint", "{\"url\":\"https://localhost:443/.apache\",\"insecure\":true}", "--endpoint", "{\"url\":\"http://localhost:80/.apache\",\"status\":\"200-399\",\"noRedirect\":true}", "--endpoint", "{\"url\":\"process:///inotifywait\"}" ]
 ENTRYPOINT [ "/bin/sh", "/homelab/entrypoint.sh" ]
