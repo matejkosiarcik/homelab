@@ -43,11 +43,11 @@ bootstrap:
 	## NodeJS ##
 	#
 
-	printf '%s' "$(NPM_COMPONENTS_ALL)" | tr -d ' ' | base64 -d | while read -r component; do \
+	printf '%s' "$(NPM_COMPONENTS_ALL)" | tr -d ' ' | base64 -d | while IFS= read -r component; do \
 		npm ci --prefix "$(PROJECT_DIR)/$${component}" --no-audit --no-fund --no-progress --no-save --loglevel=error --prefer-offline <'/dev/null' && \
 	true; done
 
-	printf '%s' "$(NPM_COMPONENTS_POSTINSTALL)" | tr -d ' ' | base64 -d | while read -r component; do \
+	printf '%s' "$(NPM_COMPONENTS_POSTINSTALL)" | tr -d ' ' | base64 -d | while IFS= read -r component; do \
 		npm run postinstall --prefix "$(PROJECT_DIR)/$${component}" --loglevel=error <'/dev/null' && \
 	true; done
 
@@ -55,7 +55,7 @@ bootstrap:
 	## Python ##
 	#
 
-	printf '%s' "$(PYTHON_COMPONENTS)" | tr -d ' ' | base64 -d | while read -r component; do \
+	printf '%s' "$(PYTHON_COMPONENTS)" | tr -d ' ' | base64 -d | while IFS= read -r component; do \
 		if [ "$${component}" = './ansible' ]; then python="$(ANSIBLE_PYTHON)"; else python='python3'; fi && \
 		cd "$(PROJECT_DIR)/$${component}" && \
 		if [ -e './venv' ]; then true; else "$${python}" -m venv './venv'; fi && \
@@ -79,7 +79,7 @@ build:
 	$(define_log_function); log INFO 'Building repository components'
 
 	$(define_log_function); \
-	printf '%s' "$(NPM_COMPONENTS_BUILD)" | tr -d ' ' | base64 -d | while read -r component; do \
+	printf '%s' "$(NPM_COMPONENTS_BUILD)" | tr -d ' ' | base64 -d | while IFS= read -r component; do \
 		log INFO "Building $${component}" && \
 		npm run build --prefix "$(PROJECT_DIR)/$${component}" <'/dev/null' && \
 		printf '\n\n' && \
@@ -93,14 +93,14 @@ docker-build:
 	$(define_log_function); log INFO 'Building Docker images'
 
 	$(define_log_function); \
-	printf '%s' "$(DOCKER_IMAGES)" | tr -d ' ' | base64 -d | while read -r component; do \
+	printf '%s' "$(DOCKER_IMAGES)" | tr -d ' ' | base64 -d | while IFS= read -r component; do \
 		log INFO "Building $${component}" && \
 		docker build "$(PROJECT_DIR)" --file "$(PROJECT_DIR)/$${component}/Dockerfile" --tag "$$(printf '%s\n' "$${component}" | tr '/' '-' | tr -d '.'):homelab" <'/dev/null' && \
 		printf '\n\n' && \
 	true; done
 
 	# Disabled - It's complicated
-	# printf '%s' "$(DOCKER_APPS)" | tr -d ' ' | base64 -d | while read -r app; do \
+	# printf '%s' "$(DOCKER_APPS)" | tr -d ' ' | base64 -d | while IFS= read -r app; do \
 	# 	printf 'Building %s\n' "$${app}" && \
 	# 	docker buildx bake --file "$(PROJECT_DIR)/$${app}/compose.yml" <'/dev/null' && \
 	# 	printf '\n\n' && \
@@ -114,8 +114,8 @@ docker-build-multiarch:
 	$(define_log_function); log INFO 'Building multi-architecture Docker images'
 
 	$(define_log_function); \
-	printf '%s' "$(DOCKER_ARCHS)" | tr -d ' ' | base64 -d | while read -r arch; do \
-		printf '%s' "$(DOCKER_IMAGES)" | tr -d ' ' | base64 -d | while read -r component; do \
+	printf '%s' "$(DOCKER_ARCHS)" | tr -d ' ' | base64 -d | while IFS= read -r arch; do \
+		printf '%s' "$(DOCKER_IMAGES)" | tr -d ' ' | base64 -d | while IFS= read -r component; do \
 			log INFO "Building $${component} for linux/$${arch}" && \
 			docker build "$(PROJECT_DIR)" --file "$(PROJECT_DIR)/$${component}/Dockerfile" --platform "linux/$${arch}" --tag "$$(printf '%s\n' "$${component}" | tr '/' '-' | tr -d '.'):homelab-$$(printf '%s\n' "$${arch}" | tr '/' '-')" <'/dev/null' && \
 			printf '\n\n' && \
@@ -130,7 +130,7 @@ dryrun:
 	$(define_log_function); log INFO 'Running Docker Compose dry runs'
 
 	$(define_log_function); \
-	printf '%s' "$(DOCKER_APPS)" | tr -d ' ' | base64 -d | while read -r app; do \
+	printf '%s' "$(DOCKER_APPS)" | tr -d ' ' | base64 -d | while IFS= read -r app; do \
 		log INFO "Running Docker Compose dry run for $${app}" && \
 		docker compose --project-directory "$(PROJECT_DIR)/$${app}" --dry-run up --force-recreate --always-recreate-deps --remove-orphans --build <'/dev/null' && \
 		printf '\n\n' && \

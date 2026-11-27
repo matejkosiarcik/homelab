@@ -32,7 +32,7 @@ jobs:
           tmpfile="$(mktemp)"
           trap 'rm -f "$tmpfile"' EXIT HUP INT TERM
 
-          find '.' -type f -path './sites/*/servers/*/docker-apps/*/config/config.yml' -not -path '*/.*' | while read -r config_path; do
+          find '.' -type f -path './sites/*/servers/*/docker-apps/*/config/config.yml' -not -path '*/.*' | while IFS= read -r config_path; do
             path="$(dirname "$(dirname "$config_path")")"
             if basename "$path" | grep -qE '^\.' >/dev/null 2>&1; then
               continue
