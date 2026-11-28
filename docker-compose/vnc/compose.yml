@@ -10,12 +10,12 @@ services:
     # Override:
     build:
       dockerfile: ./docker-images/novnc/Dockerfile
-    container_name: ${DOCKER_COMPOSE_APP_SHORTNAME}-novnc
+    container_name: ${DOCKER_COMPOSE_APP_SHORTNAME}-app-novnc
     env_file:
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/novnc.env
     environment:
-      VNC_SERVER: wayvnc:5900
-    image: ${DOCKER_COMPOSE_APP_SHORTNAME}-novnc:latest
+      VNC_SERVER: app-wayvnc:5900
+    image: ${DOCKER_COMPOSE_APP_SHORTNAME}-app-novnc:latest
     networks:
       - external-network
       - internal-network
@@ -29,10 +29,10 @@ services:
     # Override:
     build:
       dockerfile: ./docker-images/wayvnc/Dockerfile
-    container_name: ${DOCKER_COMPOSE_APP_SHORTNAME}-wayvnc
+    container_name: ${DOCKER_COMPOSE_APP_SHORTNAME}-app-wayvnc
     env_file:
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/wayvnc.env
-    image: ${DOCKER_COMPOSE_APP_SHORTNAME}-wayvnc:latest
+    image: ${DOCKER_COMPOSE_APP_SHORTNAME}-app-wayvnc:latest
     tmpfs:
       - /homelab/tmpfs:rw,async,noatime,nodiratime,nodev,noexec,nosuid,mode=1700,uid=${DOCKER_COMPOSE_UID},gid=${DOCKER_COMPOSE_GID}
     volumes:

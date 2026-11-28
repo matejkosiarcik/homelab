@@ -12,7 +12,7 @@ datetime_format="+%Y-%m-%dT%H:%M:%S.${milliseconds_format}Z"
 log() {
     log_level="${1}"
     shift
-    log_timestamp="$(date "${datetime_format}")"
+    log_timestamp="$(date -u "${datetime_format}")"
     printf '%s\n' "${*}" | while IFS= read -r log_message; do
         printf '%s [%s]: %s\n' "${log_timestamp}" "${log_level}" "${log_message}"
     done >&2
@@ -29,7 +29,7 @@ log INFO 'Checking VNC backend availability'
 # shellcheck disable=SC2016
 if timeout 30s sh -c '
     set -euf
-    until healthcheck --endpoint "{\"url\":\"tcp:\${VNC_SERVER}\"}"; do
+    until healthcheck --endpoint "{\"url\":\"tcp://${VNC_SERVER}\"}"; do
         sleep 1
     done
 '; then

@@ -80,14 +80,47 @@ RUN tag="$(cat '/homelab/curl-tag.txt')" && \
 
 ### App ###
 
-FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS apache_prometheus_exporter
+FROM python:3.15.2-slim@sha256:63bb298d2b7b88f176f51b5189f54ce6535c997682ea70885d2132f5d473a8a5 AS apache_prometheus_exporter_gitman
 USER root
-RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_apache_prometheus_exporter_app_aptcache \
-    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_apache_prometheus_exporter_app_aptlibcache \
+WORKDIR /homelab
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_apache_prometheus_exporter_gitman_aptcache \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_apache_prometheus_exporter_gitman_aptlibcache \
     apt-get update -qq && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
-        prometheus-apache-exporter >'/dev/null' && \
+        git retry >'/dev/null' && \
     rm -rf /var/lib/apt/lists/*
+COPY --from=gitman /homelab/python-vendor /homelab/python-vendor
+ENV GITMAN_CACHE="/root/.gitcache" \
+    PATH="/homelab/python-vendor/bin:${PATH}" \
+    PYTHONPATH="/homelab/python-vendor"
+COPY ./docker-images/apache-prometheus-exporter/gitman.yml /homelab/
+COPY --from=gitconfig /root/.gitconfig /root/.gitconfig
+RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_gitcache \
+    retry --times=3 -- gitman install --quiet && \
+    git -C '/homelab/gitman-repositories/apache_exporter' tag --merged HEAD --list 'v*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1 >'/homelab/apache-exporter-version.txt' && \
+    test -s '/homelab/apache-exporter-version.txt' && \
+    rm -rf '/homelab/gitman-repositories/apache_exporter/.git'
+
+FROM golang:1.27.4-trixie@sha256:430985542100b871e108ccc00e8dcc5eef08ca14ee5825e98ebf563d8ffec4ee AS apache_prometheus_exporter_build
+USER root
+WORKDIR /homelab
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_apache_prometheus_exporter_build_aptcache \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_apache_prometheus_exporter_build_aptlibcache \
+    apt-get update -qq && \
+    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
+        binutils file >'/dev/null' && \
+    rm -rf /var/lib/apt/lists/*
+COPY --from=apache_prometheus_exporter_gitman /homelab/apache-exporter-version.txt /homelab/
+ENV CGO_ENABLED="0"
+RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
+    --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
+    version="$(cat '/homelab/apache-exporter-version.txt')" && \
+    go mod init 'homelab-apache-exporter-build' && \
+    go get "github.com/Lusitaniae/apache_exporter@${version}" && \
+    go build -ldflags="-s -w -buildid= -X github.com/prometheus/common/version.Version=${version#v}" -buildvcs=false -o './prometheus-apache-exporter' 'github.com/Lusitaniae/apache_exporter' && \
+    strip --strip-all './prometheus-apache-exporter'
+COPY ./docker-images/.shared/build-utils/validate-executable.sh /homelab/
+RUN sh './validate-executable.sh' './prometheus-apache-exporter'
 
 ### Healthcheck ###
 
@@ -101,10 +134,23 @@ RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcach
 
 ### Other ###
 
-FROM busybox:1.38.0-uclibc@sha256:b2e35951f72501f6a99f1bf45bcfe6d4795be08c518c2f97d0ed2fe776958a3b AS busybox
+FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS package_ca_certificates
+USER root
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_package_ca_certificates_aptcache \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_package_ca_certificates_aptlibcache \
+    apt-get update -qq && \
+    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
+        ca-certificates >'/dev/null' && \
+    rm -rf /var/lib/apt/lists/*
+
+FROM busybox:1.38.0-musl@sha256:80e38f9a1b39188b8bdb28879178edb322a4402b081a9aedda1924609decd6f6 AS busybox
 USER root
 RUN mkdir -p '/fsroot/bin' && \
     cp -a '/bin/busybox' '/bin/date' '/bin/sh' '/bin/mktemp' '/bin/rm' '/bin/sleep' '/bin/timeout' '/fsroot/bin/'
+
+FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS tzdata
+USER root
+RUN apk add --no-cache tzdata
 
 ### Users ###
 
@@ -128,18 +174,20 @@ WORKDIR /homelab
 COPY ./docker-images/apache-prometheus-exporter/entrypoint.sh /homelab/
 COPY ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
 COPY --from=healthcheck_build /homelab/healthcheck /homelab/bin/
-COPY --from=apache_prometheus_exporter /usr/bin/prometheus-apache-exporter /homelab/bin/
 
 FROM scratch AS prefinal
 COPY --from=user_setup /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=user_setup /home/homelab /home/homelab
 COPY --from=homelab_dir /homelab /homelab
 COPY --from=busybox /fsroot/bin /fsroot/bin
+COPY --from=apache_prometheus_exporter_build /homelab/prometheus-apache-exporter /fsroot/usr/bin/
 COPY --from=package_curl_final /homelab/bin/curl /fsroot/usr/bin/
+COPY --from=package_ca_certificates /etc/ssl/certs/ca-certificates.crt /fsroot/etc/ssl/certs/
+COPY --from=tzdata /usr/share/zoneinfo/ /fsroot/usr/share/zoneinfo/
 
 ### Final ###
 
-FROM gcr.io/distroless/base-debian13:latest@sha256:1eb7e763df3f75a0d0eab87368f04e1bc61ce268caf3f2cbae765fa8fd4fd3e8 AS final
+FROM scratch AS final
 LABEL build.user="matejkosiarcik" \
     dev.dozzle.icon="none"
 USER root
@@ -149,9 +197,11 @@ COPY --from=prefinal --chown=homelab:homelab /home/homelab /home/homelab
 COPY --from=prefinal --chown=homelab:homelab /homelab /homelab
 COPY --from=prefinal --chown=homelab:homelab /fsroot/bin/ /bin/
 COPY --from=prefinal --chown=homelab:homelab /fsroot/usr/bin/ /usr/bin/
+COPY --from=prefinal --chown=homelab:homelab /fsroot/etc/ssl/certs/ /etc/ssl/certs/
+COPY --from=prefinal --chown=homelab:homelab /fsroot/usr/share/zoneinfo/ /usr/share/zoneinfo/
 ENV HOMELAB_CONTAINER_NAME="apache-prometheus-exporter" \
     HOMELAB_CONTAINER_VARIANT="default" \
-    PATH="/homelab/bin:${PATH}" \
+    PATH="/homelab/bin:/usr/bin:/bin" \
     PROXY_STATUS_PASSWORD="" \
     TZ="Europe/Bratislava"
 USER homelab

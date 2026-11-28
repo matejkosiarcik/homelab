@@ -17,7 +17,7 @@ log() {
 
     log_level="${1}"
     shift
-    log_timestamp="$(date "${datetime_format}")"
+    log_timestamp="$(date -u "${datetime_format}")"
     printf '%s\n' "${*}" | while IFS= read -r log_message; do
         printf '%s [%s]: %s\n' "${log_timestamp}" "${log_level}" "${log_message}"
     done >&2
@@ -28,11 +28,11 @@ log() {
 if timeout 60s sh -c '
     set -euf
     until [ -f "${1}" ]; do
-        printf "%s [INFO]: %s\n" "$(date "${2}")" "Waiting for config file" >&2
+        printf "%s [INFO]: %s\n" "$(date -u "${2}")" "Waiting for config file" >&2
         sleep 1
     done
     until [ "$(wc -l <"${1}")" -ne 0 ]; do
-        printf "%s [INFO]: %s\n" "$(date "${2}")" "Waiting for config file content" >&2
+        printf "%s [INFO]: %s\n" "$(date -u "${2}")" "Waiting for config file content" >&2
         sleep 1
     done
 ' sh "${config_file}" "${datetime_format}"; then
