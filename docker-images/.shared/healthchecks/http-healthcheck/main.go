@@ -76,7 +76,7 @@ func (commandArgs) Epilogue() string {
 		basicAuthPassword      HTTP Basic Auth password
 		basicAuthUsernameEnv   Environment variable containing the username
 		basicAuthPasswordEnv   Environment variable containing the password
-	Remote hosts must be localhost, 127.0.0.1, ::1, an RFC 1918 IPv4 address, or a subdomain of matejhome.com.
+	Remote hosts must be localhost, 127.0.0.1, ::1, an RFC 1918 IPv4 address, a single-label name resolving to one of those addresses, or a subdomain of matejhome.com.
 	Use at most one of body, bodyRegex, and bodyJSON per endpoint.`
 }
 
@@ -132,15 +132,34 @@ func (args *healthcheckArgs) UnmarshalText(data []byte) error {
 	return nil
 }
 
+func isAllowedLocalAddress(address netip.Addr) bool {
+	return address == netip.AddrFrom4([4]byte{127, 0, 0, 1}) || address == netip.IPv6Loopback() || (address.Is4() && address.IsPrivate())
+}
+
+func isSingleLabel(host string) bool {
+	if len(host) == 0 || len(host) > 63 || host[0] == '-' || host[len(host)-1] == '-' {
+		return false
+	}
+	for _, char := range strings.ToLower(host) {
+		if !(char >= 'a' && char <= 'z') && !(char >= '0' && char <= '9') && char != '-' {
+			return false
+		}
+	}
+	return true
+}
+
 func validateNetworkHost(host string) error {
 	if strings.EqualFold(host, "localhost") {
 		return nil
 	}
 	if address, err := netip.ParseAddr(host); err == nil {
-		if address == netip.AddrFrom4([4]byte{127, 0, 0, 1}) || address == netip.IPv6Loopback() || (address.Is4() && address.IsPrivate()) {
+		if isAllowedLocalAddress(address) {
 			return nil
 		}
 		return fmt.Errorf("network host %q is not allowed", host)
+	}
+	if isSingleLabel(host) {
+		return nil
 	}
 
 	name := strings.ToLower(strings.TrimSuffix(host, "."))
@@ -165,7 +184,28 @@ func validateNetworkHost(host string) error {
 	return fmt.Errorf("network host %q is not allowed", host)
 }
 
+func resolveLocalHost(ctx context.Context, host string, lookup func(context.Context, string, string) ([]netip.Addr, error)) ([]netip.Addr, error) {
+	addresses, err := lookup(ctx, "ip", host)
+	if err != nil {
+		return nil, fmt.Errorf("resolving network host %q: %w", host, err)
+	}
+	var allowed []netip.Addr
+	for _, address := range addresses {
+		if isAllowedLocalAddress(address) {
+			allowed = append(allowed, address)
+		}
+	}
+	if len(allowed) == 0 {
+		return nil, fmt.Errorf("network host %q has no allowed local addresses", host)
+	}
+	return allowed, nil
+}
+
 func dialAllowedContext(ctx context.Context, network, address string) (net.Conn, error) {
+	return dialAllowedContextWithResolver(ctx, network, address, net.DefaultResolver.LookupNetIP)
+}
+
+func dialAllowedContextWithResolver(ctx context.Context, network, address string, lookup func(context.Context, string, string) ([]netip.Addr, error)) (net.Conn, error) {
 	host, port, err := net.SplitHostPort(address)
 	if err != nil {
 		return nil, fmt.Errorf("invalid network address %q: %w", address, err)
@@ -174,18 +214,32 @@ func dialAllowedContext(ctx context.Context, network, address string) (net.Conn,
 		return nil, err
 	}
 	dialer := &net.Dialer{}
-	if !strings.EqualFold(host, "localhost") {
+	if !isSingleLabel(host) || isIPLiteral(host) {
 		return dialer.DialContext(ctx, network, address)
 	}
+	var addresses []netip.Addr
+	if strings.EqualFold(host, "localhost") {
+		addresses = []netip.Addr{netip.MustParseAddr("127.0.0.1"), netip.IPv6Loopback()}
+	} else {
+		addresses, err = resolveLocalHost(ctx, host, lookup)
+		if err != nil {
+			return nil, err
+		}
+	}
 	var lastErr error
-	for _, loopback := range []string{"127.0.0.1", "::1"} {
-		connection, err := dialer.DialContext(ctx, network, net.JoinHostPort(loopback, port))
+	for _, localAddress := range addresses {
+		connection, err := dialer.DialContext(ctx, network, net.JoinHostPort(localAddress.String(), port))
 		if err == nil {
 			return connection, nil
 		}
 		lastErr = err
 	}
 	return nil, lastErr
+}
+
+func isIPLiteral(host string) bool {
+	_, err := netip.ParseAddr(host)
+	return err == nil
 }
 
 func checkTCP(args healthcheckArgs) error {
@@ -667,6 +721,12 @@ func checkHTTP(args healthcheckArgs) error {
 			return err
 		}
 		if args.NoRedirect {
+			host := request.URL.Hostname()
+			if isSingleLabel(host) && !isIPLiteral(host) && !strings.EqualFold(host, "localhost") {
+				if _, err := resolveLocalHost(request.Context(), host, net.DefaultResolver.LookupNetIP); err != nil {
+					return err
+				}
+			}
 			return http.ErrUseLastResponse
 		}
 		if len(via) > maxRedirects {

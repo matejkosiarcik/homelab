@@ -29,7 +29,7 @@ log INFO 'Checking VNC backend availability'
 # shellcheck disable=SC2016
 if timeout 30s sh -c '
     set -euf
-    until healthcheck --endpoint "{\"url\":\"tcp:\${VNC_SERVER}\"}"; do
+    until healthcheck --endpoint "{\"url\":\"tcp://${VNC_SERVER}\"}"; do
         sleep 1
     done
 '; then

@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
@@ -13,6 +14,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/netip"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -331,6 +333,7 @@ func TestValidateNetworkHost(t *testing.T) {
 		{"10.0.0.0", true}, {"10.255.255.255", true}, {"172.16.0.0", true},
 		{"172.31.255.255", true}, {"192.168.0.0", true}, {"192.168.255.255", true},
 		{"app.matejhome.com", true}, {"nested.app.MATEJHOME.COM.", true},
+		{"app-wayvnc", true}, {"APP-WAYVNC", true},
 		{"", false}, {"localhost.example.com", false}, {"127.0.0.2", false},
 		{"127.0.0.3", false}, {"0.0.0.0", false}, {"169.254.1.1", false},
 		{"172.15.255.255", false}, {"172.32.0.0", false}, {"192.169.0.1", false},
@@ -345,6 +348,66 @@ func TestValidateNetworkHost(t *testing.T) {
 				t.Errorf("validateNetworkHost(%q) error = %v, want allowed %t", test.host, err, test.want)
 			}
 		})
+	}
+}
+
+func TestSingleLabelResolution(t *testing.T) {
+	for _, test := range []struct {
+		name      string
+		addresses []netip.Addr
+		want      []netip.Addr
+		wantError bool
+	}{
+		{name: "private address", addresses: []netip.Addr{netip.MustParseAddr("172.18.0.2")}, want: []netip.Addr{netip.MustParseAddr("172.18.0.2")}},
+		{name: "mixed addresses", addresses: []netip.Addr{netip.MustParseAddr("8.8.8.8"), netip.MustParseAddr("127.0.0.1"), netip.MustParseAddr("::1")}, want: []netip.Addr{netip.MustParseAddr("127.0.0.1"), netip.MustParseAddr("::1")}},
+		{name: "public only", addresses: []netip.Addr{netip.MustParseAddr("8.8.8.8")}, wantError: true},
+		{name: "no addresses", wantError: true},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			lookup := func(_ context.Context, network, host string) ([]netip.Addr, error) {
+				if network != "ip" || host != "app-wayvnc" {
+					t.Fatalf("unexpected lookup: %s %s", network, host)
+				}
+				return test.addresses, nil
+			}
+			got, err := resolveLocalHost(context.Background(), "app-wayvnc", lookup)
+			if (err != nil) != test.wantError || !reflect.DeepEqual(got, test.want) {
+				t.Fatalf("addresses = %v, error = %v; want %v, error %t", got, err, test.want, test.wantError)
+			}
+		})
+	}
+}
+
+func TestSingleLabelDialUsesOnlyResolvedLocalAddress(t *testing.T) {
+	listener, err := net.Listen("tcp4", "127.0.0.1:0")
+	if err != nil {
+		t.Skipf("loopback listener unavailable: %v", err)
+	}
+	defer listener.Close()
+	lookup := func(_ context.Context, _, _ string) ([]netip.Addr, error) {
+		return []netip.Addr{netip.MustParseAddr("8.8.8.8"), netip.MustParseAddr("127.0.0.1")}, nil
+	}
+	port := strconv.Itoa(listener.Addr().(*net.TCPAddr).Port)
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	defer cancel()
+	connection, err := dialAllowedContextWithResolver(ctx, "tcp", net.JoinHostPort("app-wayvnc", port), lookup)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer connection.Close()
+	if got := connection.RemoteAddr().(*net.TCPAddr).IP.String(); got != "127.0.0.1" {
+		t.Fatalf("connected to %s, want 127.0.0.1", got)
+	}
+}
+
+func TestDisallowedDomainDoesNotResolve(t *testing.T) {
+	lookup := func(_ context.Context, _, host string) ([]netip.Addr, error) {
+		t.Fatalf("unexpected DNS lookup for %q", host)
+		return nil, nil
+	}
+	_, err := dialAllowedContextWithResolver(context.Background(), "tcp", "example.com:80", lookup)
+	if err == nil || !strings.Contains(err.Error(), "not allowed") {
+		t.Fatalf("expected hostname rejection, got %v", err)
 	}
 }
 
