@@ -1,5 +1,102 @@
 # syntax=docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
 
+### Build config ###
+
+FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS gitconfig
+USER root
+WORKDIR /homelab
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_gitconfig_aptcache \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_gitconfig_aptlibcache \
+    apt-get update -qq && \
+    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
+        ca-certificates curl >'/dev/null' && \
+    rm -rf /var/lib/apt/lists/* && \
+    printf '' >'/root/.gitconfig'
+# TODO: Re-enable cache below:
+# COPY ./docker-images/.shared/anticache.txt /homelab/
+# RUN printf '' >/root/.gitconfig && \
+#     { curl --fail --silent 'https://gitcache-github.matejhome.com' || exit 0; } && \
+#     git config --global 'url.https://gitcache-github.matejhome.com/.insteadOf' 'https://github.com/'
+
+### Dependencies ###
+
+FROM python:3.15.2-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e AS gitman
+USER root
+WORKDIR /homelab
+COPY ./docker-images/.shared/dependencies/gitman/requirements.txt /homelab/
+ENV PIP_DISABLE_PIP_VERSION_CHECK="1" \
+    PIP_ROOT_USER_ACTION="ignore" \
+    PYTHONDONTWRITEBYTECODE="1"
+RUN --mount=type=cache,target=/root/.cache/pip,sharing=shared,id=homelab_python_pipcache \
+    python3 -m pip install --quiet --no-compile --require-hashes --requirement './requirements.txt' --target './python-vendor'
+
+FROM python:3.15.2-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e AS unbound_gitman
+USER root
+WORKDIR /homelab
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_unbound_gitman_aptcache \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_unbound_gitman_aptlibcache \
+    apt-get update -qq && \
+    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
+        git retry >'/dev/null' && \
+    rm -rf /var/lib/apt/lists/*
+COPY --from=gitman /homelab/python-vendor /homelab/python-vendor
+ENV GITMAN_CACHE="/root/.gitcache" \
+    PATH="/homelab/python-vendor/bin:${PATH}" \
+    PYTHONPATH="/homelab/python-vendor"
+COPY ./docker-images/unbound/app/gitman.yml /homelab/
+COPY --from=gitconfig /root/.gitconfig /root/.gitconfig
+RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_gitcache \
+    retry --times=3 -- gitman install --quiet && \
+    cd '/homelab/gitman-repositories/unbound' && \
+    git tag --merged HEAD --list 'release-*' | grep -E '^release-[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1 | sed 's~^release-~~' >'/homelab/unbound-version.txt' && \
+    test -s '/homelab/unbound-version.txt'
+
+### App ###
+
+FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS unbound_build
+USER root
+WORKDIR /homelab
+RUN --mount=type=cache,target=/var/cache/apk,sharing=locked,id=homelab_unbound_apkcache \
+    apk add --no-progress build-base ca-certificates curl expat-dev expat-static file binutils libcap-utils libevent-dev libevent-static linux-headers openssl-dev openssl-libs-static tzdata
+COPY --from=unbound_gitman /homelab/unbound-version.txt /homelab/
+RUN unbound_version="$(cat '/homelab/unbound-version.txt')" && \
+    curl --fail --silent --show-error --location --retry 3 --retry-connrefused --retry-max-time 60 \
+        --output '/homelab/unbound.tar.gz' "https://nlnetlabs.nl/downloads/unbound/unbound-${unbound_version}.tar.gz" && \
+    mkdir -p '/homelab/unbound' && \
+    tar -xzf '/homelab/unbound.tar.gz' --strip-components=1 -C '/homelab/unbound' && \
+    rm '/homelab/unbound.tar.gz'
+WORKDIR /homelab/unbound
+RUN CFLAGS='-Os' LDFLAGS='-Wl,--build-id=none' './configure' \
+        --prefix='/homelab' \
+        --sysconfdir='/homelab' \
+        --with-conf-file='/homelab/unbound.conf' \
+        --with-pidfile='/run/unbound.pid' \
+        --with-username= \
+        --with-chroot-dir= \
+        --with-libevent \
+        --enable-subnet \
+        --enable-fully-static \
+        --disable-shared \
+        --disable-flto && \
+    make -j"$(nproc)" unbound unbound-checkconf unbound-control && \
+    strip --strip-all './unbound' './unbound-checkconf' './unbound-control'
+WORKDIR /homelab
+COPY ./docker-images/.shared/build-utils/validate-executable.sh /homelab/
+RUN sh '/homelab/validate-executable.sh' '/homelab/unbound/unbound' && \
+    sh '/homelab/validate-executable.sh' '/homelab/unbound/unbound-checkconf' && \
+    sh '/homelab/validate-executable.sh' '/homelab/unbound/unbound-control'
+ARG CONFIG=default
+RUN if [ "${CONFIG}" != 'blackhole' ]; then \
+        setcap 'cap_net_bind_service=+ep' '/homelab/unbound/unbound'; \
+    fi
+
+### Other ###
+
+FROM busybox:1.38.0-musl@sha256:80e38f9a1b39188b8bdb28879178edb322a4402b081a9aedda1924609decd6f6 AS busybox
+USER root
+RUN mkdir -p '/fsroot/bin' && \
+    cp -a '/bin/busybox' '/bin/chmod' '/bin/date' '/bin/ls' '/bin/mktemp' '/bin/rm' '/bin/sh' '/bin/touch' '/fsroot/bin/'
+
 ### Healthcheck ###
 
 FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS healthcheck_build
@@ -128,94 +225,27 @@ FROM scratch AS prefinal
 COPY --from=user_setup /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=user_setup /home/homelab /home/homelab
 COPY --from=homelab_dir /homelab /homelab
+COPY --from=busybox /fsroot/bin/ /fsroot/bin/
+COPY --from=unbound_build /homelab/unbound/unbound /homelab/unbound/unbound-checkconf /homelab/unbound/unbound-control /fsroot/usr/bin/
+COPY --from=unbound_build /usr/share/zoneinfo/ /fsroot/usr/share/zoneinfo/
 
 ### Final ###
 
-FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS final
+FROM scratch AS final
 LABEL build.user="matejkosiarcik" \
     dev.dozzle.icon="none"
 USER root
-ARG CONFIG=default
-RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_unbound_final_aptcache \
-    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_unbound_final_aptlibcache \
-    apt-get update -qq && \
-    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
-        dnsutils unbound >/dev/null && \
-    if [ "${CONFIG}" != 'blackhole' ]; then true && \
-        DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
-            libcap2-bin >/dev/null && \
-        setcap 'cap_net_bind_service=+ep' "$(which unbound)" && \
-        DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get purge -qq --yes libcap2-bin >/dev/null && \
-    true; fi && \
-    rm -rf /var/lib/apt/lists/* && \
-    rm -rf \
-        /etc/apparmor.d/usr.sbin.unbound \
-        /etc/apt \
-        /etc/cron.d \
-        /etc/cron.daily \
-        /etc/cron.hourly \
-        /etc/cron.monthly \
-        /etc/cron.weekly \
-        /etc/cron.yearly \
-        /etc/default/unbound \
-        /etc/init.d \
-        /etc/insserv.conf.d \
-        /etc/logrotate.d \
-        /etc/rc0.d \
-        /etc/rc1.d \
-        /etc/rc2.d \
-        /etc/rc3.d \
-        /etc/rc4.d \
-        /etc/rc5.d \
-        /etc/rc6.d \
-        /etc/rcS.d \
-        /etc/resolvconf \
-        /etc/systemd \
-        /etc/unbound/* \
-        /etc/ufw \
-        /usr/lib/resolvconf \
-        /usr/lib/systemd \
-        /usr/lib/tmpfiles.d/unbound.conf \
-        /usr/libexec/unbound-helper \
-        /usr/share/applications \
-        /usr/share/bash-completion \
-        /usr/share/bug \
-        /usr/share/doc \
-        /usr/share/fish \
-        /usr/share/info \
-        /usr/share/lintian \
-        /usr/share/locale \
-        /usr/share/man \
-        /usr/share/menu \
-        /usr/share/misc \
-        /usr/share/munin \
-        /usr/share/pixmaps \
-        /usr/share/polkit-1 \
-        /usr/share/tabset \
-        /usr/share/terminfo \
-        /usr/share/zsh && \
-    rm -f \
-        /usr/bin/delv \
-        /usr/bin/dnstap-read \
-        /usr/bin/host \
-        /usr/bin/mdig \
-        /usr/bin/nslookup \
-        /usr/bin/nsupdate \
-        /usr/sbin/capsh \
-        /usr/sbin/getcap \
-        /usr/sbin/getpcaps \
-        /usr/sbin/setcap \
-        /usr/sbin/unbound-anchor \
-        /usr/sbin/unbound-control-setup \
-        /usr/sbin/unbound-host
 COPY --from=prefinal /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=prefinal --chown=homelab:homelab /home/homelab /home/homelab
 COPY --from=prefinal --chown=homelab:homelab /homelab /homelab
+COPY --from=prefinal /fsroot/bin/ /bin/
+COPY --from=prefinal /fsroot/usr/bin/ /usr/bin/
+COPY --from=prefinal /fsroot/usr/share/zoneinfo/ /usr/share/zoneinfo/
 WORKDIR /homelab
 ENV HOMELAB_CONTAINER_NAME="unbound" \
     HOMELAB_CONTAINER_VARIANT="default" \
-    PATH="/homelab/bin:${PATH}" \
+    PATH="/homelab/bin:/usr/bin:/bin" \
     TZ="Europe/Bratislava"
 USER homelab
-HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "/bin/sh", "-c", "unbound-control -q -c /homelab/unbound.conf status && exec healthcheck --endpoint '{\"url\":\"tcp://${HOMELAB_APP_EXTERNAL_IP}:53\"}' --endpoint '{\"url\":\"udpl://:53\"}'" ]
+HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "/bin/sh", "-c", "unbound-control -q -c '/homelab/unbound.conf' status && exec healthcheck --endpoint '{\"url\":\"tcp://${HOMELAB_APP_EXTERNAL_IP}:53\"}' --endpoint '{\"url\":\"udpl://:53\"}'" ]
 ENTRYPOINT [ "/bin/sh", "/homelab/entrypoint.sh" ]
