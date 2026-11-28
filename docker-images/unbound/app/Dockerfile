@@ -47,8 +47,7 @@ COPY ./docker-images/unbound/app/gitman.yml /homelab/
 COPY --from=gitconfig /root/.gitconfig /root/.gitconfig
 RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_gitcache \
     retry --times=3 -- gitman install --quiet && \
-    cd '/homelab/gitman-repositories/unbound' && \
-    git tag --merged HEAD --list 'release-*' | grep -E '^release-[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1 | sed 's~^release-~~' >'/homelab/unbound-version.txt' && \
+    git -C '/homelab/gitman-repositories/unbound' tag --merged HEAD --list 'release-*' | grep -E '^release-[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1 | sed 's~^release-~~' >'/homelab/unbound-version.txt' && \
     test -s '/homelab/unbound-version.txt'
 
 ### App ###

@@ -97,10 +97,9 @@ COPY ./docker-images/apache-prometheus-exporter/gitman.yml /homelab/
 COPY --from=gitconfig /root/.gitconfig /root/.gitconfig
 RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_gitcache \
     retry --times=3 -- gitman install --quiet && \
-    cd '/homelab/gitman-repositories/apache_exporter' && \
-    git tag --merged HEAD --list 'v*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1 >'/homelab/apache-exporter-version.txt' && \
+    git -C '/homelab/gitman-repositories/apache_exporter' tag --merged HEAD --list 'v*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1 >'/homelab/apache-exporter-version.txt' && \
     test -s '/homelab/apache-exporter-version.txt' && \
-    rm -rf './.git'
+    rm -rf '/homelab/gitman-repositories/apache_exporter/.git'
 
 FROM golang:1.27.4-trixie@sha256:430985542100b871e108ccc00e8dcc5eef08ca14ee5825e98ebf563d8ffec4ee AS apache_prometheus_exporter_build
 USER root
