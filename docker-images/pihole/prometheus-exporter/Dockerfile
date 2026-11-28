@@ -96,8 +96,47 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_package_c
 
 ### App ###
 
-FROM ekofr/pihole-exporter:v1.4.0@sha256:bd849cd5e0f7f89bf38943d7988c5facfd603d9813c4c089fcff8ed121f718bb AS pihole_exporter_app
+FROM python:3.15.2-slim@sha256:63bb298d2b7b88f176f51b5189f54ce6535c997682ea70885d2132f5d473a8a5 AS pihole_prometheus_exporter_gitman
 USER root
+WORKDIR /homelab
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_pihole_prometheus_exporter_gitman_aptcache \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_pihole_prometheus_exporter_gitman_aptlibcache \
+    apt-get update -qq && \
+    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
+        git retry >'/dev/null' && \
+    rm -rf /var/lib/apt/lists/*
+COPY --from=gitman /homelab/python-vendor /homelab/python-vendor
+ENV GITMAN_CACHE="/root/.gitcache" \
+    PATH="/homelab/python-vendor/bin:${PATH}" \
+    PYTHONPATH="/homelab/python-vendor"
+COPY ./docker-images/pihole/prometheus-exporter/gitman.yml /homelab/
+COPY --from=gitconfig /root/.gitconfig /root/.gitconfig
+RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_gitcache \
+    retry --times=3 -- gitman install --quiet && \
+    git -C '/homelab/gitman-repositories/pihole-exporter' tag --merged HEAD --list 'v*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1 >'/homelab/pihole-exporter-version.txt' && \
+    test -s '/homelab/pihole-exporter-version.txt' && \
+    rm -rf '/homelab/gitman-repositories/pihole-exporter/.git'
+
+FROM golang:1.27.4-trixie@sha256:430985542100b871e108ccc00e8dcc5eef08ca14ee5825e98ebf563d8ffec4ee AS pihole_prometheus_exporter_build
+USER root
+WORKDIR /homelab
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_pihole_prometheus_exporter_build_aptcache \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_pihole_prometheus_exporter_build_aptlibcache \
+    apt-get update -qq && \
+    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
+        binutils file >'/dev/null' && \
+    rm -rf /var/lib/apt/lists/*
+COPY --from=pihole_prometheus_exporter_gitman /homelab/pihole-exporter-version.txt /homelab/
+ENV CGO_ENABLED="0"
+RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
+    --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
+    version="$(cat '/homelab/pihole-exporter-version.txt')" && \
+    go mod init 'homelab-pihole-exporter-build' && \
+    go get "github.com/eko/pihole-exporter@${version}" && \
+    go build -ldflags="-s -w -buildid= -X main.version=${version}" -buildvcs=false -o './pihole-exporter' 'github.com/eko/pihole-exporter' && \
+    strip --strip-all './pihole-exporter'
+COPY ./docker-images/.shared/build-utils/validate-executable.sh /homelab/
+RUN sh './validate-executable.sh' './pihole-exporter'
 
 ### Healthcheck ###
 
@@ -130,7 +169,6 @@ FROM scratch AS homelab_dir
 WORKDIR /homelab
 COPY ./docker-images/pihole/prometheus-exporter/entrypoint.sh /homelab/
 COPY ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
-COPY --from=pihole_exporter_app /app/pihole-exporter /homelab/bin/
 COPY --from=healthcheck_build /homelab/healthcheck /homelab/bin/
 
 FROM scratch AS prefinal
@@ -140,6 +178,7 @@ COPY --from=homelab_dir /homelab /homelab
 COPY --from=busybox /fsroot/bin/ /fsroot/bin/
 COPY --from=package_ca_certificates /etc/ssl/certs/ca-certificates.crt /fsroot/certs/
 COPY --from=package_curl_final /homelab/bin/curl /fsroot/usr/bin/
+COPY --from=pihole_prometheus_exporter_build /homelab/pihole-exporter /fsroot/usr/bin/
 
 ### Final ###
 
@@ -155,7 +194,7 @@ COPY --from=prefinal /fsroot/usr/bin/ /usr/bin/
 COPY --from=prefinal --chown=homelab:homelab /home/homelab /home/homelab
 ENV HOMELAB_CONTAINER_NAME="pihole-prometheus-exporter" \
     HOMELAB_CONTAINER_VARIANT="default" \
-    PATH="/homelab/bin:${PATH}" \
+    PATH="/homelab/bin:/usr/bin:/bin" \
     PIHOLE_HOSTNAME="app" \
     PIHOLE_PASSWORD="" \
     PIHOLE_PORT="80" \
