@@ -36,7 +36,7 @@ fi
 
 if [ ! -e '/homelab/logs/default/unbound.log' ]; then
     touch '/homelab/logs/default/unbound.log'
-    chmod 0666 '/homelab/logs/default/unbound.log'
+    chmod 0644 '/homelab/logs/default/unbound.log'
 fi
 
 log INFO 'Checking config'
