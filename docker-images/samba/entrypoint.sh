@@ -23,15 +23,15 @@ log() {
 
 # Check mounted directories for correct mode
 # Use the same permissions as the homelab processes
-su -s /bin/sh homelab <<'EOF'
+su --shell='/bin/sh' --command='
     set -e
-    . '/homelab/check-volume.sh'
-    check_volume_directory 'rw' '/data'
-    check_volume_directory 'rw' '/homelab/logs/samba_exporter'
-    check_volume_directory 'rw' '/homelab/logs/healthcheck'
-    check_volume_directory 'rw' '/homelab/logs/samba_smbd'
-    check_volume_directory 'rw' '/homelab/logs/samba_statusd'
-EOF
+    . "/homelab/check-volume.sh"
+    check_volume_directory "rw" "/data"
+    check_volume_directory "rw" "/homelab/logs/samba_exporter"
+    check_volume_directory "rw" "/homelab/logs/healthcheck"
+    check_volume_directory "rw" "/homelab/logs/samba_smbd"
+    check_volume_directory "rw" "/homelab/logs/samba_statusd"
+' 'homelab'
 
 if [ ! -d '/var/lib/samba' ]; then
     log ERROR 'Directory "/var/lib/samba" not found'
