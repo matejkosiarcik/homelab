@@ -124,13 +124,12 @@ export PROXY_PROMETHEUS_EXPORTER_URL
 
 # Wait for certificates to exist before starting
 log INFO 'Waiting for certificates before starting'
-if timeout 90s sh <<EOF
+if timeout 90s sh <<EOF; then
 set -euf
 until [ -e '/homelab/certs/fullchain.pem' ]; do
     sleep 1
 done
 EOF
-then
     true
 else
     timeout_status="${?}"

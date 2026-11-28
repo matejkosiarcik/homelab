@@ -26,8 +26,7 @@ if timeout 30s sh -c '
     until curl --silent --fail --insecure --max-time 2 "https://app:443/api/healthcheck" >/dev/null; do
         sleep 1
     done
-'
-then
+'; then
     true
 else
     timeout_status="${?}"

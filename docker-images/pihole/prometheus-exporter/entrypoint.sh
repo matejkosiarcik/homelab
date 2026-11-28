@@ -26,7 +26,7 @@ check_volume_directory 'rw' '/homelab/logs/healthcheck'
 
 # Test app availability before starting
 log INFO 'Checking app availability'
-if timeout 90s sh <<'EOF'
+if timeout 90s sh <<'EOF'; then
 set -euf
 insecure=''
 case "${SKIP_TLS_VERIFICATION-false}" in
@@ -37,7 +37,6 @@ until curl --fail --silent --show-error --max-time 5 --output '/dev/null' ${inse
     sleep 1
 done
 EOF
-then
     true
 else
     timeout_status="${?}"

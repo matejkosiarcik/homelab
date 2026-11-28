@@ -29,13 +29,12 @@ check_volume_directory 'rw' '/homelab/sock'
 check_volume_directory 'rw' '/homelab/logs/healthcheck'
 
 log INFO 'Checking Unbound socket availability'
-if timeout 30s sh <<EOF
+if timeout 30s sh <<EOF; then
 set -euf
 until [ -e '/homelab/sock/unbound.sock' ]; do
     sleep 1
 done
 EOF
-then
     true
 else
     timeout_status="${?}"
