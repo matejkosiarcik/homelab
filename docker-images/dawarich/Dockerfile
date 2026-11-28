@@ -9,7 +9,7 @@ WORKDIR /homelab
 RUN mkdir -p '/homelab/original/var/app/db' && \
     cp -R '/var/app/db/.' '/homelab/original/var/app/db' && \
     rm -rf '/var/app/db' && \
-    cd /var/app && \
+    cd '/var/app' && \
     (test -d '/var/app/vendor/bundle/ruby/4.0.0' || (printf 'Ruby directory not found.\n' >&2; exit 1)) && \
     export PATH="/var/app/vendor/bundle/ruby/4.0.0/bin:${PATH}" && \
     export BUNDLE_PATH="/var/app/vendor/bundle/ruby/4.0.0/gems" && \
@@ -18,7 +18,7 @@ RUN mkdir -p '/homelab/original/var/app/db' && \
     bundle add 'prometheus_exporter' --skip-install && \
     bundle install && \
     bundle exec 'foreman' --version && \
-    bundle exec 'prometheus_exporter' --help >/dev/null && \
+    bundle exec 'prometheus_exporter' --help >'/dev/null' && \
     find './vendor/bundle/ruby' -path '*.*.*/cache/*.gem' -prune -exec rm -rf {} \; && \
     rm -rf './tmp/cache'
 
@@ -30,7 +30,7 @@ WORKDIR /homelab
 COPY ./docker-images/.shared/healthchecks/http-healthcheck/main.go ./docker-images/.shared/healthchecks/http-healthcheck/go.mod ./docker-images/.shared/healthchecks/http-healthcheck/go.sum /homelab/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
-    CGO_ENABLED=0 GOOS=linux go build -installsuffix cgo -o healthcheck .
+    CGO_ENABLED=0 GOOS=linux go build -installsuffix cgo -o './healthcheck' .
 
 ### Users ###
 
@@ -70,7 +70,7 @@ USER root
 COPY --from=prefinal /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=prefinal --chown=homelab:homelab /home/homelab /home/homelab
 COPY --from=prefinal --chown=homelab:homelab /homelab /homelab
-RUN rm -rf /var/app
+RUN rm -rf '/var/app'
 COPY --from=prefinal --chown=homelab:homelab /var/app /var/app
 ENV APPLICATION_PROTOCOL="http" \
     BACKGROUND_PROCESSING_CONCURRENCY="10" \

@@ -9,7 +9,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_yq_aptcac
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_yq_aptlibcache \
     apt-get update -qq && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
-        jq python3 python3-pip >/dev/null && \
+        jq python3 python3-pip >'/dev/null' && \
     rm -rf /var/lib/apt/lists/*
 COPY ./docker-images/.shared/dependencies/yq/requirements.txt /homelab/
 ENV PIP_DISABLE_PIP_VERSION_CHECK="1" \
@@ -27,7 +27,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_jinja_apt
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_jinja_aptlibcache \
     apt-get update -qq && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
-        jq python3 python3-pip >/dev/null && \
+        jq python3 python3-pip >'/dev/null' && \
     rm -rf /var/lib/apt/lists/*
 COPY ./docker-images/.shared/dependencies/jinja/requirements.txt /homelab/
 ENV PIP_DISABLE_PIP_VERSION_CHECK="1" \
@@ -47,7 +47,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_npmconfig
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_npmconfig_aptlibcache \
     apt-get update -qq && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
-        ca-certificates curl >/dev/null && \
+        ca-certificates curl >'/dev/null' && \
     rm -rf /var/lib/apt/lists/* && \
     touch '/root/.npmrc'
 # TODO: Re-enable cache below:
@@ -74,7 +74,7 @@ WORKDIR /homelab
 COPY --from=apache_htaccess_config_1 /homelab/config.json /homelab/
 COPY ./docker-images/apache/htaccess/.htaccess-extra.j2 /homelab/
 RUN jinja2 --strict './.htaccess-extra.j2' './config.json' --format json -o './.htaccess-extra' && \
-    if grep --quiet --fixed-strings 'ERROR:' './.htaccess-extra' >/dev/null 2>&1; then \
+    if grep --quiet --fixed-strings 'ERROR:' './.htaccess-extra' >'/dev/null' 2>&1; then \
         printf 'Apache htaccess is not valid:\n' >&2 && \
         cat './.htaccess-extra' >&2 && \
         exit 1; \
@@ -85,8 +85,8 @@ USER root
 WORKDIR /homelab
 COPY --from=htaccess_config_2 /homelab/.htaccess-extra /homelab/
 COPY ./docker-images/apache/htaccess/.htaccess /homelab/
-RUN sed -e '/## INSERT_EXTRA_REDIRECTS ##/{' -e 'r /homelab/.htaccess-extra' -e 'd'  -e '}' </homelab/.htaccess >/homelab/.htaccess-final && \
-    mv /homelab/.htaccess-final /homelab/.htaccess
+RUN sed -e '/## INSERT_EXTRA_REDIRECTS ##/{' -e 'r /homelab/.htaccess-extra' -e 'd'  -e '}' <'/homelab/.htaccess' >'/homelab/.htaccess-final' && \
+    mv '/homelab/.htaccess-final' '/homelab/.htaccess'
 
 FROM jinja AS apache_config_2
 USER root
@@ -94,7 +94,7 @@ WORKDIR /homelab
 COPY --from=apache_htaccess_config_1 /homelab/config.json /homelab/
 COPY ./docker-images/apache/apache.conf-extra.j2 /homelab/
 RUN jinja2 --strict './apache.conf-extra.j2' './config.json' --format json -o './apache.conf-extra' && \
-    if grep --quiet --fixed-strings 'ERROR:' './apache.conf-extra' >/dev/null 2>&1; then \
+    if grep --quiet --fixed-strings 'ERROR:' './apache.conf-extra' >'/dev/null' 2>&1; then \
         printf 'Apache config is not valid:\n' >&2 && \
         cat './apache.conf-extra' >&2 && \
         exit 1; \
@@ -105,8 +105,8 @@ USER root
 WORKDIR /homelab
 COPY --from=apache_config_2 /homelab/apache.conf-extra /homelab/
 COPY ./docker-images/apache/apache.conf /homelab/
-RUN sed -e '/# <<INSERT_EXTRA_REVERSE_PROXY>>/{' -e 'r /homelab/apache.conf-extra' -e 'd'  -e '}' </homelab/apache.conf >/homelab/apache.conf-final && \
-    mv /homelab/apache.conf-final /homelab/apache.conf
+RUN sed -e '/# <<INSERT_EXTRA_REVERSE_PROXY>>/{' -e 'r /homelab/apache.conf-extra' -e 'd'  -e '}' <'/homelab/apache.conf' >'/homelab/apache.conf-final' && \
+    mv '/homelab/apache.conf-final' '/homelab/apache.conf'
 
 ### Error pages ###
 
@@ -166,14 +166,14 @@ WORKDIR /homelab
 COPY ./docker-images/.shared/healthchecks/http-healthcheck/main.go ./docker-images/.shared/healthchecks/http-healthcheck/go.mod ./docker-images/.shared/healthchecks/http-healthcheck/go.sum /homelab/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
-    CGO_ENABLED=0 GOOS=linux go build -installsuffix cgo -o healthcheck .
+    CGO_ENABLED=0 GOOS=linux go build -installsuffix cgo -o './healthcheck' .
 
 ### Other ###
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_dir
 USER root
-RUN mkdir /empty && \
-    touch /empty.txt
+RUN mkdir '/empty' && \
+    touch '/empty.txt'
 
 ### Users ###
 
@@ -192,8 +192,8 @@ ARG GID=1000
 ARG UID=1000
 COPY ./docker-images/.shared/build-utils/create-user.sh /homelab/
 RUN sh '/homelab/create-user.sh' && \
-    grep -E '^homelab:' </etc/group | sed 's~^homelab~www-data~' | sponge --append /etc/group && \
-    grep -E '^homelab:' </etc/passwd | sed 's~^homelab~www-data~' | sponge --append /etc/passwd && \
+    grep -E '^homelab:' <'/etc/group' | sed 's~^homelab~www-data~' | sponge --append '/etc/group' && \
+    grep -E '^homelab:' <'/etc/passwd' | sed 's~^homelab~www-data~' | sponge --append '/etc/passwd' && \
     pwconv && \
     passwd --lock homelab && \
     passwd --lock www-data
@@ -235,81 +235,81 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_apache_fi
     a2dismod -f alias && \
     rm -rf \
         /etc/apache2/sites-enabled/* \
-        /etc/apache2/sites-available \
-        /etc/apache2/conf-available/localized-error-pages.conf \
-        /etc/apache2/conf-available/other-vhosts-access-log.conf \
-        /etc/apache2/conf-available/serve-cgi-bin.conf \
-        /etc/apache2/conf-enabled/localized-error-pages.conf \
-        /etc/apache2/conf-enabled/other-vhosts-access-log.conf \
-        /etc/apache2/conf-enabled/serve-cgi-bin.conf \
-        /etc/apt \
-        /etc/cron.d \
-        /etc/cron.daily \
-        /etc/cron.hourly \
-        /etc/cron.monthly \
-        /etc/cron.weekly \
-        /etc/cron.yearly \
-        /etc/init.d \
-        /etc/logrotate.d \
-        /etc/rc0.d \
-        /etc/rc1.d \
-        /etc/rc2.d \
-        /etc/rc3.d \
-        /etc/rc4.d \
-        /etc/rc5.d \
-        /etc/rc6.d \
-        /etc/rcS.d \
-        /etc/systemd \
-        /etc/ufw \
-        /usr/lib/apache2/modules/mod_alias.so \
-        /usr/lib/systemd \
-        /usr/share/applications \
-        /usr/share/bash-completion \
-        /usr/share/bug \
-        /usr/share/doc \
-        /usr/share/fish \
-        /usr/share/info \
-        /usr/share/lintian \
-        /usr/share/locale \
-        /usr/share/man \
-        /usr/share/menu \
-        /usr/share/misc \
-        /usr/share/pixmaps \
-        /usr/share/polkit-1 \
-        /usr/share/tabset \
-        /usr/share/terminfo \
-        /usr/share/apache2/build \
-        /usr/share/apache2/default-site \
-        /usr/share/apache2/error \
-        /usr/share/apache2/icons \
-        /usr/share/zsh \
-        /var/cache/apache2 \
-        /var/lib/apache2 \
-        /var/www && \
+        '/etc/apache2/sites-available' \
+        '/etc/apache2/conf-available/localized-error-pages.conf' \
+        '/etc/apache2/conf-available/other-vhosts-access-log.conf' \
+        '/etc/apache2/conf-available/serve-cgi-bin.conf' \
+        '/etc/apache2/conf-enabled/localized-error-pages.conf' \
+        '/etc/apache2/conf-enabled/other-vhosts-access-log.conf' \
+        '/etc/apache2/conf-enabled/serve-cgi-bin.conf' \
+        '/etc/apt' \
+        '/etc/cron.d' \
+        '/etc/cron.daily' \
+        '/etc/cron.hourly' \
+        '/etc/cron.monthly' \
+        '/etc/cron.weekly' \
+        '/etc/cron.yearly' \
+        '/etc/init.d' \
+        '/etc/logrotate.d' \
+        '/etc/rc0.d' \
+        '/etc/rc1.d' \
+        '/etc/rc2.d' \
+        '/etc/rc3.d' \
+        '/etc/rc4.d' \
+        '/etc/rc5.d' \
+        '/etc/rc6.d' \
+        '/etc/rcS.d' \
+        '/etc/systemd' \
+        '/etc/ufw' \
+        '/usr/lib/apache2/modules/mod_alias.so' \
+        '/usr/lib/systemd' \
+        '/usr/share/applications' \
+        '/usr/share/bash-completion' \
+        '/usr/share/bug' \
+        '/usr/share/doc' \
+        '/usr/share/fish' \
+        '/usr/share/info' \
+        '/usr/share/lintian' \
+        '/usr/share/locale' \
+        '/usr/share/man' \
+        '/usr/share/menu' \
+        '/usr/share/misc' \
+        '/usr/share/pixmaps' \
+        '/usr/share/polkit-1' \
+        '/usr/share/tabset' \
+        '/usr/share/terminfo' \
+        '/usr/share/apache2/build' \
+        '/usr/share/apache2/default-site' \
+        '/usr/share/apache2/error' \
+        '/usr/share/apache2/icons' \
+        '/usr/share/zsh' \
+        '/var/cache/apache2' \
+        '/var/lib/apache2' \
+        '/var/www' && \
     rm -f \
-        /etc/apache2/mods-available/alias.conf \
-        /etc/apache2/mods-available/alias.load \
-        /usr/share/apache2/apache2-maintscript-helper \
-        /usr/bin/ab \
-        /usr/bin/checkgid \
-        /usr/bin/fcgistarter \
-        /usr/bin/htcacheclean \
-        /usr/bin/htdbm \
-        /usr/bin/htdigest \
-        /usr/bin/htpasswd \
-        /usr/bin/inotifywatch \
-        /usr/bin/logresolve \
-        /usr/bin/rotatelogs \
-        /usr/sbin/a2disconf \
-        /usr/sbin/a2dismod \
-        /usr/sbin/a2dissite \
-        /usr/sbin/a2enconf \
-        /usr/sbin/a2enmod \
-        /usr/sbin/a2ensite \
-        /usr/sbin/a2query \
-        /usr/sbin/check_forensic \
-        /usr/sbin/httxt2dbm \
-        /usr/sbin/split-logfile
+        '/etc/apache2/mods-available/alias.conf' \
+        '/etc/apache2/mods-available/alias.load' \
+        '/usr/share/apache2/apache2-maintscript-helper' \
+        '/usr/bin/ab' \
+        '/usr/bin/checkgid' \
+        '/usr/bin/fcgistarter' \
+        '/usr/bin/htcacheclean' \
+        '/usr/bin/htdbm' \
+        '/usr/bin/htdigest' \
+        '/usr/bin/htpasswd' \
+        '/usr/bin/inotifywatch' \
+        '/usr/bin/logresolve' \
+        '/usr/bin/rotatelogs' \
+        '/usr/sbin/a2disconf' \
+        '/usr/sbin/a2dismod' \
+        '/usr/sbin/a2dissite' \
+        '/usr/sbin/a2enconf' \
+        '/usr/sbin/a2enmod' \
+        '/usr/sbin/a2ensite' \
+        '/usr/sbin/a2query' \
+        '/usr/sbin/check_forensic' \
+        '/usr/sbin/httxt2dbm' \
+        '/usr/sbin/split-logfile'
 COPY --from=prefinal /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=prefinal --chown=homelab:homelab /home/homelab /home/homelab
 COPY --from=prefinal --chown=homelab:homelab /homelab /homelab

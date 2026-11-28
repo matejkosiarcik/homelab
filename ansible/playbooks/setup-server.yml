@@ -222,14 +222,14 @@
         before_sha="$(shasum '/boot/firmware/cmdline.txt')"
 
         # TODO: Change this to lineinfile to change the lines instead of appending them
-        if ! grep 'cgroup_enable=cpuset' <'/boot/firmware/cmdline.txt' >/dev/null; then
-          printf ' cgroup_enable=cpuset' | sudo tee --append '/boot/firmware/cmdline.txt' >/dev/null
+        if ! grep 'cgroup_enable=cpuset' <'/boot/firmware/cmdline.txt' >'/dev/null'; then
+          printf ' cgroup_enable=cpuset' | sudo tee --append '/boot/firmware/cmdline.txt' >'/dev/null'
         fi
-        if ! grep 'cgroup_enable=memory' <'/boot/firmware/cmdline.txt' >/dev/null; then
-          printf ' cgroup_enable=memory' | sudo tee --append '/boot/firmware/cmdline.txt' >/dev/null
+        if ! grep 'cgroup_enable=memory' <'/boot/firmware/cmdline.txt' >'/dev/null'; then
+          printf ' cgroup_enable=memory' | sudo tee --append '/boot/firmware/cmdline.txt' >'/dev/null'
         fi
-        if ! grep 'cgroup_memory=1' <'/boot/firmware/cmdline.txt' >/dev/null; then
-          printf ' cgroup_memory=1' | sudo tee --append '/boot/firmware/cmdline.txt' >/dev/null
+        if ! grep 'cgroup_memory=1' <'/boot/firmware/cmdline.txt' >'/dev/null'; then
+          printf ' cgroup_memory=1' | sudo tee --append '/boot/firmware/cmdline.txt' >'/dev/null'
         fi
 
         after_sha="$(shasum '/boot/firmware/cmdline.txt')"
@@ -297,13 +297,13 @@
         set -eufo pipefail
         source "${HOME}/.profile"
 
-        if ! command -v log2ram >/dev/null 2>&1; then
-          printf 'deb [signed-by=/usr/share/keyrings/azlux-archive-keyring.gpg] http://packages.azlux.fr/debian/ bookworm main\n' | sudo tee /etc/apt/sources.list.d/azlux.list >/dev/null
+        if ! command -v log2ram >'/dev/null' 2>&1; then
+          printf 'deb [signed-by=/usr/share/keyrings/azlux-archive-keyring.gpg] http://packages.azlux.fr/debian/ bookworm main\n' | sudo tee '/etc/apt/sources.list.d/azlux.list' >'/dev/null'
           sudo curl --retry 3 --retry-connrefused --retry-max-time 60 'https://azlux.fr/repo.gpg' --output '/usr/share/keyrings/azlux-archive-keyring.gpg'
           sudo apt-get update
           sudo apt-get install --yes log2ram
           # Modify settings (disable email)
-          sed 's~MAIL=true~MAIL=false~' </etc/log2ram.conf | sudo sponge /etc/log2ram.conf
+          sed 's~MAIL=true~MAIL=false~' <'/etc/log2ram.conf' | sudo sponge '/etc/log2ram.conf'
           printf 'CHANGED\n'
         fi
 
@@ -322,7 +322,7 @@
         set -eufo pipefail
         source "${HOME}/.profile"
 
-        systemctl status log2ram | grep 'Active: active' >/dev/null 2>&1
+        systemctl status log2ram | grep 'Active: active' >'/dev/null' 2>&1
 
     ## NodeJS ##
 
@@ -336,17 +336,17 @@
         set -eufo pipefail
         source "${HOME}/.profile"
 
-        if command -v node >/dev/null 2>&1 && command -v npm >/dev/null 2>&1; then
+        if command -v node >'/dev/null' 2>&1 && command -v npm >'/dev/null' 2>&1; then
           exit 0
         fi
 
-        if [ -e nodesource_setup.sh ]; then
-          rm -f nodesource_setup.sh
+        if [ -e './nodesource_setup.sh' ]; then
+          rm -f './nodesource_setup.sh'
         fi
 
         curl --fail --silent --show-error --location --retry 3 --retry-connrefused --retry-max-time 60 'https://deb.nodesource.com/setup_lts.x' --output './nodesource_setup.sh'
-        sudo -E bash nodesource_setup.sh
-        rm -f nodesource_setup.sh
+        sudo -E bash './nodesource_setup.sh'
+        rm -f './nodesource_setup.sh'
         sudo apt-get install -y nodejs
         printf 'CHANGED\n'
         node --version
@@ -386,7 +386,7 @@
         set -eufo pipefail
         source "${HOME}/.profile"
 
-        if command -v task >/dev/null 2>&1; then
+        if command -v task >'/dev/null' 2>&1; then
           exit 0
         fi
 
@@ -402,7 +402,7 @@
         set -eufo pipefail
         source "${HOME}/.profile"
 
-        if command -v sops >/dev/null 2>&1; then
+        if command -v sops >'/dev/null' 2>&1; then
           exit 0
         fi
 
@@ -445,11 +445,11 @@
         set -eufo pipefail
         source "${HOME}/.profile"
 
-        if ! command -v docker >/dev/null 2>&1; then
-          sudo install -m 0755 -d /etc/apt/keyrings
+        if ! command -v docker >'/dev/null' 2>&1; then
+          sudo install -m 0755 -d '/etc/apt/keyrings'
           sudo curl --fail --silent --show-error --location --retry 3 --retry-connrefused --retry-max-time 60 'https://download.docker.com/linux/debian/gpg' --output '/etc/apt/keyrings/docker.asc'
-          sudo chmod a+r /etc/apt/keyrings/docker.asc
-          printf "deb [arch=%s signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/debian %s stable\n" "$(dpkg --print-architecture)" "$(. /etc/os-release && printf '%s\n' "${VERSION_CODENAME}")" | sudo tee /etc/apt/sources.list.d/docker.list >/dev/null
+          sudo chmod a+r '/etc/apt/keyrings/docker.asc'
+          printf "deb [arch=%s signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/debian %s stable\n" "$(dpkg --print-architecture)" "$(. '/etc/os-release' && printf '%s\n' "${VERSION_CODENAME}")" | sudo tee '/etc/apt/sources.list.d/docker.list' >'/dev/null'
           sudo apt-get update
           sudo apt-get install --yes docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
           # sudo groupadd docker # Already exists
@@ -484,11 +484,11 @@
         set -eufo pipefail
         source "${HOME}/.profile"
 
-        if ! sudo systemctl status docker.service >/dev/null 2>&1; then
+        if ! sudo systemctl status docker.service >'/dev/null' 2>&1; then
           sudo systemctl enable docker.service
           printf 'CHANGED\n'
         fi
-        if ! sudo systemctl status containerd.service >/dev/null 2>&1; then
+        if ! sudo systemctl status containerd.service >'/dev/null' 2>&1; then
           sudo systemctl enable containerd.service
           printf 'CHANGED\n'
         fi
@@ -541,13 +541,13 @@
         set -eufo pipefail
         source "${HOME}/.profile"
 
-        if [ ! -d /etc/systemd/system/docker.service.d ]; then
-          sudo mkdir /etc/systemd/system/docker.service.d
+        if [ ! -d '/etc/systemd/system/docker.service.d' ]; then
+          sudo mkdir '/etc/systemd/system/docker.service.d'
           printf 'CHANGED\n'
         fi
-        before_sha="$(shasum /etc/systemd/system/docker.service.d/override.conf || true)"
-        printf '[Service]\nExecStartPre=/bin/sleep 10\n' | sudo sponge /etc/systemd/system/docker.service.d/override.conf
-        after_sha="$(shasum /etc/systemd/system/docker.service.d/override.conf)"
+        before_sha="$(shasum '/etc/systemd/system/docker.service.d/override.conf' || true)"
+        printf '[Service]\nExecStartPre=/bin/sleep 10\n' | sudo sponge '/etc/systemd/system/docker.service.d/override.conf'
+        after_sha="$(shasum '/etc/systemd/system/docker.service.d/override.conf')"
         if [ "${before_sha}" != "${after_sha}" ]; then
           printf 'CHANGED\n'
         fi
@@ -577,7 +577,7 @@
         sudo locale-gen en_US.UTF-8
         sudo localedef -i en_US -f UTF-8 en_US.UTF-8
         before_sha="$(shasum '/etc/default/locale')"
-        printf 'LANGUAGE=en_US.UTF-8\nLC_ALL=en_US.UTF-8\nLANG=en_US.UTF-8\nLC_CTYPE=en_US.UTF-8\n' | sudo tee '/etc/default/locale' >/dev/null
+        printf 'LANGUAGE=en_US.UTF-8\nLC_ALL=en_US.UTF-8\nLANG=en_US.UTF-8\nLC_CTYPE=en_US.UTF-8\n' | sudo tee '/etc/default/locale' >'/dev/null'
         after_sha="$(shasum '/etc/default/locale')"
         if [ "${before_sha}" != "${after_sha}" ]; then
           printf 'CHANGED\n'
@@ -704,11 +704,11 @@
         set -eufo pipefail
         source "${HOME}/.profile"
 
-        before_sha="$( (find "${HOME}/config" -type f -exec shasum {} \; 2>/dev/null ; crontab -l || true) | shasum)"
+        before_sha="$( (find "${HOME}/config" -type f -exec shasum {} \; 2>'/dev/null' ; crontab -l || true) | shasum)"
 
         task install
 
-        after_sha="$( (find "${HOME}/config" -type f -exec shasum {} \; 2>/dev/null ; crontab -l) | shasum)"
+        after_sha="$( (find "${HOME}/config" -type f -exec shasum {} \; 2>'/dev/null' ; crontab -l) | shasum)"
         if [ "${before_sha}" != "${after_sha}" ]; then
           printf 'CHANGED\n'
         fi
@@ -740,11 +740,11 @@
         set -eufo pipefail
         source "${HOME}/.profile"
 
-        before_sha="$((find '.' -path './docker-apps/*/app-secrets/*' -type f -exec shasum {} \; 2>/dev/null || true) | shasum)"
+        before_sha="$((find '.' -path './docker-apps/*/app-secrets/*' -type f -exec shasum {} \; 2>'/dev/null' || true) | shasum)"
 
         task secrets
 
-        after_sha="$((find '.' -path './docker-apps/*/app-secrets/*' -type f -exec shasum {} \; 2>/dev/null || true) | shasum)"
+        after_sha="$((find '.' -path './docker-apps/*/app-secrets/*' -type f -exec shasum {} \; 2>'/dev/null' || true) | shasum)"
         if [ "${before_sha}" != "${after_sha}" ]; then
           printf 'CHANGED\n'
         fi
@@ -806,11 +806,11 @@
         set -eufo pipefail
         source "${HOME}/.profile"
 
-        before_sha="$((find '.' -not -path '*/.git/*' -type f -exec shasum {} \; 2>/dev/null || true) | shasum)"
+        before_sha="$((find '.' -not -path '*/.git/*' -type f -exec shasum {} \; 2>'/dev/null' || true) | shasum)"
 
         make server-bootstrap
 
-        after_sha="$((find '.' -not -path '*/.git/*' -type f -exec shasum {} \; 2>/dev/null || true) | shasum)"
+        after_sha="$((find '.' -not -path '*/.git/*' -type f -exec shasum {} \; 2>'/dev/null' || true) | shasum)"
         if [ "${before_sha}" != "${after_sha}" ]; then
           printf 'CHANGED\n'
         fi
@@ -826,11 +826,11 @@
         set -eufo pipefail
         source "${HOME}/.profile"
 
-        before_sha="$((find "${HOME}/.config/matejkosiarcik" \( -type f -or -type l \) -exec shasum {} \; 2>/dev/null || true) | shasum)"
+        before_sha="$((find "${HOME}/.config/matejkosiarcik" \( -type f -or -type l \) -exec shasum {} \; 2>'/dev/null' || true) | shasum)"
 
         make server-install
 
-        after_sha="$((find "${HOME}/.config/matejkosiarcik" \( -type f -or -type l \) -exec shasum {} \; 2>/dev/null || true) | shasum)"
+        after_sha="$((find "${HOME}/.config/matejkosiarcik" \( -type f -or -type l \) -exec shasum {} \; 2>'/dev/null' || true) | shasum)"
         if [ "${before_sha}" != "${after_sha}" ]; then
           printf 'CHANGED\n'
         fi

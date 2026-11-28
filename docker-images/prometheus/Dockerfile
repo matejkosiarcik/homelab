@@ -9,7 +9,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_envsubst_
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_envsubst_build_aptlibcache \
     apt-get update -qq && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
-        binutils file >/dev/null && \
+        binutils file >'/dev/null' && \
     rm -rf /var/lib/apt/lists/*
 COPY ./docker-images/.shared/dependencies/envsubst/go.mod /homelab/
 ENV CGO_ENABLED="0"
@@ -17,11 +17,11 @@ RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcach
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     envsubst_version="$(grep "github.com/a8m/envsubst" <'/homelab/go.mod' | cut -d ' ' -f 3)" && \
     go install -ldflags='-s -w -buildid=' -buildvcs=false "github.com/a8m/envsubst/cmd/envsubst@${envsubst_version}" && \
-    strip --strip-all /go/bin/envsubst && \
-    mkdir -p /homelab/bin && \
-    mv /go/bin/envsubst /homelab/bin/
+    strip --strip-all '/go/bin/envsubst' && \
+    mkdir -p '/homelab/bin' && \
+    mv '/go/bin/envsubst' '/homelab/bin/'
 COPY ./docker-images/.shared/build-utils/validate-executable.sh /homelab/
-RUN sh validate-executable.sh /homelab/bin/envsubst
+RUN sh './validate-executable.sh' '/homelab/bin/envsubst'
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS yq
 USER root
@@ -30,7 +30,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_yq_aptcac
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_yq_aptlibcache \
     apt-get update -qq && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
-        jq python3 python3-pip >/dev/null && \
+        jq python3 python3-pip >'/dev/null' && \
     rm -rf /var/lib/apt/lists/*
 COPY ./docker-images/.shared/dependencies/yq/requirements.txt /homelab/
 ENV PIP_DISABLE_PIP_VERSION_CHECK="1" \
@@ -48,7 +48,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_jinja_apt
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_jinja_aptlibcache \
     apt-get update -qq && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
-        jq python3 python3-pip >/dev/null && \
+        jq python3 python3-pip >'/dev/null' && \
     rm -rf /var/lib/apt/lists/*
 COPY ./docker-images/.shared/dependencies/jinja/requirements.txt /homelab/
 ENV PIP_DISABLE_PIP_VERSION_CHECK="1" \
@@ -78,7 +78,7 @@ WORKDIR /homelab
 COPY --from=monitoring_entries /homelab/apps.json /homelab/
 COPY ./docker-images/prometheus/prometheus.yml.j2 /homelab/
 RUN jinja2 --strict './prometheus.yml.j2' './apps.json' --format json -o './prometheus.yml' && \
-    if grep --quiet --fixed-strings 'ERROR:' './prometheus.yml' >/dev/null 2>&1; then \
+    if grep --quiet --fixed-strings 'ERROR:' './prometheus.yml' >'/dev/null' 2>&1; then \
         printf 'Prometheus config is not valid:\n' >&2 && \
         cat './prometheus.yml' >&2 && \
         exit 1; \
@@ -92,7 +92,7 @@ WORKDIR /homelab
 COPY ./docker-images/.shared/healthchecks/http-healthcheck/main.go ./docker-images/.shared/healthchecks/http-healthcheck/go.mod ./docker-images/.shared/healthchecks/http-healthcheck/go.sum /homelab/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
-    CGO_ENABLED=0 GOOS=linux go build -installsuffix cgo -o healthcheck .
+    CGO_ENABLED=0 GOOS=linux go build -installsuffix cgo -o './healthcheck' .
 
 ### User setup ###
 

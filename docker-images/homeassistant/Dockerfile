@@ -5,10 +5,10 @@
 FROM homeassistant/home-assistant:2026.11.3@sha256:24e541ddae5818bf8eb27898b9ba00d0c344a655aa5097e9e9bd4b19356be847 AS entrypoint
 USER root
 COPY ./docker-images/homeassistant/entrypoint-extra.sh /homelab/
-RUN head -n 1 /init >/homelab/entrypoint-upstream-shebang.sh && \
-    tail -n +2 /init >/homelab/entrypoint-upstream-rest.sh && \
-    cat /homelab/entrypoint-upstream-shebang.sh /homelab/entrypoint-extra.sh /homelab/entrypoint-upstream-rest.sh >/homelab/entrypoint-final.sh && \
-    chmod 0500 /homelab/entrypoint-final.sh
+RUN head -n 1 '/init' >'/homelab/entrypoint-upstream-shebang.sh' && \
+    tail -n +2 '/init' >'/homelab/entrypoint-upstream-rest.sh' && \
+    cat '/homelab/entrypoint-upstream-shebang.sh' '/homelab/entrypoint-extra.sh' '/homelab/entrypoint-upstream-rest.sh' >'/homelab/entrypoint-final.sh' && \
+    chmod 0500 '/homelab/entrypoint-final.sh'
 
 ### Healthcheck ###
 
@@ -18,7 +18,7 @@ WORKDIR /homelab
 COPY ./docker-images/.shared/healthchecks/http-healthcheck/main.go ./docker-images/.shared/healthchecks/http-healthcheck/go.mod ./docker-images/.shared/healthchecks/http-healthcheck/go.sum /homelab/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
-    CGO_ENABLED=0 GOOS=linux go build -installsuffix cgo -o healthcheck .
+    CGO_ENABLED=0 GOOS=linux go build -installsuffix cgo -o './healthcheck' .
 
 ### User setup ###
 

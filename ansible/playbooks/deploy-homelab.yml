@@ -33,13 +33,13 @@
         tmpdir="$(mktemp -d)"
 
         crontab -l | shasum >>"${tmpdir}/shasum-before.txt"
-        sudo find /root/config -type f -exec shasum {} \; >>"${tmpdir}/shasum-before.txt"
+        sudo find '/root/config' -type f -exec shasum {} \; >>"${tmpdir}/shasum-before.txt"
         find "${HOME}/config" -type f -exec shasum {} \; >>"${tmpdir}/shasum-before.txt"
 
         task install
 
         crontab -l | shasum >>"${tmpdir}/shasum-after.txt"
-        sudo find /root/config -type f -exec shasum {} \; >>"${tmpdir}/shasum-after.txt"
+        sudo find '/root/config' -type f -exec shasum {} \; >>"${tmpdir}/shasum-after.txt"
         find "${HOME}/config" -type f -exec shasum {} \; >>"${tmpdir}/shasum-after.txt"
 
         if ! cmp --silent "${tmpdir}/shasum-before.txt" "${tmpdir}/shasum-after.txt"; then

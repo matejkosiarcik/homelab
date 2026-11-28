@@ -68,7 +68,7 @@ bootstrap:
 	PATH="$(PROJECT_DIR)/icons/venv/bin:$${PATH}" \
 	PIP_DISABLE_PIP_VERSION_CHECK='1' \
 	PYTHONDONTWRITEBYTECODE='1' \
-		gitman install --root icons <'/dev/null'
+		gitman install --root './icons' <'/dev/null'
 	# --quiet --force
 
 	$(define_log_function); log INFO 'Dependencies installed successfully'

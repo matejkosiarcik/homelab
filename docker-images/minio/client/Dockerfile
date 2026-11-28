@@ -9,9 +9,9 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_gitconfig
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_gitconfig_aptlibcache \
     apt-get update -qq && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
-        ca-certificates curl >/dev/null && \
+        ca-certificates curl >'/dev/null' && \
     rm -rf /var/lib/apt/lists/* && \
-    printf '' >/root/.gitconfig
+    printf '' >'/root/.gitconfig'
 # TODO: Re-enable cache below:
 # COPY ./docker-images/.shared/anticache.txt /homelab/
 # RUN printf '' >/root/.gitconfig && \
@@ -38,7 +38,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_package_c
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_package_ca_certificates_aptlibcache \
     apt-get update -qq && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
-        ca-certificates >/dev/null && \
+        ca-certificates >'/dev/null' && \
     rm -rf /var/lib/apt/lists/*
 
 FROM python:3.15.2-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e AS package_curl_version
@@ -48,7 +48,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_script_se
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_script_setup_package_curl_gitman_aptlibcache \
     apt-get update -qq && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
-        git retry >/dev/null && \
+        git retry >'/dev/null' && \
     rm -rf /var/lib/apt/lists/*
 COPY --from=gitman /homelab/python-vendor /homelab/python-vendor
 ENV GITMAN_CACHE="/root/.gitcache" \
@@ -69,7 +69,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_script_se
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_script_setup_package_curl_final_aptlibcache \
     apt-get update -qq && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
-        ca-certificates curl xz-utils >/dev/null && \
+        ca-certificates curl xz-utils >'/dev/null' && \
     rm -rf /var/lib/apt/lists/*
 COPY --from=package_curl_version /homelab/curl-tag.txt /homelab/
 RUN tag="$(cat '/homelab/curl-tag.txt')" && \
@@ -103,7 +103,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_minio_cli
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_minio_client_minio_cli_gitman_aptlibcache \
     apt-get update -qq && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
-        git retry >/dev/null && \
+        git retry >'/dev/null' && \
     rm -rf /var/lib/apt/lists/*
 COPY --from=gitman /homelab/python-vendor /homelab/python-vendor
 ENV GITMAN_CACHE="/root/.gitcache" \
@@ -122,7 +122,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_minio_cli
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_minio_client_minio_cli_build_aptlibcache \
     apt-get update -qq && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
-        binutils file >/dev/null && \
+        binutils file >'/dev/null' && \
     rm -rf /var/lib/apt/lists/*
 COPY --from=minio_mc_gitman /homelab/gitman-repositories/minio-mc/ ./minio-mc/
 ENV CGO_ENABLED="0"
@@ -133,7 +133,7 @@ RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcach
     strip --strip-all mc
 WORKDIR /homelab
 COPY ./docker-images/.shared/build-utils/validate-executable.sh /homelab/
-RUN sh validate-executable.sh ./minio-mc/mc
+RUN sh './validate-executable.sh' './minio-mc/mc'
 
 ### Healthcheck ###
 
@@ -143,7 +143,7 @@ WORKDIR /homelab
 COPY ./docker-images/.shared/healthchecks/http-healthcheck/main.go ./docker-images/.shared/healthchecks/http-healthcheck/go.mod ./docker-images/.shared/healthchecks/http-healthcheck/go.sum /homelab/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
-    CGO_ENABLED=0 GOOS=linux go build -installsuffix cgo -o healthcheck .
+    CGO_ENABLED=0 GOOS=linux go build -installsuffix cgo -o './healthcheck' .
 
 ### User setup ###
 

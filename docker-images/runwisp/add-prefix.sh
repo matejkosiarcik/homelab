@@ -6,7 +6,7 @@ text_files_list="${tmpdir}/files.txt"
 
 # Get a list of valid files to change
 find '.' -not -path '*.git/*' -type f -not \( -iname '*.png' -or -iname 'go.mod' -or -iname 'go.sum' -or -iname '*.lock' -or -iname '*.md' \) | while IFS= read -r file; do
-    if file "${file}" | grep -q 'text' >/dev/null 2>&1; then
+    if file "${file}" | grep -q 'text' >'/dev/null' 2>&1; then
         printf '%s\n' "${file}" >>"${text_files_list}"
     fi
 done

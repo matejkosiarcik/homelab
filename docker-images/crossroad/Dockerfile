@@ -9,7 +9,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_yq_aptcac
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_yq_aptlibcache \
     apt-get update -qq && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
-        jq python3 python3-pip >/dev/null && \
+        jq python3 python3-pip >'/dev/null' && \
     rm -rf /var/lib/apt/lists/*
 COPY ./docker-images/.shared/dependencies/yq/requirements.txt /homelab/
 ENV PIP_DISABLE_PIP_VERSION_CHECK="1" \
@@ -27,7 +27,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_jinja_apt
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_jinja_aptlibcache \
     apt-get update -qq && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
-        jq python3 python3-pip >/dev/null && \
+        jq python3 python3-pip >'/dev/null' && \
     rm -rf /var/lib/apt/lists/*
 COPY ./docker-images/.shared/dependencies/jinja/requirements.txt /homelab/
 ENV PIP_DISABLE_PIP_VERSION_CHECK="1" \
@@ -51,7 +51,7 @@ RUN --mount=type=bind,source=./sites/home/servers/,target=/homelab/sites/home/se
     yq --in-place --yaml-output '.apps |= sort_by(.app, .short_name, .full_name, .domain)' '/homelab/app-entries.yml'
 ARG CROSSROAD_TYPE="placeholder"
 # hadolint ignore=SC2016
-RUN yq --exit-status --arg crossroad_type "${CROSSROAD_TYPE}" 'any(.apps[]; .app_type == $crossroad_type or (.app_type | startswith($crossroad_type + "-")))' '/homelab/app-entries.yml' >/dev/null && \
+RUN yq --exit-status --arg crossroad_type "${CROSSROAD_TYPE}" 'any(.apps[]; .app_type == $crossroad_type or (.app_type | startswith($crossroad_type + "-")))' '/homelab/app-entries.yml' >'/dev/null' && \
     yq --in-place --yaml-output --arg crossroad_type "${CROSSROAD_TYPE}" '.apps |= map(select(.app_type == $crossroad_type or (.app_type | startswith($crossroad_type + "-"))))' '/homelab/app-entries.yml' && \
     yq '.' '/homelab/app-entries.yml' >'/homelab/apps.json'
 
@@ -61,7 +61,7 @@ WORKDIR /homelab
 COPY --from=monitoring_entries /homelab/apps.json /homelab/
 COPY ./docker-images/crossroad/config/app/services.yaml.j2 /homelab/
 RUN jinja2 --strict './services.yaml.j2' './apps.json' --format json -o './services.yaml' && \
-    if grep --quiet --fixed-strings 'ERROR:' './services.yaml' >/dev/null 2>&1; then \
+    if grep --quiet --fixed-strings 'ERROR:' './services.yaml' >'/dev/null' 2>&1; then \
         printf 'Homepage services config is not valid:\n' >&2 && \
         cat './services.yaml' >&2 && \
         exit 1; \
@@ -76,7 +76,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_npmconfig
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_npmconfig_aptlibcache \
     apt-get update -qq && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
-        ca-certificates curl >/dev/null && \
+        ca-certificates curl >'/dev/null' && \
     rm -rf /var/lib/apt/lists/* && \
     touch '/root/.npmrc'
 # TODO: Re-enable cache below:
@@ -110,22 +110,22 @@ WORKDIR /homelab
 COPY ./docker-images/.shared/healthchecks/http-healthcheck/main.go ./docker-images/.shared/healthchecks/http-healthcheck/go.mod ./docker-images/.shared/healthchecks/http-healthcheck/go.sum /homelab/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
-    CGO_ENABLED=0 GOOS=linux go build -installsuffix cgo -o healthcheck .
+    CGO_ENABLED=0 GOOS=linux go build -installsuffix cgo -o './healthcheck' .
 
 ### Other ###
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_dir
 USER root
-RUN mkdir /empty && \
-    touch /empty.txt
+RUN mkdir '/empty' && \
+    touch '/empty.txt'
 
 FROM ghcr.io/gethomepage/homepage:v2.8.0@sha256:019d8f063a7299e7c1c51ee4a70b692291809af3244894fbec2c2ac7d1f71b18 AS entrypoint
 USER root
 COPY ./docker-images/crossroad/entrypoint-extra.sh /homelab/
-RUN head -n 1 /usr/local/bin/docker-entrypoint.sh >/homelab/entrypoint-upstream-shebang.sh && \
-    tail -n +2 /usr/local/bin/docker-entrypoint.sh >/homelab/entrypoint-upstream-rest.sh && \
-    cat /homelab/entrypoint-upstream-shebang.sh /homelab/entrypoint-extra.sh /homelab/entrypoint-upstream-rest.sh >/homelab/entrypoint-final.sh && \
-    chmod u=rx,go= /homelab/entrypoint-final.sh
+RUN head -n 1 '/usr/local/bin/docker-entrypoint.sh' >'/homelab/entrypoint-upstream-shebang.sh' && \
+    tail -n +2 '/usr/local/bin/docker-entrypoint.sh' >'/homelab/entrypoint-upstream-rest.sh' && \
+    cat '/homelab/entrypoint-upstream-shebang.sh' '/homelab/entrypoint-extra.sh' '/homelab/entrypoint-upstream-rest.sh' >'/homelab/entrypoint-final.sh' && \
+    chmod u=rx,go= '/homelab/entrypoint-final.sh'
 
 FROM ghcr.io/gethomepage/homepage:v2.8.0@sha256:019d8f063a7299e7c1c51ee4a70b692291809af3244894fbec2c2ac7d1f71b18 AS runtime_dirs
 USER root
@@ -176,9 +176,9 @@ FROM ghcr.io/gethomepage/homepage:v2.8.0@sha256:019d8f063a7299e7c1c51ee4a70b6922
 LABEL build.user="matejkosiarcik" \
     dev.dozzle.icon="none"
 USER root
-RUN rm -rf /app/.next/server/pages /app/config /app/config/logs
+RUN rm -rf '/app/.next/server/pages' '/app/config' '/app/config/logs'
 COPY --from=prefinal /etc/group /etc/passwd /etc/shadow /etc/
-RUN chown -R homelab:homelab /app
+RUN chown -R homelab:homelab '/app'
 COPY --from=prefinal --chown=homelab:homelab /homelab /homelab
 COPY --from=prefinal --chown=homelab:homelab /home/homelab /home/homelab
 COPY --from=prefinal --chown=homelab:homelab /app/public/icons /app/public/icons

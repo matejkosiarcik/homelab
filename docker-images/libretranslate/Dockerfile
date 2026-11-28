@@ -10,7 +10,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_libretran
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_libretranslate_build_aptlibcache \
     apt-get update -qq && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
-        build-essential cmake g++ gcc libprotobuf-dev libsentencepiece-dev libsentencepiece0 pkg-config procps protobuf-compiler python3 python3-dev python3-pip python3-sentencepiece sentencepiece >/dev/null && \
+        build-essential cmake g++ gcc libprotobuf-dev libsentencepiece-dev libsentencepiece0 pkg-config procps protobuf-compiler python3 python3-dev python3-pip python3-sentencepiece sentencepiece >'/dev/null' && \
     rm -rf /var/lib/apt/lists/*
 COPY ./docker-images/libretranslate/requirements.txt ./
 ENV PIP_DISABLE_PIP_VERSION_CHECK="1" \
@@ -22,12 +22,12 @@ ENV PATH="/homelab/python-vendor/bin:${PATH}" \
     PYTHONPATH="/homelab/python-vendor"
 # hadolint ignore=DL3001
 RUN --mount=type=cache,target=/root/.local,sharing=locked,id=homelab_libretranslate_build_language_models \
-    libretranslate_pid="$(libretranslate --debug --update-models >./status.txt 2>&1 & printf '%s' "${!}")" && \
+    libretranslate_pid="$(libretranslate --debug --update-models >'./status.txt' 2>&1 & printf '%s' "${!}")" && \
     sleep 1 && \
-    while ps -p "${libretranslate_pid}" >/dev/null 2>&1 && ! grep 'Running on ' <./status.txt >/dev/null; do true && \
+    while ps -p "${libretranslate_pid}" >'/dev/null' 2>&1 && ! grep 'Running on ' <'./status.txt' >'/dev/null'; do true && \
         sleep 5 && \
     true; done && \
-    if ! ps -p "${libretranslate_pid}" >/dev/null 2>&1; then true && \
+    if ! ps -p "${libretranslate_pid}" >'/dev/null' 2>&1; then true && \
         printf 'Error during libretranslate update, process not running\n' >&2 && \
         exit 1 && \
     true; fi && \
@@ -44,13 +44,13 @@ WORKDIR /homelab
 COPY ./docker-images/.shared/healthchecks/http-healthcheck/main.go ./docker-images/.shared/healthchecks/http-healthcheck/go.mod ./docker-images/.shared/healthchecks/http-healthcheck/go.sum /homelab/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
-    CGO_ENABLED=0 GOOS=linux go build -installsuffix cgo -o healthcheck .
+    CGO_ENABLED=0 GOOS=linux go build -installsuffix cgo -o './healthcheck' .
 
 ### Other ###
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_dir
 USER root
-RUN mkdir /empty
+RUN mkdir '/empty'
 
 ### User setup ###
 
@@ -92,7 +92,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_libretran
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_libretranslate_package_libsentencepiece_aptlibcache \
     apt-get update && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
-        python3 >/dev/null && \
+        python3 >'/dev/null' && \
     rm -rf /var/lib/apt/lists/*
 COPY --from=prefinal /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=prefinal --chown=homelab:homelab /homelab /homelab

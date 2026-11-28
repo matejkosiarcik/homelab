@@ -46,4 +46,4 @@ fi
 log INFO 'App check successful'
 
 log INFO 'Starting PiHole Prometheus exporter'
-exec /homelab/bin/pihole-exporter "${@}"
+exec '/homelab/bin/pihole-exporter' "${@}"

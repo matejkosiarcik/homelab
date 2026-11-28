@@ -12,7 +12,7 @@ check_volume_directory() {
     # Create a temporary directory inside the mounted volume
     case "${volume_access}" in
     rw)
-        if volume_probe="$(mktemp -d "${volume_path}/.homelab-write-check.XXXXXXXX" 2>/dev/null)"; then
+        if volume_probe="$(mktemp -d "${volume_path}/.homelab-write-check.XXXXXXXX" 2>'/dev/null')"; then
             rm -rf "${volume_probe}" || return 1
         else
             printf 'Error: Volume directory must be writable: %s\n' "${volume_path}" >&2
@@ -20,7 +20,7 @@ check_volume_directory() {
         fi
         ;;
     ro)
-        if volume_probe="$(mktemp -d "${volume_path}/.homelab-write-check.XXXXXXXX" 2>/dev/null)"; then
+        if volume_probe="$(mktemp -d "${volume_path}/.homelab-write-check.XXXXXXXX" 2>'/dev/null')"; then
             rm -rf "${volume_probe}" || return 1
             printf 'Error: Volume directory must not be writable: %s\n' "${volume_path}" >&2
             return 1
@@ -45,13 +45,13 @@ check_volume_file() {
     # Open the file in append mode without writing anything -> checks access without changing contents
     case "${volume_access}" in
     rw)
-        if ! (true >>"${volume_path}") 2>/dev/null; then
+        if ! (true >>"${volume_path}") 2>'/dev/null'; then
             printf 'Error: Volume file must be writable: %s\n' "${volume_path}" >&2
             return 1
         fi
         ;;
     ro)
-        if (true >>"${volume_path}") 2>/dev/null; then
+        if (true >>"${volume_path}") 2>'/dev/null'; then
             printf 'Error: Volume file must not be writable: %s\n' "${volume_path}" >&2
             return 1
         fi

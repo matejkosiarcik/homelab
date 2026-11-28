@@ -9,17 +9,17 @@ WORKDIR /homelab
 COPY ./docker-images/.shared/healthchecks/http-healthcheck/main.go ./docker-images/.shared/healthchecks/http-healthcheck/go.mod ./docker-images/.shared/healthchecks/http-healthcheck/go.sum /homelab/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
-    CGO_ENABLED=0 GOOS=linux go build -installsuffix cgo -o healthcheck .
+    CGO_ENABLED=0 GOOS=linux go build -installsuffix cgo -o './healthcheck' .
 
 ### Other ###
 
 FROM linuxserver/unifi-network-application:10.6.109@sha256:31d2bc6f7df15fd737d7995e3907bf24e106e8b55deae22ad7bdea183c9b2e8b AS entrypoint
 USER root
 COPY ./docker-images/unifi-network-application/entrypoint-extra.sh /homelab/
-RUN head -n 1 /init >/homelab/entrypoint-upstream-shebang.sh && \
-    tail -n +2 /init >/homelab/entrypoint-upstream-rest.sh && \
-    cat /homelab/entrypoint-upstream-shebang.sh /homelab/entrypoint-extra.sh /homelab/entrypoint-upstream-rest.sh >/homelab/entrypoint-final.sh && \
-    chmod 0550 /homelab/entrypoint-final.sh
+RUN head -n 1 '/init' >'/homelab/entrypoint-upstream-shebang.sh' && \
+    tail -n +2 '/init' >'/homelab/entrypoint-upstream-rest.sh' && \
+    cat '/homelab/entrypoint-upstream-shebang.sh' '/homelab/entrypoint-extra.sh' '/homelab/entrypoint-upstream-rest.sh' >'/homelab/entrypoint-final.sh' && \
+    chmod 0550 '/homelab/entrypoint-final.sh'
 
 FROM linuxserver/unifi-network-application:10.6.109@sha256:31d2bc6f7df15fd737d7995e3907bf24e106e8b55deae22ad7bdea183c9b2e8b AS runtime_dirs
 USER root
@@ -45,10 +45,10 @@ ARG GID=1000
 ARG UID=1000
 COPY ./docker-images/.shared/build-utils/create-user.sh /homelab/
 RUN sh '/homelab/create-user.sh' && \
-    grep -E '^homelab:' </etc/group | sed 's~^homelab~abc~' | sponge --append /etc/group && \
-    grep -E '^homelab:' </etc/passwd | sed 's~^homelab~abc~' | sponge --append /etc/passwd && \
-    grep -E '^homelab:' </etc/group | sed 's~^homelab~unifi~' | sponge --append /etc/group && \
-    grep -E '^homelab:' </etc/passwd | sed 's~^homelab~unifi~' | sponge --append /etc/passwd && \
+    grep -E '^homelab:' <'/etc/group' | sed 's~^homelab~abc~' | sponge --append '/etc/group' && \
+    grep -E '^homelab:' <'/etc/passwd' | sed 's~^homelab~abc~' | sponge --append '/etc/passwd' && \
+    grep -E '^homelab:' <'/etc/group' | sed 's~^homelab~unifi~' | sponge --append '/etc/group' && \
+    grep -E '^homelab:' <'/etc/passwd' | sed 's~^homelab~unifi~' | sponge --append '/etc/passwd' && \
     pwconv && \
     passwd --lock homelab && \
     passwd --lock abc && \
@@ -79,11 +79,11 @@ RUN find '.' \( -name 'favicon*.png' -or -name 'favicon*.ico' \) -type f -regex 
         printf 'File "favicon.ico" not found\n' >&2 && \
         exit 1 && \
     true; fi && \
-    ln -s /config/data /usr/lib/unifi/data && \
-    ln -s /config/logs /usr/lib/unifi/logs && \
-    ln -s /run/unifi /usr/lib/unifi/run && \
-    rm -rf /defaults && \
-    chown -R homelab:homelab /usr/lib/unifi
+    ln -s '/config/data' '/usr/lib/unifi/data' && \
+    ln -s '/config/logs' '/usr/lib/unifi/logs' && \
+    ln -s '/run/unifi' '/usr/lib/unifi/run' && \
+    rm -rf '/defaults' && \
+    chown -R homelab:homelab '/usr/lib/unifi'
 COPY --from=prefinal --chown=homelab:homelab /homelab /homelab
 COPY --from=prefinal --chown=homelab:homelab /home/homelab /home/homelab
 COPY --from=prefinal --chown=homelab:homelab /fsroot/entrypoint/init /

@@ -23,7 +23,7 @@ log() {
 
 if timeout 30s sh -c '
     set -euf
-    until curl --silent --fail --insecure --max-time 2 "https://app:443/api/healthcheck" >/dev/null; do
+    until curl --silent --fail --insecure --max-time 2 "https://app:443/api/healthcheck" >'/dev/null'; do
         sleep 1
     done
 '; then

@@ -6,10 +6,10 @@ FROM reportportal/migrations:6.0.0@sha256:d21404ffefac0260fff86ededcf8fd81c73e42
 USER nonroot
 WORKDIR /homelab
 COPY ./docker-images/reportportal/migrations/entrypoint-extra-end.sh ./docker-images/reportportal/migrations/entrypoint-extra-start.sh /homelab/
-RUN head -n 1 /entrypoint.sh >/homelab/entrypoint-upstream-shebang.sh && \
-    tail -n +2 /entrypoint.sh >/homelab/entrypoint-upstream-rest.sh && \
-    cat /homelab/entrypoint-upstream-shebang.sh /homelab/entrypoint-extra-start.sh /homelab/entrypoint-upstream-rest.sh /homelab/entrypoint-extra-end.sh | sed 's~exec /wait-for-it.sh~bash /wait-for-it.sh~g' >/homelab/entrypoint-final.sh && \
-    chmod u=rx,go= /homelab/entrypoint-final.sh
+RUN head -n 1 '/entrypoint.sh' >'/homelab/entrypoint-upstream-shebang.sh' && \
+    tail -n +2 '/entrypoint.sh' >'/homelab/entrypoint-upstream-rest.sh' && \
+    cat '/homelab/entrypoint-upstream-shebang.sh' '/homelab/entrypoint-extra-start.sh' '/homelab/entrypoint-upstream-rest.sh' '/homelab/entrypoint-extra-end.sh' | sed 's~exec /wait-for-it.sh~bash /wait-for-it.sh~g' >'/homelab/entrypoint-final.sh' && \
+    chmod u=rx,go= '/homelab/entrypoint-final.sh'
 
 ### Healthcheck ###
 
@@ -19,7 +19,7 @@ WORKDIR /homelab
 COPY ./docker-images/.shared/healthchecks/http-healthcheck/main.go ./docker-images/.shared/healthchecks/http-healthcheck/go.mod ./docker-images/.shared/healthchecks/http-healthcheck/go.sum /homelab/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
-    CGO_ENABLED=0 GOOS=linux go build -installsuffix cgo -o healthcheck .
+    CGO_ENABLED=0 GOOS=linux go build -installsuffix cgo -o './healthcheck' .
 
 ### Users ###
 
