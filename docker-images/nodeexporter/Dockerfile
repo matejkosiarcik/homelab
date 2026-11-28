@@ -1,9 +1,78 @@
 # syntax=docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
 
+### Build config ###
+
+FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS gitconfig
+USER root
+WORKDIR /homelab
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_gitconfig_aptcache \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_gitconfig_aptlibcache \
+    apt-get update -qq && \
+    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
+        ca-certificates curl >'/dev/null' && \
+    rm -rf /var/lib/apt/lists/* && \
+    printf '' >'/root/.gitconfig'
+# TODO: Re-enable cache below:
+# COPY ./docker-images/.shared/anticache.txt /homelab/
+# RUN printf '' >/root/.gitconfig && \
+#     { curl --fail --silent 'https://gitcache-github.matejhome.com' || exit 0; } && \
+#     git config --global 'url.https://gitcache-github.matejhome.com/.insteadOf' 'https://github.com/'
+
+### Dependencies ###
+
+FROM python:3.15.2-slim@sha256:63bb298d2b7b88f176f51b5189f54ce6535c997682ea70885d2132f5d473a8a5 AS gitman
+USER root
+WORKDIR /homelab
+COPY ./docker-images/.shared/dependencies/gitman/requirements.txt /homelab/
+ENV PIP_DISABLE_PIP_VERSION_CHECK="1" \
+    PIP_ROOT_USER_ACTION="ignore" \
+    PYTHONDONTWRITEBYTECODE="1"
+RUN --mount=type=cache,target=/root/.cache/pip,sharing=shared,id=homelab_python_pipcache \
+    python3 -m pip install --quiet --no-compile --require-hashes --requirement './requirements.txt' --target './python-vendor'
+
 ### App ###
 
-FROM prom/node-exporter:v1.13.1@sha256:7296504d4ada44b7d7ab4431e27e9f9900d8488f8d55842f4b12ae2704e16dfe AS nodeexporter_app
+FROM python:3.15.2-slim@sha256:63bb298d2b7b88f176f51b5189f54ce6535c997682ea70885d2132f5d473a8a5 AS nodeexporter_gitman
 USER root
+WORKDIR /homelab
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_nodeexporter_gitman_aptcache \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_nodeexporter_gitman_aptlibcache \
+    apt-get update -qq && \
+    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
+        git retry >'/dev/null' && \
+    rm -rf /var/lib/apt/lists/*
+COPY --from=gitman /homelab/python-vendor /homelab/python-vendor
+ENV GITMAN_CACHE="/root/.gitcache" \
+    PATH="/homelab/python-vendor/bin:${PATH}" \
+    PYTHONPATH="/homelab/python-vendor"
+COPY ./docker-images/nodeexporter/gitman.yml /homelab/
+COPY --from=gitconfig /root/.gitconfig /root/.gitconfig
+RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_gitcache \
+    retry --times=3 -- gitman install --quiet && \
+    git -C '/homelab/gitman-repositories/node_exporter' tag --merged HEAD --list 'v*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1 >'/homelab/node-exporter-version.txt' && \
+    test -s '/homelab/node-exporter-version.txt' && \
+    rm -rf '/homelab/gitman-repositories/node_exporter/.git'
+
+FROM golang:1.27.4-trixie@sha256:430985542100b871e108ccc00e8dcc5eef08ca14ee5825e98ebf563d8ffec4ee AS nodeexporter_build
+USER root
+WORKDIR /homelab
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_nodeexporter_build_aptcache \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_nodeexporter_build_aptlibcache \
+    apt-get update -qq && \
+    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
+        binutils file >'/dev/null' && \
+    rm -rf /var/lib/apt/lists/*
+COPY --from=nodeexporter_gitman /homelab/node-exporter-version.txt /homelab/
+ENV CGO_ENABLED="0"
+RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
+    --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
+    version="$(cat '/homelab/node-exporter-version.txt')" && \
+    go mod init 'homelab-node-exporter-build' && \
+    go get "github.com/prometheus/node_exporter@${version}" && \
+    go build -ldflags="-s -w -buildid= -X github.com/prometheus/common/version.Version=${version#v}" -buildvcs=false -o './node_exporter' 'github.com/prometheus/node_exporter' && \
+    strip --strip-all './node_exporter'
+COPY ./docker-images/.shared/build-utils/validate-executable.sh /homelab/
+RUN sh './validate-executable.sh' './node_exporter'
 
 ### Healthcheck ###
 
@@ -34,13 +103,13 @@ RUN sh '/homelab/create-user.sh' && \
 
 FROM scratch AS homelab_dir
 WORKDIR /homelab
-COPY --from=nodeexporter_app /bin/node_exporter /homelab/bin/
 COPY --from=healthcheck_build /homelab/healthcheck /homelab/bin/
 
 FROM scratch AS prefinal
 COPY --from=user_setup /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=user_setup /home/homelab /home/homelab
 COPY --from=homelab_dir /homelab /homelab
+COPY --from=nodeexporter_build /homelab/node_exporter /usr/bin/
 
 ### Final ###
 
@@ -51,11 +120,12 @@ USER root
 COPY --from=prefinal /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=prefinal --chown=homelab:homelab /homelab /homelab
 COPY --from=prefinal --chown=homelab:homelab /home/homelab /home/homelab
+COPY --from=prefinal /usr/bin/ /usr/bin/
 ENV HOMELAB_CONTAINER_NAME="nodeexporter" \
     HOMELAB_CONTAINER_VARIANT="default" \
-    PATH="/homelab/bin:${PATH}" \
+    PATH="/homelab/bin:/usr/bin:/bin" \
     TZ="Europe/Bratislava"
 USER homelab
 HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:9100\"}" ]
-ENTRYPOINT [ "/homelab/bin/node_exporter" ]
+ENTRYPOINT [ "/usr/bin/node_exporter" ]
 CMD [ "--path.rootfs=/host" ]
