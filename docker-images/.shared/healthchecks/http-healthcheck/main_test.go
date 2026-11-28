@@ -18,6 +18,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -34,8 +35,9 @@ func TestEndpointArguments(t *testing.T) {
 	}
 	err = parser.Parse([]string{
 		"--endpoint", `{"url":"https://localhost/a","method":"POST","body":"","status":"200,204","insecure":true,"tlsServerCACert":"ca","tlsClientCert":"cert","tlsClientKey":"key","basicAuthUsername":"user","basicAuthPassword":"pass","basicAuthUsernameEnv":"USER_ENV","basicAuthPasswordEnv":"PASS_ENV"}`,
-		"--endpoint", `{"url":"http://localhost/b","bodyRegex":"ready"}`,
+		"--endpoint", `{"url":"http://localhost/b","bodyRegex":"ready","noRedirect":true}`,
 		"--endpoint", `{"url":"http://localhost/c","bodyJSON":".healthy"}`,
+		"--endpoint", `{"url":"process:///tail","processArgument":"/var/log/app.log"}`,
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -43,8 +45,9 @@ func TestEndpointArguments(t *testing.T) {
 	empty := ""
 	want := []healthcheckArgs{
 		{URL: "https://localhost/a", Method: "POST", Body: &empty, Status: "200,204", Insecure: true, TLSServerCACert: "ca", TLSClientCert: "cert", TLSClientKey: "key", BasicAuthUsername: "user", BasicAuthPassword: "pass", BasicAuthUsernameEnv: "USER_ENV", BasicAuthPasswordEnv: "PASS_ENV"},
-		{URL: "http://localhost/b", Method: "GET", BodyRegex: "ready"},
+		{URL: "http://localhost/b", Method: "GET", BodyRegex: "ready", NoRedirect: true},
 		{URL: "http://localhost/c", Method: "GET", BodyJSON: ".healthy"},
+		{URL: "process:///tail", Method: "GET", ProcessArgument: "/var/log/app.log"},
 	}
 	if !reflect.DeepEqual(args.Endpoints, want) {
 		t.Errorf("endpoints = %#v, want %#v", args.Endpoints, want)
@@ -119,7 +122,7 @@ func TestInvalidEndpointArguments(t *testing.T) {
 func TestCheckEndpointsConcurrentAndIndependent(t *testing.T) {
 	arrived := make(chan struct{}, 2)
 	release := make(chan struct{})
-	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+	handler := http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
 		arrived <- struct{}{}
 		<-release
 		if request.URL.Path == "/bad" {
@@ -129,14 +132,17 @@ func TestCheckEndpointsConcurrentAndIndependent(t *testing.T) {
 		if _, err := writer.Write([]byte("ready")); err != nil {
 			t.Errorf("writer.Write() error = %v", err)
 		}
-	}))
+	})
+	server := httptest.NewServer(handler)
 	defer server.Close()
+	tlsServer := httptest.NewTLSServer(handler)
+	defer tlsServer.Close()
 	body := "ready"
 	results := make(chan []error, 1)
 	go func() {
 		results <- checkEndpoints([]healthcheckArgs{
 			{URL: server.URL + "/good", Body: &body},
-			{URL: server.URL + "/bad"},
+			{URL: tlsServer.URL + "/bad", Insecure: true},
 		})
 	}()
 	for range 2 {
@@ -151,6 +157,100 @@ func TestCheckEndpointsConcurrentAndIndependent(t *testing.T) {
 	errs := <-results
 	if errs[0] != nil || errs[1] == nil {
 		t.Errorf("checkEndpoints() = %v, want success then failure", errs)
+	}
+}
+
+func TestFindProcess(t *testing.T) {
+	procDir := t.TempDir()
+	for pid, cmdline := range map[string]string{
+		strconv.Itoa(os.Getpid() + 1): "/usr/bin/inotifywait\x00--monitor\x00/path\x00",
+		strconv.Itoa(os.Getpid() + 2): "/homelab/bin/samba_statusd\x00",
+		strconv.Itoa(os.Getpid() + 3): "",
+		"not-a-pid":                   "/homelab/bin/ignored\x00",
+	} {
+		dir := filepath.Join(procDir, pid)
+		if err := os.Mkdir(dir, 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, "cmdline"), []byte(cmdline), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, name := range []string{"inotifywait", "samba_statusd"} {
+		if err := findProcess(procDir, name, ""); err != nil {
+			t.Errorf("findProcess(%q): %v", name, err)
+		}
+	}
+	for _, name := range []string{"inotify", "ignored", "missing"} {
+		if err := findProcess(procDir, name, ""); err == nil {
+			t.Errorf("findProcess(%q) succeeded for a missing process", name)
+		}
+	}
+	if err := findProcess(procDir, "inotifywait", "/path"); err != nil {
+		t.Errorf("process argument was not found: %v", err)
+	}
+	if err := findProcess(procDir, "inotifywait", "/other"); err == nil {
+		t.Error("a different process argument must not match")
+	}
+}
+
+func TestFindProcessIgnoresSelf(t *testing.T) {
+	procDir := t.TempDir()
+	writeProcess := func(pid int, cmdline string) {
+		t.Helper()
+		dir := filepath.Join(procDir, strconv.Itoa(pid))
+		if err := os.Mkdir(dir, 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, "cmdline"), []byte(cmdline), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	writeProcess(os.Getpid(), "/homelab/bin/healthcheck\x00self-argument\x00")
+	if err := findProcess(procDir, "healthcheck", ""); err == nil {
+		t.Error("healthcheck must not match itself")
+	}
+	if err := findProcess(procDir, "healthcheck", "self-argument"); err == nil {
+		t.Error("healthcheck must not match itself by argument")
+	}
+
+	writeProcess(os.Getpid()+1, "/homelab/bin/healthcheck\x00other-argument\x00")
+	if err := findProcess(procDir, "healthcheck", "other-argument"); err != nil {
+		t.Errorf("another matching process must be detected: %v", err)
+	}
+	if err := findProcess(procDir, "healthcheck", "self-argument"); err == nil {
+		t.Error("another process must not make the healthcheck's own argument match")
+	}
+}
+
+func TestFindListener(t *testing.T) {
+	procNetDir := t.TempDir()
+	for name, contents := range map[string]string{
+		"tcp":  "sl local_address rem_address st\n0: 0100007F:1A85 00000000:0000 0A\n1: 0100007F:2328 00000000:0000 01\n",
+		"tcp6": "sl local_address rem_address st\n0: 00000000000000000000000000000000:20FB 00000000000000000000000000000000:0000 0A\n",
+		"udp":  "sl local_address rem_address st\n0: 00000000:0035 00000000:0000 07\n1: 0100007F:2328 0100007F:0035 01\n",
+		"udp6": "sl local_address rem_address st\n0: 00000000000000000000000000000000:0D96 00000000000000000000000000000000:0000 07\n",
+	} {
+		if err := os.WriteFile(filepath.Join(procNetDir, name), []byte(contents), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, test := range []struct {
+		protocol string
+		port     int
+	}{{"tcp", 6789}, {"tcp", 8443}, {"udp", 53}, {"udp", 3478}} {
+		if err := findListener(procNetDir, test.protocol, test.port); err != nil {
+			t.Errorf("findListener(%s, %d): %v", test.protocol, test.port, err)
+		}
+	}
+	for _, protocol := range []string{"tcp", "udp"} {
+		if err := findListener(procNetDir, protocol, 9000); err == nil {
+			t.Errorf("an established %s connection must not count as a listener", protocol)
+		}
+		if err := findListener(procNetDir, protocol, 9999); err == nil {
+			t.Errorf("a missing %s port must not count as a listener", protocol)
+		}
 	}
 }
 
@@ -177,6 +277,27 @@ func TestCheckHTTP(t *testing.T) {
 	})
 	if err != nil {
 		t.Errorf("checkHTTP() error = %v", err)
+	}
+}
+
+func TestCheckHTTPRedirects(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		if request.URL.Path == "/redirect" {
+			http.Redirect(writer, request, "/ready", http.StatusFound)
+			return
+		}
+		writer.WriteHeader(http.StatusNoContent)
+	}))
+	t.Cleanup(server.Close)
+
+	if err := checkHTTP(healthcheckArgs{URL: server.URL + "/redirect", Status: "204"}); err != nil {
+		t.Errorf("default redirect handling: %v", err)
+	}
+	if err := checkHTTP(healthcheckArgs{URL: server.URL + "/redirect", Status: "302", NoRedirect: true}); err != nil {
+		t.Errorf("checking redirect response: %v", err)
+	}
+	if err := checkHTTP(healthcheckArgs{URL: server.URL + "/redirect", Status: "204", NoRedirect: true}); err == nil {
+		t.Error("expected redirect response to fail when status 204 is required")
 	}
 }
 

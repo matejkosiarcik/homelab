@@ -39,6 +39,8 @@ type healthcheckArgs struct {
 	BodyJSON             string  `json:"bodyJSON"`
 	Status               string  `json:"status"`
 	Insecure             bool    `json:"insecure"`
+	NoRedirect           bool    `json:"noRedirect"`
+	ProcessArgument      string  `json:"processArgument"`
 	TLSServerCACert      string  `json:"tlsServerCACert"`
 	TLSClientCert        string  `json:"tlsClientCert"`
 	TLSClientKey         string  `json:"tlsClientKey"`
@@ -54,13 +56,15 @@ type commandArgs struct {
 
 func (commandArgs) Epilogue() string {
 	return `Endpoint JSON fields:
-		url                    Required file, http, https, or tcp URL; expands ${NAME} and ${NAME:-default}
+		url                    Required file, http, https, tcp, tcpl, udpl, or process URL; expands ${NAME} and ${NAME:-default}
 		method                 HTTP method (default: GET)
 		body                   Exact response or file body
 		bodyRegex              Regular expression for the response or file body
 		bodyJSON               jq query that must return a truthy result
 		status                 HTTP status codes and ranges, e.g. "200,400-404" (default: "200-299")
 		insecure               Skip TLS certificate verification (default: false)
+		noRedirect             Check the response without following redirects (default: false)
+		processArgument        Require an exact argument in a process URL check
 		tlsServerCACert        PEM server CA certificate path
 		tlsClientCert          PEM client certificate path
 		tlsClientKey           PEM client private key path
@@ -205,6 +209,102 @@ func tcpAddress(endpoint *url.URL) (string, error) {
 	}
 
 	return endpoint.Host, nil
+}
+
+// Inspect sockets without connecting to them on every healthcheck
+func checkListener(args healthcheckArgs, protocol string) error {
+	endpoint, err := url.Parse(args.URL)
+	if err != nil {
+		return fmt.Errorf("parsing %s listener URL: %w", strings.ToUpper(protocol), err)
+	}
+	host, portText, err := net.SplitHostPort(endpoint.Host)
+	if err != nil || host != "" || endpoint.User != nil || endpoint.Path != "" || endpoint.RawQuery != "" || endpoint.Fragment != "" {
+		return fmt.Errorf("%s listener URL must contain only a port, for example %sl://:6789", strings.ToUpper(protocol), protocol)
+	}
+	port, err := strconv.Atoi(portText)
+	if err != nil || port < 1 || port > 65535 {
+		return fmt.Errorf("%s listener URL must contain a valid port", strings.ToUpper(protocol))
+	}
+	return findListener("/proc/net", protocol, port)
+}
+
+func findListener(procNetDir, protocol string, port int) error {
+	state := "0A"
+	if protocol == "udp" {
+		state = "07"
+	}
+	readTable := false
+	for _, table := range []string{protocol, protocol + "6"} {
+		data, err := os.ReadFile(filepath.Join(procNetDir, table))
+		if errors.Is(err, os.ErrNotExist) {
+			continue
+		}
+		if err != nil {
+			return fmt.Errorf("reading %s socket table: %w", strings.ToUpper(protocol), err)
+		}
+		readTable = true
+		for _, line := range strings.Split(string(data), "\n") {
+			fields := strings.Fields(line)
+			if len(fields) < 4 || fields[3] != state {
+				continue
+			}
+			_, portHex, found := strings.Cut(fields[1], ":")
+			parsedPort, err := strconv.ParseUint(portHex, 16, 16)
+			if found && err == nil && int(parsedPort) == port {
+				return nil
+			}
+		}
+	}
+	if !readTable {
+		return fmt.Errorf("%s socket tables are unavailable", strings.ToUpper(protocol))
+	}
+	return fmt.Errorf("no %s listener on port %d", strings.ToUpper(protocol), port)
+}
+
+func checkProcess(args healthcheckArgs) error {
+	endpoint, err := url.Parse(args.URL)
+	if err != nil {
+		return fmt.Errorf("parsing process URL: %w", err)
+	}
+	name := strings.TrimPrefix(endpoint.Path, "/")
+	if endpoint.Host != "" || endpoint.User != nil || endpoint.RawQuery != "" || endpoint.Fragment != "" || name == "" || strings.Contains(name, "/") || name == "." || name == ".." {
+		return errors.New("process URL must contain one executable name, for example process:///supercronic")
+	}
+	return findProcess("/proc", name, args.ProcessArgument)
+}
+
+func findProcess(procDir, name, argument string) error {
+	entries, err := os.ReadDir(procDir)
+	if err != nil {
+		return fmt.Errorf("reading process directory: %w", err)
+	}
+	selfPID := os.Getpid()
+	for _, entry := range entries {
+		pid, err := strconv.Atoi(entry.Name())
+		if err != nil || !entry.IsDir() || pid == selfPID {
+			continue
+		}
+		cmdline, err := os.ReadFile(filepath.Join(procDir, entry.Name(), "cmdline"))
+		if err != nil || len(cmdline) == 0 {
+			continue
+		}
+		arguments := bytes.Split(cmdline, []byte{0})
+		if filepath.Base(string(arguments[0])) != name {
+			continue
+		}
+		if argument == "" {
+			return nil
+		}
+		for _, value := range arguments[1:] {
+			if string(value) == argument {
+				return nil
+			}
+		}
+	}
+	if argument != "" {
+		return fmt.Errorf("process %q with argument %q is not running", name, argument)
+	}
+	return fmt.Errorf("process %q is not running", name)
 }
 
 func checkFile(args healthcheckArgs) error {
@@ -475,6 +575,11 @@ func checkHTTP(args healthcheckArgs) error {
 	transport := &http.Transport{TLSClientConfig: tlsConfig}
 	defer transport.CloseIdleConnections()
 	client := &http.Client{Timeout: checkTimeout, Transport: transport}
+	if args.NoRedirect {
+		client.CheckRedirect = func(_ *http.Request, _ []*http.Request) error {
+			return http.ErrUseLastResponse
+		}
+	}
 	request, err := http.NewRequest(args.Method, args.URL, nil)
 	if err != nil {
 		return fmt.Errorf("creating request: %w", err)
@@ -520,10 +625,16 @@ func checkEndpoint(args healthcheckArgs) error {
 		return checkFile(args)
 	case "tcp":
 		return checkTCP(args)
+	case "tcpl":
+		return checkListener(args, "tcp")
+	case "udpl":
+		return checkListener(args, "udp")
+	case "process":
+		return checkProcess(args)
 	case "http", "https":
 		return checkHTTP(args)
 	default:
-		return fmt.Errorf("unsupported URL protocol %q; use file, http, https, or tcp", endpoint.Scheme)
+		return fmt.Errorf("unsupported URL protocol %q; use file, http, https, tcp, tcpl, udpl, or process", endpoint.Scheme)
 	}
 }
 
