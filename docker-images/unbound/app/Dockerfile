@@ -66,7 +66,7 @@ RUN unbound_version="$(cat '/homelab/unbound-version.txt')" && \
     tar -xzf '/homelab/unbound.tar.gz' --strip-components=1 -C '/homelab/unbound' && \
     rm '/homelab/unbound.tar.gz'
 WORKDIR /homelab/unbound
-RUN CFLAGS='-Os' LDFLAGS='-Wl,--build-id=none' './configure' \
+RUN CFLAGS='-Os -flto=auto' LDFLAGS='-Os -flto=auto -Wl,-O1,--build-id=none' './configure' \
         --prefix='/homelab' \
         --sysconfdir='/homelab' \
         --with-conf-file='/homelab/unbound.conf' \
@@ -76,8 +76,7 @@ RUN CFLAGS='-Os' LDFLAGS='-Wl,--build-id=none' './configure' \
         --with-libevent \
         --enable-subnet \
         --enable-fully-static \
-        --disable-shared \
-        --disable-flto && \
+        --disable-shared && \
     make -j"$(nproc)" unbound unbound-checkconf unbound-control && \
     strip --strip-all './unbound' './unbound-checkconf' './unbound-control'
 WORKDIR /homelab
@@ -238,9 +237,9 @@ USER root
 COPY --from=prefinal /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=prefinal --chown=homelab:homelab /home/homelab /home/homelab
 COPY --from=prefinal --chown=homelab:homelab /homelab /homelab
-COPY --from=prefinal /fsroot/bin/ /bin/
-COPY --from=prefinal /fsroot/usr/bin/ /usr/bin/
-COPY --from=prefinal /fsroot/usr/share/zoneinfo/ /usr/share/zoneinfo/
+COPY --from=prefinal --chown=homelab:homelab /fsroot/bin/ /bin/
+COPY --from=prefinal --chown=homelab:homelab /fsroot/usr/bin/ /usr/bin/
+COPY --from=prefinal --chown=homelab:homelab /fsroot/usr/share/zoneinfo/ /usr/share/zoneinfo/
 WORKDIR /homelab
 ENV HOMELAB_CONTAINER_NAME="unbound" \
     HOMELAB_CONTAINER_VARIANT="default" \
