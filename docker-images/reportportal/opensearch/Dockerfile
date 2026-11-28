@@ -79,4 +79,5 @@ ENV bootstrap.memory_lock="true" \
 # Port 9600 - OpenSearch Performance Analyzer
 EXPOSE 9200 9600
 
+# hadolint ignore=DL3025
 HEALTHCHECK --interval=10s --start-period=2m --timeout=10s --retries=3 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:9200/_cluster/health\",\"bodyJSON\":\".status == \\\"green\\\" or .status == \\\"yellow\\\"\"}" ]
