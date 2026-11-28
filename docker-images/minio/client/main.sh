@@ -33,6 +33,7 @@ fi
 
 # Wait for minio to start
 log INFO 'Waiting for minio deployment'
+# shellcheck disable=SC2016
 if timeout 30s sh -c '
     set -euf
     until curl --fail "${1}/minio/health/live"; do

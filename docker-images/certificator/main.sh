@@ -93,6 +93,7 @@ get_prod_certificate() {
 check_certbot_availability() {
     log INFO 'Checking certbot availability'
     export CERTBOT_HOMELAB_VIEWER_PASSWORD
+    # shellcheck disable=SC2016
     if timeout 45s sh -c '
         set -euf
         until curl --fail --silent --show-error --output "/dev/null" --user "homelab-viewer:${CERTBOT_HOMELAB_VIEWER_PASSWORD}" "https://certbot.matejhome.com/files/download/certificate.tar.xz"; do

@@ -24,6 +24,7 @@ log() {
 }
 
 # Wait for config file to be created (mostly relevant for initial setup)
+# shellcheck disable=SC2016
 if timeout 60s sh -c '
     set -euf
     until [ -f "${1}" ]; do

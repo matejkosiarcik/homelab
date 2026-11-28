@@ -31,6 +31,7 @@ printf 'starting\n' >'/homelab/tmpfs/status.txt'
 
 # Wait for target container to start
 log INFO "Waiting for container ${HOMELAB_SETUP_TARGET_CONTAINER}"
+# shellcheck disable=SC2016
 if timeout 30s sh -c '
     set -euf
     until [ -n "$(docker ps --quiet --filter "name=^${1}\$" --filter "status=running")" ]; do

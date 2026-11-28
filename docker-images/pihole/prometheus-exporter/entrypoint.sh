@@ -26,6 +26,7 @@ check_volume_directory 'rw' '/homelab/logs/healthcheck'
 
 # Test app availability before starting
 log INFO 'Checking app availability'
+# shellcheck disable=SC2016
 if timeout 90s sh -c '
     set -euf
     insecure=""
