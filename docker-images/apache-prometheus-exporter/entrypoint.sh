@@ -1,10 +1,6 @@
 #!/bin/sh
 set -euf
 
-# shellcheck source=/dev/null
-. '/homelab/check-volume.sh'
-check_volume 'rw' '/homelab/logs/healthcheck'
-
 # Define portable datetime format
 date_supports_milliseconds="$(date '+%3N')"
 case "${date_supports_milliseconds}" in
@@ -22,6 +18,12 @@ log() {
     done >&2
 }
 
+# shellcheck source=/dev/null
+. '/homelab/check-volume.sh'
+
+# Check mounted directories for correct mode
+check_volume_directory 'rw' '/homelab/logs/healthcheck'
+
 # Prepare graceful shutdown
 trap 'exit 0' TERM
 
@@ -33,6 +35,7 @@ fi
 # Test apache works and is reachable before starting
 APACHE_STATUS_HOST="${apache_host}"
 export APACHE_STATUS_HOST
+log INFO 'Checking Apache status endpoint availability'
 if timeout 90s sh <<'EOF'
 set -euf
 until curl --fail --silent --show-error --insecure --max-time 5 --user "status:${PROXY_STATUS_PASSWORD}" --output '/dev/null' "https://${APACHE_STATUS_HOST}/.apache/status?auto"; do
@@ -46,8 +49,10 @@ else
     log ERROR 'Timeout error: Apache status endpoint did not become available'
     exit "${timeout_status}"
 fi
+log INFO 'Apache status endpoint is available'
 
 # Start
+log INFO 'Starting Apache Prometheus exporter'
 prometheus-apache-exporter --insecure --scrape_uri="https://status:${PROXY_STATUS_PASSWORD}@${apache_host}/.apache/status?auto" &
 program_pid="${!}"
 wait "${program_pid}"

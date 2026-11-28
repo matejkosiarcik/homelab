@@ -55,7 +55,7 @@ FROM codeswhat/sockguard:2.4.9@sha256:2fa18c54c22c65947727d9ae1a3e6d7c4804afa0a0
 FROM busybox:1.38.0-uclibc@sha256:b2e35951f72501f6a99f1bf45bcfe6d4795be08c518c2f97d0ed2fe776958a3b AS busybox
 USER root
 RUN mkdir -p '/fsroot/bin' && \
-    cp -a '/bin/date' '/bin/sh' '/fsroot/bin/'
+    cp -a '/bin/busybox' '/bin/date' '/bin/sh' '/bin/mktemp' '/bin/rm' '/fsroot/bin/'
 
 ### User setup ###
 
@@ -80,6 +80,7 @@ COPY --from=healthcheck_build /homelab/healthcheck /homelab/bin/
 COPY --from=config /homelab/config/sockguard.yaml /homelab/sockguard.yaml
 COPY --from=sockguard_app /sockguard /homelab/bin/sockguard
 COPY ./docker-images/docker-sockguard/entrypoint.sh /homelab/
+COPY ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
 
 FROM scratch AS prefinal
 COPY --from=user_setup /etc/group /etc/passwd /etc/shadow /etc/

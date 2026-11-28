@@ -43,6 +43,7 @@ RUN sh '/homelab/create-user.sh' && \
 FROM scratch AS homelab_dir
 WORKDIR /homelab
 COPY ./docker-images/wayvnc/config.txt ./docker-images/wayvnc/entrypoint.sh /homelab/
+COPY ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
 COPY --from=envsubst_build /homelab/bin/envsubst /homelab/bin/
 
 FROM scratch AS prefinal

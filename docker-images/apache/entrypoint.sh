@@ -1,20 +1,6 @@
 #!/bin/sh
 set -euf
 
-# shellcheck source=/dev/null
-. '/homelab/check-volume.sh'
-check_volume 'ro' '/homelab/certs'
-check_volume 'rw' '/homelab/logs/apache'
-check_volume 'rw' '/homelab/logs/healthcheck'
-
-if [ "$(find '/homelab/users' -type f | wc -l)" -lt '1' ]; then
-    printf 'No user files found in /homelab/users\n' >&2
-    exit 1
-fi
-find '/homelab/users' -type f | while IFS= read -r file; do
-    check_readonly_file "${file}"
-done
-
 # Define portable datetime format
 date_supports_milliseconds="$(date '+%3N')"
 case "${date_supports_milliseconds}" in
@@ -35,6 +21,31 @@ log() {
     done >&2
 }
 export datetime_format
+
+# Check mounted directories for correct mode
+# shellcheck source=/dev/null
+. '/homelab/check-volume.sh'
+check_volume_directory 'ro' '/homelab/certs'
+check_volume_directory 'rw' '/homelab/logs/apache'
+check_volume_directory 'rw' '/homelab/logs/healthcheck'
+
+# Check mounted files for correct mode
+if [ "$(find '/homelab/users' -type f | wc -l)" -lt '1' ]; then
+    log ERROR 'No user files found in /homelab/users'
+    exit 1
+fi
+if ! failed_file="$(find '/homelab/users' -type f ! -exec sh -c '
+    set -euf
+    . "/homelab/check-volume.sh"
+    check_volume_file "ro" "${1}"
+' sh {} \; -print -quit)"; then
+    log ERROR 'Error: Could not inspect user files'
+    exit 1
+fi
+if [ -n "${failed_file}" ]; then
+    log ERROR 'Error: Failure during file inspection'
+    exit 1
+fi
 
 mkdir -p '/homelab/logs/apache'
 touch '/homelab/logs/apache/generic-access.log' '/homelab/logs/apache/generic-error.log' '/homelab/logs/apache/http-access.log' '/homelab/logs/apache/http-error.log' '/homelab/logs/apache/https-access.log' '/homelab/logs/apache/https-error.log'

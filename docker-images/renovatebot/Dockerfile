@@ -148,6 +148,7 @@ WORKDIR /homelab
 COPY --from=empty_dir /empty /homelab/logs
 COPY ./docker-images/.shared/cron-utils/cron-wrapper.sh /homelab/
 COPY ./docker-images/renovatebot/entrypoint.sh /homelab/
+COPY ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
 COPY ./docker-images/renovatebot/main.sh /homelab/
 COPY --from=healthcheck_build /homelab/healthcheck /homelab/bin/
 

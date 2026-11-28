@@ -30,6 +30,7 @@ RUN sh '/homelab/create-user.sh' && \
 FROM scratch AS homelab_dir
 WORKDIR /homelab
 COPY ./docker-images/kiwix/entrypoint.sh ./docker-images/kiwix/main.sh /homelab/
+COPY ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
 COPY --from=healthcheck_build /homelab/healthcheck /homelab/bin/
 COPY ./docker-images/kiwix/empty.zim /homelab/default-data/
 
@@ -54,5 +55,5 @@ ENV HOMELAB_CONTAINER_NAME="kiwix" \
     PATH="/homelab/bin:${PATH}" \
     TZ="Europe/Bratislava"
 USER homelab
-HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=1 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:8080\"}" ]
+HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=1 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:8080\"}", "--endpoint", "{\"url\":\"process:///inotifywait\"}", "--endpoint", "{\"url\":\"process:///xargs\"}" ]
 ENTRYPOINT [ "/bin/sh", "/homelab/entrypoint.sh" ]

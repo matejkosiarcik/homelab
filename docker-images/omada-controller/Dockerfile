@@ -79,4 +79,4 @@ ENV HOMELAB_CONTAINER_NAME="omadacontroller" \
     SSL_CERT_NAME="" \
     SSL_KEY_NAME="" \
     TZ="Europe/Bratislava"
-HEALTHCHECK --interval=10s --start-period=5m --timeout=5s --retries=1 CMD [ "healthcheck", "--endpoint", "{\"url\":\"https://127.0.0.1:${MANAGE_HTTPS_PORT:-8043}/login\",\"insecure\":true,\"status\":\"200\"}" ]
+HEALTHCHECK --interval=10s --start-period=5m --timeout=5s --retries=1 CMD [ "healthcheck", "--endpoint", "{\"url\":\"https://127.0.0.1:${MANAGE_HTTPS_PORT:-8043}/login\",\"insecure\":true,\"status\":\"200\"}", "--endpoint", "{\"url\":\"http://127.0.0.1:${MANAGE_HTTP_PORT:-8088}/\",\"status\":\"200-399\",\"noRedirect\":true}", "--endpoint", "{\"url\":\"http://127.0.0.1:${PORTAL_HTTP_PORT:-8088}/\",\"status\":\"200-399\",\"noRedirect\":true}", "--endpoint", "{\"url\":\"https://127.0.0.1:${PORTAL_HTTPS_PORT:-8843}/\",\"status\":\"200-399\",\"noRedirect\":true,\"insecure\":true}", "--endpoint", "{\"url\":\"https://127.0.0.1:${UPGRADE_HTTPS_PORT:-8043}/\",\"status\":\"200-399\",\"noRedirect\":true,\"insecure\":true}", "--endpoint", "{\"url\":\"tcp://127.0.0.1:27217\"}" ]

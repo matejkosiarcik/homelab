@@ -153,6 +153,7 @@ WORKDIR /homelab
 COPY --from=runwisp_build_backend /homelab/runwisp/apps/runwisp/runwisp /homelab/bin/
 COPY --from=config /homelab/config/runwisp.toml /homelab/runwisp.toml
 COPY ./docker-images/runwisp/entrypoint.sh /homelab/
+COPY ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
 
 FROM scratch AS prefinal
 COPY --from=user_setup /etc/group /etc/passwd /etc/shadow /etc/

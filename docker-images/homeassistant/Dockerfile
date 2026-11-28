@@ -40,6 +40,7 @@ RUN sh '/homelab/create-user.sh' && \
 FROM scratch AS homelab_dir
 USER root
 WORKDIR /homelab
+COPY ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
 COPY --from=healthcheck_build /homelab/healthcheck /homelab/bin/
 COPY ./docker-images/homeassistant/config/configuration.yaml /homelab/config/
 COPY ./docker-images/homeassistant/config/custom/ /homelab/config/custom/

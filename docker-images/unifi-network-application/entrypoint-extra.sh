@@ -1,6 +1,6 @@
 # shellcheck shell=sh
 
-saved_shell_options="${-}" # Preserve the calling entrypoint's shell options.
+saved_shell_options="${-}" # Preserve the calling entrypoint's shell options
 set -euf
 
 # Copy files to real "default"
@@ -11,7 +11,7 @@ cp -R '/homelab/original/defaults/.' '/defaults'
 if [ ! -e '/config/data/custom-certificates' ]; then
     original_dir="${PWD}"
     mkdir -p '/config/data/custom-certificates'
-    cd '/config/data/custom-certificates' || exit 1
+    cd '/config/data/custom-certificates'
     # mv ../keystore "./keystore.bak.$(date +"%Y-%m-%d_%H-%M-%S")"
 
     # Create certificate signing request
@@ -31,10 +31,10 @@ if [ ! -e '/config/data/custom-certificates' ]; then
     keytool -import -noprompt -alias unifi -file './unifi.crt' -keystore './keystore' -storepass aircontrolenterprise
 
     cp './keystore' '../keystore'
-    cd "${original_dir}" || exit 1
+    cd "${original_dir}"
 fi
 
-# Restore the calling entrypoint's shell options.
+# Restore the calling entrypoint's shell options
 case "${saved_shell_options}" in *e*) ;; *) set +e ;; esac
 case "${saved_shell_options}" in *u*) ;; *) set +u ;; esac
 case "${saved_shell_options}" in *f*) ;; *) set +f ;; esac

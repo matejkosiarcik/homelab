@@ -24,28 +24,24 @@ log() {
 }
 
 # Wait for config file to be created (mostly relevant for initial setup)
-timeout 60s sh <<EOF
-log() {
-    # \$1 - log level
-    # \$2+ - message
-
-    log_level="\${1}"
-    shift
-    log_timestamp="\$(date "${datetime_format}")"
-    printf '%s\n' "\${*}" | while IFS= read -r log_message || [ -n "\${log_message}" ]; do
-        printf '%s [%s]: %s\n' "\${log_timestamp}" "\${log_level}" "\${log_message}"
-    done >&2
-}
-
-while [ ! -f "${config_file}" ]; do
-    log INFO 'Waiting for config file'
+if timeout 60s sh <<EOF
+set -euf
+until [ -f "${config_file}" ]; do
+    printf '%s [INFO]: %s\n' "\$(date "${datetime_format}")" 'Waiting for config file' >&2
     sleep 1
 done
-while [ "$(wc -l <"${config_file}")" -eq 0 ]; do
-    log INFO 'Waiting for config file content'
+until [ "\$(wc -l <"${config_file}")" -ne 0 ]; do
+    printf '%s [INFO]: %s\n' "\$(date "${datetime_format}")" 'Waiting for config file content' >&2
     sleep 1
 done
 EOF
+then
+    true
+else
+    timeout_status="${?}"
+    log ERROR 'Timeout error: Jellyfin config did not become available'
+    exit "${timeout_status}"
+fi
 log INFO 'Config file found'
 
 sleep "${HOMELAB_SETUP_DELAY-5}"

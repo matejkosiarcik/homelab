@@ -99,7 +99,7 @@ RUN tag="$(cat '/homelab/curl-tag.txt')" && \
 FROM busybox:1.38.0-uclibc@sha256:b2e35951f72501f6a99f1bf45bcfe6d4795be08c518c2f97d0ed2fe776958a3b AS busybox
 USER root
 RUN mkdir -p '/fsroot/bin' && \
-    cp -a '/bin/date' '/bin/grep' '/bin/sed' '/bin/sh' '/bin/sleep' '/bin/timeout' '/bin/wc' '/fsroot/bin/'
+    cp -a '/bin/busybox' '/bin/date' '/bin/grep' '/bin/sed' '/bin/sh' '/bin/mktemp' '/bin/rm' '/bin/sleep' '/bin/timeout' '/bin/wc' '/fsroot/bin/'
 
 ### Healthcheck ###
 
@@ -131,6 +131,7 @@ FROM scratch AS homelab_dir
 USER root
 WORKDIR /homelab
 COPY ./docker-images/script-setup/entrypoint.sh /homelab/
+COPY ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
 COPY --from=healthcheck_build /homelab/healthcheck /homelab/bin/
 ARG SETUP_SCRIPT_DIR="script-setup"
 COPY ./docker-images/${SETUP_SCRIPT_DIR}/setup.sh /homelab/

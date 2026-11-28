@@ -21,6 +21,14 @@ log() {
     done >&2
 }
 
+# shellcheck source=/dev/null
+. '/homelab/check-volume.sh'
+
+# Check mounted directories for correct mode
+check_volume_directory 'rw' '/homelab/redis-certs'
+check_volume_directory 'rw' '/data'
+check_volume_directory 'rw' '/homelab/logs/healthcheck'
+
 redis_config_input_file='/homelab/redis.conf'
 redis_config_output_file='/homelab/tmpfs/redis.conf'
 

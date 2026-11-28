@@ -21,6 +21,15 @@ log() {
     done >&2
 }
 
+# shellcheck source=/dev/null
+. '/homelab/check-volume.sh'
+
+# Check mounted directories for correct mode
+check_volume_directory 'rw' '/var/app/public'
+check_volume_directory 'rw' '/var/app/storage'
+check_volume_directory 'rw' '/var/app/tmp/imports/watched'
+check_volume_directory 'rw' '/homelab/logs/healthcheck'
+
 REDIS_URL="redis://:${REDIS_PASSWORD}@redis:6379"
 export REDIS_URL
 

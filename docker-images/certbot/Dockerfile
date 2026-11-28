@@ -272,5 +272,5 @@ ENV CERTBOT_PUBLIC_EMAIL="" \
     WEBSUPPORT_API_SECRET="" \
     WEBSUPPORT_SERVICE_ID=""
 USER homelab
-HEALTHCHECK --interval=10s --start-period=2m --timeout=10s --retries=1 CMD [ "healthcheck", "--endpoint", "{\"url\":\"file:///homelab/tmpfs/status.txt\",\"body\":\"started\\n\"}", "--endpoint", "{\"url\":\"process:///supercronic\"}" ]
+HEALTHCHECK --interval=10s --start-period=2m --timeout=5s --retries=1 CMD [ "healthcheck", "--endpoint", "{\"url\":\"file:///homelab/tmpfs/status.txt\",\"body\":\"started\\n\"}", "--endpoint", "{\"url\":\"process:///supercronic\"}" ]
 ENTRYPOINT [ "/bin/sh", "/homelab/entrypoint.sh" ]

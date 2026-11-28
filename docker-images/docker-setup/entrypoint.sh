@@ -21,28 +21,30 @@ log() {
     done >&2
 }
 
+# shellcheck source=/dev/null
+. '/homelab/check-volume.sh'
+
+# Check mounted directories for correct mode
+check_volume_directory 'rw' '/homelab/logs/healthcheck'
+
 printf 'starting\n' >'/homelab/tmpfs/status.txt'
 
 # Wait for target container to start
-timeout 30s sh <<EOF
-log() {
-    # \$1 - log level
-    # \$2+ - message
-
-    log_level="\${1}"
-    shift
-    log_timestamp="\$(date "${datetime_format}")"
-    printf '%s\n' "\${*}" | while IFS= read -r log_message || [ -n "\${log_message}" ]; do
-        printf '%s [%s]: %s\n' "\${log_timestamp}" "\${log_level}" "\${log_message}"
-    done >&2
-}
-
 log INFO "Waiting for container ${HOMELAB_SETUP_TARGET_CONTAINER}"
-while [ "\$(docker ps --quiet --filter "name=^${HOMELAB_SETUP_TARGET_CONTAINER}\\$" --filter 'status=running')" == '' ]; do
+if timeout 30s sh <<EOF
+set -euf
+until [ -n "\$(docker ps --quiet --filter "name=^${HOMELAB_SETUP_TARGET_CONTAINER}\\$" --filter 'status=running')" ]; do
     sleep 1
 done
-log INFO 'Container found'
 EOF
+then
+    true
+else
+    timeout_status="${?}"
+    log ERROR "Timeout error: Container ${HOMELAB_SETUP_TARGET_CONTAINER} did not start"
+    exit "${timeout_status}"
+fi
+log INFO 'Container found'
 
 sleep "${HOMELAB_SETUP_DELAY-10}"
 

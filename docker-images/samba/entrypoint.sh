@@ -21,6 +21,18 @@ log() {
     done >&2
 }
 
+# Check mounted directories for correct mode
+# Use the same permissions as the homelab processes
+su -s /bin/sh homelab <<'EOF'
+    set -e
+    . '/homelab/check-volume.sh'
+    check_volume_directory 'rw' '/data'
+    check_volume_directory 'rw' '/homelab/logs/samba_exporter'
+    check_volume_directory 'rw' '/homelab/logs/healthcheck'
+    check_volume_directory 'rw' '/homelab/logs/samba_smbd'
+    check_volume_directory 'rw' '/homelab/logs/samba_statusd'
+EOF
+
 if [ ! -d '/var/lib/samba' ]; then
     log ERROR 'Directory "/var/lib/samba" not found'
     exit 1
@@ -91,6 +103,7 @@ testparm -s "${samba_config_output_file}" || {
 }
 
 # Start prometheus exporter in background
+log INFO 'Starting Samba status daemon and Prometheus exporter'
 (sleep 1 && nohup '/homelab/bin/samba_statusd' -log-file-path "${samba_statusd_logfile_original}" -log-level Information) &
 (sleep 2 && nohup '/homelab/bin/samba_exporter' -log-file-path "${samba_exporter_logfile_original}" -log-level Information -not-expose-pid-data) &
 

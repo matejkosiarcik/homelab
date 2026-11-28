@@ -85,6 +85,7 @@ RUN sh '/homelab/create-user.sh' && \
 FROM scratch AS homelab_dir
 USER root
 WORKDIR /homelab
+COPY ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
 COPY --from=healthcheck_build /homelab/healthcheck /homelab/bin/
 COPY ./docker-images/homepage/app/config/ /homelab/config/
 COPY --from=nodejs_build /homelab/dist/main.js /homelab/config/custom.js

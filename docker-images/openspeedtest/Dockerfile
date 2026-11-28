@@ -54,6 +54,7 @@ RUN sh '/homelab/create-user.sh' && \
 FROM scratch AS homelab_dir
 USER root
 WORKDIR /homelab
+COPY ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
 COPY --from=runtime_dirs /homelab/original /homelab/original
 COPY --from=healthcheck_build /homelab/healthcheck /homelab/bin/
 
@@ -85,4 +86,4 @@ ENV ENABLE_LETSENCRYPT="False" \
     PUID="${UID}" \
     TZ="Europe/Bratislava"
 USER homelab
-HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=1 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:3000\"}" ]
+HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=1 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:3000\"}", "--endpoint", "{\"url\":\"https://localhost:3001\",\"insecure\":true}" ]

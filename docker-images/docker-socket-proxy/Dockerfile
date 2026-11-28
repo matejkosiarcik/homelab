@@ -86,7 +86,7 @@ RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcach
 FROM linuxserver/socket-proxy:3.4.7@sha256:18289eeb306e8e3b70901ffec23eafbb318d73b4514d0bd737dbfc7c5b4fe506 AS app
 USER root
 RUN mkdir -p '/approot/bin' '/approot/lib' '/approot/usr/bin' '/approot/usr/lib' '/approot/usr/sbin' '/approot/usr/share/zoneinfo/Europe' && \
-    cp -a '/bin/busybox' '/bin/cat' '/bin/mkdir' '/bin/sed' '/bin/sh' '/bin/sleep' '/approot/bin/' && \
+    cp -a '/bin/busybox' '/bin/cat' '/bin/mkdir' '/bin/mktemp' '/bin/rm' '/bin/sed' '/bin/sh' '/bin/sleep' '/approot/bin/' && \
     cp -a '/lib/ld-musl-'*'.so.'* '/lib/libc.musl-'*'.so.'* '/approot/lib/' && \
     cp -a '/templates' '/approot/' && \
     cp -a '/usr/sbin/haproxy' '/approot/usr/bin/' && \
@@ -121,6 +121,7 @@ COPY --from=healthcheck_build /homelab/healthcheck /homelab/bin/
 COPY --from=stunnel_build /homelab/bin/stunnel /homelab/bin/
 COPY ./docker-images/docker-socket-proxy/stunnel/stunnel.conf /homelab/stunnel.conf
 COPY ./docker-images/docker-socket-proxy/entrypoint.sh /homelab/entrypoint.sh
+COPY ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
 
 FROM scratch AS prefinal
 COPY --from=app_final /approot /approot

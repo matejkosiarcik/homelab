@@ -21,6 +21,14 @@ log() {
     done >&2
 }
 
+# shellcheck source=/dev/null
+. '/homelab/check-volume.sh'
+
+# Check mounted directories for correct mode
+check_volume_directory 'rw' '/var/lib/registry'
+check_volume_directory 'ro' '/homelab/redis-certs'
+check_volume_directory 'rw' '/homelab/logs/healthcheck'
+
 registry_config_input_file='/homelab/config.yml'
 registry_config_output_file='/homelab/tmpfs/config.yml'
 

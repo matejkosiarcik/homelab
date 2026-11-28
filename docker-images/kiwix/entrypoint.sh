@@ -1,6 +1,13 @@
 #!/bin/sh
 set -euf
 
+# shellcheck source=/dev/null
+. '/homelab/check-volume.sh'
+
+# Check mounted directories for correct mode
+check_volume_directory 'ro' '/data'
+check_volume_directory 'rw' '/homelab/logs/healthcheck'
+
 # Start server
 sh '/homelab/main.sh'
 

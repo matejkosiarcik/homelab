@@ -21,9 +21,9 @@ log() {
     done >&2
 }
 
-kiwix_pid_file='/homelab/tmpfs/pid.txt'
+kiwix_pid_file='/homelab/tmpfs/kiwix-pid.txt'
 touch "${kiwix_pid_file}"
-last_shasum_file='/homelab/tmpfs/shasum.txt'
+last_shasum_file='/homelab/tmpfs/archives-shasum.txt'
 touch "${last_shasum_file}"
 last_shasum="$(cat "${last_shasum_file}")"
 

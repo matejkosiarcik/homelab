@@ -92,7 +92,7 @@ RUN tag="$(cat '/homelab/curl-tag.txt')" && \
 FROM busybox:1.38.0-uclibc@sha256:b2e35951f72501f6a99f1bf45bcfe6d4795be08c518c2f97d0ed2fe776958a3b AS busybox
 USER root
 RUN mkdir -p '/fsroot/bin' && \
-    cp -a '/bin/date' '/bin/dirname' '/bin/grep' '/bin/sh' '/bin/sleep' '/bin/timeout' '/fsroot/bin/'
+    cp -a '/bin/busybox' '/bin/date' '/bin/dirname' '/bin/grep' '/bin/sh' '/bin/mktemp' '/bin/rm' '/bin/sleep' '/bin/timeout' '/fsroot/bin/'
 
 ### App ###
 
@@ -165,6 +165,7 @@ RUN sh '/homelab/create-user.sh' && \
 FROM scratch AS homelab_dir
 WORKDIR /homelab
 COPY ./docker-images/minio/client/entrypoint.sh ./docker-images/minio/client/main.sh ./docker-images/minio/client/plain-buckets.txt ./docker-images/minio/client/versioned-buckets.txt /homelab/
+COPY ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
 COPY --from=minio_mc_build /homelab/minio-mc/mc /homelab/bin/
 COPY --from=healthcheck_build /homelab/healthcheck /homelab/bin/
 

@@ -114,6 +114,7 @@ RUN sh '/homelab/create-user.sh' && \
 FROM scratch AS homelab_dir
 WORKDIR /homelab
 COPY ./docker-images/prometheus/web.yml ./docker-images/prometheus/entrypoint.sh /homelab/
+COPY ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
 COPY --from=prometheus_config ./homelab/prometheus.yml /homelab/
 COPY --from=healthcheck_build /homelab/healthcheck /homelab/bin/
 COPY --from=envsubst_build /homelab/bin/envsubst /homelab/bin/

@@ -21,6 +21,13 @@ log() {
     done >&2
 }
 
+# shellcheck source=/dev/null
+. '/homelab/check-volume.sh'
+
+# Check mounted directories for correct mode
+check_volume_directory 'rw' '/prometheus'
+check_volume_directory 'rw' '/homelab/logs/healthcheck'
+
 process_template() {
     input_file="${1}"
     output_file="${2}"

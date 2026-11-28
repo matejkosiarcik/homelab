@@ -1,6 +1,17 @@
 #!/bin/sh
 set -euf
 
+# shellcheck source=/dev/null
+. '/homelab/check-volume.sh'
+
+# Check mounted directories for correct mode
+check_volume_directory 'rw' '/homelab/logs/healthcheck'
+
+# Check mounted files for correct mode
+check_volume_file 'ro' '/homelab/tls-certs/server/server.crt'
+check_volume_file 'ro' '/homelab/tls-certs/server/server.key'
+check_volume_file 'ro' '/homelab/tls-certs/server/client-ca.crt'
+
 haproxy_pid=''
 stunnel_pid=''
 

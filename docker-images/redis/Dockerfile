@@ -45,6 +45,7 @@ WORKDIR /homelab
 ARG CONFIG_FILE=default
 COPY ./docker-images/redis/${CONFIG_FILE}.conf /homelab/redis.conf
 COPY ./docker-images/redis/entrypoint.sh /homelab/
+COPY ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
 COPY --from=envsubst_build /homelab/bin/envsubst /homelab/bin/
 
 FROM scratch AS prefinal

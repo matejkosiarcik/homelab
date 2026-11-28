@@ -30,6 +30,7 @@ FROM scratch AS homelab_dir
 USER root
 WORKDIR /homelab
 COPY --chown=homelab:homelab ./docker-images/docker-setup/entrypoint.sh /homelab/
+COPY ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
 COPY --from=healthcheck_build /homelab/healthcheck /homelab/bin/
 
 FROM scratch AS prefinal
