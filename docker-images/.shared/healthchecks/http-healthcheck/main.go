@@ -11,6 +11,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -40,6 +41,7 @@ type healthcheckArgs struct {
 	Status               string  `json:"status"`
 	Insecure             bool    `json:"insecure"`
 	NoRedirect           bool    `json:"noRedirect"`
+	MaxRedirects         *int    `json:"maxRedirects"`
 	ProcessArgument      string  `json:"processArgument"`
 	TLSServerCACert      string  `json:"tlsServerCACert"`
 	TLSClientCert        string  `json:"tlsClientCert"`
@@ -63,7 +65,8 @@ func (commandArgs) Epilogue() string {
 		bodyJSON               jq query that must return a truthy result
 		status                 HTTP status codes and ranges, e.g. "200,400-404" (default: "200-299", or "200-399" with noRedirect)
 		insecure               Skip TLS certificate verification (default: false)
-		noRedirect             Check the response without following redirects (default: false)
+		noRedirect             Check the response without following redirects (default: false; redirect targets are still validated)
+		maxRedirects           Maximum redirects to follow (default: 10; 0 rejects redirects unless noRedirect is true)
 		processArgument        Require an exact argument in a process URL check
 		tlsServerCACert        PEM server CA certificate path
 		tlsClientCert          PEM client certificate path
@@ -72,6 +75,7 @@ func (commandArgs) Epilogue() string {
 		basicAuthPassword      HTTP Basic Auth password
 		basicAuthUsernameEnv   Environment variable containing the username
 		basicAuthPasswordEnv   Environment variable containing the password
+	Remote hosts must be localhost, 127.0.0.1, ::1, an RFC 1918 IPv4 address, or a subdomain of matejhome.com.
 	Use at most one of body, bodyRegex, and bodyJSON per endpoint.`
 }
 
@@ -119,6 +123,62 @@ func (args *healthcheckArgs) UnmarshalText(data []byte) error {
 	return nil
 }
 
+func validateNetworkHost(host string) error {
+	if strings.EqualFold(host, "localhost") {
+		return nil
+	}
+	if address, err := netip.ParseAddr(host); err == nil {
+		if address == netip.AddrFrom4([4]byte{127, 0, 0, 1}) || address == netip.IPv6Loopback() || (address.Is4() && address.IsPrivate()) {
+			return nil
+		}
+		return fmt.Errorf("network host %q is not allowed", host)
+	}
+
+	name := strings.ToLower(strings.TrimSuffix(host, "."))
+	if len(name) <= 253 && strings.HasSuffix(name, ".matejhome.com") {
+		valid := true
+		for _, label := range strings.Split(name, ".") {
+			if len(label) == 0 || len(label) > 63 || label[0] == '-' || label[len(label)-1] == '-' {
+				valid = false
+				break
+			}
+			for _, char := range label {
+				if !(char >= 'a' && char <= 'z') && !(char >= '0' && char <= '9') && char != '-' {
+					valid = false
+					break
+				}
+			}
+		}
+		if valid {
+			return nil
+		}
+	}
+	return fmt.Errorf("network host %q is not allowed", host)
+}
+
+func dialAllowedContext(ctx context.Context, network, address string) (net.Conn, error) {
+	host, port, err := net.SplitHostPort(address)
+	if err != nil {
+		return nil, fmt.Errorf("invalid network address %q: %w", address, err)
+	}
+	if err := validateNetworkHost(host); err != nil {
+		return nil, err
+	}
+	dialer := &net.Dialer{}
+	if !strings.EqualFold(host, "localhost") {
+		return dialer.DialContext(ctx, network, address)
+	}
+	var lastErr error
+	for _, loopback := range []string{"127.0.0.1", "::1"} {
+		connection, err := dialer.DialContext(ctx, network, net.JoinHostPort(loopback, port))
+		if err == nil {
+			return connection, nil
+		}
+		lastErr = err
+	}
+	return nil, lastErr
+}
+
 func checkTCP(args healthcheckArgs) error {
 	endpoint, err := url.Parse(args.URL)
 	if err != nil {
@@ -129,26 +189,31 @@ func checkTCP(args healthcheckArgs) error {
 	if err != nil {
 		return err
 	}
+	if err := validateNetworkHost(endpoint.Hostname()); err != nil {
+		return err
+	}
 
 	tlsConfig, err := tlsClientConfig(args)
 	if err != nil {
 		return fmt.Errorf("configuring TLS: %w", err)
 	}
 
-	var connection net.Conn
-	if tlsConfig == nil {
-		connection, err = net.DialTimeout("tcp", address, checkTimeout)
-	} else {
-		contextWithTimeout, cancel := context.WithTimeout(context.Background(), checkTimeout)
-		defer cancel()
-
-		connection, err = (&tls.Dialer{
-			NetDialer: &net.Dialer{Timeout: checkTimeout},
-			Config:    tlsConfig,
-		}).DialContext(contextWithTimeout, "tcp", address)
-	}
+	contextWithTimeout, cancel := context.WithTimeout(context.Background(), checkTimeout)
+	defer cancel()
+	connection, err := dialAllowedContext(contextWithTimeout, "tcp", address)
 	if err != nil {
 		return fmt.Errorf("connecting to TCP address %q: %w", address, err)
+	}
+	if tlsConfig != nil {
+		if tlsConfig.ServerName == "" {
+			tlsConfig.ServerName = endpoint.Hostname()
+		}
+		tlsConnection := tls.Client(connection, tlsConfig)
+		if err := tlsConnection.HandshakeContext(contextWithTimeout); err != nil {
+			_ = connection.Close()
+			return fmt.Errorf("connecting to TCP address %q: %w", address, err)
+		}
+		connection = tlsConnection
 	}
 
 	return connection.Close()
@@ -497,6 +562,13 @@ func (validator bodyValidator) validate(body []byte) error {
 
 // nolint:gocyclo
 func checkHTTP(args healthcheckArgs) error {
+	maxRedirects := 10
+	if args.MaxRedirects != nil {
+		if *args.MaxRedirects < 0 {
+			return errors.New("maxRedirects must not be negative")
+		}
+		maxRedirects = *args.MaxRedirects
+	}
 	if args.BasicAuthUsername != "" && args.BasicAuthUsernameEnv != "" {
 		return errors.New("use only one of basicAuthUsername and basicAuthUsernameEnv")
 	}
@@ -575,17 +647,30 @@ func checkHTTP(args healthcheckArgs) error {
 	}
 
 	// Perform HTTP request
-	transport := &http.Transport{TLSClientConfig: tlsConfig}
+	transport := &http.Transport{TLSClientConfig: tlsConfig, DialContext: dialAllowedContext}
 	defer transport.CloseIdleConnections()
 	client := &http.Client{Timeout: checkTimeout, Transport: transport}
-	if args.NoRedirect {
-		client.CheckRedirect = func(_ *http.Request, _ []*http.Request) error {
+	client.CheckRedirect = func(request *http.Request, via []*http.Request) error {
+		if request.URL.Scheme != "http" && request.URL.Scheme != "https" {
+			return fmt.Errorf("redirect scheme %q is not allowed", request.URL.Scheme)
+		}
+		if err := validateNetworkHost(request.URL.Hostname()); err != nil {
+			return err
+		}
+		if args.NoRedirect {
 			return http.ErrUseLastResponse
 		}
+		if len(via) > maxRedirects {
+			return fmt.Errorf("exceeded maximum of %d redirects", maxRedirects)
+		}
+		return nil
 	}
 	request, err := http.NewRequest(args.Method, args.URL, nil)
 	if err != nil {
 		return fmt.Errorf("creating request: %w", err)
+	}
+	if err := validateNetworkHost(request.URL.Hostname()); err != nil {
+		return err
 	}
 	if basicAuthUsername != "" {
 		request.SetBasicAuth(basicAuthUsername, basicAuthPassword)

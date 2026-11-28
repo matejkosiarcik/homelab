@@ -35,7 +35,7 @@ func TestEndpointArguments(t *testing.T) {
 	}
 	err = parser.Parse([]string{
 		"--endpoint", `{"url":"https://localhost/a","method":"POST","body":"","status":"200,204","insecure":true,"tlsServerCACert":"ca","tlsClientCert":"cert","tlsClientKey":"key","basicAuthUsername":"user","basicAuthPassword":"pass","basicAuthUsernameEnv":"USER_ENV","basicAuthPasswordEnv":"PASS_ENV"}`,
-		"--endpoint", `{"url":"http://localhost/b","bodyRegex":"ready","noRedirect":true}`,
+		"--endpoint", `{"url":"http://localhost/b","bodyRegex":"ready","noRedirect":true,"maxRedirects":2}`,
 		"--endpoint", `{"url":"http://localhost/c","bodyJSON":".healthy"}`,
 		"--endpoint", `{"url":"process:///tail","processArgument":"/var/log/app.log"}`,
 	})
@@ -43,9 +43,10 @@ func TestEndpointArguments(t *testing.T) {
 		t.Fatal(err)
 	}
 	empty := ""
+	two := 2
 	want := []healthcheckArgs{
 		{URL: "https://localhost/a", Method: "POST", Body: &empty, Status: "200,204", Insecure: true, TLSServerCACert: "ca", TLSClientCert: "cert", TLSClientKey: "key", BasicAuthUsername: "user", BasicAuthPassword: "pass", BasicAuthUsernameEnv: "USER_ENV", BasicAuthPasswordEnv: "PASS_ENV"},
-		{URL: "http://localhost/b", Method: "GET", BodyRegex: "ready", NoRedirect: true},
+		{URL: "http://localhost/b", Method: "GET", BodyRegex: "ready", NoRedirect: true, MaxRedirects: &two},
 		{URL: "http://localhost/c", Method: "GET", BodyJSON: ".healthy"},
 		{URL: "process:///tail", Method: "GET", ProcessArgument: "/var/log/app.log"},
 	}
@@ -272,6 +273,152 @@ func TestCheckListenerURLValidation(t *testing.T) {
 		if err := checkListener(healthcheckArgs{URL: test.url}, test.protocol); err == nil {
 			t.Errorf("checkListener(%q) must reject an invalid URL", test.url)
 		}
+	}
+}
+
+func TestValidateNetworkHost(t *testing.T) {
+	for _, test := range []struct {
+		host string
+		want bool
+	}{
+		{"localhost", true}, {"LOCALHOST", true}, {"127.0.0.1", true}, {"::1", true},
+		{"10.0.0.0", true}, {"10.255.255.255", true}, {"172.16.0.0", true},
+		{"172.31.255.255", true}, {"192.168.0.0", true}, {"192.168.255.255", true},
+		{"app.matejhome.com", true}, {"nested.app.MATEJHOME.COM.", true},
+		{"", false}, {"localhost.example.com", false}, {"127.0.0.2", false},
+		{"127.0.0.3", false}, {"0.0.0.0", false}, {"169.254.1.1", false},
+		{"172.15.255.255", false}, {"172.32.0.0", false}, {"192.169.0.1", false},
+		{"8.8.8.8", false}, {"::", false}, {"::2", false}, {"fd00::1", false},
+		{"::ffff:10.0.0.1", false}, {"matejhome.com", false},
+		{"matejhome.com.evil.example", false}, {"evilmatejhome.com", false},
+		{".matejhome.com", false}, {"bad..matejhome.com", false},
+		{"-bad.matejhome.com", false}, {"bad_.matejhome.com", false},
+	} {
+		t.Run(test.host, func(t *testing.T) {
+			if err := validateNetworkHost(test.host); (err == nil) != test.want {
+				t.Errorf("validateNetworkHost(%q) error = %v, want allowed %t", test.host, err, test.want)
+			}
+		})
+	}
+}
+
+func TestNetworkChecksRejectDisallowedHosts(t *testing.T) {
+	for _, endpoint := range []string{
+		"http://8.8.8.8/", "https://example.com/", "tcp://8.8.8.8:53", "tcp://[fd00::1]:53",
+	} {
+		if err := checkEndpoint(healthcheckArgs{URL: endpoint}); err == nil || !strings.Contains(err.Error(), "not allowed") {
+			t.Errorf("checkEndpoint(%q) error = %v, want host rejection", endpoint, err)
+		}
+	}
+}
+
+func TestLocalhostConnectsToLoopback(t *testing.T) {
+	for _, test := range []struct {
+		network string
+		address string
+	}{
+		{"tcp4", "127.0.0.1:0"},
+		{"tcp6", "[::1]:0"},
+	} {
+		t.Run(test.network, func(t *testing.T) {
+			listener, err := net.Listen(test.network, test.address)
+			if err != nil {
+				t.Skipf("loopback listener unavailable: %v", err)
+			}
+			defer listener.Close()
+			accepted := make(chan error, 1)
+			go func() {
+				connection, err := listener.Accept()
+				if err == nil {
+					_ = connection.Close()
+				}
+				accepted <- err
+			}()
+			port := strconv.Itoa(listener.Addr().(*net.TCPAddr).Port)
+			if err := checkTCP(healthcheckArgs{URL: "tcp://localhost:" + port}); err != nil {
+				t.Fatalf("connecting to %s through localhost: %v", test.address, err)
+			}
+			select {
+			case err := <-accepted:
+				if err != nil {
+					t.Fatal(err)
+				}
+			case <-time.After(time.Second):
+				t.Fatal("localhost did not connect to the expected loopback listener")
+			}
+		})
+	}
+}
+
+func TestCheckHTTPRejectsDisallowedRedirect(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		target := "https://example.com/"
+		if request.URL.Path == "/ip" {
+			target = "http://8.8.8.8/"
+		}
+		http.Redirect(writer, request, target, http.StatusFound)
+	}))
+	t.Cleanup(server.Close)
+	_, port, err := net.SplitHostPort(server.Listener.Addr().String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	localURL := "http://localhost:" + port
+	for _, path := range []string{"/ip", "/domain"} {
+		if err := checkHTTP(healthcheckArgs{URL: localURL + path}); err == nil || !strings.Contains(err.Error(), "not allowed") {
+			t.Errorf("redirect from localhost to a disallowed host must fail, got %v", err)
+		}
+	}
+	if err := checkHTTP(healthcheckArgs{URL: localURL + "/domain", NoRedirect: true}); err == nil || !strings.Contains(err.Error(), "not allowed") {
+		t.Errorf("an external redirect must be rejected even when noRedirect is enabled, got %v", err)
+	}
+}
+
+func TestCheckHTTPMaxRedirects(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		remaining, err := strconv.Atoi(request.URL.Query().Get("remaining"))
+		if err != nil {
+			t.Errorf("invalid redirect count: %v", err)
+			writer.WriteHeader(http.StatusInternalServerError)
+			return
+		}
+		if remaining > 0 {
+			http.Redirect(writer, request, "/?remaining="+strconv.Itoa(remaining-1), http.StatusFound)
+			return
+		}
+		writer.WriteHeader(http.StatusOK)
+	}))
+	t.Cleanup(server.Close)
+	zero, one, two, negative := 0, 1, 2, -1
+	for _, test := range []struct {
+		name       string
+		redirects  int
+		max        *int
+		noRedirect bool
+		wantError  string
+	}{
+		{"no redirects with zero limit", 0, &zero, false, ""},
+		{"zero limit rejects redirect", 1, &zero, false, "maximum of 0 redirects"},
+		{"one redirect allowed", 1, &one, false, ""},
+		{"one limit rejects two redirects", 2, &one, false, "maximum of 1 redirects"},
+		{"two redirects allowed", 2, &two, false, ""},
+		{"default allows ten redirects", 10, nil, false, ""},
+		{"default rejects eleven redirects", 11, nil, false, "maximum of 10 redirects"},
+		{"noRedirect returns original response", 1, &zero, true, ""},
+		{"negative limit rejected", 0, &negative, false, "maxRedirects must not be negative"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			err := checkHTTP(healthcheckArgs{
+				URL:          server.URL + "/?remaining=" + strconv.Itoa(test.redirects),
+				MaxRedirects: test.max,
+				NoRedirect:   test.noRedirect,
+			})
+			if test.wantError == "" && err != nil {
+				t.Errorf("unexpected error: %v", err)
+			} else if test.wantError != "" && (err == nil || !strings.Contains(err.Error(), test.wantError)) {
+				t.Errorf("error = %v, want %q", err, test.wantError)
+			}
+		})
 	}
 }
 
@@ -508,7 +655,7 @@ func TestCheckTCPMutualTLS(t *testing.T) {
 	}()
 
 	err = checkTCP(healthcheckArgs{
-		URL:             "tcp://" + listener.Addr().String(),
+		URL:             "tcp://" + strings.Replace(listener.Addr().String(), "127.0.0.1", "localhost", 1),
 		TLSServerCACert: credentials.caCertificatePath,
 		TLSClientCert:   credentials.clientCertificatePath,
 		TLSClientKey:    credentials.clientKeyPath,
