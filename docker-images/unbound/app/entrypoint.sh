@@ -21,6 +21,14 @@ log() {
     done >&2
 }
 
+# shellcheck source=/dev/null
+. '/homelab/check-volume.sh'
+
+# Check mounted directories for correct mode
+check_volume_directory 'rw' '/homelab/sock'
+check_volume_directory 'rw' '/homelab/logs/default'
+check_volume_directory 'rw' '/homelab/logs/healthcheck'
+
 ls -lah '/homelab/sock' >'/dev/null' # This command has to be here, it seem to help with issue `touch: cannot touch '<file>': Operation not supported`
 if [ ! -e '/homelab/sock/unbound.sock' ]; then
     touch '/homelab/sock/unbound.sock'
@@ -28,7 +36,7 @@ fi
 
 if [ ! -e '/homelab/logs/default/unbound.log' ]; then
     touch '/homelab/logs/default/unbound.log'
-    chmod 0666 '/homelab/logs/default/unbound.log'
+    chmod 0644 '/homelab/logs/default/unbound.log'
 fi
 
 log INFO 'Checking config'

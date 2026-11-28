@@ -22,6 +22,31 @@ log() {
 }
 export datetime_format
 
+# Check mounted directories for correct mode
+# shellcheck source=/dev/null
+. '/homelab/check-volume.sh'
+check_volume_directory 'ro' '/homelab/certs'
+check_volume_directory 'rw' '/homelab/logs/apache'
+check_volume_directory 'rw' '/homelab/logs/healthcheck'
+
+# Check mounted files for correct mode
+if [ "$(find '/homelab/users' -type f | wc -l)" -lt '1' ]; then
+    log ERROR 'No user files found in /homelab/users'
+    exit 1
+fi
+if ! failed_file="$(find '/homelab/users' -type f ! -exec sh -c '
+    set -euf
+    . "/homelab/check-volume.sh"
+    check_volume_file "ro" "${1}"
+' sh {} \; -print -quit)"; then
+    log ERROR 'Error: Could not inspect user files'
+    exit 1
+fi
+if [ -n "${failed_file}" ]; then
+    log ERROR 'Error: Failure during file inspection'
+    exit 1
+fi
+
 mkdir -p '/homelab/logs/apache'
 touch '/homelab/logs/apache/generic-access.log' '/homelab/logs/apache/generic-error.log' '/homelab/logs/apache/http-access.log' '/homelab/logs/apache/http-error.log' '/homelab/logs/apache/https-access.log' '/homelab/logs/apache/https-error.log'
 
@@ -98,28 +123,21 @@ PROXY_PROMETHEUS_EXPORTER_URL='http://apache-prometheus-exporter:9117'
 export PROXY_PROMETHEUS_EXPORTER_URL
 
 # Wait for certificates to exist before starting
-timeout 90s sh <<EOF
-log() {
-    # \$1 - log level
-    # \$2+ - message
-
-    log_level="\${1}"
-    shift
-    log_timestamp="\$(date "${datetime_format}")"
-    printf '%s\n' "\${*}" | while IFS= read -r log_message || [ -n "\${log_message}" ]; do
-        printf '%s [%s]: %s\n' "\${log_timestamp}" "\${log_level}" "\${log_message}"
-    done >&2
-}
-
-if [ -e '/homelab/certs/fullchain.pem' ]; then
-    return 0
+log INFO 'Waiting for certificates before starting'
+if timeout 90s sh -c '
+    set -euf
+    until [ -e "/homelab/certs/fullchain.pem" ]; do
+        sleep 1
+    done
+'; then
+    true
+else
+    timeout_status="${?}"
+    log ERROR 'Timeout error: Apache certificate did not become available'
+    exit "${timeout_status}"
 fi
-log INFO 'Waiting for certificate before starting'
-while [ ! -e '/homelab/certs/fullchain.pem' ]; do
-    sleep 1
-done
+log INFO 'Certificates are available'
 sleep 1
-EOF
 
 # Watch certificates in background
 inotifywait --monitor --event modify --format '%w%f' --include 'fullchain\.pem' '/homelab/certs' | while IFS= read -r _; do

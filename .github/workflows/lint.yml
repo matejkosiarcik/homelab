@@ -88,6 +88,7 @@ jobs:
           VALIDATE_DOCKERFILE_HADOLINT: false
           VALIDATE_ENV: false
           VALIDATE_GO: false # False positives with multiple directories
+          VALIDATE_GO_MODULES: false # Incompatible with Go 1.27 export data
           VALIDATE_JAVASCRIPT_ES: false
           VALIDATE_JAVASCRIPT_PRETTIER: false
           VALIDATE_JSCPD: false

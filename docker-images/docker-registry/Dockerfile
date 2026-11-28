@@ -14,7 +14,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_envsubst_
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_envsubst_build_aptlibcache \
     apt-get update -qq && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
-        binutils file >/dev/null && \
+        binutils file >'/dev/null' && \
     rm -rf /var/lib/apt/lists/*
 COPY ./docker-images/.shared/dependencies/envsubst/go.mod /homelab/
 ENV CGO_ENABLED="0"
@@ -22,11 +22,11 @@ RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcach
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     envsubst_version="$(grep "github.com/a8m/envsubst" <'/homelab/go.mod' | cut -d ' ' -f 3)" && \
     go install -ldflags='-s -w -buildid=' -buildvcs=false "github.com/a8m/envsubst/cmd/envsubst@${envsubst_version}" && \
-    strip --strip-all /go/bin/envsubst && \
-    mkdir -p /homelab/bin && \
-    mv /go/bin/envsubst /homelab/bin/
+    strip --strip-all '/go/bin/envsubst' && \
+    mkdir -p '/homelab/bin' && \
+    mv '/go/bin/envsubst' '/homelab/bin/'
 COPY ./docker-images/.shared/build-utils/validate-executable.sh /homelab/
-RUN sh validate-executable.sh /homelab/bin/envsubst
+RUN sh './validate-executable.sh' '/homelab/bin/envsubst'
 
 ### Healthcheck ###
 
@@ -36,14 +36,14 @@ WORKDIR /homelab
 COPY ./docker-images/.shared/healthchecks/http-healthcheck/main.go ./docker-images/.shared/healthchecks/http-healthcheck/go.mod ./docker-images/.shared/healthchecks/http-healthcheck/go.sum /homelab/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
-    CGO_ENABLED=0 GOOS=linux go build -installsuffix cgo -o healthcheck .
+    CGO_ENABLED=0 GOOS=linux go build -installsuffix cgo -o './healthcheck' .
 
 ### Other ###
 
 FROM busybox:1.38.0-uclibc@sha256:b2e35951f72501f6a99f1bf45bcfe6d4795be08c518c2f97d0ed2fe776958a3b AS busybox
 USER root
 RUN mkdir -p '/fsroot/bin' && \
-    cp -a '/bin/date' '/bin/sh' '/fsroot/bin/'
+    cp -a '/bin/busybox' '/bin/date' '/bin/sh' '/bin/mktemp' '/bin/rm' '/fsroot/bin/'
 
 ### Users ###
 
@@ -64,6 +64,7 @@ RUN sh '/homelab/create-user.sh' && \
 FROM scratch AS homelab_dir
 WORKDIR /homelab
 COPY ./docker-images/docker-registry/config.yml ./docker-images/docker-registry/entrypoint.sh /homelab/
+COPY ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
 COPY --from=healthcheck_build /homelab/healthcheck /homelab/bin/
 COPY --from=envsubst_build /homelab/bin/envsubst /homelab/bin/
 
@@ -95,6 +96,6 @@ ENV HOMELAB_CONTAINER_NAME="docker-registry" \
     REGISTRY_PROXY_USERNAME="" \
     TZ="Europe/Bratislava"
 # TODO: Eventually enable OpenTelemetry
-HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=1 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost\"}" ]
+HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost\"}" ]
 USER homelab
 ENTRYPOINT [ "/bin/sh", "/homelab/entrypoint.sh" ]

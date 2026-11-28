@@ -21,6 +21,12 @@ log() {
     done >&2
 }
 
+# shellcheck source=/dev/null
+. '/homelab/check-volume.sh'
+
+# Check mounted directories for correct mode
+check_volume_directory 'rw' '/homelab/logs/healthcheck'
+
 wayvnc_config_input_file='/homelab/config.txt'
 wayvnc_config_output_file='/homelab/tmpfs/config.txt'
 

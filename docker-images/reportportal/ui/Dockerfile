@@ -8,7 +8,7 @@ WORKDIR /homelab
 COPY ./docker-images/.shared/healthchecks/http-healthcheck/main.go ./docker-images/.shared/healthchecks/http-healthcheck/go.mod ./docker-images/.shared/healthchecks/http-healthcheck/go.sum /homelab/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
-    CGO_ENABLED=0 GOOS=linux go build -installsuffix cgo -o healthcheck .
+    CGO_ENABLED=0 GOOS=linux go build -installsuffix cgo -o './healthcheck' .
 
 ### Users ###
 
@@ -45,8 +45,8 @@ USER root
 COPY --from=prefinal /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=prefinal --chown=homelab:homelab /home/homelab /home/homelab
 COPY --from=prefinal --chown=homelab:homelab /homelab /homelab
-RUN chown -R 'homelab:homelab' /var/cache/nginx && \
-    ln -s /tmp/reportportal-ui-config.json /usr/share/nginx/html/config.json
+RUN chown -R 'homelab:homelab' '/var/cache/nginx' && \
+    ln -s '/tmp/reportportal-ui-config.json' '/usr/share/nginx/html/config.json'
 USER homelab
 
 ENV AUTH_URL="../api" \
@@ -56,4 +56,4 @@ ENV AUTH_URL="../api" \
     RP_SERVER_PORT="8080" \
     TZ="Europe/Bratislava"
 
-HEALTHCHECK --interval=10s --start-period=2m --timeout=5s --retries=1 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:8080/health\"}" ]
+HEALTHCHECK --interval=10s --start-period=2m --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:8080/health\"}" ]

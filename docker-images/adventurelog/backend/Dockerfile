@@ -9,9 +9,9 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_gitconfig
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_gitconfig_aptlibcache \
     apt-get update -qq && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
-        ca-certificates curl >/dev/null && \
+        ca-certificates curl >'/dev/null' && \
     rm -rf /var/lib/apt/lists/* && \
-    printf '' >/root/.gitconfig
+    printf '' >'/root/.gitconfig'
 # TODO: Re-enable cache below:
 # COPY ./docker-images/.shared/anticache.txt /homelab/
 # RUN printf '' >/root/.gitconfig && \
@@ -39,7 +39,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_supercron
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_supercronic_gitman_aptlibcache \
     apt-get update -qq && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
-        git retry >/dev/null && \
+        git retry >'/dev/null' && \
     rm -rf /var/lib/apt/lists/*
 COPY --from=gitman /homelab/python-vendor /homelab/python-vendor
 ENV GITMAN_CACHE="/root/.gitcache" \
@@ -58,7 +58,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_supercron
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_supercronic_build_aptlibcache \
     apt-get update -qq && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
-        binutils file >/dev/null && \
+        binutils file >'/dev/null' && \
     rm -rf /var/lib/apt/lists/*
 COPY --from=supercronic_gitman /homelab/gitman-repositories/supercronic/ ./supercronic/
 ENV CGO_ENABLED="0"
@@ -69,7 +69,7 @@ RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcach
     strip --strip-all supercronic
 WORKDIR /homelab
 COPY ./docker-images/.shared/build-utils/validate-executable.sh /homelab/
-RUN sh validate-executable.sh ./supercronic/supercronic
+RUN sh './validate-executable.sh' './supercronic/supercronic'
 
 ### Healthcheck ###
 
@@ -79,7 +79,7 @@ WORKDIR /homelab
 COPY ./docker-images/.shared/healthchecks/http-healthcheck/main.go ./docker-images/.shared/healthchecks/http-healthcheck/go.mod ./docker-images/.shared/healthchecks/http-healthcheck/go.sum /homelab/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
-    CGO_ENABLED=0 GOOS=linux go build -installsuffix cgo -o healthcheck .
+    CGO_ENABLED=0 GOOS=linux go build -installsuffix cgo -o './healthcheck' .
 
 ### Users ###
 
@@ -128,10 +128,10 @@ LABEL build.user="matejkosiarcik" \
     dev.dozzle.icon="none"
 USER root
 COPY --from=prefinal /etc/group /etc/passwd /etc/shadow /etc/
-RUN ln -sf /run/supervisord.pid /code/supervisord.pid && \
-    ln -sf /run/supervisord.log /code/supervisord.log && \
-    ln -sf /run/scheduler.log /code/scheduler.log && \
-    chown -R homelab:homelab /code /var/log/nginx
+RUN ln -sf '/run/supervisord.pid' '/code/supervisord.pid' && \
+    ln -sf '/run/supervisord.log' '/code/supervisord.log' && \
+    ln -sf '/run/scheduler.log' '/code/scheduler.log' && \
+    chown -R homelab:homelab '/code' '/var/log/nginx'
 COPY --from=prefinal --chown=homelab:homelab /home/homelab /home/homelab
 COPY --from=prefinal --chown=homelab:homelab /homelab /homelab
 COPY --from=prefinal --chown=homelab:homelab /fsroot/etc/supervisor/conf.d /etc/supervisor/conf.d
@@ -155,4 +155,4 @@ ENV DEBUG="False" \
     TZ="Europe/Bratislava"
 USER homelab
 # Startup period a bit longer for initial migration - downloads stuff from github and sets up locations database
-HEALTHCHECK --interval=10s --start-period=3m --timeout=5s --retries=1 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:8000\"}" ]
+HEALTHCHECK --interval=10s --start-period=3m --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:8000\"}" ]

@@ -6,10 +6,10 @@ FROM ghcr.io/plankanban/planka:2.3.1@sha256:f767ab97b878265ea1fff826867718d6ffa9
 USER root
 WORKDIR /homelab
 COPY ./docker-images/planka/entrypoint-extra.sh /homelab/
-RUN head -n 1 /usr/local/bin/docker-entrypoint.sh >/homelab/entrypoint-upstream-shebang.sh && \
-    tail -n +2 /usr/local/bin/docker-entrypoint.sh >/homelab/entrypoint-upstream-rest.sh && \
-    cat /homelab/entrypoint-upstream-shebang.sh /homelab/entrypoint-extra.sh /homelab/entrypoint-upstream-rest.sh >/homelab/entrypoint-final.sh && \
-    chmod u=rx,go= /homelab/entrypoint-final.sh
+RUN head -n 1 '/usr/local/bin/docker-entrypoint.sh' >'/homelab/entrypoint-upstream-shebang.sh' && \
+    tail -n +2 '/usr/local/bin/docker-entrypoint.sh' >'/homelab/entrypoint-upstream-rest.sh' && \
+    cat '/homelab/entrypoint-upstream-shebang.sh' '/homelab/entrypoint-extra.sh' '/homelab/entrypoint-upstream-rest.sh' >'/homelab/entrypoint-final.sh' && \
+    chmod u=rx,go= '/homelab/entrypoint-final.sh'
 
 ### Healthcheck ###
 
@@ -19,7 +19,7 @@ WORKDIR /homelab
 COPY ./docker-images/.shared/healthchecks/http-healthcheck/main.go ./docker-images/.shared/healthchecks/http-healthcheck/go.mod ./docker-images/.shared/healthchecks/http-healthcheck/go.sum /homelab/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
-    CGO_ENABLED=0 GOOS=linux go build -installsuffix cgo -o healthcheck .
+    CGO_ENABLED=0 GOOS=linux go build -installsuffix cgo -o './healthcheck' .
 
 ### Users ###
 
@@ -40,6 +40,7 @@ RUN sh '/homelab/create-user.sh' && \
 FROM scratch AS homelab_dir
 USER root
 WORKDIR /homelab
+COPY ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
 COPY --from=healthcheck_build /homelab/healthcheck /homelab/bin/
 
 FROM scratch AS prefinal
@@ -74,4 +75,4 @@ ENV BASE_URL="${HOMELAB_APP_EXTERNAL_URL}" \
     SECRET_KEY="" \
     TZ="Europe/Bratislava"
 USER homelab
-HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=1 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:1337\"}" ]
+HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:1337\"}" ]

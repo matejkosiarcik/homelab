@@ -32,9 +32,9 @@ jobs:
           tmpfile="$(mktemp)"
           trap 'rm -f "$tmpfile"' EXIT HUP INT TERM
 
-          find '.' -type f -path './sites/*/servers/*/docker-apps/*/config/config.yml' -not -path '*/.*' | while read -r config_path; do
+          find '.' -type f -path './sites/*/servers/*/docker-apps/*/config/config.yml' -not -path '*/.*' | while IFS= read -r config_path; do
             path="$(dirname "$(dirname "$config_path")")"
-            if basename "$path" | grep -qE '^\.' >/dev/null 2>&1; then
+            if basename "$path" | grep -qE '^\.' >'/dev/null' 2>&1; then
               continue
             fi
             site_name="$(basename "$(dirname "$(dirname "$(dirname "$(dirname "$path")")")")")"
@@ -122,10 +122,17 @@ jobs:
         with:
           command: |
             set -euf
-            timeout 5m sh <<EOF
+            if timeout 5m sh -c '
+              set -euf
               sudo apt-get update
               sudo apt-get install --yes --no-install-recommends --no-install-suggests apache2-utils jq moreutils
-            EOF
+            '; then
+              true
+            else
+              timeout_status="${?}"
+              printf 'Timeout error: Package installation did not complete\n' >&2
+              exit "${timeout_status}"
+            fi
           current_path: ${{ matrix.path }}
           attempt_limit: 2
           attempt_delay: 0

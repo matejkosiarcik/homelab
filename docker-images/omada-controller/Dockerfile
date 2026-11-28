@@ -9,7 +9,7 @@ WORKDIR /homelab
 COPY ./docker-images/.shared/healthchecks/http-healthcheck/main.go ./docker-images/.shared/healthchecks/http-healthcheck/go.mod ./docker-images/.shared/healthchecks/http-healthcheck/go.sum /homelab/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
-    CGO_ENABLED=0 GOOS=linux go build -installsuffix cgo -o healthcheck .
+    CGO_ENABLED=0 GOOS=linux go build -installsuffix cgo -o './healthcheck' .
 
 ### User setup ###
 
@@ -29,10 +29,10 @@ ARG GID=1000
 ARG UID=1000
 COPY ./docker-images/.shared/build-utils/create-user.sh /homelab/
 RUN sh '/homelab/create-user.sh' && \
-    grep -E '^homelab:' </etc/group | sed 's~^homelab~omada~' | sponge --append /etc/group && \
-    grep -E '^homelab:' </etc/passwd | sed 's~^homelab~omada~' | sponge --append /etc/passwd && \
-    grep -E '^homelab:' </etc/group | sed 's~^homelab~mongodb~' | sponge --append /etc/group && \
-    grep -E '^homelab:' </etc/passwd | sed 's~^homelab~mongodb~' | sponge --append /etc/passwd && \
+    grep -E '^homelab:' <'/etc/group' | sed 's~^homelab~omada~' | sponge --append '/etc/group' && \
+    grep -E '^homelab:' <'/etc/passwd' | sed 's~^homelab~omada~' | sponge --append '/etc/passwd' && \
+    grep -E '^homelab:' <'/etc/group' | sed 's~^homelab~mongodb~' | sponge --append '/etc/group' && \
+    grep -E '^homelab:' <'/etc/passwd' | sed 's~^homelab~mongodb~' | sponge --append '/etc/passwd' && \
     pwconv && \
     passwd --lock homelab && \
     passwd --lock omada && \
@@ -79,4 +79,4 @@ ENV HOMELAB_CONTAINER_NAME="omadacontroller" \
     SSL_CERT_NAME="" \
     SSL_KEY_NAME="" \
     TZ="Europe/Bratislava"
-HEALTHCHECK --interval=10s --start-period=5m --timeout=5s --retries=1 CMD [ "healthcheck", "--endpoint", "{\"url\":\"https://127.0.0.1:${MANAGE_HTTPS_PORT:-8043}/login\",\"insecure\":true,\"status\":\"200\"}" ]
+HEALTHCHECK --interval=10s --start-period=5m --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"https://127.0.0.1:${MANAGE_HTTPS_PORT:-8043}/login\",\"insecure\":true,\"status\":\"200\"}", "--endpoint", "{\"url\":\"https://127.0.0.1:${UPGRADE_HTTPS_PORT:-8043}/\",\"noRedirect\":true,\"insecure\":true}", "--endpoint", "{\"url\":\"http://127.0.0.1:${MANAGE_HTTP_PORT:-8088}/\",\"noRedirect\":true}", "--endpoint", "{\"url\":\"http://127.0.0.1:${PORTAL_HTTP_PORT:-8088}/\",\"noRedirect\":true}", "--endpoint", "{\"url\":\"https://127.0.0.1:${PORTAL_HTTPS_PORT:-8843}/\",\"noRedirect\":true,\"insecure\":true}", "--endpoint", "{\"url\":\"tcp://127.0.0.1:27217\"}", "--endpoint", "{\"url\":\"tcpl://:${PORT_MANAGER_V1:-29811}\"}", "--endpoint", "{\"url\":\"tcpl://:${PORT_ADOPT_V1:-29812}\"}", "--endpoint", "{\"url\":\"tcpl://:${PORT_UPGRADE_V1:-29813}\"}", "--endpoint", "{\"url\":\"tcpl://:${PORT_MANAGER_V2:-29814}\"}", "--endpoint", "{\"url\":\"tcpl://:${PORT_TRANSFER_V2:-29815}\"}", "--endpoint", "{\"url\":\"tcpl://:${PORT_RTTY:-29816}\"}", "--endpoint", "{\"url\":\"tcpl://:${PORT_DEVICE_MONITOR:-29817}\"}", "--endpoint", "{\"url\":\"udpl://:19810\"}", "--endpoint", "{\"url\":\"udpl://:${PORT_APP_DISCOVERY:-27001}\"}", "--endpoint", "{\"url\":\"udpl://:${PORT_DISCOVERY:-29810}\"}" ]

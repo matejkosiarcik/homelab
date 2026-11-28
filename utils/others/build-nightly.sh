@@ -23,7 +23,7 @@ log() {
 
 cd "$(git rev-parse --show-toplevel 2>'/dev/null')/docker-images"
 
-find '.' -type d -mindepth 2 -maxdepth 2 | while read -r dir; do
+find '.' -type d -mindepth 2 -maxdepth 2 | while IFS= read -r dir; do
     if [ ! -f "${dir}/Dockerfile" ]; then
         continue
     fi

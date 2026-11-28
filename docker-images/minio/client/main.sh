@@ -32,26 +32,22 @@ else
 fi
 
 # Wait for minio to start
-timeout 30s sh <<EOF
-log() {
-    # \$1 - log level
-    # \$2+ - message
-
-    log_level="\${1}"
-    shift
-    log_timestamp="\$(date "${datetime_format}")"
-    printf '%s\n' "\${*}" | while IFS= read -r log_message || [ -n "\${log_message}" ]; do
-        printf '%s [%s]: %s\n' "\${log_timestamp}" "\${log_level}" "\${log_message}"
-    done >&2
-}
-
 log INFO 'Waiting for minio deployment'
-while ! curl --fail "${minio_url}/minio/health/live"; do
+# shellcheck disable=SC2016
+if timeout 30s sh -c '
+    set -euf
+    until curl --fail "${1}/minio/health/live"; do
+        sleep 1
+    done
     sleep 1
-done
+' sh "${minio_url}"; then
+    true
+else
+    timeout_status="${?}"
+    log ERROR "Timeout error: MinIO deployment did not become available at ${minio_url}"
+    exit "${timeout_status}"
+fi
 log INFO 'MinIO deployment available'
-sleep 1
-EOF
 
 MC_QUIET='1'
 export MC_QUIET

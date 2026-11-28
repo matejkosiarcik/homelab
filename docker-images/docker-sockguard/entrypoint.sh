@@ -21,6 +21,17 @@ log() {
     done >&2
 }
 
+# shellcheck source=/dev/null
+. '/homelab/check-volume.sh'
+
+# Check mounted directories for correct mode
+check_volume_directory 'rw' '/homelab/logs/healthcheck'
+
+# Check mounted files for correct mode
+check_volume_file 'ro' '/homelab/tls-certs/client/docker-socket-proxy/ca.pem'
+check_volume_file 'ro' '/homelab/tls-certs/client/docker-socket-proxy/cert.pem'
+check_volume_file 'ro' '/homelab/tls-certs/client/docker-socket-proxy/key.pem'
+
 config='/homelab/sockguard.yaml'
 
 log INFO 'Validating config'

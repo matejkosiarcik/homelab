@@ -9,9 +9,9 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_gitconfig
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_gitconfig_aptlibcache \
     apt-get update -qq && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
-        ca-certificates curl >/dev/null && \
+        ca-certificates curl >'/dev/null' && \
     rm -rf /var/lib/apt/lists/* && \
-    printf '' >/root/.gitconfig
+    printf '' >'/root/.gitconfig'
 # TODO: Re-enable cache below:
 # COPY ./docker-images/.shared/anticache.txt /homelab/
 # RUN printf '' >/root/.gitconfig && \
@@ -37,7 +37,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_envsubst_
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_envsubst_build_aptlibcache \
     apt-get update -qq && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
-        binutils file >/dev/null && \
+        binutils file >'/dev/null' && \
     rm -rf /var/lib/apt/lists/*
 COPY ./docker-images/.shared/dependencies/envsubst/go.mod /homelab/
 ENV CGO_ENABLED="0"
@@ -45,11 +45,11 @@ RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcach
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     envsubst_version="$(grep "github.com/a8m/envsubst" <'/homelab/go.mod' | cut -d ' ' -f 3)" && \
     go install -ldflags='-s -w -buildid=' -buildvcs=false "github.com/a8m/envsubst/cmd/envsubst@${envsubst_version}" && \
-    strip --strip-all /go/bin/envsubst && \
-    mkdir -p /homelab/bin && \
-    mv /go/bin/envsubst /homelab/bin/
+    strip --strip-all '/go/bin/envsubst' && \
+    mkdir -p '/homelab/bin' && \
+    mv '/go/bin/envsubst' '/homelab/bin/'
 COPY ./docker-images/.shared/build-utils/validate-executable.sh /homelab/
-RUN sh validate-executable.sh /homelab/bin/envsubst
+RUN sh './validate-executable.sh' '/homelab/bin/envsubst'
 
 ### RunWisp ###
 
@@ -60,7 +60,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_runwisp_g
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_runwisp_gitman_aptlibcache \
     apt-get update -qq && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
-        git retry >/dev/null && \
+        git retry >'/dev/null' && \
     rm -rf /var/lib/apt/lists/*
 COPY --from=gitman /homelab/python-vendor /homelab/python-vendor
 ENV GITMAN_CACHE="/root/.gitcache" \
@@ -78,7 +78,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_runwisp_b
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_runwisp_build_aptlibcache \
     apt-get update -qq && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
-        file libdigest-sha-perl moreutils >/dev/null && \
+        file libdigest-sha-perl moreutils >'/dev/null' && \
     rm -rf /var/lib/apt/lists/*
 COPY --from=runwisp_gitman /homelab/gitman-repositories/runwisp/ ./runwisp/
 COPY ./docker-images/runwisp/add-prefix.sh /homelab/
@@ -102,7 +102,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_runwisp_b
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_runwisp_build_aptlibcache \
     apt-get update -qq && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
-        binutils file >/dev/null && \
+        binutils file >'/dev/null' && \
     rm -rf /var/lib/apt/lists/*
 COPY --from=runwisp_build_tweak_paths /homelab/runwisp/ ./runwisp/
 COPY --from=runwisp_build_frontend /homelab/runwisp/apps/ui/build/ ./runwisp/apps/runwisp/internal/ui/dist/
@@ -111,7 +111,7 @@ WORKDIR /homelab/runwisp/apps/runwisp
 ENV CGO_ENABLED="0"
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
-    RELEASE=1 bash -o pipefail -c 'source ./scripts/metadata.sh && go build -ldflags "$(runner_ldflags) -buildid=" -buildvcs=false -o ./runwisp ./cmd/runwisp' && \
+    RELEASE=1 bash -o pipefail -c 'source "./scripts/metadata.sh" && go build -ldflags "$(runner_ldflags) -buildid=" -buildvcs=false -o "./runwisp" "./cmd/runwisp"' && \
     strip --strip-all './runwisp'
 WORKDIR /homelab
 COPY ./docker-images/.shared/build-utils/validate-executable.sh /homelab/
@@ -128,7 +128,7 @@ ARG HOMELAB_APP_EXTERNAL_URL="https://placeholder.matejhome.com" \
     HOMELAB_APP_SHORTNAME="placeholder" \
     HOMELAB_APP_TYPE="placeholder"
 COPY ./docker-images/runwisp/config/${HOMELAB_APP_TYPE}.toml /homelab/input/runwisp.toml
-RUN mkdir -p /homelab/config && \
+RUN mkdir -p '/homelab/config' && \
     envsubst -no-digit -no-unset -no-empty -i '/homelab/input/runwisp.toml' -o '/homelab/config/runwisp.toml'
 
 ### Users ###
@@ -153,6 +153,7 @@ WORKDIR /homelab
 COPY --from=runwisp_build_backend /homelab/runwisp/apps/runwisp/runwisp /homelab/bin/
 COPY --from=config /homelab/config/runwisp.toml /homelab/runwisp.toml
 COPY ./docker-images/runwisp/entrypoint.sh /homelab/
+COPY ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
 
 FROM scratch AS prefinal
 COPY --from=user_setup /etc/group /etc/passwd /etc/shadow /etc/
@@ -184,5 +185,5 @@ ENV DOCKER_HOST="tcp://docker-sockguard:2375" \
     RUNWISP_VIEWER_PASSWORD="" \
     TZ="Europe/Bratislava"
 USER homelab
-HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=1 CMD [ "/homelab/bin/runwisp", "status" ]
+HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "/homelab/bin/runwisp", "status" ]
 ENTRYPOINT [ "/bin/sh", "/homelab/entrypoint.sh" ]

@@ -9,9 +9,9 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_gitconfig
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_gitconfig_aptlibcache \
     apt-get update -qq && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
-        ca-certificates curl >/dev/null && \
+        ca-certificates curl >'/dev/null' && \
     rm -rf /var/lib/apt/lists/* && \
-    printf '' >/root/.gitconfig
+    printf '' >'/root/.gitconfig'
 # TODO: Re-enable cache below:
 # COPY ./docker-images/.shared/anticache.txt /homelab/
 # RUN printf '' >/root/.gitconfig && \
@@ -39,7 +39,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_supercron
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_supercronic_gitman_aptlibcache \
     apt-get update -qq && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
-        git retry >/dev/null && \
+        git retry >'/dev/null' && \
     rm -rf /var/lib/apt/lists/*
 COPY --from=gitman /homelab/python-vendor /homelab/python-vendor
 ENV GITMAN_CACHE="/root/.gitcache" \
@@ -58,7 +58,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_supercron
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_supercronic_build_aptlibcache \
     apt-get update -qq && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
-        binutils file >/dev/null && \
+        binutils file >'/dev/null' && \
     rm -rf /var/lib/apt/lists/*
 COPY --from=supercronic_gitman /homelab/gitman-repositories/supercronic/ ./supercronic/
 ENV CGO_ENABLED="0"
@@ -69,7 +69,7 @@ RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcach
     strip --strip-all supercronic
 WORKDIR /homelab
 COPY ./docker-images/.shared/build-utils/validate-executable.sh /homelab/
-RUN sh validate-executable.sh ./supercronic/supercronic
+RUN sh './validate-executable.sh' './supercronic/supercronic'
 
 ### Healthcheck ###
 
@@ -79,7 +79,7 @@ WORKDIR /homelab
 COPY ./docker-images/.shared/healthchecks/http-healthcheck/main.go ./docker-images/.shared/healthchecks/http-healthcheck/go.mod ./docker-images/.shared/healthchecks/http-healthcheck/go.sum /homelab/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
-    CGO_ENABLED=0 GOOS=linux go build -installsuffix cgo -o healthcheck .
+    CGO_ENABLED=0 GOOS=linux go build -installsuffix cgo -o './healthcheck' .
 
 ### Other ###
 
@@ -89,7 +89,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_package_c
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_package_ca_certificates_aptlibcache \
     apt-get update -qq && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
-        ca-certificates >/dev/null && \
+        ca-certificates >'/dev/null' && \
     rm -rf /var/lib/apt/lists/*
 
 FROM python:3.15.2-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e AS package_curl_version
@@ -99,7 +99,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_script_se
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_script_setup_package_curl_gitman_aptlibcache \
     apt-get update -qq && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
-        git retry >/dev/null && \
+        git retry >'/dev/null' && \
     rm -rf /var/lib/apt/lists/*
 COPY --from=gitman /homelab/python-vendor /homelab/python-vendor
 ENV GITMAN_CACHE="/root/.gitcache" \
@@ -120,7 +120,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_script_se
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_script_setup_package_curl_final_aptlibcache \
     apt-get update -qq && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
-        ca-certificates curl xz-utils >/dev/null && \
+        ca-certificates curl xz-utils >'/dev/null' && \
     rm -rf /var/lib/apt/lists/*
 COPY --from=package_curl_version /homelab/curl-tag.txt /homelab/
 RUN tag="$(cat '/homelab/curl-tag.txt')" && \
@@ -142,7 +142,7 @@ RUN tag="$(cat '/homelab/curl-tag.txt')" && \
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_dir
 USER root
-RUN mkdir /empty
+RUN mkdir '/empty'
 
 ### Users ###
 
@@ -187,65 +187,65 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_certifica
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_certificator_final_aptlibcache \
     apt-get update -qq && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
-        openssl xz-utils >/dev/null && \
+        openssl xz-utils >'/dev/null' && \
     rm -rf \
-        /etc/apt \
-        /etc/cron.d \
-        /etc/cron.daily \
-        /etc/cron.hourly \
-        /etc/cron.monthly \
-        /etc/cron.weekly \
-        /etc/cron.yearly \
-        /etc/init.d \
-        /etc/logrotate.d \
-        /etc/rc0.d \
-        /etc/rc1.d \
-        /etc/rc2.d \
-        /etc/rc3.d \
-        /etc/rc4.d \
-        /etc/rc5.d \
-        /etc/rc6.d \
-        /etc/rcS.d \
-        /etc/systemd \
-        /etc/ufw \
-        /usr/lib/systemd \
-        /usr/share/applications \
-        /usr/share/bash-completion \
-        /usr/share/bug \
-        /usr/share/doc \
-        /usr/share/fish \
-        /usr/share/info \
-        /usr/share/lintian \
-        /usr/share/locale \
-        /usr/share/man \
-        /usr/share/menu \
-        /usr/share/misc \
-        /usr/share/pixmaps \
-        /usr/share/polkit-1 \
-        /usr/share/tabset \
-        /usr/share/terminfo \
-        /usr/share/zsh \
+        '/etc/apt' \
+        '/etc/cron.d' \
+        '/etc/cron.daily' \
+        '/etc/cron.hourly' \
+        '/etc/cron.monthly' \
+        '/etc/cron.weekly' \
+        '/etc/cron.yearly' \
+        '/etc/init.d' \
+        '/etc/logrotate.d' \
+        '/etc/rc0.d' \
+        '/etc/rc1.d' \
+        '/etc/rc2.d' \
+        '/etc/rc3.d' \
+        '/etc/rc4.d' \
+        '/etc/rc5.d' \
+        '/etc/rc6.d' \
+        '/etc/rcS.d' \
+        '/etc/systemd' \
+        '/etc/ufw' \
+        '/usr/lib/systemd' \
+        '/usr/share/applications' \
+        '/usr/share/bash-completion' \
+        '/usr/share/bug' \
+        '/usr/share/doc' \
+        '/usr/share/fish' \
+        '/usr/share/info' \
+        '/usr/share/lintian' \
+        '/usr/share/locale' \
+        '/usr/share/man' \
+        '/usr/share/menu' \
+        '/usr/share/misc' \
+        '/usr/share/pixmaps' \
+        '/usr/share/polkit-1' \
+        '/usr/share/tabset' \
+        '/usr/share/terminfo' \
+        '/usr/share/zsh' \
         /var/lib/apt/lists/* && \
     rm -f \
-        /usr/bin/c_rehash \
-        /usr/bin/lzcat \
-        /usr/bin/lzcmp \
-        /usr/bin/lzdiff \
-        /usr/bin/lzegrep \
-        /usr/bin/lzfgrep \
-        /usr/bin/lzless \
-        /usr/bin/lzma \
-        /usr/bin/lzmainfo \
-        /usr/bin/lzmore \
-        /usr/bin/unxz \
-        /usr/bin/xzcat \
-        /usr/bin/xzcmp \
-        /usr/bin/xzdiff \
-        /usr/bin/xzegrep \
-        /usr/bin/xzfgrep \
-        /usr/bin/xzgrep \
-        /usr/bin/xzless \
-        /usr/bin/xzmore
+        '/usr/bin/c_rehash' \
+        '/usr/bin/lzcat' \
+        '/usr/bin/lzcmp' \
+        '/usr/bin/lzdiff' \
+        '/usr/bin/lzegrep' \
+        '/usr/bin/lzfgrep' \
+        '/usr/bin/lzless' \
+        '/usr/bin/lzma' \
+        '/usr/bin/lzmainfo' \
+        '/usr/bin/lzmore' \
+        '/usr/bin/unxz' \
+        '/usr/bin/xzcat' \
+        '/usr/bin/xzcmp' \
+        '/usr/bin/xzdiff' \
+        '/usr/bin/xzegrep' \
+        '/usr/bin/xzfgrep' \
+        '/usr/bin/xzgrep' \
+        '/usr/bin/xzless' \
+        '/usr/bin/xzmore'
 COPY --from=prefinal /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=prefinal --chown=homelab:homelab /home/homelab /home/homelab
 COPY --from=prefinal --chown=homelab:homelab /homelab /homelab
@@ -260,5 +260,5 @@ ENV CERTBOT_CERTIFICATOR_PASSWORD="" \
     PATH="/homelab/bin:${PATH}" \
     TZ="Europe/Bratislava"
 USER homelab
-HEALTHCHECK --interval=10s --start-period=2m --timeout=5s --retries=1 CMD [ "healthcheck", "--endpoint", "{\"url\":\"file:///homelab/tmpfs/status.txt\",\"body\":\"started\\n\"}" ]
+HEALTHCHECK --interval=10s --start-period=2m --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"file:///homelab/tmpfs/status.txt\",\"body\":\"started\\n\"}", "--endpoint", "{\"url\":\"process:///supercronic\"}" ]
 ENTRYPOINT [ "/bin/sh", "/homelab/entrypoint.sh" ]

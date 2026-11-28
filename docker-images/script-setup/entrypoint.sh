@@ -21,6 +21,12 @@ log() {
     done >&2
 }
 
+# shellcheck source=/dev/null
+. '/homelab/check-volume.sh'
+
+# Check mounted directories for correct mode
+check_volume_directory 'rw' '/homelab/logs/healthcheck'
+
 printf 'starting\n' >'/homelab/tmpfs/status.txt'
 
 log INFO 'Starting setup'

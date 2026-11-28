@@ -21,15 +21,27 @@ log() {
     done >&2
 }
 
-timeout 30s sh <<EOF
-while [ ! -e '/homelab/sock/unbound.sock' ]; do
-    sleep 1
-done
-EOF
+# shellcheck source=/dev/null
+. '/homelab/check-volume.sh'
 
-if [ ! -e '/homelab/sock/unbound.sock' ]; then
-    log ERROR '/homelab/sock/unbound.sock not found'
-    exit 1
+# Check mounted directories for correct mode
+check_volume_directory 'rw' '/homelab/sock'
+check_volume_directory 'rw' '/homelab/logs/healthcheck'
+
+log INFO 'Checking Unbound socket availability'
+if timeout 30s sh -c '
+    set -euf
+    until [ -e "/homelab/sock/unbound.sock" ]; do
+        sleep 1
+    done
+'; then
+    true
+else
+    timeout_status="${?}"
+    log ERROR 'Timeout error: Unbound socket did not become available'
+    exit "${timeout_status}"
 fi
+log INFO 'Unbound socket is available'
 
+log INFO 'Starting Unbound Prometheus exporter'
 exec unbound_exporter -unbound.host unix:///homelab/sock/unbound.sock

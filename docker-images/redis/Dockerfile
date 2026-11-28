@@ -9,7 +9,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_envsubst_
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_envsubst_build_aptlibcache \
     apt-get update -qq && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
-        binutils file >/dev/null && \
+        binutils file >'/dev/null' && \
     rm -rf /var/lib/apt/lists/*
 COPY ./docker-images/.shared/dependencies/envsubst/go.mod /homelab/
 ENV CGO_ENABLED="0"
@@ -17,11 +17,11 @@ RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcach
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     envsubst_version="$(grep "github.com/a8m/envsubst" <'/homelab/go.mod' | cut -d ' ' -f 3)" && \
     go install -ldflags='-s -w -buildid=' -buildvcs=false "github.com/a8m/envsubst/cmd/envsubst@${envsubst_version}" && \
-    strip --strip-all /go/bin/envsubst && \
-    mkdir -p /homelab/bin && \
-    mv /go/bin/envsubst /homelab/bin/
+    strip --strip-all '/go/bin/envsubst' && \
+    mkdir -p '/homelab/bin' && \
+    mv '/go/bin/envsubst' '/homelab/bin/'
 COPY ./docker-images/.shared/build-utils/validate-executable.sh /homelab/
-RUN sh validate-executable.sh /homelab/bin/envsubst
+RUN sh './validate-executable.sh' '/homelab/bin/envsubst'
 
 ### User setup ###
 
@@ -45,6 +45,7 @@ WORKDIR /homelab
 ARG CONFIG_FILE=default
 COPY ./docker-images/redis/${CONFIG_FILE}.conf /homelab/redis.conf
 COPY ./docker-images/redis/entrypoint.sh /homelab/
+COPY ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
 COPY --from=envsubst_build /homelab/bin/envsubst /homelab/bin/
 
 FROM scratch AS prefinal
@@ -67,6 +68,6 @@ ENV HOMELAB_CONTAINER_NAME="redis" \
     REDIS_PASSWORD="" \
     TZ="Europe/Bratislava"
 USER homelab
-HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=1 CMD [ "/bin/sh", "-c", "redis-cli --raw incr ping || exit 1" ]
+HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "/bin/sh", "-c", "redis-cli --raw incr ping || exit 1" ]
 ENTRYPOINT [ "/bin/sh", "/homelab/entrypoint.sh" ]
 CMD []

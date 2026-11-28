@@ -8,17 +8,17 @@ WORKDIR /homelab
 COPY ./docker-images/.shared/healthchecks/http-healthcheck/main.go ./docker-images/.shared/healthchecks/http-healthcheck/go.mod ./docker-images/.shared/healthchecks/http-healthcheck/go.sum /homelab/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
-    CGO_ENABLED=0 GOOS=linux go build -installsuffix cgo -o healthcheck .
+    CGO_ENABLED=0 GOOS=linux go build -installsuffix cgo -o './healthcheck' .
 
 ### App ###
 
 FROM opensearchproject/opensearch:3.10.1@sha256:02358b2be62b268a404a54581184d027ac0dfa8f875be15fe4c4fa3f8884f464 AS entrypoint
 USER root
 COPY ./docker-images/reportportal/opensearch/entrypoint-extra.sh /homelab/
-RUN head -n 1 /usr/share/opensearch/opensearch-docker-entrypoint.sh >/homelab/entrypoint-upstream-shebang.sh && \
-    tail -n +2 /usr/share/opensearch/opensearch-docker-entrypoint.sh >/homelab/entrypoint-upstream-rest.sh && \
-    cat /homelab/entrypoint-upstream-shebang.sh /homelab/entrypoint-extra.sh /homelab/entrypoint-upstream-rest.sh >/homelab/entrypoint-final.sh && \
-    chmod u=rx,go= /homelab/entrypoint-final.sh
+RUN head -n 1 '/usr/share/opensearch/opensearch-docker-entrypoint.sh' >'/homelab/entrypoint-upstream-shebang.sh' && \
+    tail -n +2 '/usr/share/opensearch/opensearch-docker-entrypoint.sh' >'/homelab/entrypoint-upstream-rest.sh' && \
+    cat '/homelab/entrypoint-upstream-shebang.sh' '/homelab/entrypoint-extra.sh' '/homelab/entrypoint-upstream-rest.sh' >'/homelab/entrypoint-final.sh' && \
+    chmod u=rx,go= '/homelab/entrypoint-final.sh'
 
 FROM opensearchproject/opensearch:3.10.1@sha256:02358b2be62b268a404a54581184d027ac0dfa8f875be15fe4c4fa3f8884f464 AS runtime_dirs
 USER root
@@ -79,6 +79,5 @@ ENV bootstrap.memory_lock="true" \
 # Port 9600 - OpenSearch Performance Analyzer
 EXPOSE 9200 9600
 
-# TODO: Validate response body
-# Original healthcheck: curl -s -f http://localhost:9200/_cluster/health | grep -q '\"status\":\"green\"\\|\"status\":\"yellow\"'
-HEALTHCHECK --interval=10s --start-period=2m --timeout=10s --retries=3 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:9200/_cluster/health\"}" ]
+# hadolint ignore=DL3025
+HEALTHCHECK --interval=10s --start-period=2m --timeout=10s --retries=3 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:9200/_cluster/health\",\"bodyJSON\":\".status == \\\"green\\\" or .status == \\\"yellow\\\"\"}" ]

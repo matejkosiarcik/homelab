@@ -8,17 +8,17 @@ WORKDIR /homelab
 COPY ./docker-images/.shared/healthchecks/http-healthcheck/main.go ./docker-images/.shared/healthchecks/http-healthcheck/go.mod ./docker-images/.shared/healthchecks/http-healthcheck/go.sum /homelab/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
-    CGO_ENABLED=0 GOOS=linux go build -installsuffix cgo -o healthcheck .
+    CGO_ENABLED=0 GOOS=linux go build -installsuffix cgo -o './healthcheck' .
 
 ### Other ###
 
 FROM openspeedtest/latest:v2.0.9@sha256:ba63bc8396e5ea334b58b96d925cd173957649935abb88efc9d8ada112cc45f8 AS entrypoint
 USER root
 COPY ./docker-images/openspeedtest/entrypoint-extra.sh /homelab/
-RUN head -n 1 /entrypoint.sh >/homelab/entrypoint-upstream-shebang.sh && \
-    tail -n +2 /entrypoint.sh >/homelab/entrypoint-upstream-rest.sh && \
-    cat /homelab/entrypoint-upstream-shebang.sh /homelab/entrypoint-extra.sh /homelab/entrypoint-upstream-rest.sh >/homelab/entrypoint-final.sh && \
-    chmod 0500 /homelab/entrypoint-final.sh
+RUN head -n 1 '/entrypoint.sh' >'/homelab/entrypoint-upstream-shebang.sh' && \
+    tail -n +2 '/entrypoint.sh' >'/homelab/entrypoint-upstream-rest.sh' && \
+    cat '/homelab/entrypoint-upstream-shebang.sh' '/homelab/entrypoint-extra.sh' '/homelab/entrypoint-upstream-rest.sh' >'/homelab/entrypoint-final.sh' && \
+    chmod 0500 '/homelab/entrypoint-final.sh'
 
 FROM openspeedtest/latest:v2.0.9@sha256:ba63bc8396e5ea334b58b96d925cd173957649935abb88efc9d8ada112cc45f8 AS runtime_dirs
 USER root
@@ -43,8 +43,8 @@ ARG GID=1000
 ARG UID=1000
 COPY ./docker-images/.shared/build-utils/create-user.sh /homelab/
 RUN sh '/homelab/create-user.sh' && \
-    grep -E '^homelab:' </etc/group | sed 's~^homelab~nginx~' | sponge --append /etc/group && \
-    grep -E '^homelab:' </etc/passwd | sed 's~^homelab~nginx~' | sponge --append /etc/passwd && \
+    grep -E '^homelab:' <'/etc/group' | sed 's~^homelab~nginx~' | sponge --append '/etc/group' && \
+    grep -E '^homelab:' <'/etc/passwd' | sed 's~^homelab~nginx~' | sponge --append '/etc/passwd' && \
     pwconv && \
     passwd --lock homelab && \
     passwd --lock nginx
@@ -54,6 +54,7 @@ RUN sh '/homelab/create-user.sh' && \
 FROM scratch AS homelab_dir
 USER root
 WORKDIR /homelab
+COPY ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
 COPY --from=runtime_dirs /homelab/original /homelab/original
 COPY --from=healthcheck_build /homelab/healthcheck /homelab/bin/
 
@@ -85,4 +86,4 @@ ENV ENABLE_LETSENCRYPT="False" \
     PUID="${UID}" \
     TZ="Europe/Bratislava"
 USER homelab
-HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=1 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:3000\"}" ]
+HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:3000\"}", "--endpoint", "{\"url\":\"https://localhost:3001\",\"insecure\":true}" ]

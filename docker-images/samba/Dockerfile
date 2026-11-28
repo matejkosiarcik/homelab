@@ -5,7 +5,7 @@
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_dir
 USER root
-RUN mkdir /empty
+RUN mkdir '/empty'
 
 ### Build config ###
 
@@ -16,9 +16,9 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_gitconfig
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_gitconfig_aptlibcache \
     apt-get update -qq && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
-        ca-certificates curl >/dev/null && \
+        ca-certificates curl >'/dev/null' && \
     rm -rf /var/lib/apt/lists/* && \
-    printf '' >/root/.gitconfig
+    printf '' >'/root/.gitconfig'
 # TODO: Re-enable cache below:
 # COPY ./docker-images/.shared/anticache.txt /homelab/
 # RUN printf '' >/root/.gitconfig && \
@@ -34,7 +34,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_envsubst_
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_envsubst_build_aptlibcache \
     apt-get update -qq && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
-        binutils file >/dev/null && \
+        binutils file >'/dev/null' && \
     rm -rf /var/lib/apt/lists/*
 COPY ./docker-images/.shared/dependencies/envsubst/go.mod /homelab/
 ENV CGO_ENABLED="0"
@@ -42,11 +42,11 @@ RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcach
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     envsubst_version="$(grep "github.com/a8m/envsubst" <'/homelab/go.mod' | cut -d ' ' -f 3)" && \
     go install -ldflags='-s -w -buildid=' -buildvcs=false "github.com/a8m/envsubst/cmd/envsubst@${envsubst_version}" && \
-    strip --strip-all /go/bin/envsubst && \
-    mkdir -p /homelab/bin && \
-    mv /go/bin/envsubst /homelab/bin/
+    strip --strip-all '/go/bin/envsubst' && \
+    mkdir -p '/homelab/bin' && \
+    mv '/go/bin/envsubst' '/homelab/bin/'
 COPY ./docker-images/.shared/build-utils/validate-executable.sh /homelab/
-RUN sh validate-executable.sh /homelab/bin/envsubst
+RUN sh './validate-executable.sh' '/homelab/bin/envsubst'
 
 FROM python:3.15.2-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e AS gitman
 USER root
@@ -67,7 +67,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_samba_pro
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_samba_prometheus_exporter_gitman_aptlibcache \
     apt-get update -qq && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
-        git retry >/dev/null && \
+        git retry >'/dev/null' && \
     rm -rf /var/lib/apt/lists/*
 COPY --from=gitman /homelab/python-vendor /homelab/python-vendor
 ENV GITMAN_CACHE="/root/.gitcache" \
@@ -77,8 +77,8 @@ COPY ./docker-images/samba/prometheus-exporter/gitman.yml /homelab/
 COPY --from=gitconfig /root/.gitconfig /root/.gitconfig
 RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_gitcache \
     retry --times=3 -- gitman install --quiet && \
-    mkdir -p /root/.gitcache-copy && \
-    cp -R /root/.gitcache/samba_exporter.reference /root/.gitcache-copy/samba_exporter.reference
+    mkdir -p '/root/.gitcache-copy' && \
+    cp -R '/root/.gitcache/samba_exporter.reference' '/root/.gitcache-copy/samba_exporter.reference'
 
 FROM golang:1.27.4-trixie@sha256:430985542100b871e108ccc00e8dcc5eef08ca14ee5825e98ebf563d8ffec4ee AS samba_exporter_build
 USER root
@@ -87,7 +87,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_samba_pro
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_samba_prometheus_exporter_build_aptlibcache \
     apt-get update -qq && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
-        binutils file git >/dev/null && \
+        binutils file git >'/dev/null' && \
     rm -rf /var/lib/apt/lists/*
 COPY --from=samba_exporter_gitman /homelab/gitman-repositories/samba_exporter/ ./samba_exporter/
 COPY --from=samba_exporter_gitman /root/.gitcache-copy/samba_exporter.reference/ /root/.gitcache/samba_exporter.reference/
@@ -95,13 +95,13 @@ ENV CGO_ENABLED="0"
 WORKDIR /homelab/samba_exporter
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
-    ./build.sh build && \
-    strip --strip-all --remove-section=.note.go.buildid --remove-section=.note.gnu.build-id ./bin/samba_exporter && \
-    strip --strip-all --remove-section=.note.go.buildid --remove-section=.note.gnu.build-id ./bin/samba_statusd
+    './build.sh' build && \
+    strip --strip-all --remove-section=.note.go.buildid --remove-section=.note.gnu.build-id './bin/samba_exporter' && \
+    strip --strip-all --remove-section=.note.go.buildid --remove-section=.note.gnu.build-id './bin/samba_statusd'
 WORKDIR /homelab
 COPY ./docker-images/.shared/build-utils/validate-executable.sh /homelab/
-RUN sh validate-executable.sh ./samba_exporter/bin/samba_exporter && \
-    sh validate-executable.sh ./samba_exporter/bin/samba_statusd
+RUN sh './validate-executable.sh' './samba_exporter/bin/samba_exporter' && \
+    sh './validate-executable.sh' './samba_exporter/bin/samba_statusd'
 
 ### Healthcheck ###
 
@@ -111,7 +111,7 @@ WORKDIR /homelab
 COPY ./docker-images/.shared/healthchecks/http-healthcheck/main.go ./docker-images/.shared/healthchecks/http-healthcheck/go.mod ./docker-images/.shared/healthchecks/http-healthcheck/go.sum /homelab/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
-    CGO_ENABLED=0 GOOS=linux go build -installsuffix cgo -o healthcheck .
+    CGO_ENABLED=0 GOOS=linux go build -installsuffix cgo -o './healthcheck' .
 
 ### App config ###
 
@@ -142,6 +142,7 @@ FROM scratch AS homelab_dir
 WORKDIR /homelab
 COPY --from=app_config /homelab/smb.conf /homelab/
 COPY ./docker-images/samba/entrypoint.sh /homelab/
+COPY ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
 COPY --from=samba_exporter_build /homelab/samba_exporter/bin /homelab/bin
 COPY --from=envsubst_build /homelab/bin/envsubst /homelab/bin/
 COPY --from=healthcheck_build /homelab/healthcheck /homelab/bin/
@@ -162,68 +163,68 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_samba_fin
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_samba_final_aptlibcache \
     apt-get update -qq && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
-        samba >/dev/null && \
+        samba >'/dev/null' && \
     rm -rf \
-        /etc/apparmor.d/samba \
-        /etc/apt \
-        /etc/cron.d \
-        /etc/cron.daily \
-        /etc/cron.hourly \
-        /etc/cron.monthly \
-        /etc/cron.weekly \
-        /etc/cron.yearly \
-        /etc/init.d \
-        /etc/logrotate.d \
-        /etc/rc0.d \
-        /etc/rc1.d \
-        /etc/rc2.d \
-        /etc/rc3.d \
-        /etc/rc4.d \
-        /etc/rc5.d \
-        /etc/rc6.d \
-        /etc/rcS.d \
-        /etc/samba \
-        /etc/systemd \
-        /etc/ufw \
-        /usr/lib/systemd \
-        /usr/share/applications \
-        /usr/share/bash-completion \
-        /usr/share/bug \
-        /usr/share/doc \
-        /usr/share/fish \
-        /usr/share/info \
-        /usr/share/lintian \
-        /usr/share/locale \
-        /usr/share/man \
-        /usr/share/menu \
-        /usr/share/misc \
-        /usr/share/pixmaps \
-        /usr/share/polkit-1 \
-        /usr/share/samba/admx \
-        /usr/share/tabset \
-        /usr/share/terminfo \
-        /usr/share/zsh \
-        /var/lib/systemd \
+        '/etc/apparmor.d/samba' \
+        '/etc/apt' \
+        '/etc/cron.d' \
+        '/etc/cron.daily' \
+        '/etc/cron.hourly' \
+        '/etc/cron.monthly' \
+        '/etc/cron.weekly' \
+        '/etc/cron.yearly' \
+        '/etc/init.d' \
+        '/etc/logrotate.d' \
+        '/etc/rc0.d' \
+        '/etc/rc1.d' \
+        '/etc/rc2.d' \
+        '/etc/rc3.d' \
+        '/etc/rc4.d' \
+        '/etc/rc5.d' \
+        '/etc/rc6.d' \
+        '/etc/rcS.d' \
+        '/etc/samba' \
+        '/etc/systemd' \
+        '/etc/ufw' \
+        '/usr/lib/systemd' \
+        '/usr/share/applications' \
+        '/usr/share/bash-completion' \
+        '/usr/share/bug' \
+        '/usr/share/doc' \
+        '/usr/share/fish' \
+        '/usr/share/info' \
+        '/usr/share/lintian' \
+        '/usr/share/locale' \
+        '/usr/share/man' \
+        '/usr/share/menu' \
+        '/usr/share/misc' \
+        '/usr/share/pixmaps' \
+        '/usr/share/polkit-1' \
+        '/usr/share/samba/admx' \
+        '/usr/share/tabset' \
+        '/usr/share/terminfo' \
+        '/usr/share/zsh' \
+        '/var/lib/systemd' \
         /var/lib/apt/lists/* && \
     rm -f \
-        /usr/bin/dbwrap_tool \
-        /usr/bin/dumpmscat \
-        /usr/bin/mvxattr \
-        /usr/bin/net \
-        /usr/bin/nmblookup \
-        /usr/bin/oLschema2ldif \
-        /usr/bin/pdbedit \
-        /usr/bin/profiles \
-        /usr/bin/samba-log-parser \
-        /usr/bin/samba-regedit \
-        /usr/bin/sharesec \
-        /usr/bin/smbcontrol \
-        /usr/bin/winexe \
-        /usr/libexec/samba/samba-log-parser \
-        /usr/sbin/eventlogadm \
-        /usr/sbin/nmbd \
-        /usr/share/samba/is-configured \
-        /usr/share/samba/update-apparmor-samba-profile
+        '/usr/bin/dbwrap_tool' \
+        '/usr/bin/dumpmscat' \
+        '/usr/bin/mvxattr' \
+        '/usr/bin/net' \
+        '/usr/bin/nmblookup' \
+        '/usr/bin/oLschema2ldif' \
+        '/usr/bin/pdbedit' \
+        '/usr/bin/profiles' \
+        '/usr/bin/samba-log-parser' \
+        '/usr/bin/samba-regedit' \
+        '/usr/bin/sharesec' \
+        '/usr/bin/smbcontrol' \
+        '/usr/bin/winexe' \
+        '/usr/libexec/samba/samba-log-parser' \
+        '/usr/sbin/eventlogadm' \
+        '/usr/sbin/nmbd' \
+        '/usr/share/samba/is-configured' \
+        '/usr/share/samba/update-apparmor-samba-profile'
 COPY --from=prefinal /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=prefinal --chown=homelab:homelab /home/homelab /home/homelab
 COPY --from=prefinal --chown=homelab:homelab /homelab /homelab
@@ -235,5 +236,5 @@ ENV HOMELAB_CONTAINER_NAME="samba" \
     SAMBA_PASSWORD="" \
     SAMBA_USERNAME="homelab" \
     TZ="Europe/Bratislava"
-HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=1 CMD [ "su", "--shell", "/bin/sh", "--command", "exec healthcheck --endpoint '{\"url\":\"tcp://localhost:139\"}'", "homelab" ]
+HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "su", "--shell", "/bin/sh", "--command", "exec healthcheck --endpoint '{\"url\":\"tcp://localhost:139\"}' --endpoint '{\"url\":\"tcp://localhost:445\"}' --endpoint '{\"url\":\"http://localhost:9922/metrics\"}' --endpoint '{\"url\":\"process:///samba_statusd\"}'", "homelab" ]
 ENTRYPOINT [ "/bin/sh", "/homelab/entrypoint.sh" ]

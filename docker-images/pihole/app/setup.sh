@@ -157,7 +157,7 @@ COMMIT;"
 fi
 
 # Set custom FTL config
-find '/homelab/config/FTL' -mindepth 1 -maxdepth 1 -type f | while read -r file; do
+find '/homelab/config/FTL' -mindepth 1 -maxdepth 1 -type f | while IFS= read -r file; do
     printf 'Setting pihole-FTL config: %s\n' "$(basename "${file}" .txt)"
     pihole-FTL --config "$(basename "${file}" .txt)" "$(cat "${file}")"
 done

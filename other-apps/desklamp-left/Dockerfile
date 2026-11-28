@@ -10,9 +10,9 @@ USER root
 WORKDIR /homelab
 RUN arduino-cli core update-index && \
     arduino-cli core install arduino:mbed_rp2040
-COPY libraries.txt /homelab/
-RUN xargs -n1 arduino-cli lib install <libraries.txt
-COPY desklamp-left.ino /homelab/desklamp-left/
-RUN arduino-cli compile -b arduino:mbed_rp2040:pico desklamp-left
+COPY ./libraries.txt /homelab/
+RUN xargs -n1 arduino-cli lib install <'./libraries.txt'
+COPY ./desklamp-left.ino /homelab/desklamp-left/
+RUN arduino-cli compile -b arduino:mbed_rp2040:pico './desklamp-left'
 ENTRYPOINT ["bash"]
 CMD []

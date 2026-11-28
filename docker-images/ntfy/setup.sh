@@ -22,11 +22,18 @@ log() {
 }
 
 # Wait for user table before creating users
-timeout 10s sh <<EOF
-while [ ! -e '/var/lib/ntfy/user.db' ]; do
-    sleep 1
-done
-EOF
+if timeout 10s sh -c '
+    set -euf
+    until [ -e "/var/lib/ntfy/user.db" ]; do
+        sleep 1
+    done
+'; then
+    true
+else
+    timeout_status="${?}"
+    log ERROR 'Timeout error: Ntfy user database did not become available'
+    exit "${timeout_status}"
+fi
 
 # Add predefined users if they don't already exists
 if [ "$(ntfy user list 2>&1 | grep -E '^user' | sed -E 's~^user ([a-zA-Z0-9*_-]+) .*$~\1~' | grep -E -c '^matej$' || true)" -eq '0' ]; then

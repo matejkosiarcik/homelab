@@ -19,7 +19,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_stunnel_g
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_stunnel_gitman_aptlibcache \
     apt-get update -qq && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
-        git retry >/dev/null && \
+        git retry >'/dev/null' && \
     rm -rf /var/lib/apt/lists/*
 COPY --from=gitman /homelab/python-vendor /homelab/python-vendor
 ENV GITMAN_CACHE="/root/.gitcache" \
@@ -49,7 +49,7 @@ RUN version="$(cat '/homelab/stunnel-version.txt')" && \
     mkdir -p '/homelab/stunnel' && \
     tar -xzf "${archive}" --strip-components=1 -C '/homelab/stunnel'
 WORKDIR /homelab/stunnel
-RUN ./configure --prefix='/homelab' --with-ssl='/usr' --disable-shared --disable-systemd --disable-libwrap && \
+RUN './configure' --prefix='/homelab' --with-ssl='/usr' --disable-shared --disable-systemd --disable-libwrap && \
     make -j"$(getconf _NPROCESSORS_ONLN)" && \
     mkdir -p '/homelab/bin' && \
     gcc -static -no-pie -Wl,--build-id=none,-z,noexecstack -o '/homelab/bin/stunnel' src/stunnel-*.o -lssl -lcrypto -lz && \
@@ -79,20 +79,20 @@ WORKDIR /homelab
 COPY ./docker-images/.shared/healthchecks/http-healthcheck/main.go ./docker-images/.shared/healthchecks/http-healthcheck/go.mod ./docker-images/.shared/healthchecks/http-healthcheck/go.sum /homelab/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
-    CGO_ENABLED=0 GOOS=linux go build -installsuffix cgo -o healthcheck .
+    CGO_ENABLED=0 GOOS=linux go build -installsuffix cgo -o './healthcheck' .
 
 ### App ###
 
 FROM linuxserver/socket-proxy:3.4.7@sha256:18289eeb306e8e3b70901ffec23eafbb318d73b4514d0bd737dbfc7c5b4fe506 AS app
 USER root
 RUN mkdir -p '/approot/bin' '/approot/lib' '/approot/usr/bin' '/approot/usr/lib' '/approot/usr/sbin' '/approot/usr/share/zoneinfo/Europe' && \
-    cp -a '/bin/busybox' '/bin/cat' '/bin/mkdir' '/bin/sed' '/bin/sh' '/bin/sleep' '/approot/bin/' && \
-    cp -a '/lib/ld-musl-'*'.so.'* '/lib/libc.musl-'*'.so.'* '/approot/lib/' && \
+    cp -a '/bin/busybox' '/bin/cat' '/bin/mkdir' '/bin/mktemp' '/bin/rm' '/bin/sed' '/bin/sh' '/bin/sleep' '/approot/bin/' && \
+    cp -a /lib/ld-musl-*.so.* /lib/libc.musl-*.so.* '/approot/lib/' && \
     cp -a '/templates' '/approot/' && \
     cp -a '/usr/sbin/haproxy' '/approot/usr/bin/' && \
     ln -s '../bin/haproxy' '/approot/usr/sbin/haproxy' && \
-    cp -a '/usr/lib/libcrypto.so.'* '/usr/lib/libpcre2-8.so.'* '/usr/lib/libssl.so.'* '/usr/lib/libz.so.'* '/approot/usr/lib/' && \
-    cp -L '/usr/lib/liblua-'*'.so.'* '/approot/usr/lib/' && \
+    cp -a /usr/lib/libcrypto.so.* /usr/lib/libpcre2-8.so.* /usr/lib/libssl.so.* /usr/lib/libz.so.* '/approot/usr/lib/' && \
+    cp -L /usr/lib/liblua-*.so.* '/approot/usr/lib/' && \
     cp -L '/usr/share/zoneinfo/Europe/Bratislava' '/approot/usr/share/zoneinfo/Europe/'
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS app_entrypoint
@@ -102,7 +102,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_jinja_apt
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_jinja_aptlibcache \
     apt-get update -qq && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
-        git >/dev/null && \
+        git >'/dev/null' && \
     rm -rf /var/lib/apt/lists/*
 COPY ./docker-images/docker-socket-proxy/docker-entrypoint.sh.patch /
 COPY --from=app /docker-entrypoint.sh /
@@ -121,6 +121,7 @@ COPY --from=healthcheck_build /homelab/healthcheck /homelab/bin/
 COPY --from=stunnel_build /homelab/bin/stunnel /homelab/bin/
 COPY ./docker-images/docker-socket-proxy/stunnel/stunnel.conf /homelab/stunnel.conf
 COPY ./docker-images/docker-socket-proxy/entrypoint.sh /homelab/entrypoint.sh
+COPY ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
 
 FROM scratch AS prefinal
 COPY --from=app_final /approot /approot
@@ -195,5 +196,5 @@ ENV ALLOW_ARCHIVE="0" \
     VOLUMES="0"
 USER homelab
 VOLUME /var/run/docker.sock
-HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=1 CMD [ "healthcheck", "--endpoint", "{\"url\":\"tcp://127.0.0.1:2376\"}", "--endpoint", "{\"url\":\"tcp://127.0.0.1:2375\"}" ]
+HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"tcp://127.0.0.1:2375\"}", "--endpoint", "{\"url\":\"tcp://127.0.0.1:2376\"}" ]
 ENTRYPOINT [ "/bin/sh", "/homelab/entrypoint.sh" ]

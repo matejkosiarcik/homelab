@@ -40,9 +40,9 @@ services:
       MODE: sidekiq
       PROMETHEUS_EXPORTER_HOST: app-main
     healthcheck:
-      test: ["CMD-SHELL", "pgrep -f sidekiq"]
+      test: ["CMD", "pgrep", "-f", "^sidekiq [0-9]"]
       interval: 10s
-      retries: 1
+      retries: 2
       start_period: 60s
       timeout: 5s
     image: ${DOCKER_COMPOSE_APP_SHORTNAME}-sidekiq:latest

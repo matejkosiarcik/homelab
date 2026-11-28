@@ -92,11 +92,20 @@ get_prod_certificate() {
 
 check_certbot_availability() {
     log INFO 'Checking certbot availability'
-    timeout 45s sh <<EOF
-    while ! curl --fail --silent --show-error --output '/dev/null' --user "homelab-viewer:${CERTBOT_HOMELAB_VIEWER_PASSWORD}" 'https://certbot.matejhome.com/files/download/certificate.tar.xz'; do
-        sleep 5
-    done
-EOF
+    export CERTBOT_HOMELAB_VIEWER_PASSWORD
+    # shellcheck disable=SC2016
+    if timeout 45s sh -c '
+        set -euf
+        until curl --fail --silent --show-error --output "/dev/null" --user "homelab-viewer:${CERTBOT_HOMELAB_VIEWER_PASSWORD}" "https://certbot.matejhome.com/files/download/certificate.tar.xz"; do
+            sleep 5
+        done
+    '; then
+        true
+    else
+        timeout_status="${?}"
+        log ERROR 'Timeout error: Certbot did not become available'
+        return "${timeout_status}"
+    fi
 }
 
 if [ "${HOMELAB_ENV}" = 'prod' ]; then

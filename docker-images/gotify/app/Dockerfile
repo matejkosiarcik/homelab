@@ -8,7 +8,7 @@ WORKDIR /homelab
 COPY ./docker-images/.shared/healthchecks/http-healthcheck/main.go ./docker-images/.shared/healthchecks/http-healthcheck/go.mod ./docker-images/.shared/healthchecks/http-healthcheck/go.sum /homelab/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
-    CGO_ENABLED=0 GOOS=linux go build -installsuffix cgo -o healthcheck .
+    CGO_ENABLED=0 GOOS=linux go build -installsuffix cgo -o './healthcheck' .
 
 ### User setup ###
 
@@ -54,4 +54,4 @@ ENV GOTIFY_DEFAULTUSER_PASS="" \
     TZ="Europe/Bratislava"
 USER homelab
 # hadolint ignore=DL3025
-HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=1 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:${GOTIFY_SERVER_PORT}/health\",\"status\":\"200\",\"bodyJSON\":\".health == \\\"green\\\" and .database == \\\"green\\\"\"}" ]
+HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:${GOTIFY_SERVER_PORT}/health\",\"status\":\"200\",\"bodyJSON\":\".health == \\\"green\\\" and .database == \\\"green\\\"\"}" ]

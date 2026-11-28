@@ -21,9 +21,9 @@ log() {
     done >&2
 }
 
-kiwix_pid_file='/homelab/tmpfs/pid.txt'
+kiwix_pid_file='/homelab/tmpfs/kiwix-pid.txt'
 touch "${kiwix_pid_file}"
-last_shasum_file='/homelab/tmpfs/shasum.txt'
+last_shasum_file='/homelab/tmpfs/archives-shasum.txt'
 touch "${last_shasum_file}"
 last_shasum="$(cat "${last_shasum_file}")"
 
@@ -40,7 +40,7 @@ zim_files_list_new_shasum_file="$(mktemp)"
 
 # Get list of files and filter only valid ones
 find '/data' -mindepth 1 -maxdepth 1 -type f -name '*.zim' | sort >"${zim_files_list_new_all_file}"
-while read -r file; do
+while IFS= read -r file; do
     # NOTE: This is the source of the script being slow, the zimcheck call
     # It could be optimized with caching the results for each file (if it is valid) and when it doesn't change (same modified date, same filesize), then we wouldn't have to call it and automatically consider the file valid
     if [ "${is_initial_run}" -eq '1' ] || zimcheck --checksum "${file}" >'/dev/null' 2>&1; then
@@ -49,7 +49,7 @@ while read -r file; do
 done <"${zim_files_list_new_all_file}"
 
 # Get file properties for comparisons later
-while read -r file; do
+while IFS= read -r file; do
     (printf 'File: %s, Modified at: %s, Size: %s\n' "${file}" "$(date -r "${file}" || true)" "$(stat -c '%s bytes' -- "${file}" || true)") >>"${zim_files_list_new_shasum_file}"
 done <"${zim_files_list_new_valid_file}"
 new_shasum="$(sha256sum <"${zim_files_list_new_shasum_file}")"

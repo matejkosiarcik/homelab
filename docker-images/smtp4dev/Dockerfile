@@ -8,7 +8,7 @@ WORKDIR /homelab
 COPY ./docker-images/.shared/healthchecks/http-healthcheck/main.go ./docker-images/.shared/healthchecks/http-healthcheck/go.mod ./docker-images/.shared/healthchecks/http-healthcheck/go.sum /homelab/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
-    CGO_ENABLED=0 GOOS=linux go build -installsuffix cgo -o healthcheck .
+    CGO_ENABLED=0 GOOS=linux go build -installsuffix cgo -o './healthcheck' .
 
 ### User setup ###
 
@@ -72,4 +72,4 @@ ENV HOMELAB_CONTAINER_NAME="smtp4dev" \
 
 USER homelab
 
-HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=1 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:5000\",\"basicAuthUsernameEnv\":\"ServerOptions__Users__1__Username\",\"basicAuthPasswordEnv\":\"ServerOptions__Users__1__Password\"}" ]
+HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:5000\",\"basicAuthUsernameEnv\":\"ServerOptions__Users__1__Username\",\"basicAuthPasswordEnv\":\"ServerOptions__Users__1__Password\"}", "--endpoint", "{\"url\":\"tcp://localhost:${ServerOptions__Port:-25}\"}" ]

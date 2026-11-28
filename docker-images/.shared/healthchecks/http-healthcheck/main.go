@@ -11,6 +11,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -39,6 +40,9 @@ type healthcheckArgs struct {
 	BodyJSON             string  `json:"bodyJSON"`
 	Status               string  `json:"status"`
 	Insecure             bool    `json:"insecure"`
+	NoRedirect           bool    `json:"noRedirect"`
+	MaxRedirects         *int    `json:"maxRedirects"`
+	ProcessArgument      string  `json:"processArgument"`
 	TLSServerCACert      string  `json:"tlsServerCACert"`
 	TLSClientCert        string  `json:"tlsClientCert"`
 	TLSClientKey         string  `json:"tlsClientKey"`
@@ -54,13 +58,16 @@ type commandArgs struct {
 
 func (commandArgs) Epilogue() string {
 	return `Endpoint JSON fields:
-		url                    Required file, http, https, or tcp URL; expands ${NAME} and ${NAME:-default}
+		url                    Required file, http, https, tcp, tcpl, udpl, or process URL; expands ${NAME} and ${NAME:-default}
 		method                 HTTP method (default: GET)
 		body                   Exact response or file body
 		bodyRegex              Regular expression for the response or file body
 		bodyJSON               jq query that must return a truthy result
-		status                 HTTP status codes and ranges, e.g. "200,400-404" (default: "200-299")
+		status                 HTTP status codes and ranges, e.g. "200,400-404" (default: "200-299", or "200-399" with noRedirect)
 		insecure               Skip TLS certificate verification (default: false)
+		noRedirect             Check the response without following redirects (default: false; redirect targets are still validated)
+		maxRedirects           Maximum redirects to follow (default: 10; 0 rejects redirects unless noRedirect is true)
+		processArgument        Require an exact argument in a process URL check
 		tlsServerCACert        PEM server CA certificate path
 		tlsClientCert          PEM client certificate path
 		tlsClientKey           PEM client private key path
@@ -68,6 +75,7 @@ func (commandArgs) Epilogue() string {
 		basicAuthPassword      HTTP Basic Auth password
 		basicAuthUsernameEnv   Environment variable containing the username
 		basicAuthPasswordEnv   Environment variable containing the password
+	Remote hosts must be localhost, 127.0.0.1, ::1, an RFC 1918 IPv4 address, or a subdomain of matejhome.com.
 	Use at most one of body, bodyRegex, and bodyJSON per endpoint.`
 }
 
@@ -115,6 +123,62 @@ func (args *healthcheckArgs) UnmarshalText(data []byte) error {
 	return nil
 }
 
+func validateNetworkHost(host string) error {
+	if strings.EqualFold(host, "localhost") {
+		return nil
+	}
+	if address, err := netip.ParseAddr(host); err == nil {
+		if address == netip.AddrFrom4([4]byte{127, 0, 0, 1}) || address == netip.IPv6Loopback() || (address.Is4() && address.IsPrivate()) {
+			return nil
+		}
+		return fmt.Errorf("network host %q is not allowed", host)
+	}
+
+	name := strings.ToLower(strings.TrimSuffix(host, "."))
+	if len(name) <= 253 && strings.HasSuffix(name, ".matejhome.com") {
+		valid := true
+		for _, label := range strings.Split(name, ".") {
+			if len(label) == 0 || len(label) > 63 || label[0] == '-' || label[len(label)-1] == '-' {
+				valid = false
+				break
+			}
+			for _, char := range label {
+				if !(char >= 'a' && char <= 'z') && !(char >= '0' && char <= '9') && char != '-' {
+					valid = false
+					break
+				}
+			}
+		}
+		if valid {
+			return nil
+		}
+	}
+	return fmt.Errorf("network host %q is not allowed", host)
+}
+
+func dialAllowedContext(ctx context.Context, network, address string) (net.Conn, error) {
+	host, port, err := net.SplitHostPort(address)
+	if err != nil {
+		return nil, fmt.Errorf("invalid network address %q: %w", address, err)
+	}
+	if err := validateNetworkHost(host); err != nil {
+		return nil, err
+	}
+	dialer := &net.Dialer{}
+	if !strings.EqualFold(host, "localhost") {
+		return dialer.DialContext(ctx, network, address)
+	}
+	var lastErr error
+	for _, loopback := range []string{"127.0.0.1", "::1"} {
+		connection, err := dialer.DialContext(ctx, network, net.JoinHostPort(loopback, port))
+		if err == nil {
+			return connection, nil
+		}
+		lastErr = err
+	}
+	return nil, lastErr
+}
+
 func checkTCP(args healthcheckArgs) error {
 	endpoint, err := url.Parse(args.URL)
 	if err != nil {
@@ -125,26 +189,31 @@ func checkTCP(args healthcheckArgs) error {
 	if err != nil {
 		return err
 	}
+	if err := validateNetworkHost(endpoint.Hostname()); err != nil {
+		return err
+	}
 
 	tlsConfig, err := tlsClientConfig(args)
 	if err != nil {
 		return fmt.Errorf("configuring TLS: %w", err)
 	}
 
-	var connection net.Conn
-	if tlsConfig == nil {
-		connection, err = net.DialTimeout("tcp", address, checkTimeout)
-	} else {
-		contextWithTimeout, cancel := context.WithTimeout(context.Background(), checkTimeout)
-		defer cancel()
-
-		connection, err = (&tls.Dialer{
-			NetDialer: &net.Dialer{Timeout: checkTimeout},
-			Config:    tlsConfig,
-		}).DialContext(contextWithTimeout, "tcp", address)
-	}
+	contextWithTimeout, cancel := context.WithTimeout(context.Background(), checkTimeout)
+	defer cancel()
+	connection, err := dialAllowedContext(contextWithTimeout, "tcp", address)
 	if err != nil {
 		return fmt.Errorf("connecting to TCP address %q: %w", address, err)
+	}
+	if tlsConfig != nil {
+		if tlsConfig.ServerName == "" {
+			tlsConfig.ServerName = endpoint.Hostname()
+		}
+		tlsConnection := tls.Client(connection, tlsConfig)
+		if err := tlsConnection.HandshakeContext(contextWithTimeout); err != nil {
+			_ = connection.Close()
+			return fmt.Errorf("connecting to TCP address %q: %w", address, err)
+		}
+		connection = tlsConnection
 	}
 
 	return connection.Close()
@@ -205,6 +274,102 @@ func tcpAddress(endpoint *url.URL) (string, error) {
 	}
 
 	return endpoint.Host, nil
+}
+
+// Inspect sockets without connecting to them on every healthcheck
+func checkListener(args healthcheckArgs, protocol string) error {
+	endpoint, err := url.Parse(args.URL)
+	if err != nil {
+		return fmt.Errorf("parsing %s listener URL: %w", strings.ToUpper(protocol), err)
+	}
+	host, portText, err := net.SplitHostPort(endpoint.Host)
+	if err != nil || host != "" || endpoint.User != nil || endpoint.Path != "" || endpoint.RawQuery != "" || endpoint.Fragment != "" {
+		return fmt.Errorf("%s listener URL must contain only a port, for example %sl://:6789", strings.ToUpper(protocol), protocol)
+	}
+	port, err := strconv.Atoi(portText)
+	if err != nil || port < 1 || port > 65535 {
+		return fmt.Errorf("%s listener URL must contain a valid port", strings.ToUpper(protocol))
+	}
+	return findListener("/proc/net", protocol, port)
+}
+
+func findListener(procNetDir, protocol string, port int) error {
+	state := "0A"
+	if protocol == "udp" {
+		state = "07"
+	}
+	readTable := false
+	for _, table := range []string{protocol, protocol + "6"} {
+		data, err := os.ReadFile(filepath.Join(procNetDir, table))
+		if errors.Is(err, os.ErrNotExist) {
+			continue
+		}
+		if err != nil {
+			return fmt.Errorf("reading %s socket table: %w", strings.ToUpper(protocol), err)
+		}
+		readTable = true
+		for _, line := range strings.Split(string(data), "\n") {
+			fields := strings.Fields(line)
+			if len(fields) < 4 || fields[3] != state {
+				continue
+			}
+			_, portHex, found := strings.Cut(fields[1], ":")
+			parsedPort, err := strconv.ParseUint(portHex, 16, 16)
+			if found && err == nil && int(parsedPort) == port {
+				return nil
+			}
+		}
+	}
+	if !readTable {
+		return fmt.Errorf("%s socket tables are unavailable", strings.ToUpper(protocol))
+	}
+	return fmt.Errorf("no %s listener on port %d", strings.ToUpper(protocol), port)
+}
+
+func checkProcess(args healthcheckArgs) error {
+	endpoint, err := url.Parse(args.URL)
+	if err != nil {
+		return fmt.Errorf("parsing process URL: %w", err)
+	}
+	name := strings.TrimPrefix(endpoint.Path, "/")
+	if endpoint.Host != "" || endpoint.User != nil || endpoint.RawQuery != "" || endpoint.Fragment != "" || name == "" || strings.Contains(name, "/") || name == "." || name == ".." {
+		return errors.New("process URL must contain one executable name, for example process:///supercronic")
+	}
+	return findProcess("/proc", name, args.ProcessArgument)
+}
+
+func findProcess(procDir, name, argument string) error {
+	entries, err := os.ReadDir(procDir)
+	if err != nil {
+		return fmt.Errorf("reading process directory: %w", err)
+	}
+	selfPID := os.Getpid()
+	for _, entry := range entries {
+		pid, err := strconv.Atoi(entry.Name())
+		if err != nil || !entry.IsDir() || pid == selfPID {
+			continue
+		}
+		cmdline, err := os.ReadFile(filepath.Join(procDir, entry.Name(), "cmdline"))
+		if err != nil || len(cmdline) == 0 {
+			continue
+		}
+		arguments := bytes.Split(cmdline, []byte{0})
+		if filepath.Base(string(arguments[0])) != name {
+			continue
+		}
+		if argument == "" {
+			return nil
+		}
+		for _, value := range arguments[1:] {
+			if string(value) == argument {
+				return nil
+			}
+		}
+	}
+	if argument != "" {
+		return fmt.Errorf("process %q with argument %q is not running", name, argument)
+	}
+	return fmt.Errorf("process %q is not running", name)
 }
 
 func checkFile(args healthcheckArgs) error {
@@ -397,6 +562,13 @@ func (validator bodyValidator) validate(body []byte) error {
 
 // nolint:gocyclo
 func checkHTTP(args healthcheckArgs) error {
+	maxRedirects := 10
+	if args.MaxRedirects != nil {
+		if *args.MaxRedirects < 0 {
+			return errors.New("maxRedirects must not be negative")
+		}
+		maxRedirects = *args.MaxRedirects
+	}
 	if args.BasicAuthUsername != "" && args.BasicAuthUsernameEnv != "" {
 		return errors.New("use only one of basicAuthUsername and basicAuthUsernameEnv")
 	}
@@ -433,6 +605,9 @@ func checkHTTP(args healthcheckArgs) error {
 	var argsStatus = args.Status
 	if argsStatus == "" {
 		argsStatus = "200-299"
+		if args.NoRedirect {
+			argsStatus = "200-399"
+		}
 	}
 
 	// Parse expected status codes
@@ -472,12 +647,30 @@ func checkHTTP(args healthcheckArgs) error {
 	}
 
 	// Perform HTTP request
-	transport := &http.Transport{TLSClientConfig: tlsConfig}
+	transport := &http.Transport{TLSClientConfig: tlsConfig, DialContext: dialAllowedContext}
 	defer transport.CloseIdleConnections()
 	client := &http.Client{Timeout: checkTimeout, Transport: transport}
+	client.CheckRedirect = func(request *http.Request, via []*http.Request) error {
+		if request.URL.Scheme != "http" && request.URL.Scheme != "https" {
+			return fmt.Errorf("redirect scheme %q is not allowed", request.URL.Scheme)
+		}
+		if err := validateNetworkHost(request.URL.Hostname()); err != nil {
+			return err
+		}
+		if args.NoRedirect {
+			return http.ErrUseLastResponse
+		}
+		if len(via) > maxRedirects {
+			return fmt.Errorf("exceeded maximum of %d redirects", maxRedirects)
+		}
+		return nil
+	}
 	request, err := http.NewRequest(args.Method, args.URL, nil)
 	if err != nil {
 		return fmt.Errorf("creating request: %w", err)
+	}
+	if err := validateNetworkHost(request.URL.Hostname()); err != nil {
+		return err
 	}
 	if basicAuthUsername != "" {
 		request.SetBasicAuth(basicAuthUsername, basicAuthPassword)
@@ -520,10 +713,16 @@ func checkEndpoint(args healthcheckArgs) error {
 		return checkFile(args)
 	case "tcp":
 		return checkTCP(args)
+	case "tcpl":
+		return checkListener(args, "tcp")
+	case "udpl":
+		return checkListener(args, "udp")
+	case "process":
+		return checkProcess(args)
 	case "http", "https":
 		return checkHTTP(args)
 	default:
-		return fmt.Errorf("unsupported URL protocol %q; use file, http, https, or tcp", endpoint.Scheme)
+		return fmt.Errorf("unsupported URL protocol %q; use file, http, https, tcp, tcpl, udpl, or process", endpoint.Scheme)
 	}
 }
 

@@ -1,6 +1,6 @@
 # shellcheck disable=SC2148
 
-saved_shell_options="${-}" # Preserve the calling entrypoint's shell options.
+saved_shell_options="${-}" # Preserve the calling entrypoint's shell options
 set -euf
 
 # Define portable datetime format
@@ -42,7 +42,7 @@ envsubst -no-digit -no-unset -no-empty -i "${config_file}" -o "${config_file_tmp
 mv "${config_file_tmp}" "${config_file}"
 rm -rf "${tmpdir}"
 
-# Restore the calling entrypoint's shell options.
+# Restore the calling entrypoint's shell options
 case "${saved_shell_options}" in *e*) ;; *) set +e ;; esac
 case "${saved_shell_options}" in *u*) ;; *) set +u ;; esac
 case "${saved_shell_options}" in *f*) ;; *) set +f ;; esac

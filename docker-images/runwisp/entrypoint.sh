@@ -21,6 +21,12 @@ log() {
     done >&2
 }
 
+# shellcheck source=/dev/null
+. '/homelab/check-volume.sh'
+
+# Check mounted directories for correct mode
+check_volume_directory 'rw' '/data'
+
 log INFO 'Validating RunWisp config'
 runwisp validate
 log INFO 'RunWisp config is valid'

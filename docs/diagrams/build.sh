@@ -116,9 +116,9 @@ build_diagram() {
     optimize_diagram "${diagrams_dir}/out/${output_file}"
 }
 
-find src -name '*.mmd' | grep "${only_pattern}" | while read -r file; do
+find src -name '*.mmd' | grep "${only_pattern}" | while IFS= read -r file; do
     build_diagram "${file}"
 done
-find src -name '*.ts' -maxdepth 1 | grep "${only_pattern}" | while read -r file; do
+find src -name '*.ts' -maxdepth 1 | grep "${only_pattern}" | while IFS= read -r file; do
     build_diagram "${file}"
 done
