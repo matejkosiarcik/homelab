@@ -55,8 +55,7 @@ RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_g
 FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS unbound_build
 USER root
 WORKDIR /homelab
-RUN --mount=type=cache,target=/var/cache/apk,sharing=locked,id=homelab_unbound_apkcache \
-    apk add --no-progress build-base ca-certificates curl expat-dev expat-static file binutils libcap-utils libevent-dev libevent-static linux-headers openssl-dev openssl-libs-static tzdata
+RUN apk add --no-cache --no-progress build-base ca-certificates curl expat-dev expat-static file binutils libcap-utils libevent-dev libevent-static linux-headers openssl-dev openssl-libs-static tzdata
 COPY --from=unbound_gitman /homelab/unbound-version.txt /homelab/
 RUN unbound_version="$(cat '/homelab/unbound-version.txt')" && \
     curl --fail --silent --show-error --location --retry 3 --retry-connrefused --retry-max-time 60 \
