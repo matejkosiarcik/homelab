@@ -42,7 +42,7 @@ services:
     healthcheck:
       test: ["CMD", "pgrep", "-f", "^sidekiq [0-9]"]
       interval: 10s
-      retries: 1
+      retries: 2
       start_period: 60s
       timeout: 5s
     image: ${DOCKER_COMPOSE_APP_SHORTNAME}-sidekiq:latest

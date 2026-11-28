@@ -55,5 +55,5 @@ ENV HOMELAB_CONTAINER_NAME="kiwix" \
     PATH="/homelab/bin:${PATH}" \
     TZ="Europe/Bratislava"
 USER homelab
-HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=1 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:8080\"}", "--endpoint", "{\"url\":\"process:///inotifywait\"}", "--endpoint", "{\"url\":\"process:///xargs\"}" ]
+HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:8080\"}", "--endpoint", "{\"url\":\"process:///inotifywait\"}", "--endpoint", "{\"url\":\"process:///xargs\"}" ]
 ENTRYPOINT [ "/bin/sh", "/homelab/entrypoint.sh" ]

@@ -149,4 +149,4 @@ ENV DHCP_ACTIVE="false" \
     PIHOLE_UID="${UID}" \
     TZ="Europe/Bratislava"
 USER homelab
-HEALTHCHECK --interval=10s --start-period=1m --timeout=5s --retries=1 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:80/admin\"}", "--endpoint", "{\"url\":\"tcp://localhost:53\"}", "--endpoint", "{\"url\":\"https://localhost:443/admin\",\"insecure\":true,\"status\":\"200-399\",\"noRedirect\":true}" ]
+HEALTHCHECK --interval=10s --start-period=1m --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:80/admin\"}", "--endpoint", "{\"url\":\"https://localhost:443/admin\",\"insecure\":true,\"noRedirect\":true}", "--endpoint", "{\"url\":\"tcp://localhost:53\"}", "--endpoint", "{\"url\":\"udpl://:53\"}" ]

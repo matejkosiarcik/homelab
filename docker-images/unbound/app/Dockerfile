@@ -1,5 +1,15 @@
 # syntax=docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
 
+### Healthcheck ###
+
+FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS healthcheck_build
+USER root
+WORKDIR /homelab
+COPY ./docker-images/.shared/healthchecks/http-healthcheck/main.go ./docker-images/.shared/healthchecks/http-healthcheck/go.mod ./docker-images/.shared/healthchecks/http-healthcheck/go.sum /homelab/
+RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
+    --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
+    CGO_ENABLED=0 GOOS=linux go build -installsuffix cgo -o healthcheck .
+
 ### Dependencies ###
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS yq
@@ -111,6 +121,7 @@ FROM scratch AS homelab_dir
 WORKDIR /homelab
 COPY ./docker-images/unbound/app/entrypoint.sh /homelab/
 COPY ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
+COPY --from=healthcheck_build /homelab/healthcheck /homelab/bin/
 COPY --from=config_4 /homelab/unbound.conf /homelab/
 
 FROM scratch AS prefinal
@@ -206,5 +217,5 @@ ENV HOMELAB_CONTAINER_NAME="unbound" \
     PATH="/homelab/bin:${PATH}" \
     TZ="Europe/Bratislava"
 USER homelab
-HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=1 CMD [ "unbound-control", "-q", "-c", "/homelab/unbound.conf", "status" ]
+HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "/bin/sh", "-c", "unbound-control -q -c /homelab/unbound.conf status && exec healthcheck --endpoint '{\"url\":\"tcp://${DOCKER_COMPOSE_NETWORK_IP}:53\"}' --endpoint '{\"url\":\"udpl://:53\"}'" ]
 ENTRYPOINT [ "/bin/sh", "/homelab/entrypoint.sh" ]

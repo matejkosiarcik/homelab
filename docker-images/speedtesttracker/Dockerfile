@@ -170,4 +170,4 @@ ENV ADMIN_EMAIL="" \
     RESULTS_POLLING="5s" \
     SPEEDTEST_SCHEDULE="15 * * * *" \
     TZ="Etc/Utc"
-HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=1 CMD [ "healthcheck", "--endpoint", "{\"url\":\"https://localhost:443/api/healthcheck\",\"insecure\":true}", "--endpoint", "{\"url\":\"http://localhost:80/api/healthcheck\",\"status\":\"200-399\",\"noRedirect\":true}", "--endpoint", "{\"url\":\"process:///supercronic\"}" ]
+HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:80/api/healthcheck\",\"noRedirect\":true}", "--endpoint", "{\"url\":\"https://localhost:443/api/healthcheck\",\"insecure\":true}", "--endpoint", "{\"url\":\"process:///supercronic\"}" ]

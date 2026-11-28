@@ -61,7 +61,7 @@ func (commandArgs) Epilogue() string {
 		body                   Exact response or file body
 		bodyRegex              Regular expression for the response or file body
 		bodyJSON               jq query that must return a truthy result
-		status                 HTTP status codes and ranges, e.g. "200,400-404" (default: "200-299")
+		status                 HTTP status codes and ranges, e.g. "200,400-404" (default: "200-299", or "200-399" with noRedirect)
 		insecure               Skip TLS certificate verification (default: false)
 		noRedirect             Check the response without following redirects (default: false)
 		processArgument        Require an exact argument in a process URL check
@@ -533,6 +533,9 @@ func checkHTTP(args healthcheckArgs) error {
 	var argsStatus = args.Status
 	if argsStatus == "" {
 		argsStatus = "200-299"
+		if args.NoRedirect {
+			argsStatus = "200-399"
+		}
 	}
 
 	// Parse expected status codes

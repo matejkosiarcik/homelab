@@ -251,6 +251,27 @@ func TestFindListener(t *testing.T) {
 		if err := findListener(procNetDir, protocol, 9999); err == nil {
 			t.Errorf("a missing %s port must not count as a listener", protocol)
 		}
+		if err := findListener(t.TempDir(), protocol, 53); err == nil {
+			t.Errorf("missing %s socket tables must fail", protocol)
+		}
+	}
+}
+
+func TestCheckListenerURLValidation(t *testing.T) {
+	for _, test := range []struct {
+		protocol string
+		url      string
+	}{
+		{"tcp", "tcpl://localhost:53"},
+		{"tcp", "tcpl://:53/path"},
+		{"tcp", "tcpl://:0"},
+		{"udp", "udpl://localhost:53"},
+		{"udp", "udpl://:53?query=1"},
+		{"udp", "udpl://:65536"},
+	} {
+		if err := checkListener(healthcheckArgs{URL: test.url}, test.protocol); err == nil {
+			t.Errorf("checkListener(%q) must reject an invalid URL", test.url)
+		}
 	}
 }
 
@@ -298,6 +319,47 @@ func TestCheckHTTPRedirects(t *testing.T) {
 	}
 	if err := checkHTTP(healthcheckArgs{URL: server.URL + "/redirect", Status: "204", NoRedirect: true}); err == nil {
 		t.Error("expected redirect response to fail when status 204 is required")
+	}
+}
+
+func TestCheckHTTPDefaultStatus(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		status, err := strconv.Atoi(strings.TrimPrefix(request.URL.Path, "/"))
+		if err != nil {
+			t.Errorf("invalid test status: %v", err)
+			writer.WriteHeader(http.StatusInternalServerError)
+			return
+		}
+		writer.WriteHeader(status)
+	}))
+	t.Cleanup(server.Close)
+
+	for _, test := range []struct {
+		statusCode int
+		noRedirect bool
+		status     string
+		wantOK     bool
+	}{
+		{200, false, "", true},
+		{299, false, "", true},
+		{300, false, "", false},
+		{399, false, "", false},
+		{200, true, "", true},
+		{299, true, "", true},
+		{300, true, "", true},
+		{399, true, "", true},
+		{400, true, "", false},
+		{300, true, "200-299", false},
+		{400, true, "400", true},
+	} {
+		args := healthcheckArgs{
+			URL:        server.URL + "/" + strconv.Itoa(test.statusCode),
+			NoRedirect: test.noRedirect,
+			Status:     test.status,
+		}
+		if err := checkHTTP(args); (err == nil) != test.wantOK {
+			t.Errorf("status %d, noRedirect=%t, explicit status %q: error = %v, want success %t", test.statusCode, test.noRedirect, test.status, err, test.wantOK)
+		}
 	}
 }
 
