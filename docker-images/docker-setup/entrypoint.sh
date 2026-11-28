@@ -31,13 +31,12 @@ printf 'starting\n' >'/homelab/tmpfs/status.txt'
 
 # Wait for target container to start
 log INFO "Waiting for container ${HOMELAB_SETUP_TARGET_CONTAINER}"
-if timeout 30s sh <<EOF
-set -euf
-until [ -n "\$(docker ps --quiet --filter "name=^${HOMELAB_SETUP_TARGET_CONTAINER}\\$" --filter 'status=running')" ]; do
-    sleep 1
-done
-EOF
-then
+if timeout 30s sh -c '
+    set -euf
+    until [ -n "$(docker ps --quiet --filter "name=^${1}\$" --filter "status=running")" ]; do
+        sleep 1
+    done
+' sh "${HOMELAB_SETUP_TARGET_CONTAINER}"; then
     true
 else
     timeout_status="${?}"

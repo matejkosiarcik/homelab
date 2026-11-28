@@ -24,18 +24,17 @@ log() {
 }
 
 # Wait for config file to be created (mostly relevant for initial setup)
-if timeout 60s sh <<EOF
-set -euf
-until [ -f "${config_file}" ]; do
-    printf '%s [INFO]: %s\n' "\$(date "${datetime_format}")" 'Waiting for config file' >&2
-    sleep 1
-done
-until [ "\$(wc -l <"${config_file}")" -ne 0 ]; do
-    printf '%s [INFO]: %s\n' "\$(date "${datetime_format}")" 'Waiting for config file content' >&2
-    sleep 1
-done
-EOF
-then
+if timeout 60s sh -c '
+    set -euf
+    until [ -f "${1}" ]; do
+        printf "%s [INFO]: %s\n" "$(date "${2}")" "Waiting for config file" >&2
+        sleep 1
+    done
+    until [ "$(wc -l <"${1}")" -ne 0 ]; do
+        printf "%s [INFO]: %s\n" "$(date "${2}")" "Waiting for config file content" >&2
+        sleep 1
+    done
+' sh "${config_file}" "${datetime_format}"; then
     true
 else
     timeout_status="${?}"

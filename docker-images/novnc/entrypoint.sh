@@ -26,13 +26,12 @@ check_volume_directory 'rw' '/homelab/logs/healthcheck'
 
 # Wait for the VNC backend to accept connections before starting the proxy
 log INFO 'Checking VNC backend availability'
-if timeout 30s sh <<'EOF'
-set -euf
-until healthcheck --endpoint '{"url":"tcp://${VNC_SERVER}"}'; do
-    sleep 1
-done
-EOF
-then
+if timeout 30s sh -c '
+    set -euf
+    until healthcheck --endpoint "{\"url\":\"tcp:\${VNC_SERVER}\"}"; do
+        sleep 1
+    done
+'; then
     true
 else
     timeout_status="${?}"

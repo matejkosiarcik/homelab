@@ -26,13 +26,12 @@ check_volume_directory 'rw' '/homelab/logs/healthcheck'
 
 # Check the same Docker API route used by the exporter through SockGuard
 log INFO 'Checking Docker API availability'
-if timeout 90s sh <<'EOF'
-set -euf
-until curl --fail --silent --show-error --max-time 5 --output '/dev/null' "http://${DOCKERSTATS_HOSTIP}:${DOCKERSTATS_HOSTPORT}/containers/json"; do
-    sleep 1
-done
-EOF
-then
+if timeout 90s sh -c '
+    set -euf
+    until curl --fail --silent --show-error --max-time 5 --output "/dev/null" "http://${DOCKERSTATS_HOSTIP}:${DOCKERSTATS_HOSTPORT}/containers/json"; do
+        sleep 1
+    done
+'; then
     true
 else
     timeout_status="${?}"

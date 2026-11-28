@@ -33,14 +33,13 @@ fi
 
 # Wait for minio to start
 log INFO 'Waiting for minio deployment'
-if timeout 30s sh <<EOF
-set -euf
-until curl --fail "${minio_url}/minio/health/live"; do
+if timeout 30s sh -c '
+    set -euf
+    until curl --fail "${1}/minio/health/live"; do
+        sleep 1
+    done
     sleep 1
-done
-sleep 1
-EOF
-then
+' sh "${minio_url}"; then
     true
 else
     timeout_status="${?}"

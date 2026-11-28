@@ -22,13 +22,12 @@ log() {
 }
 
 # Wait for user table before creating users
-if timeout 10s sh <<EOF
-set -euf
-until [ -e '/var/lib/ntfy/user.db' ]; do
-    sleep 1
-done
-EOF
-then
+if timeout 10s sh -c '
+    set -euf
+    until [ -e "/var/lib/ntfy/user.db" ]; do
+        sleep 1
+    done
+'; then
     true
 else
     timeout_status="${?}"
