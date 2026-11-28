@@ -60,7 +60,7 @@ domain_separator="$(printf '%*s' "$((domain_column_length + 2))" '' | tr ' ' '-'
 
 awk -v table_filepath="${table_filepath}" -v datetime_format="${datetime_format}" '
     function log_error(message, timestamp, date_command) {
-        date_command = "date " datetime_format
+        date_command = "date -u " datetime_format
         date_command | getline timestamp
         close(date_command)
         printf "%s [ERROR]: %s\n", timestamp, message > "/dev/stderr"
