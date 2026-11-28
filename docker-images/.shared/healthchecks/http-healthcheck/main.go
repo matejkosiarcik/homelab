@@ -24,6 +24,7 @@ import (
 
 	"github.com/alexflint/go-arg"
 	"github.com/itchyny/gojq"
+	"gopkg.in/yaml.v3"
 )
 
 var healthcheckLogFile = "/homelab/logs/healthcheck/healthcheck.log"
@@ -33,31 +34,31 @@ const checkTimeout = 5 * time.Second
 var urlEnvironmentVariable = regexp.MustCompile(`\$\{([A-Za-z_][A-Za-z0-9_]*)(?::-([^}]*))?\}`)
 
 type healthcheckArgs struct {
-	URL                  string  `json:"url"`
-	Method               string  `json:"method"`
-	Body                 *string `json:"body"`
-	BodyRegex            string  `json:"bodyRegex"`
-	BodyJSON             string  `json:"bodyJSON"`
-	Status               string  `json:"status"`
-	Insecure             bool    `json:"insecure"`
-	NoRedirect           bool    `json:"noRedirect"`
-	MaxRedirects         *int    `json:"maxRedirects"`
-	ProcessArgument      string  `json:"processArgument"`
-	TLSServerCACert      string  `json:"tlsServerCACert"`
-	TLSClientCert        string  `json:"tlsClientCert"`
-	TLSClientKey         string  `json:"tlsClientKey"`
-	BasicAuthUsername    string  `json:"basicAuthUsername"`
-	BasicAuthPassword    string  `json:"basicAuthPassword"`
-	BasicAuthUsernameEnv string  `json:"basicAuthUsernameEnv"`
-	BasicAuthPasswordEnv string  `json:"basicAuthPasswordEnv"`
+	URL                  string  `json:"url" yaml:"url"`
+	Method               string  `json:"method" yaml:"method"`
+	Body                 *string `json:"body" yaml:"body"`
+	BodyRegex            string  `json:"bodyRegex" yaml:"bodyRegex"`
+	BodyJSON             string  `json:"bodyJSON" yaml:"bodyJSON"`
+	Status               string  `json:"status" yaml:"status"`
+	Insecure             bool    `json:"insecure" yaml:"insecure"`
+	NoRedirect           bool    `json:"noRedirect" yaml:"noRedirect"`
+	MaxRedirects         *int    `json:"maxRedirects" yaml:"maxRedirects"`
+	ProcessArgument      string  `json:"processArgument" yaml:"processArgument"`
+	TLSServerCACert      string  `json:"tlsServerCACert" yaml:"tlsServerCACert"`
+	TLSClientCert        string  `json:"tlsClientCert" yaml:"tlsClientCert"`
+	TLSClientKey         string  `json:"tlsClientKey" yaml:"tlsClientKey"`
+	BasicAuthUsername    string  `json:"basicAuthUsername" yaml:"basicAuthUsername"`
+	BasicAuthPassword    string  `json:"basicAuthPassword" yaml:"basicAuthPassword"`
+	BasicAuthUsernameEnv string  `json:"basicAuthUsernameEnv" yaml:"basicAuthUsernameEnv"`
+	BasicAuthPasswordEnv string  `json:"basicAuthPasswordEnv" yaml:"basicAuthPasswordEnv"`
 }
 
 type commandArgs struct {
-	Endpoints []healthcheckArgs `arg:"--endpoint,separate,required" help:"Endpoint as a JSON object; repeat for multiple checks"`
+	Endpoints []healthcheckArgs `arg:"--endpoint,separate,required" help:"Endpoint as a JSON or YAML object; repeat for multiple checks"`
 }
 
 func (commandArgs) Epilogue() string {
-	return `Endpoint JSON fields:
+	return `Endpoint JSON or YAML fields:
 		url                    Required file, http, https, tcp, tcpl, udpl, or process URL; expands ${NAME} and ${NAME:-default}
 		method                 HTTP method (default: GET)
 		body                   Exact response or file body
@@ -80,20 +81,28 @@ func (commandArgs) Epilogue() string {
 }
 
 func (args *healthcheckArgs) UnmarshalText(data []byte) error {
-	if !bytes.HasPrefix(bytes.TrimSpace(data), []byte("{")) {
-		return errors.New("endpoint must be a JSON object")
-	}
 	// Decode into a separate value so that invalid input cannot leave partial settings.
-	type endpointJSON healthcheckArgs
-	var endpoint endpointJSON
-	decoder := json.NewDecoder(bytes.NewReader(data))
-	decoder.DisallowUnknownFields()
-	if err := decoder.Decode(&endpoint); err != nil {
-		return fmt.Errorf("invalid endpoint JSON: %w", err)
-	}
-	var extra any
-	if err := decoder.Decode(&extra); err != io.EOF {
-		return errors.New("endpoint must contain exactly one JSON object")
+	type endpointConfig healthcheckArgs
+	var endpoint endpointConfig
+	if json.Valid(data) {
+		if !bytes.HasPrefix(bytes.TrimSpace(data), []byte("{")) {
+			return errors.New("endpoint must be a JSON or YAML object")
+		}
+		decoder := json.NewDecoder(bytes.NewReader(data))
+		decoder.DisallowUnknownFields()
+		if err := decoder.Decode(&endpoint); err != nil {
+			return fmt.Errorf("invalid endpoint JSON: %w", err)
+		}
+	} else {
+		decoder := yaml.NewDecoder(bytes.NewReader(data))
+		decoder.KnownFields(true)
+		if err := decoder.Decode(&endpoint); err != nil {
+			return fmt.Errorf("invalid endpoint YAML: %w", err)
+		}
+		var extra any
+		if err := decoder.Decode(&extra); err != io.EOF {
+			return errors.New("endpoint must contain exactly one YAML document")
+		}
 	}
 	if endpoint.URL == "" {
 		return errors.New("endpoint url is required")

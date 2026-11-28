@@ -55,6 +55,52 @@ func TestEndpointArguments(t *testing.T) {
 	}
 }
 
+func TestYAMLEndpointArguments(t *testing.T) {
+	t.Setenv("HEALTHCHECK_TEST_PORT", "8080")
+	var args commandArgs
+	parser, err := arg.NewParser(arg.Config{}, &args)
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = parser.Parse([]string{
+		"--endpoint", "url: http://localhost:${HEALTHCHECK_TEST_PORT}/health\nbodyJSON: .healthy == true\nnoRedirect: true\nmaxRedirects: 2\nbasicAuthUsernameEnv: USER_ENV\n",
+		"--endpoint", `{url: 'file:///status', body: ""}`,
+		"--endpoint", `{"url":"http://localhost/json","status":"200"}`,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	empty := ""
+	two := 2
+	want := []healthcheckArgs{
+		{URL: "http://localhost:8080/health", Method: "GET", BodyJSON: ".healthy == true", NoRedirect: true, MaxRedirects: &two, BasicAuthUsernameEnv: "USER_ENV"},
+		{URL: "file:///status", Method: "GET", Body: &empty},
+		{URL: "http://localhost/json", Method: "GET", Status: "200"},
+	}
+	if !reflect.DeepEqual(args.Endpoints, want) {
+		t.Errorf("endpoints = %#v, want %#v", args.Endpoints, want)
+	}
+}
+
+func TestInvalidYAMLEndpointArguments(t *testing.T) {
+	for _, input := range []string{
+		"url: http://localhost\nunknown: value",
+		"url: http://localhost\ninsecure: definitely",
+		"url: http://localhost\nurl: http://localhost/other",
+		"url: http://localhost\n---\nurl: http://localhost/other",
+		"- url: http://localhost",
+		"url: [",
+	} {
+		endpoint := healthcheckArgs{URL: "unchanged"}
+		if err := endpoint.UnmarshalText([]byte(input)); err == nil {
+			t.Errorf("UnmarshalText(%q) succeeded, want error", input)
+		}
+		if endpoint.URL != "unchanged" {
+			t.Errorf("UnmarshalText(%q) modified endpoint on error", input)
+		}
+	}
+}
+
 func TestEndpointURLEnvironmentExpansion(t *testing.T) {
 	t.Setenv("HEALTHCHECK_TEST_HOST", "localhost")
 	t.Setenv("HEALTHCHECK_TEST_PORT", "8443")
