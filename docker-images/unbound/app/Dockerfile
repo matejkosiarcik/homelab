@@ -217,5 +217,5 @@ ENV HOMELAB_CONTAINER_NAME="unbound" \
     PATH="/homelab/bin:${PATH}" \
     TZ="Europe/Bratislava"
 USER homelab
-HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "/bin/sh", "-c", "unbound-control -q -c /homelab/unbound.conf status && exec healthcheck --endpoint '{\"url\":\"tcp://${DOCKER_COMPOSE_NETWORK_IP}:53\"}' --endpoint '{\"url\":\"udpl://:53\"}'" ]
+HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "/bin/sh", "-c", "unbound-control -q -c /homelab/unbound.conf status && exec healthcheck --endpoint '{\"url\":\"tcp://${HOMELAB_APP_EXTERNAL_IP}:53\"}' --endpoint '{\"url\":\"udpl://:53\"}'" ]
 ENTRYPOINT [ "/bin/sh", "/homelab/entrypoint.sh" ]
