@@ -26,17 +26,17 @@ check_volume_directory 'rw' '/homelab/logs/healthcheck'
 
 # Test app availability before starting
 log INFO 'Checking app availability'
-if timeout 90s sh <<'EOF'; then
-set -euf
-insecure=''
-case "${SKIP_TLS_VERIFICATION-false}" in
-1 | [tT] | [tT][rR][uU][eE]) insecure='--insecure' ;;
-*) true ;;
-esac
-until curl --fail --silent --show-error --max-time 5 --output '/dev/null' ${insecure} "${PIHOLE_PROTOCOL}://${PIHOLE_HOSTNAME}:${PIHOLE_PORT}/api/info/login"; do
-    sleep 1
-done
-EOF
+if timeout 90s sh -c '
+    set -euf
+    insecure=""
+    case "${SKIP_TLS_VERIFICATION-false}" in
+    1 | [tT] | [tT][rR][uU][eE]) insecure="--insecure" ;;
+    *) true ;;
+    esac
+    until curl --fail --silent --show-error --max-time 5 --output "/dev/null" ${insecure} "${PIHOLE_PROTOCOL}://${PIHOLE_HOSTNAME}:${PIHOLE_PORT}/api/info/login"; do
+        sleep 1
+    done
+'; then
     true
 else
     timeout_status="${?}"
