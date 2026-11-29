@@ -95,10 +95,13 @@ center_diagram() {
 
 build_diagram() {
     # ${1} - diagram name
+    input_file="$(basename "${1}")"
     input_extension="$(printf '%s' "${1}" | sed -E 's~^.+\.~~')"
     output_file="$(printf '%s' "${1}" | sed -E 's~src/~~;s~\.[^.]+$~.png~')"
     output_extension="$(printf '%s' "${output_file}" | sed -E 's~^.+\.~~')"
     mkdir -p "$(dirname "${diagrams_dir}/out/${output_file}")"
+
+    log INFO "Building ${input_file}"
 
     if [ "${input_extension}" = 'mmd' ]; then
         mmdc --scale 3 --backgroundColor '#222230' --input "${diagrams_dir}/${1}" --output "${diagrams_dir}/out/${output_file}" --cssFile "${diagrams_dir}/style.css"
@@ -114,7 +117,11 @@ build_diagram() {
     fi
 
     optimize_diagram "${diagrams_dir}/out/${output_file}"
+    printf '\n' >&2
 }
+
+log INFO "Building diagrams matching ${only_pattern}"
+printf '\n' >&2
 
 find src -name '*.mmd' | grep "${only_pattern}" | while IFS= read -r file; do
     build_diagram "${file}"
@@ -122,3 +129,5 @@ done
 find src -name '*.ts' -maxdepth 1 | grep "${only_pattern}" | while IFS= read -r file; do
     build_diagram "${file}"
 done
+
+log INFO "Successfully built diagrams matching ${only_pattern}"
