@@ -5,6 +5,7 @@ import { createApiRootTest, createFaviconTests, createHttpToHttpsRedirectTests, 
 import { getEnv } from '#/utils/utils.ts';
 
 const app = apps.reportportal;
+const project = 'my-organization.homelab';
 
 test.describe(app.title, () => {
     for (const instance of app.instances) {
@@ -27,10 +28,23 @@ test.describe(app.title, () => {
                 });
             }
 
+            test('API: Get list of launches with API key', async () => {
+                const response = await axios.get(`${instance.url}/api/v1/${project}/launch?page.page=1&page.size=1`, {
+                    headers: {
+                        Authorization: `Bearer ${getEnv(instance.url, 'API_KEY')}`,
+                    },
+                });
+                expect(response.status).toStrictEqual(200);
+            });
+
             const validUsers = [
                 {
-                    email: 'admin@reportportal.internal',
-                    passwordEnv: 'ADMIN_PASSWORD',
+                    email: 'matej@matejhome.com',
+                    passwordEnv: 'MATEJ_PASSWORD',
+                },
+                {
+                    email: 'homelab-test@homelab.matejhome.com',
+                    passwordEnv: 'HOMELAB_TEST_PASSWORD',
                 },
             ];
             for (const user of validUsers) {
@@ -56,7 +70,7 @@ test.describe(app.title, () => {
 
             const invalidUsers = [
                 {
-                    email: 'nonexistent@reportportal.invalid',
+                    email: 'homelab-test@homelab.matejhome.com',
                 },
             ];
             for (const user of invalidUsers) {
