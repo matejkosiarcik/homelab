@@ -56,6 +56,10 @@ Subservices:
 
 ## After initial installation
 
-- Login with default user: `admin@reportportal.internal` and change to `matej@matejhome.com`
-- Rename default project -> "Homelab"
-- Add project "Placeholder" and invite user `homelab-test@homelab.matejhome.com`
+- Login with default user: `admin@reportportal.internal`
+- Invite users `matej@matejhome.com` and `homelab-test@homelab.matejhome.com`
+- Remove default projects
+- Create projects:
+    - Homelab - invite `matej`
+    - Placeholder - invite `homelab-test`
+- Create API key under `matej`

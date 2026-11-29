@@ -1789,15 +1789,17 @@ renovatebot)
 
 reportportal)
     # Preload #
+    admin_password="$(load_secret ".${app_full_name_key}.app.admin_user" dev=default)"
     matej_password="$(load_secret ".${app_full_name_key}.app.matej_user" dev=default)"
     homelab_test_password="$(load_secret ".${app_full_name_key}.app.homelab_test_user" dev=default)"
     postgres_password="$(load_secret ".${app_full_name_key}.postgres.user" dev=default)"
     rabbitmq_password="$(load_secret ".${app_full_name_key}.rabbitmq.user" dev=default)"
 
     # App #
+    printf 'admin,%s\n' "${admin_password}" >>"${initial_output}/.secrets.csv"
     printf 'matej,%s\n' "${matej_password}" >>"${initial_output}/.secrets.csv"
     printf 'homelab-test,%s\n' "${homelab_test_password}" >>"${initial_output}/.secrets.csv"
-    printf 'RP_INITIAL_ADMIN_PASSWORD="%s"\n' "${matej_password}" >>"${initial_output}/app-api.env"
+    printf 'RP_INITIAL_ADMIN_PASSWORD="%s"\n' "${admin_password}" >>"${initial_output}/app-api.env"
     printf 'RP_DB_PASS="%s"\n' "${postgres_password}" >>"${initial_output}/app-api.env"
     printf 'RP_AMQP_PASS="%s"\n' "${rabbitmq_password}" >>"${initial_output}/app-api.env"
     printf 'RP_AMQP_APIPASS="%s"\n' "${rabbitmq_password}" >>"${initial_output}/app-api.env"

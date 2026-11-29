@@ -39,6 +39,10 @@ test.describe(app.title, () => {
 
             const validUsers = [
                 {
+                    email: 'admin@reportportal.internal',
+                    passwordEnv: 'ADMIN_PASSWORD',
+                },
+                {
                     email: 'matej@matejhome.com',
                     passwordEnv: 'MATEJ_PASSWORD',
                 },
