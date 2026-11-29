@@ -90,7 +90,7 @@ ENV HOMELAB_CONTAINER_NAME="gitcache" \
     PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
     PGPASSWORD="" \
     REDIS_PASSWORD="" \
-    TZ="Europe/Bratislava"
+    TZ="UTC"
 USER homelab
 HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:8080/.health\"}" ]
 ENTRYPOINT [ "/nodejs/bin/node", "/homelab/dist/main.js" ]

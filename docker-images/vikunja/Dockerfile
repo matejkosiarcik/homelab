@@ -66,7 +66,7 @@ ENV HOMELAB_CONTAINER_NAME="vikunja" \
     HOMELAB_TEST_PASSWORD="" \
     MATEJ_PASSWORD="" \
     PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
-    TZ="Europe/Bratislava" \
+    TZ="UTC" \
     VIKUNJA_METRICS_PASSWORD="" \
     VIKUNJA_SERVICE_SECRET=""
 WORKDIR /app/vikunja

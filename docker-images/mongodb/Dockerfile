@@ -44,7 +44,7 @@ ENV HOMELAB_CONTAINER_NAME="mongodb" \
     MONGO_USER="mongo" \
     PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
     PORT="27017" \
-    TZ="Europe/Bratislava"
+    TZ="UTC"
 USER homelab
 HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "/bin/sh", "/homelab/healthcheck.sh" ]
 CMD [ "--auth", "--logpath", "/homelab/logs/default/mongodb.log" ]

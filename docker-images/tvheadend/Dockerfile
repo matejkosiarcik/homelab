@@ -68,5 +68,5 @@ ENV HOMELAB_CONTAINER_NAME="tvheadend" \
     PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
     PGID="${GID}" \
     PUID="${UID}" \
-    TZ="Europe/Bratislava"
+    TZ="UTC"
 HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:9981\"}", "--endpoint", "{\"url\":\"tcp://localhost:9982\"}" ]

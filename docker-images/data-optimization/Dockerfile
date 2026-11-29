@@ -82,7 +82,7 @@ ENV CGO_ENABLED="0"
 WORKDIR /homelab/supercronic
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
-    go build -ldflags='-s -w -buildid=' -buildvcs=false && \
+    go build -tags timetzdata -ldflags='-s -w -buildid=' -buildvcs=false && \
     strip --strip-all supercronic
 WORKDIR /homelab
 COPY ./docker-images/.shared/build-utils/validate-executable.sh /homelab/
@@ -174,7 +174,7 @@ ENV HOMELAB_CONTAINER_NAME="homepage-widgets" \
     HOMELAB_CONTAINER_VARIANT="default" \
     HOMELAB_CRON_SKIP_INITIAL="1" \
     PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
-    TZ="Europe/Bratislava"
+    TZ="UTC"
 USER homelab
 HEALTHCHECK --interval=10s --start-period=10m --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"file:///homelab/tmpfs/status.txt\",\"body\":\"started\\n\"}", "--endpoint", "{\"url\":\"process:///supercronic\"}" ]
 ENTRYPOINT [ "/bin/sh", "/homelab/entrypoint.sh" ]

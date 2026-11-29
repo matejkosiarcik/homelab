@@ -50,6 +50,6 @@ ENV FETCH_WORKERS="4" \
     LOGGER_LEVEL="WARNING" \
     PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
     PLAYWRIGHT_DRIVER_URL="ws://sockpuppetbrowser:3000" \
-    TZ="Europe/Bratislava"
+    TZ="UTC"
 USER homelab
 HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:5000\"}" ]

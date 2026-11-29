@@ -71,7 +71,7 @@ ENV HOMELAB_CONTAINER_NAME="openwebui" \
     HOMELAB_CONTAINER_VARIANT="default" \
     OLLAMA_BASE_URL="" \
     PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
-    TZ="Europe/Bratislava" \
+    TZ="UTC" \
     WEBUI_SECRET_KEY=""
 USER homelab
 HEALTHCHECK --interval=10s --start-period=5m --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:8080/health\"}" ]

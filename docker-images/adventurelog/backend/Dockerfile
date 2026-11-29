@@ -65,7 +65,7 @@ ENV CGO_ENABLED="0"
 WORKDIR /homelab/supercronic
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
-    go build -ldflags='-s -w -buildid=' -buildvcs=false && \
+    go build -tags timetzdata -ldflags='-s -w -buildid=' -buildvcs=false && \
     strip --strip-all supercronic
 WORKDIR /homelab
 COPY ./docker-images/.shared/build-utils/validate-executable.sh /homelab/
@@ -153,7 +153,7 @@ ENV DEBUG="False" \
     PGPASSWORD="" \
     PGUSER="postgres" \
     SECRET_KEY="" \
-    TZ="Europe/Bratislava"
+    TZ="UTC"
 USER homelab
 # Startup period a bit longer for initial migration - downloads stuff from github and sets up locations database
 HEALTHCHECK --interval=10s --start-period=3m --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:8000\"}" ]

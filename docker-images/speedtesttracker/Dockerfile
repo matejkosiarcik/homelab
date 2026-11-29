@@ -66,7 +66,7 @@ ENV CGO_ENABLED="0"
 WORKDIR /homelab/supercronic
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
-    go build -ldflags='-s -w -buildid=' -buildvcs=false && \
+    go build -tags timetzdata -ldflags='-s -w -buildid=' -buildvcs=false && \
     strip --strip-all supercronic
 WORKDIR /homelab
 COPY ./docker-images/.shared/build-utils/validate-executable.sh /homelab/
@@ -76,6 +76,8 @@ RUN sh './validate-executable.sh' './supercronic/supercronic'
 
 FROM linuxserver/speedtest-tracker:1.15.2@sha256:5b9532220c558055a999bee20b190adc5a17c6fdbdc81b7af44538773899ae59 AS speedtesttracker_config
 USER root
+RUN mkdir -p '/homelab/crontabs' && \
+    { printf 'CRON_TZ=Europe/Bratislava\n' && cat '/etc/crontabs/abc'; } >'/homelab/crontabs/abc'
 
 ### Healthcheck ###
 
@@ -116,7 +118,7 @@ RUN sh '/homelab/create-user.sh' && \
 FROM scratch AS homelab_dir
 WORKDIR /homelab
 COPY --from=healthcheck_build /homelab/healthcheck /homelab/bin/
-COPY --from=speedtesttracker_config --chmod=0555 /etc/crontabs/abc /homelab/crontabs/
+COPY --from=speedtesttracker_config --chmod=0555 /homelab/crontabs/abc /homelab/crontabs/
 
 FROM scratch AS prefinal
 COPY --from=user_setup /etc/group /etc/passwd /etc/shadow /etc/
@@ -170,5 +172,5 @@ ENV ADMIN_EMAIL="" \
     PUID="${UID}" \
     RESULTS_POLLING="5s" \
     SPEEDTEST_SCHEDULE="15 * * * *" \
-    TZ="Etc/Utc"
+    TZ="UTC"
 HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:80/api/healthcheck\",\"noRedirect\":true}", "--endpoint", "{\"url\":\"https://localhost:443/api/healthcheck\",\"insecure\":true}", "--endpoint", "{\"url\":\"process:///supercronic\"}" ]

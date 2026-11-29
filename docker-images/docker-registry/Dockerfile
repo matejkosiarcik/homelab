@@ -94,7 +94,7 @@ ENV HOMELAB_CONTAINER_NAME="docker-registry" \
     REGISTRY_HTTP_SECRET="" \
     REGISTRY_PROXY_PASSWORD="" \
     REGISTRY_PROXY_USERNAME="" \
-    TZ="Europe/Bratislava"
+    TZ="UTC"
 # TODO: Eventually enable OpenTelemetry
 HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost\"}" ]
 USER homelab

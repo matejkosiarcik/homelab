@@ -62,7 +62,7 @@ ENV ADMIN_TOKEN="" \
     SMTP_PORT="25" \
     SMTP_SECURITY="off" \
     SMTP_TIMEOUT="10" \
-    TZ="Europe/Bratislava" \
+    TZ="UTC" \
     WEBSOCKET_ENABLED="true"
 USER homelab
 HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:80/alive\",\"status\":\"200\",\"bodyRegex\":\"\\\\d{4}-\\\\d{2}-\\\\d{2}T\\\\d{2}:\\\\d{2}:\\\\d{2}\\\\.\\\\d+Z\"}" ]

@@ -61,7 +61,7 @@ ENV HOMELAB_CONTAINER_NAME="smtp4dev" \
     ServerOptions__Users__2__Password="" \
     ServerOptions__Users__2__Username="homelab-test" \
     ServerOptions__WebAuthenticationRequired="true" \
-    TZ="Europe/Bratislava" \
+    TZ="UTC" \
     URLS="http://*:5000"
 
 # TODO: Enable TLS below

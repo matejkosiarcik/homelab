@@ -149,7 +149,7 @@ ENV GATUS_CONFIG_PATH="/homelab/config.yml" \
     HOMELAB_CONTAINER_VARIANT="default" \
     PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
     PORT="8080" \
-    TZ="Europe/Bratislava"
+    TZ="UTC"
 USER homelab
 HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:8080\"}" ]
 ENTRYPOINT [ "gatus" ]

@@ -65,7 +65,7 @@ ENV CGO_ENABLED="0"
 WORKDIR /homelab/supercronic
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
-    go build -ldflags='-s -w -buildid=' -buildvcs=false && \
+    go build -tags timetzdata -ldflags='-s -w -buildid=' -buildvcs=false && \
     strip --strip-all supercronic
 WORKDIR /homelab
 COPY ./docker-images/.shared/build-utils/validate-executable.sh /homelab/
@@ -272,7 +272,7 @@ ENV CERTBOT_PUBLIC_EMAIL="" \
     HOMELAB_CONTAINER_VARIANT="default" \
     HOMELAB_HEALTHCHECK_URL="" \
     PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
-    TZ="Europe/Bratislava" \
+    TZ="UTC" \
     WEBSUPPORT_API_KEY="" \
     WEBSUPPORT_API_SECRET="" \
     WEBSUPPORT_SERVICE_ID=""

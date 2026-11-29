@@ -194,7 +194,7 @@ ENV ALLOW_ARCHIVE="0" \
     SWARM="0" \
     SYSTEM="0" \
     TASKS="0" \
-    TZ="Europe/Bratislava" \
+    TZ="UTC" \
     VERSION="0" \
     VOLUMES="0"
 USER homelab

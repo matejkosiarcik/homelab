@@ -65,7 +65,7 @@ ENV DOCKER_TLS_VERIFY="" \
     HOMELAB_CONTAINER_NAME="dozzle" \
     HOMELAB_CONTAINER_VARIANT="default" \
     PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
-    TZ="Europe/Bratislava"
+    TZ="UTC"
 USER homelab
 HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "/dozzle", "healthcheck" ]
 ENTRYPOINT [ "/dozzle" ]

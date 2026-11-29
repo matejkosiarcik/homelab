@@ -50,7 +50,7 @@ ENV HOMELAB_CONTAINER_NAME="postgres" \
     POSTGRES_DB="database" \
     POSTGRES_PASSWORD="" \
     POSTGRES_USER="postgres" \
-    TZ="Europe/Bratislava"
+    TZ="UTC"
 
 # NOTE: The PGDATA has to be a subdirectory in "/var/lib/postgresql/data" so postgres can create it itself
 # otherwise there are permissions problems in Docker Desktop

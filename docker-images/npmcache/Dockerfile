@@ -53,7 +53,7 @@ ENV HOMELAB_CONTAINER_NAME="npmcache" \
     PATH="/homelab/bin:/usr/bin:/bin:/srv/app:${PATH}" \
     REDIS_ADDRESS="redis:6379" \
     REDIS_PASSWORD="" \
-    TZ="Europe/Bratislava"
+    TZ="UTC"
 USER homelab
 HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:8080\"}" ]
 ENTRYPOINT [ "/bin/sh", "/homelab/entrypoint.sh" ]

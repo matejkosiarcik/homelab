@@ -73,6 +73,6 @@ ENV BASE_URL="${HOMELAB_APP_EXTERNAL_URL}" \
     PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
     PGSSLMODE="verify-full" \
     SECRET_KEY="" \
-    TZ="Europe/Bratislava"
+    TZ="UTC"
 USER homelab
 HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:1337\"}" ]

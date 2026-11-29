@@ -51,7 +51,7 @@ ENV GOTIFY_DEFAULTUSER_PASS="" \
     HOMELAB_CONTAINER_NAME="gotify" \
     HOMELAB_CONTAINER_VARIANT="default" \
     PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
-    TZ="Europe/Bratislava"
+    TZ="UTC"
 USER homelab
 # hadolint ignore=DL3025
 HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:${GOTIFY_SERVER_PORT}/health\",\"status\":\"200\",\"bodyJSON\":\".health == \\\"green\\\" and .database == \\\"green\\\"\"}" ]

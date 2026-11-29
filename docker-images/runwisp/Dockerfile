@@ -199,7 +199,7 @@ ENV DOCKER_HOST="tcp://docker-sockguard:2375" \
     RUNWISP_SOCKET="/homelab/tmpfs/runwisp.sock" \
     RUNWISP_TRUSTED_PROXIES="172.16.0.0/12" \
     RUNWISP_VIEWER_PASSWORD="" \
-    TZ="Europe/Bratislava"
+    TZ="UTC"
 USER homelab
 HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "runwisp", "status" ]
 ENTRYPOINT [ "/bin/sh", "/homelab/entrypoint.sh" ]

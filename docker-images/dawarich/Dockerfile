@@ -93,7 +93,7 @@ ENV APPLICATION_PROTOCOL="http" \
     SELF_HOSTED="true" \
     STORE_GEODATA="true" \
     TIME_ZONE="Europe/Bratislava" \
-    TZ="Europe/Bratislava" \
+    TZ="UTC" \
     WEBUI_SECRET_KEY=""
 USER homelab
 # hadolint ignore=DL3025

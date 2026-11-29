@@ -186,7 +186,7 @@ ENV HOMELAB_CONTAINER_NAME="renovatebot" \
     RENOVATE_BASE_DIR="/tmp/renovate" \
     RENOVATE_GITHUB_COM_TOKEN="" \
     RENOVATE_TOKEN="" \
-    TZ="Europe/Bratislava"
+    TZ="UTC"
 USER homelab
 HEALTHCHECK --interval=10s --start-period=2m --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"file:///homelab/tmpfs/status.txt\",\"body\":\"started\\n\"}" ]
 ENTRYPOINT [ "/bin/sh", "/homelab/entrypoint.sh" ]

@@ -209,7 +209,7 @@ ENV HOMELAB_CONTAINER_NAME="pihole-prometheus-exporter" \
     PIHOLE_PASSWORD="" \
     PIHOLE_PORT="80" \
     PIHOLE_PROTOCOL="http" \
-    TZ="Europe/Bratislava"
+    TZ="UTC"
 USER homelab
 HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:9617/metrics\"}" ]
 ENTRYPOINT [ "/bin/sh", "/homelab/entrypoint.sh" ]
