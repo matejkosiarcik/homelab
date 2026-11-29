@@ -83,7 +83,7 @@ RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcach
 
 ### App ###
 
-FROM linuxserver/socket-proxy:3.4.7@sha256:18289eeb306e8e3b70901ffec23eafbb318d73b4514d0bd737dbfc7c5b4fe506 AS app
+FROM linuxserver/socket-proxy:3.4.9@sha256:b345bc46664acbabec2086875fa3b2d8cb248a06786dd55806f597055b27b201 AS app
 USER root
 RUN mkdir -p '/approot/bin' '/approot/lib' '/approot/usr/bin' '/approot/usr/lib' '/approot/usr/sbin' '/approot/usr/share/zoneinfo/Europe' && \
     cp -a '/bin/busybox' '/bin/cat' '/bin/mkdir' '/bin/mktemp' '/bin/rm' '/bin/sed' '/bin/sh' '/bin/sleep' '/approot/bin/' && \
