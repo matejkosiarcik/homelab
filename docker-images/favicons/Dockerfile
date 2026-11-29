@@ -99,11 +99,14 @@ ENV GITMAN_CACHE="/root/.gitcache" \
 COPY ./docker-images/.shared/dependencies/imagemagick-appimage/gitman.yml /homelab/
 COPY --from=gitconfig /root/.gitconfig /root/.gitconfig
 RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_gitcache \
-    retry --times=3 -- gitman install --quiet
+    retry --times=3 -- gitman install --quiet --fetch
 WORKDIR /homelab/gitman-repositories/imagemagick-appimage
 RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_gitcache \
-    cat './LATEST_VERSION' >'/homelab/imagemagick-version.txt' && \
-    git describe --tags --abbrev=0 --first-parent HEAD >'/homelab/imagemagick-tag.txt'
+    tag="$(git tag --list | grep -E '^[0-9]+(\.[0-9]+)+-[0-9]+@' | sort -V | tail -n 1)" && \
+    version="$(printf '%s\n' "${tag}" | sed -nE 's~^([0-9]+(\.[0-9]+)+-[0-9]+)@.*$~\1~p')" && \
+    test -n "${version}" && \
+    printf '%s\n' "${tag}" >'/homelab/imagemagick-tag.txt' && \
+    printf '%s\n' "${version}" >'/homelab/imagemagick-version.txt'
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS imagemagick_final
 USER root
