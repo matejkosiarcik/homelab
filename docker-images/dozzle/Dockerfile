@@ -55,7 +55,8 @@ COPY --from=prefinal --chown=homelab:homelab /homelab /homelab
 COPY --from=prefinal --chown=homelab:homelab /dozzle /dozzle
 COPY --from=prefinal --chown=homelab:homelab /data /data
 COPY --from=prefinal --chown=homelab:homelab /fsroot/certs /etc/ssl/certs
-ENV DOZZLE_AUTH_PROVIDER="simple" \
+ENV DOCKER_TLS_VERIFY="" \
+    DOZZLE_AUTH_PROVIDER="simple" \
     DOZZLE_CERT="/certs/dozzle-cert.pem" \
     DOZZLE_ENABLE_ACTIONS="false" \
     DOZZLE_HOSTNAME="Server" \
