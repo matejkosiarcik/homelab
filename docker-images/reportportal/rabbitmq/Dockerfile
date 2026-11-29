@@ -33,9 +33,9 @@ LABEL build.user="matejkosiarcik" \
 # FROM rabbitmq:4.3.2-management
 USER root
 COPY --from=prefinal /etc/group /etc/passwd /etc/shadow /etc/
+RUN chown -R 'homelab:homelab' '/opt/bitnami/rabbitmq'
 COPY --from=prefinal --chown=homelab:homelab /home/homelab /home/homelab
 COPY --from=prefinal --chown=homelab:homelab /homelab /homelab
-RUN chown -R 'homelab:homelab' '/opt/bitnami/rabbitmq'
 USER homelab
 
 # RABBITMQ_DISK_FREE_ABSOLUTE_LIMIT - Blocks all procedures when free disk space is less than 50MB, see: https://www.rabbitmq.com/docs/disk-alarms

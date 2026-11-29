@@ -43,10 +43,10 @@ LABEL build.user="matejkosiarcik" \
     dev.dozzle.icon="none"
 USER root
 COPY --from=prefinal /etc/group /etc/passwd /etc/shadow /etc/
-COPY --from=prefinal --chown=homelab:homelab /home/homelab /home/homelab
-COPY --from=prefinal --chown=homelab:homelab /homelab /homelab
 RUN chown -R 'homelab:homelab' '/var/cache/nginx' && \
     ln -s '/tmp/reportportal-ui-config.json' '/usr/share/nginx/html/config.json'
+COPY --from=prefinal --chown=homelab:homelab /home/homelab /home/homelab
+COPY --from=prefinal --chown=homelab:homelab /homelab /homelab
 USER homelab
 
 ENV AUTH_URL="../api" \
