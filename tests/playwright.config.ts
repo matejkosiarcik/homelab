@@ -27,6 +27,15 @@ const reporters: ReporterDescription[] = [
             outputFolder: path.join('test-report', 'html'),
         },
     ],
+    // [
+    //     '@reportportal/agent-js-playwright',
+    //     {
+    //         apiKey: process.env['REPORTPORTAL_API_KEY'],
+    //         endpoint: 'https://reportportal.matejhome.com/api/v2',
+    //         project: process.env['REPORTPORTAL_PROJECT'],
+    //         launch: 'Homelab tests',
+    //     },
+    // ],
 ];
 
 // Test projects
