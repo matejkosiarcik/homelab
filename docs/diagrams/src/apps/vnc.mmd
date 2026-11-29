@@ -23,11 +23,11 @@ flowchart LR
         class app strong_border;
         class wayvnc strong_border;
 
-        inbound_interface -->|:80,443| apache_proxy -->|/*| novnc -->|:5900| wayvnc
-        apache_proxy -.-|fs| certificator
-        apache_prometheus_exporter -.->|/.apache/status| apache_proxy -->|/.apache/metrics| apache_prometheus_exporter
+        inbound_interface -->|":80,443"| apache_proxy -->|"/*"| novnc -->|":5900"| wayvnc
+        apache_proxy -.-|"fs"| certificator
+        apache_prometheus_exporter -.->|"/.apache/status"| apache_proxy -->|"/.apache/metrics"| apache_prometheus_exporter
         apache_prometheus_exporter & novnc & wayvnc & favicons
-        apache_proxy -->|"/favicon.{ico,png}"| favicons -.->|use| novnc
+        apache_proxy -->|"/favicon.{ico,png}"| favicons -.->|"use"| novnc
     end
 
     subgraph others_1["Others"]
@@ -36,8 +36,8 @@ flowchart LR
         gatus("<div class='custom-node'><img src='../../../../icons/gatus.png' /><p>Gatus</p></div>")
 
         home_network <--> inbound_interface
-        prometheus -->|collect metrics| inbound_interface
-        gatus -->|monitor| inbound_interface
+        prometheus -->|"collect metrics"| inbound_interface
+        gatus -->|"monitor"| inbound_interface
     end
 
     subgraph others_2["Others"]
@@ -45,9 +45,9 @@ flowchart LR
         certbot("<div class='custom-node'><img src='../../../../icons/lets-encrypt.png' /><p>Certbot</p></div>")
         healthchecks("<div class='custom-node'><img src='../../../../icons/healthchecks.png' /><p>Healthchecks</p></div>")
 
-        certificator -->|report status| healthchecks
-        certificator -.->|download certificate| certbot
-        wayvnc -->|use| wayland
+        certificator -->|"report status"| healthchecks
+        certificator -.->|"download certificate"| certbot
+        wayvnc -->|"use"| wayland
     end
 
     others_1 ~~~ app_wrapper

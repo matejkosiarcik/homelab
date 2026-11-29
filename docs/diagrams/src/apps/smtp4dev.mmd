@@ -21,11 +21,11 @@ flowchart LR
         app("<div class='custom-node'><img src='../../../../icons/smtp4dev.png' /><p>Smtp4dev</p></div>")
         class app strong_border;
 
-        inbound_interface -->|:80,443| apache_proxy -->|/*| app
-        inbound_interface -->|:25| app
-        apache_proxy -.-|fs| certificator
-        apache_prometheus_exporter -.->|/.apache/status| apache_proxy -->|/.apache/metrics| apache_prometheus_exporter
-        apache_proxy -->|"/favicon.{ico,png}"| favicons -.->|use| app
+        inbound_interface -->|":80,443"| apache_proxy -->|"/*"| app
+        inbound_interface -->|":25"| app
+        apache_proxy -.-|"fs"| certificator
+        apache_prometheus_exporter -.->|"/.apache/status"| apache_proxy -->|"/.apache/metrics"| apache_prometheus_exporter
+        apache_proxy -->|"/favicon.{ico,png}"| favicons -.->|"use"| app
     end
 
     subgraph others_1["Others"]
@@ -35,17 +35,17 @@ flowchart LR
         other_apps("<div class='custom-node'><img src='../../../../icons/apps.png' /><p>Other<br/>Apps</p></div>")
 
         home_network <--> inbound_interface
-        prometheus -->|collect metrics| inbound_interface
-        gatus -->|monitor| inbound_interface
-        other_apps -->|send email| inbound_interface
+        prometheus -->|"collect metrics"| inbound_interface
+        gatus -->|"monitor"| inbound_interface
+        other_apps -->|"send email"| inbound_interface
     end
 
     subgraph others_2["Others"]
         healthchecks("<div class='custom-node'><img src='../../../../icons/healthchecks.png' /><p>Healthchecks</p></div>")
         certbot("<div class='custom-node'><img src='../../../../icons/lets-encrypt.png' /><p>Certbot</p></div>")
 
-        certificator -->|report status| healthchecks
-        certificator -.->|download certificate| certbot
+        certificator -->|"report status"| healthchecks
+        certificator -.->|"download certificate"| certbot
     end
 
     certificator & app ~~~ others_2

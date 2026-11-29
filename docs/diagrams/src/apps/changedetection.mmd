@@ -22,10 +22,10 @@ flowchart LR
         class app strong_border;
         sockpuppetbrowser("<div class='custom-node'><img src='../../../../icons/chrome.png' /><p>SockPuppteBrowser<br/>(Playwright)</p></div>")
 
-        inbound_interface -->|:80,443| apache_proxy -->|/*| app -->|use| sockpuppetbrowser
-        apache_proxy -.-|fs| certificator
-        apache_prometheus_exporter -.->|/.apache/status| apache_proxy -->|/.apache/metrics| apache_prometheus_exporter
-        apache_proxy -->|"/favicon.{ico,png}"| favicons -.->|use| app
+        inbound_interface -->|":80,443"| apache_proxy -->|"/*"| app -->|"use"| sockpuppetbrowser
+        apache_proxy -.-|"fs"| certificator
+        apache_prometheus_exporter -.->|"/.apache/status"| apache_proxy -->|"/.apache/metrics"| apache_prometheus_exporter
+        apache_proxy -->|"/favicon.{ico,png}"| favicons -.->|"use"| app
     end
 
     subgraph others_1["Others"]
@@ -34,8 +34,8 @@ flowchart LR
         gatus("<div class='custom-node'><img src='../../../../icons/gatus.png' /><p>Gatus</p></div>")
 
         home_network <--> inbound_interface
-        prometheus -->|collect metrics| inbound_interface
-        gatus -->|monitor| inbound_interface
+        prometheus -->|"collect metrics"| inbound_interface
+        gatus -->|"monitor"| inbound_interface
     end
 
     subgraph others_2["Others"]
@@ -47,10 +47,10 @@ flowchart LR
         websites("<div class='custom-node'><img src='../../../../icons/www.png' /><p>External<br/>Websites</p></div>")
         class websites dashed_border
 
-        app -->|notification| gotify & ntfy & smtp
-        certificator -->|report status| healthchecks
-        certificator -.->|download certificate| certbot
-        sockpuppetbrowser -->|fetch| websites
+        app -->|"notification"| gotify & ntfy & smtp
+        certificator -->|"report status"| healthchecks
+        certificator -.->|"download certificate"| certbot
+        sockpuppetbrowser -->|"fetch"| websites
     end
 
     certificator & app ~~~ others_2

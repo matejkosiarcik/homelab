@@ -186,6 +186,7 @@ COPY --from=prefinal --chown=homelab:homelab /home/homelab /home/homelab
 COPY --from=prefinal --chown=homelab:homelab /homelab /homelab
 COPY --from=prefinal /fsroot/usr/bin/ /usr/bin/
 ENV DOCKER_HOST="tcp://docker-sockguard:2375" \
+    DOCKER_TLS_VERIFY="" \
     HOMELAB_CONTAINER_NAME="runwisp" \
     HOMELAB_CONTAINER_VARIANT="default" \
     PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \

@@ -35,19 +35,19 @@ flowchart LR
 
         postgres & rabbitmq & opensearch ~~~ app_analyzer & app_migrations
 
-        inbound_interface -->|:80,443| apache_proxy
-        apache_proxy -->|/*;/ui/*| app_ui
-        apache_proxy -->|/api/*| app_api
-        apache_proxy -->|/jobs/*| app_jobs
-        app_migrations -->|use| postgres
-        app_api -->|use| postgres & rabbitmq
-        app_jobs -->|use| postgres & rabbitmq
-        app_analyzer -->|use| opensearch & rabbitmq
-        placeholder_fs -.-|fs|  app_api & app_jobs & app_analyzer
-        apache_proxy -.-|fs| certificator
-        apache_prometheus_exporter -.->|/.apache/status| apache_proxy -->|/.apache/metrics| apache_prometheus_exporter
+        inbound_interface -->|":80,443"| apache_proxy
+        apache_proxy -->|"/*;/ui/*"| app_ui
+        apache_proxy -->|"/api/*"| app_api
+        apache_proxy -->|"/jobs/*"| app_jobs
+        app_migrations -->|"use"| postgres
+        app_api -->|"use"| postgres & rabbitmq
+        app_jobs -->|"use"| postgres & rabbitmq
+        app_analyzer -->|"use"| opensearch & rabbitmq
+        placeholder_fs -.-|"fs"|  app_api & app_jobs & app_analyzer
+        apache_proxy -.-|"fs"| certificator
+        apache_prometheus_exporter -.->|"/.apache/status"| apache_proxy -->|"/.apache/metrics"| apache_prometheus_exporter
         apache_prometheus_exporter & app_ui & app_api & favicons ~~~ certificator
-        apache_proxy -->|"/favicon.{ico,png}"| favicons -.->|use| app_ui
+        apache_proxy -->|"/favicon.{ico,png}"| favicons -.->|"use"| app_ui
     end
 
     subgraph others_1["Others"]
@@ -57,17 +57,17 @@ flowchart LR
         playwright_tests("<div class='custom-node'><img src='../../../../icons/playwright.png' /><p>Playwright Tests</p></div>")
 
         home_network <--> inbound_interface
-        prometheus -->|collect metrics| inbound_interface
-        gatus -->|monitor| inbound_interface
-        playwright_tests -->|send data| inbound_interface
+        prometheus -->|"collect metrics"| inbound_interface
+        gatus -->|"monitor"| inbound_interface
+        playwright_tests -->|"send data"| inbound_interface
     end
 
     subgraph others_2["Others"]
         certbot("<div class='custom-node'><img src='../../../../icons/lets-encrypt.png' /><p>Certbot</p></div>")
         healthchecks("<div class='custom-node'><img src='../../../../icons/healthchecks.png' /><p>Healthchecks</p></div>")
 
-        certificator -->|report status| healthchecks
-        certificator -.->|download certificate| certbot
+        certificator -->|"report status"| healthchecks
+        certificator -.->|"download certificate"| certbot
     end
 
     others_1 ~~~ app_wrapper

@@ -21,9 +21,9 @@ flowchart LR
         app("<div class='custom-node'><img src='../../../../icons/ollama.png' /><p>Ollama</p></div>")
         class app strong_border;
 
-        inbound_interface -->|:80,443| apache_proxy -->|/*| app
-        apache_proxy -.-|fs| certificator
-        apache_prometheus_exporter -.->|/.apache/status| apache_proxy -->|/.apache/metrics| apache_prometheus_exporter
+        inbound_interface -->|":80,443"| apache_proxy -->|"/*"| app
+        apache_proxy -.-|"fs"| certificator
+        apache_prometheus_exporter -.->|"/.apache/status"| apache_proxy -->|"/.apache/metrics"| apache_prometheus_exporter
         apache_proxy -->|"/favicon.{ico,png}"| favicons
     end
 
@@ -33,8 +33,8 @@ flowchart LR
         gatus("<div class='custom-node'><img src='../../../../icons/gatus.png' /><p>Gatus</p></div>")
 
         home_network <--> inbound_interface
-        prometheus -->|collect metrics| inbound_interface
-        gatus -->|monitor| inbound_interface
+        prometheus -->|"collect metrics"| inbound_interface
+        gatus -->|"monitor"| inbound_interface
     end
 
     subgraph others_2["Others"]
@@ -42,11 +42,11 @@ flowchart LR
         healthchecks("<div class='custom-node'><img src='../../../../icons/healthchecks.png' /><p>Healthchecks</p></div>")
         ollama_registry("<div class='custom-node'><img src='../../../../icons/cloud.png' /><p>Ollama registry</p></div>")
 
-        certificator -->|report status| healthchecks
-        certificator -.->|download certificate| certbot
+        certificator -->|"report status"| healthchecks
+        certificator -.->|"download certificate"| certbot
     end
 
     app_setup("<div class='custom-node'><img src='../../../../icons/ollama.png' /><p>Ollama<br/>Setup</p></div>")
-    app ---|fs| app_setup -->|pull models| ollama_registry
+    app ---|"fs"| app_setup -->|"pull models"| ollama_registry
 
     certificator & app ~~~ others_2

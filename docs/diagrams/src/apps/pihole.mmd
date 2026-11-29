@@ -26,17 +26,17 @@ flowchart LR
         docker_socket_proxy("<div class='custom-node'><img src='../../../../icons/placeholder.png' /><p>Docker<br/>Socket<br/>proxy</p></div>")
         docker("<div class='custom-node'><img src='../../../../icons/docker.png' /><p>Docker<br/>host</p></div>")
 
-        inbound_interface -->|:80,443| apache_proxy -->|/*| app
-        apache_proxy -.-|fs| certificator
-        apache_proxy -->|/metrics| app_prometheus_exporter -.->|use| app
-        apache_prometheus_exporter -.->|/.apache/status| apache_proxy -->|/.apache/metrics| apache_prometheus_exporter
-        apache_proxy -->|"/favicon.{ico,png}"| favicons -.->|use| app
-        inbound_interface -->|:53| app
+        inbound_interface -->|":80,443"| apache_proxy -->|"/*"| app
+        apache_proxy -.-|"fs"| certificator
+        apache_proxy -->|"/metrics"| app_prometheus_exporter -.->|"use"| app
+        apache_prometheus_exporter -.->|"/.apache/status"| apache_proxy -->|"/.apache/metrics"| apache_prometheus_exporter
+        apache_proxy -->|"/favicon.{ico,png}"| favicons -.->|"use"| app
+        inbound_interface -->|":53"| app
         app ~~~ docker_sockguard ~~~ docker_socket_proxy ~~~ docker ~~~ app_setup
-        app_setup -.->|Docker TCP| docker_sockguard -.->|Docker TCP| docker_socket_proxy
-        apache_proxy -->|/docker-sockguard/metrics| docker_sockguard
-        app_setup -.->|use| app
-        docker_socket_proxy -.->|docker sock| docker
+        app_setup -.->|"Docker TCP (with planned mTLS)"| docker_sockguard -.->|"Docker TCP with mTLS"| docker_socket_proxy
+        apache_proxy -->|"/docker-sockguard/metrics"| docker_sockguard
+        app_setup -.->|"use"| app
+        docker_socket_proxy -.->|"docker sock"| docker
     end
 
     subgraph others_1["Others"]
@@ -45,8 +45,8 @@ flowchart LR
         gatus("<div class='custom-node'><img src='../../../../icons/gatus.png' /><p>Gatus</p></div>")
 
         home_network <--> inbound_interface
-        prometheus -->|collect metrics| inbound_interface
-        gatus -->|monitor| inbound_interface
+        prometheus -->|"collect metrics"| inbound_interface
+        gatus -->|"monitor"| inbound_interface
     end
 
     subgraph others_2["Others"]
@@ -55,9 +55,9 @@ flowchart LR
         public_dns("<div class='custom-node'><img src='../../../../icons/public-dns.png' /><p>Public<br/>DNS</p></div>")
         class public_dns dashed_border
 
-        app -.->|DNS queries| public_dns
-        certificator -->|report status| healthchecks
-        certificator -.->|download certificate| certbot
+        app -.->|"DNS queries"| public_dns
+        certificator -->|"report status"| healthchecks
+        certificator -.->|"download certificate"| certbot
     end
 
     certificator & app_setup ~~~ others_2

@@ -24,13 +24,13 @@ flowchart LR
         class app_frontend strong_border;
         class app_backend strong_border;
 
-        inbound_interface -->|:80,443| apache_proxy
+        inbound_interface -->|":80,443"| apache_proxy
         apache_proxy -->|"/{accounts,admin,media,static}/*"| app_backend
-        apache_proxy -->|/*| app_frontend
-        apache_prometheus_exporter -.->|/.apache/status| apache_proxy -->|/.apache/metrics| apache_prometheus_exporter
-        apache_proxy -.-|fs| certificator
+        apache_proxy -->|"/*"| app_frontend
+        apache_prometheus_exporter -.->|"/.apache/status"| apache_proxy -->|"/.apache/metrics"| apache_prometheus_exporter
+        apache_proxy -.-|"fs"| certificator
         apache_proxy -->|"/favicon.{ico,png}"| favicons -..->|use| app_frontend
-        app_frontend -->|use| app_backend -->|data| postgis
+        app_frontend -->|"use"| app_backend -->|"data"| postgis
     end
 
     subgraph others_1["Others"]
@@ -39,8 +39,8 @@ flowchart LR
         gatus("<div class='custom-node'><img src='../../../../icons/gatus.png' /><p>Gatus</p></div>")
 
         home_network <--> inbound_interface
-        prometheus --->|collect metrics| inbound_interface
-        gatus --->|monitor| inbound_interface
+        prometheus --->|"collect metrics"| inbound_interface
+        gatus --->|"monitor"| inbound_interface
     end
 
     subgraph others_2["Others"]
@@ -48,7 +48,7 @@ flowchart LR
         healthchecks("<div class='custom-node'><img src='../../../../icons/healthchecks.png' /><p>Healthchecks</p></div>")
 
         certificator -..->|download certificate| certbot
-        certificator --->|report status| healthchecks
+        certificator --->|"report status"| healthchecks
     end
 
     others_1 ~~~~ app_wrapper

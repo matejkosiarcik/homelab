@@ -21,10 +21,10 @@ flowchart LR
         app("<div class='custom-node'><img src='../../../../icons/actualbudget.png' /><p>ActualBudget</p></div>")
         class app strong_border;
 
-        inbound_interface -->|:80,443| apache_proxy -->|/*| app
-        apache_proxy -.-|fs| certificator
+        inbound_interface -->|":80,443"| apache_proxy -->|"/*"| app
+        apache_proxy -.-|"fs"| certificator
         apache_proxy -->|"/favicon.{ico,png}"| favicons -.-> app
-        apache_prometheus_exporter -.->|/.apache/status| apache_proxy -->|/.apache/metrics| apache_prometheus_exporter
+        apache_prometheus_exporter -.->|"/.apache/status"| apache_proxy -->|"/.apache/metrics"| apache_prometheus_exporter
         app ~~~ certificator
     end
 
@@ -35,17 +35,17 @@ flowchart LR
         app_sdk("<div class='custom-node'><img src='../../../../icons/actualbudget.png' /><p>ActualBudget SDK</p></div>")
 
         home_network <--> inbound_interface
-        prometheus -->|collect metrics| inbound_interface
-        gatus -->|monitor| inbound_interface
-        app_sdk -->|send data| inbound_interface
+        prometheus -->|"collect metrics"| inbound_interface
+        gatus -->|"monitor"| inbound_interface
+        app_sdk -->|"send data"| inbound_interface
     end
 
     subgraph others_2["Others"]
         certbot("<div class='custom-node'><img src='../../../../icons/lets-encrypt.png' /><p>Certbot</p></div>")
         healthchecks("<div class='custom-node'><img src='../../../../icons/healthchecks.png' /><p>Healthchecks</p></div>")
 
-        certificator -->|report status| healthchecks
-        certificator -.->|download certificate| certbot
+        certificator -->|"report status"| healthchecks
+        certificator -.->|"download certificate"| certbot
     end
 
     others_1 ~~~ app_wrapper

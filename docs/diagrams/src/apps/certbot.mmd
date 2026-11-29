@@ -21,9 +21,9 @@ flowchart LR
         file_server("<div class='custom-node'><img src='../../../../icons/files.png' /><p>File<br/>server</p></div>")
         class app strong_border;
 
-        inbound_interface -->|:80,443| apache_proxy -->|/*| file_server
-        app -.-|fs| file_server
-        apache_prometheus_exporter -.->|/.apache/status| apache_proxy -->|/.apache/metrics| apache_prometheus_exporter
+        inbound_interface -->|":80,443"| apache_proxy -->|"/*"| file_server
+        app -.-|"fs"| file_server
+        apache_prometheus_exporter -.->|"/.apache/status"| apache_proxy -->|"/.apache/metrics"| apache_prometheus_exporter
         apache_proxy -->|"/favicon.{ico,png}"| favicons
     end
 
@@ -34,9 +34,9 @@ flowchart LR
         certificator("<div class='custom-node'><img src='../../../../icons/certificator.png' /><p>Certificator</p></div>")
 
         home_network <--> inbound_interface
-        prometheus -->|collect metrics| inbound_interface
-        gatus -->|monitor| inbound_interface
-        certificator -->|download certificate| inbound_interface
+        prometheus -->|"collect metrics"| inbound_interface
+        gatus -->|"monitor"| inbound_interface
+        certificator -->|"download certificate"| inbound_interface
     end
 
     subgraph others_2["Others"]
@@ -44,8 +44,8 @@ flowchart LR
         websupport("<div class='custom-node'><img src='../../../../icons/websupport.png' /><p>Websupport API</p></div>")
         lets_encrypt("<div class='custom-node'><img src='../../../../icons/lets-encrypt.png' /><p>Let's Encrypt</p></div>")
 
-        certificator -->|report status| healthchecks
-        app -->|use| websupport & lets_encrypt
+        certificator -->|"report status"| healthchecks
+        app -->|"use"| websupport & lets_encrypt
     end
 
     certificator & app ~~~ others_2

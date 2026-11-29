@@ -23,8 +23,8 @@ flowchart LR
         class gpio_lamp dashed_border
 
         inbound_interface --> lamp_controller
-        lamp_controller ~~~ gpio_button -->|GPIO 2| lamp_controller
-        lamp_controller -->|GPIO 14| gpio_lamp
+        lamp_controller ~~~ gpio_button -->|"GPIO 2"| lamp_controller
+        lamp_controller -->|"GPIO 14"| gpio_lamp
     end
 
     subgraph others_1["Others"]
@@ -33,4 +33,4 @@ flowchart LR
     end
 
     home_network <--> inbound_interface
-    homeassistant -.->|control| inbound_interface
+    homeassistant -.->|"control"| inbound_interface
