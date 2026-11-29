@@ -155,6 +155,12 @@ RUN sh '/homelab/create-user.sh' && \
     pwconv && \
     passwd --lock homelab
 
+### Timezone data ###
+
+FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS tzdata
+USER root
+RUN apk add --no-cache tzdata
+
 ### Prefinal ###
 
 FROM scratch AS homelab_dir
@@ -169,6 +175,7 @@ COPY --from=nodejs_build /homelab/dist/main.css /homelab/config/custom.css
 COPY --from=runtime_dirs /homelab/original /homelab/original
 
 FROM scratch AS prefinal
+COPY --from=tzdata /usr/share/zoneinfo/ /fsroot/usr/share/zoneinfo/
 COPY --from=user_setup /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=user_setup /home/homelab /home/homelab
 COPY --from=homelab_dir /homelab /homelab
@@ -192,6 +199,7 @@ COPY --from=prefinal --chown=homelab:homelab /home/homelab /home/homelab
 COPY --from=prefinal --chown=homelab:homelab /app/public/icons /app/public/icons
 COPY --from=prefinal --chown=homelab:homelab /fsroot/entrypoint/docker-entrypoint.sh /usr/local/bin/
 COPY --from=prefinal --chown=homelab:homelab /app/config/logs /app/config/logs
+COPY --from=prefinal --chown=homelab:homelab /fsroot/usr/share/zoneinfo/ /usr/share/zoneinfo/
 ENV HOMELAB_CONTAINER_NAME="crossroad" \
     HOMELAB_CONTAINER_VARIANT="default" \
     HOMEPAGE_AUTH_ENABLED="false" \

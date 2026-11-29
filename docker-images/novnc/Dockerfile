@@ -25,6 +25,12 @@ RUN sh '/homelab/create-user.sh' && \
     pwconv && \
     passwd --lock homelab
 
+### Timezone data ###
+
+FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS tzdata
+USER root
+RUN apk add --no-cache tzdata
+
 ### Prefinal ###
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS homelab_dir
@@ -34,6 +40,7 @@ COPY ./docker-images/novnc/entrypoint.sh /homelab/
 COPY ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS prefinal
+COPY --from=tzdata /usr/share/zoneinfo/ /fsroot/usr/share/zoneinfo/
 COPY --from=user_setup /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=user_setup /home/homelab /home/homelab
 COPY --from=homelab_dir /homelab /homelab/
@@ -54,6 +61,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_novnc_fin
 COPY --from=prefinal /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=prefinal --chown=homelab:homelab /home/homelab /home/homelab
 COPY --from=prefinal --chown=homelab:homelab /homelab /homelab
+COPY --from=prefinal --chown=homelab:homelab /fsroot/usr/share/zoneinfo/ /usr/share/zoneinfo/
 # NOTE: Placeholders are replaced during runtime (in config or secrets)
 ENV AUTOCONNECT="true" \
     HOMELAB_CONTAINER_NAME="novnc" \

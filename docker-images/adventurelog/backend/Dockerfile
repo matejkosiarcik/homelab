@@ -65,7 +65,7 @@ ENV CGO_ENABLED="0"
 WORKDIR /homelab/supercronic
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
-    go build -tags timetzdata -ldflags='-s -w -buildid=' -buildvcs=false && \
+    go build -ldflags='-s -w -buildid=' -buildvcs=false && \
     strip --strip-all supercronic
 WORKDIR /homelab
 COPY ./docker-images/.shared/build-utils/validate-executable.sh /homelab/
@@ -107,6 +107,12 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_apache_us
     rm -rf /var/lib/apt/lists/*
 RUN sed -E 's~^command=/usr/sbin/cron .+~command=supercronic /homelab/crontab.cron~' <'/etc/supervisor/conf.d/supervisord.conf' | sponge '/etc/supervisor/conf.d/supervisord.conf'
 
+### Timezone data ###
+
+FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS tzdata
+USER root
+RUN apk add --no-cache tzdata
+
 ### Prefinal ###
 
 FROM scratch AS homelab_dir
@@ -115,6 +121,7 @@ COPY ./docker-images/adventurelog/backend/crontab.cron /homelab/
 COPY --from=healthcheck_build /homelab/healthcheck /homelab/bin/
 
 FROM scratch AS prefinal
+COPY --from=tzdata /usr/share/zoneinfo/ /fsroot/usr/share/zoneinfo/
 COPY --from=user_setup /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=user_setup /home/homelab /home/homelab
 COPY --from=homelab_dir /homelab /homelab
@@ -136,6 +143,7 @@ COPY --from=prefinal --chown=homelab:homelab /home/homelab /home/homelab
 COPY --from=prefinal --chown=homelab:homelab /homelab /homelab
 COPY --from=prefinal /fsroot/usr/bin/ /usr/bin/
 COPY --from=prefinal --chown=homelab:homelab /fsroot/etc/supervisor/conf.d /etc/supervisor/conf.d
+COPY --from=prefinal --chown=homelab:homelab /fsroot/usr/share/zoneinfo/ /usr/share/zoneinfo/
 ENV DEBUG="False" \
     DISABLE_REGISTRATION="True" \
     DJANGO_ADMIN_PASSWORD="" \

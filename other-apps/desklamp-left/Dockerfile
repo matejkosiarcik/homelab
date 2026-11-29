@@ -2,12 +2,28 @@
 # TODO: Investigate if it is possible to run as non-root
 # checkov:skip=CKV_DOCKER_2: No need for healthcheck
 
+### Timezone data ###
+
+FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS tzdata
+USER root
+RUN apk add --no-cache tzdata
+
+### Prefinal ###
+
+FROM scratch AS prefinal
+COPY --from=tzdata /usr/share/zoneinfo/ /fsroot/usr/share/zoneinfo/
+
+### Final ###
+
 FROM arduinoci/ci-arduino-cli:v1.6.0@sha256:d4fdf0bc45ae10499084aaeb825e51db847bd068246a28b60a00a35a4c092593 AS final
 ENV PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
     TZ="UTC"
 LABEL build.user="matejkosiarcik" \
     dev.dozzle.icon="none"
 USER root
+RUN groupadd --system homelab && \
+    useradd --system --gid homelab --no-create-home --shell /usr/sbin/nologin homelab
+COPY --from=prefinal --chown=homelab:homelab /fsroot/usr/share/zoneinfo/ /usr/share/zoneinfo/
 WORKDIR /homelab
 RUN arduino-cli core update-index && \
     arduino-cli core install arduino:mbed_rp2040

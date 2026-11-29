@@ -60,7 +60,7 @@ RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_g
 FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS unbound_build
 USER root
 WORKDIR /homelab
-RUN apk add --no-cache --no-progress build-base ca-certificates curl expat-dev expat-static file binutils libcap-utils libevent-dev libevent-static linux-headers openssl-dev openssl-libs-static tzdata
+RUN apk add --no-cache --no-progress build-base ca-certificates curl expat-dev expat-static file binutils libcap-utils libevent-dev libevent-static linux-headers openssl-dev openssl-libs-static
 COPY --from=unbound_gitman /homelab/unbound-version.txt /homelab/
 RUN unbound_version="$(cat '/homelab/unbound-version.txt')" && \
     curl --fail --silent --show-error --location --retry 3 --retry-connrefused --retry-max-time 60 \
@@ -214,6 +214,12 @@ RUN sh '/homelab/create-user.sh' && \
     pwconv && \
     passwd --lock homelab
 
+### Timezone data ###
+
+FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS tzdata
+USER root
+RUN apk add --no-cache tzdata
+
 ### Prefinal ###
 
 FROM scratch AS homelab_dir
@@ -224,12 +230,12 @@ COPY --from=healthcheck_build /homelab/healthcheck /homelab/bin/
 COPY --from=config_4 /homelab/unbound.conf /homelab/
 
 FROM scratch AS prefinal
+COPY --from=tzdata /usr/share/zoneinfo/ /fsroot/usr/share/zoneinfo/
 COPY --from=user_setup /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=user_setup /home/homelab /home/homelab
 COPY --from=homelab_dir /homelab /homelab
 COPY --from=busybox /fsroot/bin/ /fsroot/bin/
 COPY --from=unbound_build /homelab/unbound/unbound /homelab/unbound/unbound-checkconf /homelab/unbound/unbound-control /fsroot/usr/bin/
-COPY --from=unbound_build /usr/share/zoneinfo/ /fsroot/usr/share/zoneinfo/
 
 ### Final ###
 

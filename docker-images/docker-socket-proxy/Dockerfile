@@ -87,15 +87,14 @@ RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcach
 
 FROM linuxserver/socket-proxy:3.4.9@sha256:0d164a964d46a6981b97fd82809175f7348720f43db7b54856aebbfbfb3c35f2 AS app
 USER root
-RUN mkdir -p '/approot/bin' '/approot/lib' '/approot/usr/bin' '/approot/usr/lib' '/approot/usr/sbin' '/approot/usr/share/zoneinfo/Europe' && \
+RUN mkdir -p '/approot/bin' '/approot/lib' '/approot/usr/bin' '/approot/usr/lib' '/approot/usr/sbin' && \
     cp -a '/bin/busybox' '/bin/cat' '/bin/mkdir' '/bin/mktemp' '/bin/rm' '/bin/sed' '/bin/sh' '/bin/sleep' '/approot/bin/' && \
     cp -a /lib/ld-musl-*.so.* /lib/libc.musl-*.so.* '/approot/lib/' && \
     cp -a '/templates' '/approot/' && \
     cp -a '/usr/sbin/haproxy' '/approot/usr/bin/' && \
     ln -s '../bin/haproxy' '/approot/usr/sbin/haproxy' && \
     cp -a /usr/lib/libcrypto.so.* /usr/lib/libpcre2-8.so.* /usr/lib/libssl.so.* /usr/lib/libz.so.* '/approot/usr/lib/' && \
-    cp -L /usr/lib/liblua-*.so.* '/approot/usr/lib/' && \
-    cp -L '/usr/share/zoneinfo/Europe/Bratislava' '/approot/usr/share/zoneinfo/Europe/'
+    cp -L /usr/lib/liblua-*.so.* '/approot/usr/lib/'
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS app_entrypoint
 USER root
@@ -115,6 +114,12 @@ FROM scratch AS app_final
 COPY --from=app /approot /approot
 COPY --from=app_entrypoint /docker-entrypoint.sh /approot/
 
+### Timezone data ###
+
+FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS tzdata
+USER root
+RUN apk add --no-cache tzdata
+
 ### Prefinal ###
 
 FROM scratch AS homelab_dir
@@ -125,6 +130,7 @@ COPY ./docker-images/docker-socket-proxy/entrypoint.sh /homelab/entrypoint.sh
 COPY ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
 
 FROM scratch AS prefinal
+COPY --from=tzdata /usr/share/zoneinfo/ /fsroot/usr/share/zoneinfo/
 COPY --from=app_final /approot /approot
 COPY --from=user_setup /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=user_setup /home/homelab /home/homelab
@@ -142,6 +148,7 @@ COPY --from=prefinal /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=prefinal --chown=homelab:homelab /home/homelab /home/homelab
 COPY --from=prefinal --chown=homelab:homelab /homelab /homelab
 COPY --from=prefinal /fsroot/usr/bin/ /usr/bin/
+COPY --from=prefinal --chown=homelab:homelab /fsroot/usr/share/zoneinfo/ /usr/share/zoneinfo/
 ENV ALLOW_ARCHIVE="0" \
     ALLOW_CHANGES="0" \
     ALLOW_EXPORT="0" \
