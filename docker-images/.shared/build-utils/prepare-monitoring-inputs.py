@@ -16,11 +16,7 @@ def copy_config_file(source_file: Path, destination_file: Path) -> None:
 def list_directories(directory_path: Path, *, follow_symlinks: bool = False):
     if directory_path.is_dir() and not directory_path.is_symlink():
         with os.scandir(directory_path) as entries:
-            yield from (
-                Path(entry.path)
-                for entry in entries
-                if entry.is_dir(follow_symlinks=follow_symlinks)
-            )
+            yield from (Path(entry.path) for entry in entries if entry.is_dir(follow_symlinks=follow_symlinks))
 
 
 def copy_configs(
@@ -35,15 +31,11 @@ def copy_configs(
     for server in list_directories(source_servers):
         output_server = output_servers / server.name
         output_server.mkdir(parents=True, exist_ok=True)
-        copy_config_file(
-            server / "config/config.yml", output_server / "config/config.yml"
-        )
+        copy_config_file(server / "config/config.yml", output_server / "config/config.yml")
         for app in list_directories(server / "docker-apps"):
             output_app = output_server / "docker-apps" / app.name
             output_app.mkdir(parents=True, exist_ok=True)
-            copy_config_file(
-                app / "config/config.yml", output_app / "config/config.yml"
-            )
+            copy_config_file(app / "config/config.yml", output_app / "config/config.yml")
 
     for app_type in list_directories(source_compose, follow_symlinks=True):
         output_app_type = output_compose / app_type.name
