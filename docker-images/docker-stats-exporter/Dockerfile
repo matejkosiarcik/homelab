@@ -30,6 +30,56 @@ ENV PIP_DISABLE_PIP_VERSION_CHECK="1" \
 RUN --mount=type=cache,target=/root/.cache/pip,sharing=shared,id=homelab_python_pipcache \
     python3 -m pip install --quiet --no-compile --require-hashes --requirement './requirements.txt' --target './python-vendor'
 
+### Stunnel ###
+
+FROM python:3.15.2-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e AS stunnel_version
+USER root
+WORKDIR /homelab
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_stunnel_gitman_aptcache \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_stunnel_gitman_aptlibcache \
+    apt-get update -qq && \
+    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
+        git retry >'/dev/null' && \
+    rm -rf /var/lib/apt/lists/*
+COPY --from=gitman /homelab/python-vendor /homelab/python-vendor
+ENV GITMAN_CACHE="/root/.gitcache" \
+    PATH="/homelab/python-vendor/bin:${PATH}" \
+    PYTHONPATH="/homelab/python-vendor"
+COPY ./docker-images/docker-socket-proxy/stunnel/gitman.yml /homelab/
+RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_gitcache \
+    retry --times=3 -- gitman install --quiet --fetch
+WORKDIR /homelab/gitman-repositories/stunnel
+RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_gitcache \
+    if [ "$(git rev-parse --is-shallow-repository)" = 'true' ]; then \
+        retry --times=3 -- git fetch --unshallow origin; \
+    fi && \
+    tag="$(git tag --merged HEAD --list 'stunnel-*' | grep -E '^stunnel-[0-9]+\.[0-9]+$' | sort -V | tail -n 1)" && \
+    version="$(printf '%s\n' "${tag}" | sed -nE 's~^stunnel-([0-9]+\.[0-9]+)$~\1~p')" && \
+    test -n "${version}" && \
+    printf '%s\n' "${version}" >'/homelab/stunnel-version.txt'
+
+FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS stunnel_build
+USER root
+WORKDIR /homelab
+RUN apk add --no-cache build-base ca-certificates curl file linux-headers openssl-dev openssl-libs-static zlib-static
+COPY --from=stunnel_version /homelab/stunnel-version.txt /homelab/
+RUN version="$(cat '/homelab/stunnel-version.txt')" && \
+    archive="stunnel-${version}.tar.gz" && \
+    curl --fail --silent --show-error --location --retry 3 --retry-connrefused --retry-max-time 60 --output "${archive}" "https://www.stunnel.org/downloads/${archive}" && \
+    curl --fail --silent --show-error --location --retry 3 --retry-connrefused --retry-max-time 60 --output "${archive}.sha256" "https://www.stunnel.org/downloads/${archive}.sha256" && \
+    sha256sum -c "${archive}.sha256" && \
+    mkdir -p '/homelab/stunnel' && \
+    tar -xzf "${archive}" --strip-components=1 -C '/homelab/stunnel'
+WORKDIR /homelab/stunnel
+RUN './configure' --prefix='/homelab' --with-ssl='/usr' --disable-shared --disable-systemd --disable-libwrap && \
+    make -j"$(getconf _NPROCESSORS_ONLN)" && \
+    gcc -static -no-pie -Wl,--build-id=none,-z,noexecstack -o '/homelab/stunnel-bin' src/stunnel-*.o -lssl -lcrypto -lz && \
+    strip --strip-all '/homelab/stunnel-bin'
+COPY ./docker-images/.shared/build-utils/validate-executable.sh /homelab/
+RUN sh '/homelab/validate-executable.sh' '/homelab/stunnel-bin'
+
+### Curl ###
+
 FROM python:3.15.2-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e AS package_curl_version
 USER root
 WORKDIR /homelab
@@ -123,6 +173,7 @@ RUN sh '/homelab/create-user.sh' && \
 FROM scratch AS homelab_dir
 WORKDIR /homelab
 COPY ./docker-images/docker-stats-exporter/entrypoint.sh /homelab/
+COPY ./docker-images/docker-stats-exporter/stunnel.conf /homelab/
 COPY ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
 COPY --from=healthcheck_build /homelab/healthcheck /homelab/bin/
 COPY --from=docker_stats_exporter_app /usr/src/app /homelab/app/
@@ -133,6 +184,7 @@ COPY --from=user_setup /home/homelab /home/homelab
 COPY --from=homelab_dir /homelab /homelab
 COPY --from=busybox /fsroot/bin/ /fsroot/bin/
 COPY --from=package_curl_final /homelab/curl /fsroot/usr/bin/
+COPY --from=stunnel_build /homelab/stunnel-bin /fsroot/usr/bin/stunnel
 
 ### Final ###
 
