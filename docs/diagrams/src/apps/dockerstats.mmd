@@ -31,7 +31,7 @@ flowchart LR
         apache_proxy -.-|fs| certificator
         apache_prometheus_exporter -.->|/.apache/status| apache_proxy -->|/.apache/metrics| apache_prometheus_exporter
         apache_proxy -->|"/favicon.{ico,png}"| favicons
-        app -.->|Docker TCP| docker_sockguard -.->|Docker TCP| docker_socket_proxy -.->|docker sock| docker
+        app -.->|"Docker TCP (with planned mTLS)"| docker_sockguard -.->|"Docker TCP with mTLS"| docker_socket_proxy -.->|docker sock| docker
         apache_proxy -->|/docker-sockguard/metrics| docker_sockguard
     end
 
