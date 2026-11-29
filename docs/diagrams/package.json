@@ -18,6 +18,6 @@
   },
   "devDependencies": {
     "@tsconfig/strictest": "^2.0.9",
-    "@types/lodash": "^4.17.27"
+    "@types/lodash": "^4.17.28"
   }
 }
