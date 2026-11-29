@@ -74,7 +74,7 @@ RUN sh './validate-executable.sh' './supercronic/supercronic'
 
 ### App config ####
 
-FROM linuxserver/speedtest-tracker:1.15.1@sha256:132d35a355474be17822e2ff3df4866407187ca978a768935fea06f52ae24493 AS speedtesttracker_config
+FROM linuxserver/speedtest-tracker:1.15.2@sha256:5b9532220c558055a999bee20b190adc5a17c6fdbdc81b7af44538773899ae59 AS speedtesttracker_config
 USER root
 
 ### Healthcheck ###
@@ -127,7 +127,7 @@ COPY --chmod=0755 ./docker-images/speedtesttracker/cron-run.sh /etc/s6-overlay/s
 
 ### Final ###
 
-FROM linuxserver/speedtest-tracker:1.15.1@sha256:132d35a355474be17822e2ff3df4866407187ca978a768935fea06f52ae24493 AS final
+FROM linuxserver/speedtest-tracker:1.15.2@sha256:5b9532220c558055a999bee20b190adc5a17c6fdbdc81b7af44538773899ae59 AS final
 LABEL build.user="matejkosiarcik" \
     dev.dozzle.icon="none"
 USER root
