@@ -249,7 +249,7 @@ export function createAxios(axiosConfig?: CreateAxiosDefaults | undefined): Axio
                 Log.error(`Axios request failed: ${error}`);
             }
 
-            return _error;
+            throw _error;
         },
     );
 
