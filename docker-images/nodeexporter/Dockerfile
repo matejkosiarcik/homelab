@@ -49,7 +49,10 @@ COPY ./docker-images/nodeexporter/gitman.yml /homelab/
 COPY --from=gitconfig /root/.gitconfig /root/.gitconfig
 RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_gitcache \
     retry --times=3 -- gitman install --quiet --fetch && \
-    tag="$(git -C '/homelab/gitman-repositories/node_exporter' tag --list 'v*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)" && \
+    if [ "$(git -C '/homelab/gitman-repositories/node_exporter' rev-parse --is-shallow-repository)" = 'true' ]; then \
+        retry --times=3 -- git -C '/homelab/gitman-repositories/node_exporter' fetch --unshallow origin; \
+    fi && \
+    tag="$(git -C '/homelab/gitman-repositories/node_exporter' tag --merged HEAD --list 'v*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)" && \
     version="${tag}" && \
     test -n "${version}" && \
     printf '%s\n' "${version}" >'/homelab/node-exporter-version.txt' && \

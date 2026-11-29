@@ -49,7 +49,10 @@ RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_g
     retry --times=3 -- gitman install --quiet --fetch
 WORKDIR /homelab/gitman-repositories/static-curl
 RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_gitcache \
-    tag="$(git tag --list | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)" && \
+    if [ "$(git rev-parse --is-shallow-repository)" = 'true' ]; then \
+        retry --times=3 -- git fetch --unshallow origin; \
+    fi && \
+    tag="$(git tag --merged HEAD --list | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)" && \
     version="${tag}" && \
     test -n "${version}" && \
     printf '%s\n' "${version}" >'/homelab/curl-tag.txt'
@@ -115,7 +118,10 @@ COPY ./docker-images/pihole/prometheus-exporter/gitman.yml /homelab/
 COPY --from=gitconfig /root/.gitconfig /root/.gitconfig
 RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_gitcache \
     retry --times=3 -- gitman install --quiet --fetch && \
-    tag="$(git -C '/homelab/gitman-repositories/pihole-exporter' tag --list 'v*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)" && \
+    if [ "$(git -C '/homelab/gitman-repositories/pihole-exporter' rev-parse --is-shallow-repository)" = 'true' ]; then \
+        retry --times=3 -- git -C '/homelab/gitman-repositories/pihole-exporter' fetch --unshallow origin; \
+    fi && \
+    tag="$(git -C '/homelab/gitman-repositories/pihole-exporter' tag --merged HEAD --list 'v*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)" && \
     version="${tag}" && \
     test -n "${version}" && \
     printf '%s\n' "${version}" >'/homelab/pihole-exporter-version.txt' && \

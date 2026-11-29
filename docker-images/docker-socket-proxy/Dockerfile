@@ -30,7 +30,10 @@ RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_g
     retry --times=3 -- gitman install --quiet --fetch
 WORKDIR /homelab/gitman-repositories/stunnel
 RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_gitcache \
-    tag="$(git tag --list 'stunnel-*' | grep -E '^stunnel-[0-9]+\.[0-9]+$' | sort -V | tail -n 1)" && \
+    if [ "$(git rev-parse --is-shallow-repository)" = 'true' ]; then \
+        retry --times=3 -- git fetch --unshallow origin; \
+    fi && \
+    tag="$(git tag --merged HEAD --list 'stunnel-*' | grep -E '^stunnel-[0-9]+\.[0-9]+$' | sort -V | tail -n 1)" && \
     version="$(printf '%s\n' "${tag}" | sed -nE 's~^stunnel-([0-9]+\.[0-9]+)$~\1~p')" && \
     test -n "${version}" && \
     printf '%s\n' "${version}" >'/homelab/stunnel-version.txt'
