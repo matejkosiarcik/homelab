@@ -43,10 +43,9 @@ RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcach
     envsubst_version="$(grep "github.com/a8m/envsubst" <'/homelab/go.mod' | cut -d ' ' -f 3)" && \
     go install -ldflags='-s -w -buildid=' -buildvcs=false "github.com/a8m/envsubst/cmd/envsubst@${envsubst_version}" && \
     strip --strip-all '/go/bin/envsubst' && \
-    mkdir -p '/homelab/bin' && \
-    mv '/go/bin/envsubst' '/homelab/bin/'
+    mv '/go/bin/envsubst' '/homelab/envsubst'
 COPY ./docker-images/.shared/build-utils/validate-executable.sh /homelab/
-RUN sh './validate-executable.sh' '/homelab/bin/envsubst'
+RUN sh './validate-executable.sh' '/homelab/envsubst'
 
 FROM python:3.15.2-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e AS gitman
 USER root
@@ -143,8 +142,6 @@ WORKDIR /homelab
 COPY --from=app_config /homelab/smb.conf /homelab/
 COPY ./docker-images/samba/entrypoint.sh /homelab/
 COPY ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
-COPY --from=samba_exporter_build /homelab/samba_exporter/bin /homelab/bin
-COPY --from=envsubst_build /homelab/bin/envsubst /homelab/bin/
 COPY --from=healthcheck_build /homelab/healthcheck /homelab/bin/
 COPY --from=empty_dir /empty /homelab/logs/samba
 
@@ -152,6 +149,8 @@ FROM scratch AS prefinal
 COPY --from=user_setup /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=user_setup /home/homelab /home/homelab
 COPY --from=homelab_dir /homelab /homelab
+COPY --from=envsubst_build /homelab/envsubst /fsroot/usr/bin/
+COPY --from=samba_exporter_build /homelab/samba_exporter/bin /fsroot/usr/bin/
 
 ### Final ###
 
@@ -228,10 +227,11 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_samba_fin
 COPY --from=prefinal /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=prefinal --chown=homelab:homelab /home/homelab /home/homelab
 COPY --from=prefinal --chown=homelab:homelab /homelab /homelab
+COPY --from=prefinal /fsroot/usr/bin/ /usr/bin/
 WORKDIR /homelab
 ENV HOMELAB_CONTAINER_NAME="samba" \
     HOMELAB_CONTAINER_VARIANT="default" \
-    PATH="/homelab/bin:${PATH}" \
+    PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
     SAMBA_GROUP="homelab" \
     SAMBA_PASSWORD="" \
     SAMBA_USERNAME="homelab" \

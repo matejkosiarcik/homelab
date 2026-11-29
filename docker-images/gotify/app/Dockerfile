@@ -50,7 +50,7 @@ COPY --from=prefinal --chown=homelab:homelab /home/homelab /home/homelab
 ENV GOTIFY_DEFAULTUSER_PASS="" \
     HOMELAB_CONTAINER_NAME="gotify" \
     HOMELAB_CONTAINER_VARIANT="default" \
-    PATH="/homelab/bin:${PATH}" \
+    PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
     TZ="Europe/Bratislava"
 USER homelab
 # hadolint ignore=DL3025

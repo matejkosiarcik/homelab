@@ -74,8 +74,7 @@ RUN tag="$(cat '/homelab/curl-tag.txt')" && \
     sha256sum --check --status "${tmpdir}/curl.tar.xz.sha256" && \
     mkdir -p "${tmpdir}/curl.d" && \
     tar -xJf "${tmpdir}/curl.tar.xz" -C "${tmpdir}/curl.d" && \
-    mkdir -p '/homelab/bin' && \
-    cp "${tmpdir}/curl.d/curl" '/homelab/bin/' && \
+    cp "${tmpdir}/curl.d/curl" '/homelab/curl' && \
     rm -rf "${tmpdir}"
 
 ### Other ###
@@ -127,7 +126,7 @@ COPY --from=user_setup /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=user_setup /home/homelab /home/homelab
 COPY --from=homelab_dir /homelab /homelab
 COPY --from=busybox /fsroot/bin/ /fsroot/bin/
-COPY --from=package_curl_final /homelab/bin/curl /fsroot/usr/bin/
+COPY --from=package_curl_final /homelab/curl /fsroot/usr/bin/
 
 ### Final ###
 
@@ -148,7 +147,7 @@ ENV DOCKER_HOST="tcp://docker-sockguard:2375" \
     HOMELAB_CONTAINER_NAME="docker-stats-exporter" \
     HOMELAB_CONTAINER_VARIANT="default" \
     NODE_OPTIONS="--dns-result-order=ipv4first" \
-    PATH="/homelab/bin:${PATH}" \
+    PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
     TZ="Europe/Bratislava"
 USER homelab
 HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:9487\"}" ]

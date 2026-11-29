@@ -74,8 +74,7 @@ RUN tag="$(cat '/homelab/curl-tag.txt')" && \
     sha256sum --check --status "${tmpdir}/curl.tar.xz.sha256" && \
     mkdir -p "${tmpdir}/curl.d" && \
     tar -xJf "${tmpdir}/curl.tar.xz" -C "${tmpdir}/curl.d" && \
-    mkdir -p '/homelab/bin' && \
-    cp "${tmpdir}/curl.d/curl" '/homelab/bin/' && \
+    cp "${tmpdir}/curl.d/curl" '/homelab/curl' && \
     rm -rf "${tmpdir}"
 
 ### Other ###
@@ -177,7 +176,7 @@ COPY --from=user_setup /home/homelab /home/homelab
 COPY --from=homelab_dir /homelab /homelab
 COPY --from=busybox /fsroot/bin/ /fsroot/bin/
 COPY --from=package_ca_certificates /etc/ssl/certs/ca-certificates.crt /fsroot/certs/
-COPY --from=package_curl_final /homelab/bin/curl /fsroot/usr/bin/
+COPY --from=package_curl_final /homelab/curl /fsroot/usr/bin/
 COPY --from=pihole_prometheus_exporter_build /homelab/pihole-exporter /fsroot/usr/bin/
 
 ### Final ###
@@ -194,7 +193,7 @@ COPY --from=prefinal /fsroot/usr/bin/ /usr/bin/
 COPY --from=prefinal --chown=homelab:homelab /home/homelab /home/homelab
 ENV HOMELAB_CONTAINER_NAME="pihole-prometheus-exporter" \
     HOMELAB_CONTAINER_VARIANT="default" \
-    PATH="/homelab/bin:/usr/bin:/bin" \
+    PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
     PIHOLE_HOSTNAME="app" \
     PIHOLE_PASSWORD="" \
     PIHOLE_PORT="80" \

@@ -109,13 +109,13 @@ FROM scratch AS homelab_dir
 WORKDIR /homelab
 COPY ./docker-images/unbound/prometheus-exporter/entrypoint.sh /homelab/entrypoint.sh
 COPY ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
-COPY --from=unbound_prometheus_exporter_build /homelab/unbound_exporter/unbound_exporter /homelab/bin/
 COPY --from=healthcheck_build /homelab/healthcheck /homelab/bin/
 
 FROM scratch AS prefinal
 COPY --from=user_setup /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=user_setup /home/homelab /home/homelab
 COPY --from=homelab_dir /homelab /homelab
+COPY --from=unbound_prometheus_exporter_build /homelab/unbound_exporter/unbound_exporter /fsroot/usr/bin/
 COPY --from=busybox /fsroot/bin/ /fsroot/bin/
 
 ### Final ###
@@ -127,11 +127,12 @@ USER root
 COPY --from=prefinal /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=prefinal --chown=homelab:homelab /home/homelab /home/homelab
 COPY --from=prefinal --chown=homelab:homelab /homelab /homelab
+COPY --from=prefinal /fsroot/usr/bin/ /usr/bin/
 COPY --from=prefinal --chown=homelab:homelab /fsroot/bin/ /bin/
 WORKDIR /homelab
 ENV HOMELAB_CONTAINER_NAME="unbound-prometheus-exporter" \
     HOMELAB_CONTAINER_VARIANT="default" \
-    PATH="/homelab/bin:${PATH}" \
+    PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
     TZ="Europe/Bratislava"
 USER homelab
 HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:9167/metrics\"}" ]

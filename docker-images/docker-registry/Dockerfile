@@ -23,10 +23,9 @@ RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcach
     envsubst_version="$(grep "github.com/a8m/envsubst" <'/homelab/go.mod' | cut -d ' ' -f 3)" && \
     go install -ldflags='-s -w -buildid=' -buildvcs=false "github.com/a8m/envsubst/cmd/envsubst@${envsubst_version}" && \
     strip --strip-all '/go/bin/envsubst' && \
-    mkdir -p '/homelab/bin' && \
-    mv '/go/bin/envsubst' '/homelab/bin/'
+    mv '/go/bin/envsubst' '/homelab/envsubst'
 COPY ./docker-images/.shared/build-utils/validate-executable.sh /homelab/
-RUN sh './validate-executable.sh' '/homelab/bin/envsubst'
+RUN sh './validate-executable.sh' '/homelab/envsubst'
 
 ### Healthcheck ###
 
@@ -66,12 +65,12 @@ WORKDIR /homelab
 COPY ./docker-images/docker-registry/config.yml ./docker-images/docker-registry/entrypoint.sh /homelab/
 COPY ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
 COPY --from=healthcheck_build /homelab/healthcheck /homelab/bin/
-COPY --from=envsubst_build /homelab/bin/envsubst /homelab/bin/
 
 FROM scratch AS prefinal
 COPY --from=user_setup /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=user_setup /home/homelab /home/homelab
 COPY --from=homelab_dir /homelab /homelab
+COPY --from=envsubst_build /homelab/envsubst /fsroot/usr/bin/
 COPY --from=docker_registry_app /bin/registry /fsroot/bin/
 COPY --from=busybox /fsroot/bin/ /fsroot/bin/
 
@@ -84,12 +83,13 @@ USER root
 COPY --from=prefinal /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=prefinal --chown=homelab:homelab /home/homelab /home/homelab
 COPY --from=prefinal --chown=homelab:homelab /homelab /homelab
+COPY --from=prefinal /fsroot/usr/bin/ /usr/bin/
 COPY --from=prefinal --chown=homelab:homelab /fsroot/bin/ /bin/
 WORKDIR /homelab
 ENV HOMELAB_CONTAINER_NAME="docker-registry" \
     HOMELAB_CONTAINER_VARIANT="default" \
     OTEL_TRACES_EXPORTER="none" \
-    PATH="/homelab/bin:${PATH}" \
+    PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
     REDIS_PASSWORD="" \
     REGISTRY_HTTP_SECRET="" \
     REGISTRY_PROXY_PASSWORD="" \

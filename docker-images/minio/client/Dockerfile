@@ -85,8 +85,7 @@ RUN tag="$(cat '/homelab/curl-tag.txt')" && \
     sha256sum --check --status "${tmpdir}/curl.tar.xz.sha256" && \
     mkdir -p "${tmpdir}/curl.d" && \
     tar -xJf "${tmpdir}/curl.tar.xz" -C "${tmpdir}/curl.d" && \
-    mkdir -p '/homelab/bin' && \
-    cp "${tmpdir}/curl.d/curl" '/homelab/bin/' && \
+    cp "${tmpdir}/curl.d/curl" '/homelab/curl' && \
     rm -rf "${tmpdir}"
 
 FROM busybox:1.38.0-uclibc@sha256:b2e35951f72501f6a99f1bf45bcfe6d4795be08c518c2f97d0ed2fe776958a3b AS busybox
@@ -166,14 +165,14 @@ FROM scratch AS homelab_dir
 WORKDIR /homelab
 COPY ./docker-images/minio/client/entrypoint.sh ./docker-images/minio/client/main.sh ./docker-images/minio/client/plain-buckets.txt ./docker-images/minio/client/versioned-buckets.txt /homelab/
 COPY ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
-COPY --from=minio_mc_build /homelab/minio-mc/mc /homelab/bin/
 COPY --from=healthcheck_build /homelab/healthcheck /homelab/bin/
 
 FROM scratch AS prefinal
 COPY --from=user_setup /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=user_setup /home/homelab /home/homelab
 COPY --from=homelab_dir /homelab /homelab
-COPY --from=package_curl_final /homelab/bin/curl /fsroot/usr/bin/
+COPY --from=minio_mc_build /homelab/minio-mc/mc /fsroot/usr/bin/
+COPY --from=package_curl_final /homelab/curl /fsroot/usr/bin/
 COPY --from=package_ca_certificates /etc/ssl/certs/ca-certificates.crt /fsroot/certs/
 COPY --from=busybox /fsroot/bin/ /fsroot/bin/
 
@@ -196,7 +195,7 @@ ENV HOMELAB_CONTAINER_NAME="certificator" \
     MINIO_HOMELAB_VIEWER_PASSWORD="" \
     MINIO_HOMELAB_WRITER_PASSWORD="" \
     MINIO_MATEJ_PASSWORD="" \
-    PATH="/homelab/bin:${PATH}" \
+    PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
     TZ="Europe/Bratislava"
 USER homelab
 HEALTHCHECK --interval=10s --start-period=2m --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"file:///homelab/tmpfs/status.txt\",\"body\":\"started\\n\"}" ]

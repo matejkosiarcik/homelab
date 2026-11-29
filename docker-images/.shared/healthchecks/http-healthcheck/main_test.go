@@ -213,7 +213,7 @@ func TestFindProcess(t *testing.T) {
 	procDir := t.TempDir()
 	for pid, cmdline := range map[string]string{
 		strconv.Itoa(os.Getpid() + 1): "/usr/bin/inotifywait\x00--monitor\x00/path\x00",
-		strconv.Itoa(os.Getpid() + 2): "/homelab/bin/samba_statusd\x00",
+		strconv.Itoa(os.Getpid() + 2): "/usr/bin/samba_statusd\x00",
 		strconv.Itoa(os.Getpid() + 3): "",
 		"not-a-pid":                   "/homelab/bin/ignored\x00",
 	} {

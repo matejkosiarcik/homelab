@@ -18,10 +18,9 @@ RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcach
     envsubst_version="$(grep "github.com/a8m/envsubst" <'/homelab/go.mod' | cut -d ' ' -f 3)" && \
     go install -ldflags='-s -w -buildid=' -buildvcs=false "github.com/a8m/envsubst/cmd/envsubst@${envsubst_version}" && \
     strip --strip-all '/go/bin/envsubst' && \
-    mkdir -p '/homelab/bin' && \
-    mv '/go/bin/envsubst' '/homelab/bin/'
+    mv '/go/bin/envsubst' '/homelab/envsubst'
 COPY ./docker-images/.shared/build-utils/validate-executable.sh /homelab/
-RUN sh './validate-executable.sh' '/homelab/bin/envsubst'
+RUN sh './validate-executable.sh' '/homelab/envsubst'
 
 FROM couchdb:3.5.3@sha256:0ba6b4b8dd823232185fa2c7de04634b925be62f97c9b7cbece7dd9119470e17 AS entrypoint
 USER root
@@ -68,13 +67,13 @@ WORKDIR /homelab
 COPY --from=runtime_dirs /homelab/original /homelab/original
 COPY ./docker-images/couchdb/jwt.ini /homelab/original/opt/couchdb/etc/local.d/
 COPY --from=healthcheck_build /homelab/healthcheck /homelab/bin/
-COPY --from=envsubst_build /homelab/bin/envsubst /homelab/bin/
 
 FROM scratch AS prefinal
 WORKDIR /
 COPY --from=user_setup /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=user_setup /home/homelab /home/homelab
 COPY --from=homelab_dir /homelab /homelab
+COPY --from=envsubst_build /homelab/envsubst /fsroot/usr/bin/
 COPY --from=entrypoint /homelab/entrypoint-final.sh /fsroot/entrypoint/docker-entrypoint.sh
 
 ### Final ###
@@ -87,11 +86,12 @@ RUN rm -rf '/opt/couchdb/etc/local.d'
 COPY --from=prefinal /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=prefinal --chown=homelab:homelab /home/homelab /home/homelab
 COPY --from=prefinal --chown=homelab:homelab /homelab /homelab
+COPY --from=prefinal /fsroot/usr/bin/ /usr/bin/
 COPY --from=prefinal --chown=homelab:homelab /fsroot/entrypoint/docker-entrypoint.sh /
 ENV COUCHDB_USER="admin" \
     HOMELAB_CONTAINER_NAME="couchdb" \
     HOMELAB_CONTAINER_VARIANT="default" \
-    PATH="/homelab/bin:${PATH}" \
+    PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
     TZ="Europe/Bratislava"
 USER homelab
 HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:5984/_up\"}" ]

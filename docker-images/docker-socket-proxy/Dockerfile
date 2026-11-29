@@ -40,7 +40,6 @@ USER root
 WORKDIR /homelab
 RUN apk add --no-cache build-base ca-certificates curl file linux-headers openssl-dev openssl-libs-static zlib-static
 COPY --from=stunnel_version /homelab/stunnel-version.txt /homelab/
-COPY ./docker-images/.shared/build-utils/validate-executable.sh /homelab/
 RUN version="$(cat '/homelab/stunnel-version.txt')" && \
     archive="stunnel-${version}.tar.gz" && \
     curl --fail --silent --show-error --location --retry 3 --retry-connrefused --retry-max-time 60 --output "${archive}" "https://www.stunnel.org/downloads/${archive}" && \
@@ -51,10 +50,10 @@ RUN version="$(cat '/homelab/stunnel-version.txt')" && \
 WORKDIR /homelab/stunnel
 RUN './configure' --prefix='/homelab' --with-ssl='/usr' --disable-shared --disable-systemd --disable-libwrap && \
     make -j"$(getconf _NPROCESSORS_ONLN)" && \
-    mkdir -p '/homelab/bin' && \
-    gcc -static -no-pie -Wl,--build-id=none,-z,noexecstack -o '/homelab/bin/stunnel' src/stunnel-*.o -lssl -lcrypto -lz && \
-    strip --strip-all '/homelab/bin/stunnel' && \
-    sh '/homelab/validate-executable.sh' '/homelab/bin/stunnel'
+    gcc -static -no-pie -Wl,--build-id=none,-z,noexecstack -o '/homelab/stunnel-bin' src/stunnel-*.o -lssl -lcrypto -lz && \
+    strip --strip-all '/homelab/stunnel-bin'
+COPY ./docker-images/.shared/build-utils/validate-executable.sh /homelab/
+RUN sh '/homelab/validate-executable.sh' '/homelab/stunnel-bin'
 
 ### User setup ###
 
@@ -118,7 +117,6 @@ COPY --from=app_entrypoint /docker-entrypoint.sh /approot/
 FROM scratch AS homelab_dir
 WORKDIR /homelab
 COPY --from=healthcheck_build /homelab/healthcheck /homelab/bin/
-COPY --from=stunnel_build /homelab/bin/stunnel /homelab/bin/
 COPY ./docker-images/docker-socket-proxy/stunnel/stunnel.conf /homelab/stunnel.conf
 COPY ./docker-images/docker-socket-proxy/entrypoint.sh /homelab/entrypoint.sh
 COPY ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
@@ -128,6 +126,7 @@ COPY --from=app_final /approot /approot
 COPY --from=user_setup /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=user_setup /home/homelab /home/homelab
 COPY --from=homelab_dir /homelab /homelab
+COPY --from=stunnel_build /homelab/stunnel-bin /fsroot/usr/bin/stunnel
 
 ### Final ###
 
@@ -139,6 +138,7 @@ COPY --from=prefinal /approot/ /
 COPY --from=prefinal /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=prefinal --chown=homelab:homelab /home/homelab /home/homelab
 COPY --from=prefinal --chown=homelab:homelab /homelab /homelab
+COPY --from=prefinal /fsroot/usr/bin/ /usr/bin/
 ENV ALLOW_ARCHIVE="0" \
     ALLOW_CHANGES="0" \
     ALLOW_EXPORT="0" \
@@ -183,7 +183,7 @@ ENV ALLOW_ARCHIVE="0" \
     PING="0" \
     PLUGINS="0" \
     POST="0" \
-    PATH="/homelab/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" \
+    PATH="/homelab/bin:/usr/bin:/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/sbin:${PATH}" \
     SECRETS="0" \
     SERVICES="0" \
     SESSION="0" \

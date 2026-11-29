@@ -104,8 +104,8 @@ testparm -s "${samba_config_output_file}" || {
 
 # Start prometheus exporter in background
 log INFO 'Starting Samba status daemon and Prometheus exporter'
-(sleep 1 && nohup '/homelab/bin/samba_statusd' -log-file-path "${samba_statusd_logfile_original}" -log-level Information) &
-(sleep 2 && nohup '/homelab/bin/samba_exporter' -log-file-path "${samba_exporter_logfile_original}" -log-level Information -not-expose-pid-data) &
+(sleep 1 && nohup 'samba_statusd' -log-file-path "${samba_statusd_logfile_original}" -log-level Information) &
+(sleep 2 && nohup 'samba_exporter' -log-file-path "${samba_exporter_logfile_original}" -log-level Information -not-expose-pid-data) &
 
 # Start samba
 exec smbd --foreground --no-process-group --configfile="${samba_config_output_file}"

@@ -52,7 +52,7 @@ USER homelab
 ENV AUTH_URL="../api" \
     HOMELAB_CONTAINER_NAME="reportportal-ui" \
     HOMELAB_CONTAINER_VARIANT="default" \
-    PATH="/homelab/bin:${PATH}" \
+    PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
     RP_SERVER_PORT="8080" \
     TZ="Europe/Bratislava"
 

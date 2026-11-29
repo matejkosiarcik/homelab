@@ -114,12 +114,12 @@ FROM scratch AS homelab_dir
 WORKDIR /homelab
 COPY --from=config_2 /homelab/config.yml /homelab/
 COPY --from=healthcheck_build /homelab/healthcheck /homelab/bin/
-COPY --from=gatus_app /gatus /homelab/bin/
 
 FROM scratch AS prefinal
 COPY --from=user_setup /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=user_setup /home/homelab /home/homelab
 COPY --from=homelab_dir /homelab /homelab
+COPY --from=gatus_app /gatus /fsroot/usr/bin/
 COPY --from=package_ca_certificates /etc/ssl/certs/ca-certificates.crt /fsroot/certs/
 
 ### Final ###
@@ -130,6 +130,7 @@ LABEL build.user="matejkosiarcik" \
 USER root
 COPY --from=prefinal /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=prefinal --chown=homelab:homelab /homelab /homelab
+COPY --from=prefinal /fsroot/usr/bin/ /usr/bin/
 COPY --from=prefinal --chown=homelab:homelab /home/homelab /home/homelab
 COPY --from=prefinal --chown=homelab:homelab /fsroot/certs /etc/ssl/certs
 WORKDIR /homelab
@@ -138,9 +139,9 @@ ENV GATUS_CONFIG_PATH="/homelab/config.yml" \
     GATUS_LOG_LEVEL="INFO" \
     HOMELAB_CONTAINER_NAME="gatus" \
     HOMELAB_CONTAINER_VARIANT="default" \
-    PATH="/homelab/bin:${PATH}" \
+    PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
     PORT="8080" \
     TZ="Europe/Bratislava"
 USER homelab
 HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:8080\"}" ]
-ENTRYPOINT [ "/homelab/bin/gatus" ]
+ENTRYPOINT [ "gatus" ]

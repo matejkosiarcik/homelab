@@ -46,10 +46,9 @@ RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcach
     envsubst_version="$(grep "github.com/a8m/envsubst" <'/homelab/go.mod' | cut -d ' ' -f 3)" && \
     go install -ldflags='-s -w -buildid=' -buildvcs=false "github.com/a8m/envsubst/cmd/envsubst@${envsubst_version}" && \
     strip --strip-all '/go/bin/envsubst' && \
-    mkdir -p '/homelab/bin' && \
-    mv '/go/bin/envsubst' '/homelab/bin/'
+    mv '/go/bin/envsubst' '/homelab/envsubst'
 COPY ./docker-images/.shared/build-utils/validate-executable.sh /homelab/
-RUN sh './validate-executable.sh' '/homelab/bin/envsubst'
+RUN sh './validate-executable.sh' '/homelab/envsubst'
 
 ### RunWisp ###
 
@@ -122,8 +121,7 @@ RUN sh './validate-executable.sh' './runwisp/apps/runwisp/runwisp'
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS config
 USER root
 WORKDIR /homelab
-COPY --from=envsubst_build /homelab/bin/envsubst /homelab/bin/
-ENV PATH="/homelab/bin:${PATH}"
+COPY --from=envsubst_build /homelab/envsubst /usr/bin/
 ARG HOMELAB_APP_EXTERNAL_URL="https://placeholder.matejhome.com" \
     HOMELAB_APP_SHORTNAME="placeholder" \
     HOMELAB_APP_TYPE="placeholder"
@@ -150,7 +148,6 @@ RUN sh '/homelab/create-user.sh' && \
 FROM scratch AS homelab_dir
 USER root
 WORKDIR /homelab
-COPY --from=runwisp_build_backend /homelab/runwisp/apps/runwisp/runwisp /homelab/bin/
 COPY --from=config /homelab/config/runwisp.toml /homelab/runwisp.toml
 COPY ./docker-images/runwisp/entrypoint.sh /homelab/
 COPY ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
@@ -159,6 +156,7 @@ FROM scratch AS prefinal
 COPY --from=user_setup /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=user_setup /home/homelab /home/homelab
 COPY --from=homelab_dir /homelab /homelab
+COPY --from=runwisp_build_backend /homelab/runwisp/apps/runwisp/runwisp /fsroot/usr/bin/
 
 ### Final ###
 
@@ -170,10 +168,11 @@ RUN apk add --no-cache tzdata
 COPY --from=prefinal /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=prefinal --chown=homelab:homelab /home/homelab /home/homelab
 COPY --from=prefinal --chown=homelab:homelab /homelab /homelab
+COPY --from=prefinal /fsroot/usr/bin/ /usr/bin/
 ENV DOCKER_HOST="tcp://docker-sockguard:2375" \
     HOMELAB_CONTAINER_NAME="runwisp" \
     HOMELAB_CONTAINER_VARIANT="default" \
-    PATH="/homelab/bin:${PATH}" \
+    PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
     RUNWISP_CONFIG="/homelab/runwisp.toml" \
     RUNWISP_DATA="/data" \
     RUNWISP_HOST="0.0.0.0" \
@@ -185,5 +184,5 @@ ENV DOCKER_HOST="tcp://docker-sockguard:2375" \
     RUNWISP_VIEWER_PASSWORD="" \
     TZ="Europe/Bratislava"
 USER homelab
-HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "/homelab/bin/runwisp", "status" ]
+HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "runwisp", "status" ]
 ENTRYPOINT [ "/bin/sh", "/homelab/entrypoint.sh" ]
