@@ -23,13 +23,13 @@ flowchart LR
         app_setup("<div class='custom-node'><img src='../../../../icons/bash.png' /><p>Jellyfin<br/>Setup</p></div>")
         gpu("<div class='custom-node'><img src='../../../../icons/graphics-card.png' /><p>iGPU</p></div>")
 
-        inbound_interface -->|:80,443,8096| apache_proxy -->|/*| app
-        inbound_interface <-->|:7359/udp discovery| app
-        apache_proxy -.-|fs| certificator
-        apache_prometheus_exporter -.->|/.apache/status| apache_proxy -->|/.apache/metrics| apache_prometheus_exporter
-        apache_proxy -->|"/favicon.{ico,png}"| favicons -.->|use| app
-        app -.->|encode| gpu
-        app_setup -.->|fs| app
+        inbound_interface -->|":80,443,8096"| apache_proxy -->|"/*"| app
+        inbound_interface <-->|":7359/udp discovery"| app
+        apache_proxy -.-|"fs"| certificator
+        apache_prometheus_exporter -.->|"/.apache/status"| apache_proxy -->|"/.apache/metrics"| apache_prometheus_exporter
+        apache_proxy -->|"/favicon.{ico,png}"| favicons -.->|"use"| app
+        app -.->|"encode"| gpu
+        app_setup -.->|"fs"| app
     end
 
     subgraph others_1["Others"]
@@ -39,9 +39,9 @@ flowchart LR
         personal_devices("<div class='custom-node'><img src='../../../../icons/personal-devices.png' /><p>Devices</p></div>")
 
         home_network <--> inbound_interface
-        prometheus -->|collect metrics| inbound_interface
-        gatus -->|monitor| inbound_interface
-        personal_devices -.->|view| inbound_interface
+        prometheus -->|"collect metrics"| inbound_interface
+        gatus -->|"monitor"| inbound_interface
+        personal_devices -.->|"view"| inbound_interface
     end
 
     subgraph others_2["Others"]
@@ -50,9 +50,9 @@ flowchart LR
         tvheadend("<div class='custom-node'><img src='../../../../icons/tvheadend.png' /><p>Tvheadend</p></div>")
 
         gpu ~~~ tvheadend & healthchecks
-        app -.->|use| tvheadend
-        certificator -.->|report status| healthchecks
-        certificator -.->|download certificate| certbot
+        app -.->|"use"| tvheadend
+        certificator -.->|"report status"| healthchecks
+        certificator -.->|"download certificate"| certbot
     end
 
     certificator & app ~~~ others_2

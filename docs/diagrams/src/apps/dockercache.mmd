@@ -22,11 +22,11 @@ flowchart LR
         redis("<div class='custom-node'><img src='../../../../icons/redis.png' /><p>Redis</p></div>")
         class app strong_border;
 
-        inbound_interface -->|:80,443| apache_proxy -->|/*| app
-        apache_proxy -.-|fs| certificator
-        apache_prometheus_exporter -.->|/.apache/status| apache_proxy -->|/.apache/metrics| apache_prometheus_exporter
+        inbound_interface -->|":80,443"| apache_proxy -->|"/*"| app
+        apache_proxy -.-|"fs"| certificator
+        apache_prometheus_exporter -.->|"/.apache/status"| apache_proxy -->|"/.apache/metrics"| apache_prometheus_exporter
         apache_proxy -->|"/favicon.{ico,png}"| favicons
-        app -.->|cache| redis
+        app -.->|"cache"| redis
     end
 
     subgraph others_1["Others"]
@@ -36,24 +36,24 @@ flowchart LR
         other_devices("<div class='custom-node'><img src='../../../../icons/servers.png' /><p>Other<br/>Devices</p></div>")
 
         home_network <--> inbound_interface
-        prometheus -->|collect metrics| inbound_interface
-        gatus -->|monitor| inbound_interface
-        other_devices -.->|use| inbound_interface
+        prometheus -->|"collect metrics"| inbound_interface
+        gatus -->|"monitor"| inbound_interface
+        other_devices -.->|"use"| inbound_interface
     end
 
     subgraph outside["Outside"]
         docker_registry("<div class='custom-node'><img src='../../../../icons/docker-registry.png' /><p>Public<br/>container<br/>registry</p></div>")
         class docker_registry dashed_border
 
-        app -->|Git pull, etc...| docker_registry
+        app -->|"Git pull, etc..."| docker_registry
     end
 
     subgraph others_2["Others"]
         healthchecks("<div class='custom-node'><img src='../../../../icons/healthchecks.png' /><p>Healthchecks</p></div>")
         certbot("<div class='custom-node'><img src='../../../../icons/lets-encrypt.png' /><p>Certbot</p></div>")
 
-        certificator -->|report status| healthchecks
-        certificator -.->|download certificate| certbot
+        certificator -->|"report status"| healthchecks
+        certificator -.->|"download certificate"| certbot
     end
 
     certificator & app ~~~ others_2 & outside

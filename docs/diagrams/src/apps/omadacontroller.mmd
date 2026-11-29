@@ -22,12 +22,12 @@ flowchart LR
         class app strong_border;
         script_backup("<div class='custom-node'><img src='../../../../icons/backup-script.png' /><p>Backup<br/>script<br/>(unused)</p></div>")
 
-        inbound_interface -->|:80,443| apache_proxy -->|/*| app
-        inbound_interface -->|:8080,8443,27001,29810-29816| app
-        apache_proxy -->|/.apache/metrics| apache_prometheus_exporter -.->|/.apache/status| apache_proxy
-        apache_proxy -.-|fs| certificator
-        app ~~~ script_backup -.->|use| app
-        apache_proxy -->|"/favicon.{ico,png}"| favicons -.->|use| app
+        inbound_interface -->|":80,443"| apache_proxy -->|"/*"| app
+        inbound_interface -->|":8080,8443,27001,29810-29816"| app
+        apache_proxy -->|"/.apache/metrics"| apache_prometheus_exporter -.->|"/.apache/status"| apache_proxy
+        apache_proxy -.-|"fs"| certificator
+        app ~~~ script_backup -.->|"use"| app
+        apache_proxy -->|"/favicon.{ico,png}"| favicons -.->|"use"| app
     end
 
     subgraph others_1["Others"]
@@ -36,8 +36,8 @@ flowchart LR
         gatus("<div class='custom-node'><img src='../../../../icons/gatus.png' /><p>Gatus</p></div>")
 
         home_network <--> inbound_interface
-        prometheus -->|collect metrics| inbound_interface
-        gatus -->|monitor| inbound_interface
+        prometheus -->|"collect metrics"| inbound_interface
+        gatus -->|"monitor"| inbound_interface
     end
 
     subgraph others_2["Others"]
@@ -46,10 +46,10 @@ flowchart LR
         minio("<div class='custom-node'><img src='../../../../icons/minio.png' /><p>MinIO</p></div>")
         tp_link_equipment("<div class='custom-node'><img src='../../../../icons/tp-link.png' /><p>TP Link<br/>Equipment</p></div>")
 
-        app -.->|control| tp_link_equipment
-        certificator -->|report status| healthchecks
-        certificator -.->|download certificate| certbot
-        script_backup -.->|send backup| minio
+        app -.->|"control"| tp_link_equipment
+        certificator -->|"report status"| healthchecks
+        certificator -.->|"download certificate"| certbot
+        script_backup -.->|"send backup"| minio
     end
 
     certificator & script_backup ~~~ others_2

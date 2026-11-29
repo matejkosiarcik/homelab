@@ -24,14 +24,14 @@ flowchart LR
         class filesystem dashed_border;
         file_server("<div class='custom-node'><img src='../../../../icons/files.png' /><p>File<br/>server</p></div>")
 
-        inbound_interface -->|:139,445| app
-        inbound_interface -->|:80,443| apache_proxy
-        apache_proxy -->|/metrics| app
-        apache_proxy -->|/*| file_server
-        apache_prometheus_exporter -.->|/.apache/status| apache_proxy -->|/.apache/metrics| apache_prometheus_exporter
-        apache_proxy -.-|fs| certificator
+        inbound_interface -->|":139,445"| app
+        inbound_interface -->|":80,443"| apache_proxy
+        apache_proxy -->|"/metrics"| app
+        apache_proxy -->|"/*"| file_server
+        apache_prometheus_exporter -.->|"/.apache/status"| apache_proxy -->|"/.apache/metrics"| apache_prometheus_exporter
+        apache_proxy -.-|"fs"| certificator
         apache_proxy -->|"/favicon.{ico,png}"| favicons
-        app ---|read/write| filesystem
+        app ---|"read/write"| filesystem
 
         apache_prometheus_exporter ~~~ app
         favicons ~~~ certificator & file_server
@@ -42,13 +42,13 @@ flowchart LR
         gatus("<div class='custom-node'><img src='../../../../icons/gatus.png' /><p>Gatus</p></div>")
 
         home_network <--> inbound_interface
-        gatus -->|monitor| inbound_interface
+        gatus -->|"monitor"| inbound_interface
     end
 
     subgraph others_2["Others"]
         certbot("<div class='custom-node'><img src='../../../../icons/lets-encrypt.png' /><p>Certbot</p></div>")
         healthchecks("<div class='custom-node'><img src='../../../../icons/healthchecks.png' /><p>Healthchecks</p></div>")
 
-        certificator -->|report status| healthchecks
-        certificator -.->|download certificate| certbot
+        certificator -->|"report status"| healthchecks
+        certificator -.->|"download certificate"| certbot
     end

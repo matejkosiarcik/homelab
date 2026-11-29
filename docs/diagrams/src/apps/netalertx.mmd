@@ -21,11 +21,11 @@ flowchart LR
         app("<div class='custom-node'><img src='../../../../icons/netalertx.png' /><p>NetAlertX</p></div>")
         class app strong_border;
 
-        inbound_interface -->|:80,443| apache_proxy -->|/*| app
-        apache_proxy -.-|fs| certificator
-        apache_prometheus_exporter -.->|/.apache/status| apache_proxy -->|/.apache/metrics| apache_prometheus_exporter
-        apache_proxy -->|"/favicon.{ico,png}"| favicons -.->|use| app
-        inbound_interface -->|:20211| app
+        inbound_interface -->|":80,443"| apache_proxy -->|"/*"| app
+        apache_proxy -.-|"fs"| certificator
+        apache_prometheus_exporter -.->|"/.apache/status"| apache_proxy -->|"/.apache/metrics"| apache_prometheus_exporter
+        apache_proxy -->|"/favicon.{ico,png}"| favicons -.->|"use"| app
+        inbound_interface -->|":20211"| app
     end
 
     subgraph others_1["Others"]
@@ -34,8 +34,8 @@ flowchart LR
         gatus("<div class='custom-node'><img src='../../../../icons/gatus.png' /><p>Gatus</p></div>")
 
         home_network <--> inbound_interface
-        prometheus -->|collect metrics| inbound_interface
-        gatus -->|monitor| inbound_interface
+        prometheus -->|"collect metrics"| inbound_interface
+        gatus -->|"monitor"| inbound_interface
     end
 
     subgraph others_2["Others"]
@@ -43,9 +43,9 @@ flowchart LR
         certbot("<div class='custom-node'><img src='../../../../icons/lets-encrypt.png' /><p>Certbot</p></div>")
         network("<div class='custom-node'><img src='../../../../icons/servers.png' /><p>Network</p></div>")
 
-        certificator -.->|report status| healthchecks
-        certificator -.->|download certificate| certbot
-        app <-->|scan| network
+        certificator -.->|"report status"| healthchecks
+        certificator -.->|"download certificate"| certbot
+        app <-->|"scan"| network
     end
 
     certificator & app ~~~ others_2

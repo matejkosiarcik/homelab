@@ -22,13 +22,13 @@ flowchart LR
         class app strong_border;
         app_setup("<div class='custom-node'><img src='../../../../icons/api.png' /><p>Setup<br/>script</p></div>")
 
-        inbound_interface -->|:80,443| apache_proxy
-        apache_proxy -->|/ui/| app
-        apache_proxy -->|/*| app
-        apache_prometheus_exporter -.->|/.apache/status| apache_proxy -->|/.apache/metrics| apache_prometheus_exporter
-        apache_proxy -.-|fs| certificator
-        apache_proxy -->|"/favicon.{ico,png}"| favicons -.->|use| app
-        app ~~~ app_setup -->|use| app
+        inbound_interface -->|":80,443"| apache_proxy
+        apache_proxy -->|"/ui/"| app
+        apache_proxy -->|"/*"| app
+        apache_prometheus_exporter -.->|"/.apache/status"| apache_proxy -->|"/.apache/metrics"| apache_prometheus_exporter
+        apache_proxy -.-|"fs"| certificator
+        apache_proxy -->|"/favicon.{ico,png}"| favicons -.->|"use"| app
+        app ~~~ app_setup -->|"use"| app
     end
 
     subgraph others_1["Others"]
@@ -38,17 +38,17 @@ flowchart LR
         other_apps("<div class='custom-node'><img src='../../../../icons/apps.png' /><p>Other<br/>apps</p></div>")
 
         home_network <--> inbound_interface
-        prometheus -->|collect metrics| inbound_interface
-        gatus -->|monitor| inbound_interface
-        other_apps -.->|send data| inbound_interface
+        prometheus -->|"collect metrics"| inbound_interface
+        gatus -->|"monitor"| inbound_interface
+        other_apps -.->|"send data"| inbound_interface
     end
 
     subgraph others_2["Others"]
         healthchecks("<div class='custom-node'><img src='../../../../icons/healthchecks.png' /><p>Healthchecks</p></div>")
         certbot("<div class='custom-node'><img src='../../../../icons/lets-encrypt.png' /><p>Certbot</p></div>")
 
-        certificator -.->|report status| healthchecks
-        certificator -.->|download certificate| certbot
+        certificator -.->|"report status"| healthchecks
+        certificator -.->|"download certificate"| certbot
     end
 
     certificator & app_setup ~~~ others_2

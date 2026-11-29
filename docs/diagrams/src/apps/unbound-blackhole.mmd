@@ -26,17 +26,17 @@ flowchart LR
         transparent(" ")
         class transparent transparent;
 
-        inbound_interface -->|:80,443| apache_proxy
-        apache_proxy -->|/metrics| app_prometheus_exporter
-        apache_proxy -->|/*| file_server
-        inbound_interface -->|:53| app
-        app_prometheus_exporter -.->|use| app
-        apache_prometheus_exporter -.->|/.apache/status| apache_proxy -->|/.apache/metrics| apache_prometheus_exporter
-        apache_proxy -.-|fs| certificator
+        inbound_interface -->|":80,443"| apache_proxy
+        apache_proxy -->|"/metrics"| app_prometheus_exporter
+        apache_proxy -->|"/*"| file_server
+        inbound_interface -->|":53"| app
+        app_prometheus_exporter -.->|"use"| app
+        apache_prometheus_exporter -.->|"/.apache/status"| apache_proxy -->|"/.apache/metrics"| apache_prometheus_exporter
+        apache_proxy -.-|"fs"| certificator
         apache_proxy -->|"/favicon.{ico,png}"| favicons
 
         apache_prometheus_exporter ~~~ file_server & favicons & certificator
-        favicons -.->|use| file_server
+        favicons -.->|"use"| file_server
 
         app ---x|DNS requests| transparent
     end
@@ -47,16 +47,16 @@ flowchart LR
         gatus("<div class='custom-node'><img src='../../../../icons/gatus.png' /><p>Gatus</p></div>")
 
         home_network <--> inbound_interface
-        prometheus -->|collect metrics| inbound_interface
-        gatus -->|monitor| inbound_interface
+        prometheus -->|"collect metrics"| inbound_interface
+        gatus -->|"monitor"| inbound_interface
     end
 
     subgraph others_2["Others"]
         healthchecks("<div class='custom-node'><img src='../../../../icons/healthchecks.png' /><p>Healthchecks</p></div>")
         certbot("<div class='custom-node'><img src='../../../../icons/lets-encrypt.png' /><p>Certbot</p></div>")
 
-        certificator -->|report status| healthchecks
-        certificator -.->|download certificate| certbot
+        certificator -->|"report status"| healthchecks
+        certificator -.->|"download certificate"| certbot
     end
 
     certificator & app ~~~ others_2

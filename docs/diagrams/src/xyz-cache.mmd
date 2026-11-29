@@ -21,9 +21,9 @@ flowchart LR
         home_dns("<div class='custom-node'><img src='../../../../icons/dns.png' /><p>Private<br/>DNS Server</p></div>")
         xyz_cache("<div class='custom-node'><img src='../../../../icons/placeholder.png' /><p>Xyz Cache</p></div>")
 
-        home_notebook & home_servers -.->|Resolve domain| home_dns
-        home_dns -.->|DNS entries for <i>xyzcache.matejhome.com</i>| xyz_cache
-        home_notebook & home_servers -->|Download packages| xyz_cache
+        home_notebook & home_servers -.->|"Resolve domain"| home_dns
+        home_dns -.->|"DNS entries for <i>xyzcache.matejhome.com</i>"| xyz_cache
+        home_notebook & home_servers -->|"Download packages"| xyz_cache
     end
 
     subgraph outside["Outside"]
@@ -34,12 +34,12 @@ flowchart LR
             public_https_server("<div class='custom-node'><img src='../../../../icons/www.png' /><p>Placeholder HTTP(S) Server</p></div>")
         end
 
-        outside_notebook -.->|Resolve domain| public_dns
-        public_dns -.->|DNS entries for <i>xyzcache.matejhome.com</i>| public_https_server
-        outside_notebook -->|Connect| public_https_server
+        outside_notebook -.->|"Resolve domain"| public_dns
+        public_dns -.->|"DNS entries for <i>xyzcache.matejhome.com</i>"| public_https_server
+        outside_notebook -->|"Connect"| public_https_server
     end
 
     home & xyz_cache ~~~ remote_registry ~~~ outside_notebook & outside
-    xyz_cache -->|Download packages| remote_registry
-    public_https_server -->|Redirect| remote_registry
-    outside_notebook -->|Download packages| remote_registry
+    xyz_cache -->|"Download packages"| remote_registry
+    public_https_server -->|"Redirect"| remote_registry
+    outside_notebook -->|"Download packages"| remote_registry
