@@ -34,7 +34,7 @@ const reporters: ReporterDescription[] = [
             apiKey: process.env['REPORTPORTAL__API_KEY'],
             endpoint: 'https://reportportal.matejhome.com/api/v2',
             project: 'my-organization.homelab',
-            launch: `Homelab tests ${new Date().toISOString()}`,
+            launch: `Homelab tests`,
         },
     ],
 ];
