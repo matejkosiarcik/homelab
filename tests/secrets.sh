@@ -376,6 +376,7 @@ rm -f './.secrets.env'
     printf 'RENOVATEBOT__PROXY_STATUS_PASSWORD=%s\n' "$(load_secret '.renovatebot.apache.status_user')"
     printf 'RENOVATEBOT__PROXY_PROMETHEUS_PASSWORD=%s\n' "$(load_secret '.renovatebot.apache.prometheus_user')"
 
+    printf 'REPORTPORTAL__API_KEY=%s\n' "$(load_secret '.reportportal.app.api_key')"
     printf 'REPORTPORTAL__MATEJ_PASSWORD=%s\n' "$(load_secret '.reportportal.app.matej_user')"
     printf 'REPORTPORTAL__ADMIN_PASSWORD=%s\n' "$(load_secret '.reportportal.app.admin_user')"
     printf 'REPORTPORTAL__PROXY_STATUS_PASSWORD=%s\n' "$(load_secret '.reportportal.apache.status_user')"
