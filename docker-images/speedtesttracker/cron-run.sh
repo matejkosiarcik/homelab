@@ -7,7 +7,7 @@
 exec \
     s6-setuidgid abc \
     env HOME='/home/homelab' USER=abc LOGNAME=abc SHELL='/bin/sh' \
-    '/homelab/bin/supercronic' \
+    'supercronic' \
     -split-logs \
     '/homelab/crontabs/abc'
 

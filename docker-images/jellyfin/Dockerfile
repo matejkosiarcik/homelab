@@ -67,7 +67,7 @@ ENV HOMELAB_CONTAINER_NAME="jellyfin" \
     HOMELAB_CONTAINER_VARIANT="default" \
     JELLYFIN_CACHE_DIR="/cache" \
     JELLYFIN_LOG_DIR="/logs" \
-    PATH="/homelab/bin:${PATH}" \
+    PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
     TZ="Europe/Bratislava"
 USER homelab
 HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:8096\"}", "--endpoint", "{\"url\":\"udpl://:7359\"}" ]

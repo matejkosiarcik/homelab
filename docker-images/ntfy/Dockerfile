@@ -54,7 +54,7 @@ ENV HOMELAB_CONTAINER_NAME="ntfy" \
     NTFY_PASSWORD_HOMELAB_TEST="" \
     NTFY_PASSWORD_HOMELAB_VIEWER="" \
     NTFY_PASSWORD_MATEJ="" \
-    PATH="/homelab/bin:${PATH}" \
+    PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
     TZ="Europe/Bratislava"
 USER homelab
 HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:80/v1/health\",\"bodyJSON\":\".healthy == true\"}", "--endpoint", "{\"url\":\"tcp://localhost:25\"}" ]

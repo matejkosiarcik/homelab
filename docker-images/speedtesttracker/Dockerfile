@@ -116,13 +116,13 @@ RUN sh '/homelab/create-user.sh' && \
 FROM scratch AS homelab_dir
 WORKDIR /homelab
 COPY --from=healthcheck_build /homelab/healthcheck /homelab/bin/
-COPY --from=supercronic_build /homelab/supercronic/supercronic /homelab/bin/
 COPY --from=speedtesttracker_config --chmod=0555 /etc/crontabs/abc /homelab/crontabs/
 
 FROM scratch AS prefinal
 COPY --from=user_setup /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=user_setup /home/homelab /home/homelab
 COPY --from=homelab_dir /homelab /homelab
+COPY --from=supercronic_build /homelab/supercronic/supercronic /fsroot/usr/bin/
 COPY --chmod=0755 ./docker-images/speedtesttracker/cron-run.sh /etc/s6-overlay/s6-rc.d/svc-cron/run
 
 ### Final ###
@@ -136,6 +136,7 @@ RUN chown -R homelab:homelab '/app' '/config' '/etc/logrotate.d' '/etc/crontabs'
     ln -sf '/config/database.sqlite' '/app/www/database/database.sqlite'
 COPY --from=prefinal --chown=homelab:homelab /home/homelab /home/homelab
 COPY --from=prefinal --chown=homelab:homelab /homelab /homelab
+COPY --from=prefinal /fsroot/usr/bin/ /usr/bin/
 COPY --from=prefinal --chown=homelab:homelab /etc/s6-overlay/s6-rc.d/svc-cron/run /etc/s6-overlay/s6-rc.d/svc-cron/run
 ARG GID=1000
 ARG UID=1000
@@ -163,7 +164,7 @@ ENV ADMIN_EMAIL="" \
     MAIL_SCHEME="" \
     MAIL_USERNAME="" \
     NOTIFICATION_POLLING="5s" \
-    PATH="/homelab/bin:${PATH}" \
+    PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
     PGID="${GID}" \
     PUBLIC_DASHBOARD="false" \
     PUID="${UID}" \

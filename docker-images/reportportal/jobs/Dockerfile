@@ -65,7 +65,7 @@ ENV DATASTORE_PATH="/data/storage" \
     HOMELAB_CONTAINER_VARIANT="default" \
     JAVA_OPTS="-Djava.io.tmpdir=/tmp/exec -Djava.security.egd=file:/dev/./urandom -XX:+UseG1GC -XX:+UseStringDeduplication -XX:G1ReservePercent=20 -XX:InitiatingHeapOccupancyPercent=60 -XX:MaxRAMPercentage=70.0 -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=/tmp" \
     RP_AMQP_ANALYZER-VHOST="app-analyzer" \
-    PATH="/homelab/bin:${PATH}" \
+    PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
     RP_AMQP_APIPASS="" \
     RP_AMQP_APIPORT="15672" \
     RP_AMQP_APIUSER="rabbitmq" \

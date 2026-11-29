@@ -85,8 +85,7 @@ RUN tag="$(cat '/homelab/curl-tag.txt')" && \
     sha256sum --check --status "${tmpdir}/curl.tar.xz.sha256" && \
     mkdir -p "${tmpdir}/curl.d" && \
     tar -xJf "${tmpdir}/curl.tar.xz" -C "${tmpdir}/curl.d" && \
-    mkdir -p '/homelab/bin' && \
-    cp "${tmpdir}/curl.d/curl" '/homelab/bin/' && \
+    cp "${tmpdir}/curl.d/curl" '/homelab/curl' && \
     rm -rf "${tmpdir}"
 
 FROM golang:1.27.4-trixie@sha256:430985542100b871e108ccc00e8dcc5eef08ca14ee5825e98ebf563d8ffec4ee AS envsubst_build
@@ -105,10 +104,9 @@ RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcach
     envsubst_version="$(grep "github.com/a8m/envsubst" <'/homelab/go.mod' | cut -d ' ' -f 3)" && \
     go install -ldflags='-s -w -buildid=' -buildvcs=false "github.com/a8m/envsubst/cmd/envsubst@${envsubst_version}" && \
     strip --strip-all '/go/bin/envsubst' && \
-    mkdir -p '/homelab/bin' && \
-    mv '/go/bin/envsubst' '/homelab/bin/'
+    mv '/go/bin/envsubst' '/homelab/envsubst'
 COPY ./docker-images/.shared/build-utils/validate-executable.sh /homelab/
-RUN sh './validate-executable.sh' '/homelab/bin/envsubst'
+RUN sh './validate-executable.sh' '/homelab/envsubst'
 
 ### Healthcheck ###
 
@@ -157,7 +155,7 @@ COPY --from=user_setup /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=user_setup /home/homelab /home/homelab
 COPY --from=homelab_dir /homelab /homelab
 COPY --from=package_ca_certificates /etc/ssl/certs/ca-certificates.crt /fsroot/etc/ssl/certs/
-COPY --from=package_curl_final /homelab/bin/curl /fsroot/usr/bin/
+COPY --from=package_curl_final /homelab/curl /fsroot/usr/bin/
 COPY ./docker-images/renovatebot/config.js ./docker-images/renovatebot/test-config.js /fsroot/usr/src/app/
 
 ### Final ###
@@ -178,7 +176,7 @@ ENV HOMELAB_CONTAINER_NAME="renovatebot" \
     HOMELAB_CRON_TIMEOUT="30m" \
     HOMELAB_CRON_SKIP_INITIAL="1" \
     HOMELAB_HEALTHCHECK_URL="" \
-    PATH="/homelab/bin:${PATH}" \
+    PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
     RENOVATE_BASE_DIR="/tmp/renovate" \
     RENOVATE_GITHUB_COM_TOKEN="" \
     RENOVATE_TOKEN="" \

@@ -101,7 +101,7 @@ WORKDIR /homelab
 USER homelab
 ENV HOMELAB_CONTAINER_NAME="libretranslate" \
     HOMELAB_CONTAINER_VARIANT="default" \
-    PATH="/homelab/bin:/homelab/python-vendor/bin:${PATH}" \
+    PATH="/homelab/bin:/usr/bin:/bin:/homelab/python-vendor/bin:${PATH}" \
     PYTHONPATH="/homelab/python-vendor" \
     TZ="Europe/Bratislava"
 HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:5000\"}" ]

@@ -113,12 +113,12 @@ FROM scratch AS homelab_dir
 WORKDIR /homelab
 COPY ./docker-images/adventurelog/backend/crontab.cron /homelab/
 COPY --from=healthcheck_build /homelab/healthcheck /homelab/bin/
-COPY --from=supercronic_build /homelab/supercronic/supercronic /homelab/bin/
 
 FROM scratch AS prefinal
 COPY --from=user_setup /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=user_setup /home/homelab /home/homelab
 COPY --from=homelab_dir /homelab /homelab
+COPY --from=supercronic_build /homelab/supercronic/supercronic /fsroot/usr/bin/
 COPY --from=adventurelog_backend /etc/supervisor/conf.d /fsroot/etc/supervisor/conf.d
 
 ### Final ###
@@ -134,6 +134,7 @@ RUN ln -sf '/run/supervisord.pid' '/code/supervisord.pid' && \
     chown -R homelab:homelab '/code' '/var/log/nginx'
 COPY --from=prefinal --chown=homelab:homelab /home/homelab /home/homelab
 COPY --from=prefinal --chown=homelab:homelab /homelab /homelab
+COPY --from=prefinal /fsroot/usr/bin/ /usr/bin/
 COPY --from=prefinal --chown=homelab:homelab /fsroot/etc/supervisor/conf.d /etc/supervisor/conf.d
 ENV DEBUG="False" \
     DISABLE_REGISTRATION="True" \
@@ -146,7 +147,7 @@ ENV DEBUG="False" \
     EMAIL_USE_TLS="False" \
     HOMELAB_CONTAINER_NAME="adventurelog" \
     HOMELAB_CONTAINER_VARIANT="default" \
-    PATH="/homelab/bin:${PATH}" \
+    PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
     PGDATABASE="database" \
     PGHOST="postgis" \
     PGPASSWORD="" \

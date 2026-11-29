@@ -52,7 +52,7 @@ ENV DONETICK_DISABLE_SIGNUP="true" \
     DT_SQLITE_PATH="/data/donetick.db" \
     HOMELAB_CONTAINER_NAME="donetick" \
     HOMELAB_CONTAINER_VARIANT="default" \
-    PATH="/homelab/bin:${PATH}" \
+    PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
     TZ="Europe/Bratislava"
 USER homelab
 HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:2021\"}" ]

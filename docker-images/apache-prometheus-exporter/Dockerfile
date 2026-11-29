@@ -74,8 +74,7 @@ RUN tag="$(cat '/homelab/curl-tag.txt')" && \
     sha256sum --check --status "${tmpdir}/curl.tar.xz.sha256" && \
     mkdir -p "${tmpdir}/curl.d" && \
     tar -xJf "${tmpdir}/curl.tar.xz" -C "${tmpdir}/curl.d" && \
-    mkdir -p '/homelab/bin' && \
-    cp "${tmpdir}/curl.d/curl" '/homelab/bin/' && \
+    cp "${tmpdir}/curl.d/curl" '/homelab/curl' && \
     rm -rf "${tmpdir}"
 
 ### App ###
@@ -181,7 +180,7 @@ COPY --from=user_setup /home/homelab /home/homelab
 COPY --from=homelab_dir /homelab /homelab
 COPY --from=busybox /fsroot/bin /fsroot/bin
 COPY --from=apache_prometheus_exporter_build /homelab/prometheus-apache-exporter /fsroot/usr/bin/
-COPY --from=package_curl_final /homelab/bin/curl /fsroot/usr/bin/
+COPY --from=package_curl_final /homelab/curl /fsroot/usr/bin/
 COPY --from=package_ca_certificates /etc/ssl/certs/ca-certificates.crt /fsroot/etc/ssl/certs/
 COPY --from=tzdata /usr/share/zoneinfo/ /fsroot/usr/share/zoneinfo/
 
@@ -201,7 +200,7 @@ COPY --from=prefinal --chown=homelab:homelab /fsroot/etc/ssl/certs/ /etc/ssl/cer
 COPY --from=prefinal --chown=homelab:homelab /fsroot/usr/share/zoneinfo/ /usr/share/zoneinfo/
 ENV HOMELAB_CONTAINER_NAME="apache-prometheus-exporter" \
     HOMELAB_CONTAINER_VARIANT="default" \
-    PATH="/homelab/bin:/usr/bin:/bin" \
+    PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
     PROXY_STATUS_PASSWORD="" \
     TZ="Europe/Bratislava"
 USER homelab

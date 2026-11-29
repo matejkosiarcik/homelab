@@ -190,7 +190,7 @@ ENV HOMELAB_CONTAINER_NAME="crossroad" \
     HOMEPAGE_AUTH_PASSWORD="" \
     HOMEPAGE_AUTH_SECRET="" \
     HOMEPAGE_MCP_ENABLED="false" \
-    PATH="/homelab/bin:${PATH}" \
+    PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
     TZ="Europe/Bratislava"
 USER homelab
 HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:${PORT}/api/healthcheck\",\"status\":\"200\",\"bodyRegex\":\"^up\"}" ]

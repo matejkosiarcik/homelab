@@ -47,4 +47,4 @@ fi
 log INFO 'App check successful'
 
 log INFO 'Starting PiHole Prometheus exporter'
-exec '/usr/bin/pihole-exporter' "${@}"
+exec pihole-exporter "${@}"

@@ -142,7 +142,6 @@ WORKDIR /homelab
 COPY --from=empty_dir /empty /homelab/logs
 COPY ./docker-images/.shared/cron-utils/cron-wrapper.sh ./docker-images/.shared/cron-utils/entrypoint.sh /homelab/
 COPY ./docker-images/data-optimization/crontab.cron ./docker-images/data-optimization/main.sh /homelab/
-COPY --from=supercronic_build /homelab/supercronic/supercronic /homelab/bin/
 COPY --from=healthcheck_build /homelab/healthcheck /homelab/bin/
 COPY --from=nodejs_main_build /homelab/package.json /homelab/
 COPY --from=nodejs_main_build /homelab/node_modules /homelab/node_modules
@@ -152,6 +151,7 @@ FROM scratch AS prefinal
 COPY --from=user_setup /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=user_setup /home/homelab /home/homelab
 COPY --from=homelab_dir /homelab /homelab
+COPY --from=supercronic_build /homelab/supercronic/supercronic /fsroot/usr/bin/
 
 ### Final ###
 
@@ -167,12 +167,13 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_data_opti
     rm -rf /var/lib/apt/lists/*
 COPY --from=prefinal /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=prefinal --chown=homelab:homelab /homelab /homelab
+COPY --from=prefinal /fsroot/usr/bin/ /usr/bin/
 COPY --from=prefinal --chown=homelab:homelab /home/homelab /home/homelab
 WORKDIR /homelab
 ENV HOMELAB_CONTAINER_NAME="homepage-widgets" \
     HOMELAB_CONTAINER_VARIANT="default" \
     HOMELAB_CRON_SKIP_INITIAL="1" \
-    PATH="/homelab/bin:${PATH}" \
+    PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
     TZ="Europe/Bratislava"
 USER homelab
 HEALTHCHECK --interval=10s --start-period=10m --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"file:///homelab/tmpfs/status.txt\",\"body\":\"started\\n\"}", "--endpoint", "{\"url\":\"process:///supercronic\"}" ]

@@ -55,7 +55,7 @@ ENV GF_LOG_LEVEL="error" \
     GF_SECURITY_DISABLE_GRAVATAR="true" \
     HOMELAB_CONTAINER_NAME="grafana" \
     HOMELAB_CONTAINER_VARIANT="default" \
-    PATH="/homelab/bin:${PATH}" \
+    PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
     TZ="Europe/Bratislava"
 USER homelab
 HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:3000\"}" ]

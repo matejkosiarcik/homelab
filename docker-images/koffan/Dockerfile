@@ -49,7 +49,7 @@ ENV APP_ENV="production" \
     APP_PASSWORD="" \
     HOMELAB_CONTAINER_NAME="koffan" \
     HOMELAB_CONTAINER_VARIANT="default" \
-    PATH="/homelab/bin:${PATH}" \
+    PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
     PORT="8080" \
     TZ="Europe/Bratislava"
 USER homelab

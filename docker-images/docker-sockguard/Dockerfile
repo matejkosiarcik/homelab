@@ -18,10 +18,9 @@ RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcach
     envsubst_version="$(grep "github.com/a8m/envsubst" <'/homelab/go.mod' | cut -d ' ' -f 3)" && \
     go install -ldflags='-s -w -buildid=' -buildvcs=false "github.com/a8m/envsubst/cmd/envsubst@${envsubst_version}" && \
     strip --strip-all '/go/bin/envsubst' && \
-    mkdir -p '/homelab/bin' && \
-    mv '/go/bin/envsubst' '/homelab/bin/'
+    mv '/go/bin/envsubst' '/homelab/envsubst'
 COPY ./docker-images/.shared/build-utils/validate-executable.sh /homelab/
-RUN sh './validate-executable.sh' '/homelab/bin/envsubst'
+RUN sh './validate-executable.sh' '/homelab/envsubst'
 
 ### Healthcheck ###
 
@@ -38,8 +37,7 @@ RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcach
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS config
 USER root
 WORKDIR /homelab
-COPY --from=envsubst_build /homelab/bin/envsubst /homelab/bin/
-ENV PATH="/homelab/bin:${PATH}"
+COPY --from=envsubst_build /homelab/envsubst /usr/bin/
 ARG HOMELAB_APP_TYPE="placeholder" \
     HOMELAB_APP_SHORTNAME="placeholder"
 COPY ./docker-images/docker-sockguard/config/${HOMELAB_APP_TYPE}.yaml /homelab/input/sockguard.yaml
@@ -78,7 +76,6 @@ FROM scratch AS homelab_dir
 WORKDIR /homelab
 COPY --from=healthcheck_build /homelab/healthcheck /homelab/bin/
 COPY --from=config /homelab/config/sockguard.yaml /homelab/sockguard.yaml
-COPY --from=sockguard_app /sockguard /homelab/bin/sockguard
 COPY ./docker-images/docker-sockguard/entrypoint.sh /homelab/
 COPY ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
 
@@ -86,6 +83,7 @@ FROM scratch AS prefinal
 COPY --from=user_setup /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=user_setup /home/homelab /home/homelab
 COPY --from=homelab_dir /homelab /homelab
+COPY --from=sockguard_app /sockguard /fsroot/usr/bin/
 COPY --from=busybox /fsroot/bin/ /fsroot/bin/
 
 ### Final ###
@@ -96,6 +94,7 @@ LABEL build.user="matejkosiarcik" \
 USER root
 COPY --from=prefinal /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=prefinal --chown=homelab:homelab /homelab /homelab
+COPY --from=prefinal /fsroot/usr/bin/ /usr/bin/
 COPY --from=prefinal --chown=homelab:homelab /home/homelab /home/homelab
 COPY --from=prefinal --chown=homelab:homelab /fsroot/bin/ /bin/
 ENV AUTH="0" \
@@ -150,7 +149,7 @@ ENV AUTH="0" \
     SOCKGUARD_UPSTREAM_FLAVOR="docker" \
     HOMELAB_CONTAINER_NAME="docker-sockguard" \
     HOMELAB_CONTAINER_VARIANT="default" \
-    PATH="/homelab/bin:${PATH}" \
+    PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
     SOCKET_PATH="" \
     TZ="Europe/Bratislava"
 USER homelab

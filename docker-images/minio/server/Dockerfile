@@ -56,7 +56,7 @@ ENV HOMELAB_CONTAINER_NAME="minio-server" \
     HOMELAB_CONTAINER_VARIANT="default" \
     MINIO_ROOT_PASSWORD="" \
     MINIO_ROOT_USER="matej" \
-    PATH="/homelab/bin:${PATH}" \
+    PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
     TZ="Europe/Bratislava"
 USER homelab
 HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:9000/minio/health/live\"}", "--endpoint", "{\"url\":\"http://localhost:9001/\",\"noRedirect\":true}" ]
