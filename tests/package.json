@@ -31,6 +31,7 @@
     "winston": "^3.19.0"
   },
   "devDependencies": {
+    "@reportportal/agent-js-playwright": "^5.5.0",
     "@tsconfig/strictest": "^2.0.9",
     "@types/async": "^3.2.26",
     "@types/getos": "^3.0.4",

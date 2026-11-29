@@ -99,11 +99,17 @@ ENV GITMAN_CACHE="/root/.gitcache" \
 COPY ./docker-images/.shared/dependencies/imagemagick-appimage/gitman.yml /homelab/
 COPY --from=gitconfig /root/.gitconfig /root/.gitconfig
 RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_gitcache \
-    retry --times=3 -- gitman install --quiet
+    retry --times=3 -- gitman install --quiet --fetch
 WORKDIR /homelab/gitman-repositories/imagemagick-appimage
 RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_gitcache \
-    cat './LATEST_VERSION' >'/homelab/imagemagick-version.txt' && \
-    git describe --tags --abbrev=0 --first-parent HEAD >'/homelab/imagemagick-tag.txt'
+    if [ "$(git rev-parse --is-shallow-repository)" = 'true' ]; then \
+        retry --times=3 -- git fetch --unshallow origin; \
+    fi && \
+    tag="$(git tag --merged HEAD --list | grep -E '^[0-9]+(\.[0-9]+)+-[0-9]+@' | sort -V | tail -n 1)" && \
+    version="$(printf '%s\n' "${tag}" | sed -nE 's~^([0-9]+(\.[0-9]+)+-[0-9]+)@.*$~\1~p')" && \
+    test -n "${version}" && \
+    printf '%s\n' "${tag}" >'/homelab/imagemagick-tag.txt' && \
+    printf '%s\n' "${version}" >'/homelab/imagemagick-version.txt'
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS imagemagick_final
 USER root
@@ -196,16 +202,24 @@ RUN tmpdir="$(mktemp -d)" && \
 
 ### App config ###
 
+FROM python:3.15.2-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e AS homelab_repository_current_config
+USER root
+WORKDIR /homelab
+COPY ./docker-images/.shared/build-utils/prepare-monitoring-inputs.py /homelab/
+RUN --mount=type=bind,source=./sites/home/servers/,target=/input/sites/home/servers,readonly \
+    --mount=type=bind,source=./docker-compose/,target=/input/docker-compose,readonly \
+    python3 '/homelab/prepare-monitoring-inputs.py' --input '/input' --output '/output'
+
 FROM yq AS urls_config_1
 USER root
 WORKDIR /homelab
 ARG HOMELAB_APP_TYPE
 ARG HOMELAB_ENV=dev
 COPY ./docker-images/.shared/build-utils/parse-app-entry-utils.sh ./docker-images/favicons/parse-app-entry.sh /homelab/
+COPY --from=homelab_repository_current_config /output/sites/home/servers/ /homelab/sites/home/servers/
+COPY --from=homelab_repository_current_config /output/docker-compose/ /homelab/docker-compose/
 # hadolint ignore=SC2016
-RUN --mount=type=bind,source=./sites/home/servers/,target=/homelab/sites/home/servers,readonly \
-    --mount=type=bind,source=./docker-compose/,target=/homelab/docker-compose,readonly \
-    printf 'apps:\n' >'/homelab/app-entries.yml' && \
+RUN printf 'apps:\n' >'/homelab/app-entries.yml' && \
     find '/homelab/sites/home/servers' -path '/homelab/sites/home/servers/*/docker-apps/*' -mindepth 3 -maxdepth 3 -type d -not -name '.*' -print0 | xargs -0 -I% sh '/homelab/parse-app-entry.sh' % '/homelab/app-entries.yml' && \
     yq --in-place --yaml-output '.apps |= (sort_by(.app_type) | unique_by(.app_type))' '/homelab/app-entries.yml' && \
     yq --in-place --yaml-output --arg homelab_app_type "${HOMELAB_APP_TYPE}" '.apps |= map(select(.app_type == $homelab_app_type))' '/homelab/app-entries.yml' && \

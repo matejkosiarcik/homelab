@@ -46,9 +46,14 @@ ENV GITMAN_CACHE="/root/.gitcache" \
 COPY ./docker-images/unbound/app/gitman.yml /homelab/
 COPY --from=gitconfig /root/.gitconfig /root/.gitconfig
 RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_gitcache \
-    retry --times=3 -- gitman install --quiet && \
-    git -C '/homelab/gitman-repositories/unbound' tag --merged HEAD --list 'release-*' | grep -E '^release-[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1 | sed 's~^release-~~' >'/homelab/unbound-version.txt' && \
-    test -s '/homelab/unbound-version.txt'
+    retry --times=3 -- gitman install --quiet --fetch && \
+    if [ "$(git -C '/homelab/gitman-repositories/unbound' rev-parse --is-shallow-repository)" = 'true' ]; then \
+        retry --times=3 -- git -C '/homelab/gitman-repositories/unbound' fetch --unshallow origin; \
+    fi && \
+    tag="$(git -C '/homelab/gitman-repositories/unbound' tag --merged HEAD --list 'release-*' | grep -E '^release-[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)" && \
+    version="$(printf '%s\n' "${tag}" | sed -nE 's~^release-([0-9]+\.[0-9]+\.[0-9]+)$~\1~p')" && \
+    test -n "${version}" && \
+    printf '%s\n' "${version}" >'/homelab/unbound-version.txt'
 
 ### App ###
 

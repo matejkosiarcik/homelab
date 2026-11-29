@@ -62,11 +62,11 @@ LABEL build.user="matejkosiarcik" \
     dev.dozzle.icon="none"
 USER root
 COPY --from=prefinal /etc/group /etc/passwd /etc/shadow /etc/
+RUN chown -R homelab:homelab '/app' && \
+    rm -rf '/app/backend/open_webui/static' '/app/config'
 COPY --from=prefinal --chown=homelab:homelab /homelab /homelab
 COPY --from=prefinal --chown=homelab:homelab /home/homelab /home/homelab
 COPY --from=prefinal --chown=homelab:homelab /fsroot/entrypoint/start.sh /app/backend/
-RUN chown -R homelab:homelab '/app' && \
-    rm -rf '/app/backend/open_webui/static' '/app/config'
 ENV HOMELAB_CONTAINER_NAME="openwebui" \
     HOMELAB_CONTAINER_VARIANT="default" \
     OLLAMA_BASE_URL="" \

@@ -32,14 +32,22 @@ RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcach
 
 ### App config ###
 
+FROM python:3.15.2-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e AS homelab_repository_current_config
+USER root
+WORKDIR /homelab
+COPY ./docker-images/.shared/build-utils/prepare-monitoring-inputs.py /homelab/
+RUN --mount=type=bind,source=./sites/home/servers/,target=/input/sites/home/servers,readonly \
+    --mount=type=bind,source=./docker-compose/,target=/input/docker-compose,readonly \
+    python3 '/homelab/prepare-monitoring-inputs.py' --input '/input' --output '/output'
+
 FROM yq AS pihole_config_domains
 USER root
 WORKDIR /homelab
 COPY ./docker-images/.shared/build-utils/parse-app-entry-utils.sh ./docker-images/pihole/app/parse-app-entry.sh /homelab/
 COPY ./docker-images/pihole/app/extra-domains.txt /homelab/
-RUN --mount=type=bind,source=./sites/home/servers/,target=/homelab/sites/home/servers,readonly \
-    --mount=type=bind,source=./docker-compose/,target=/homelab/docker-compose,readonly \
-    mkdir -p '/homelab/config' '/homelab/config/FTL' && \
+COPY --from=homelab_repository_current_config /output/sites/home/servers/ /homelab/sites/home/servers/
+COPY --from=homelab_repository_current_config /output/docker-compose/ /homelab/docker-compose/
+RUN mkdir -p '/homelab/config' '/homelab/config/FTL' && \
     find '/homelab/sites/home/servers' -path '/homelab/sites/home/servers/*/docker-apps/*' -mindepth 3 -maxdepth 3 -type d -not -name '.*' -print0 | xargs -0 -I% sh '/homelab/parse-app-entry.sh' % '/homelab/app-domains.txt' && \
     cat '/homelab/app-domains.txt' | sed -E 's~ *#.*$~~' | grep -Ev '^$' | sed -E 's~#.*$~~;s~  ~ ~g;s~^ +~~;s~ +$~~' | grep -vE '^ *$' | sort --version-sort >'/homelab/config/custom-domains-apps.txt' && \
     cat '/homelab/extra-domains.txt' | sed -E 's~ *#.*$~~' | grep -Ev '^$' | sed -E 's~#.*$~~;s~  ~ ~g;s~^ +~~;s~ +$~~' | grep -vE '^ *$' | sort --version-sort >'/homelab/config/custom-domains-extra.txt' && \
