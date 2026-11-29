@@ -196,16 +196,24 @@ RUN tmpdir="$(mktemp -d)" && \
 
 ### App config ###
 
+FROM python:3.15.2-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e AS homelab_repository_current_config
+USER root
+WORKDIR /homelab
+COPY ./docker-images/.shared/build-utils/prepare-monitoring-inputs.py /homelab/
+RUN --mount=type=bind,source=./sites/home/servers/,target=/input/sites/home/servers,readonly \
+    --mount=type=bind,source=./docker-compose/,target=/input/docker-compose,readonly \
+    python3 '/homelab/prepare-monitoring-inputs.py' --input '/input' --output '/output'
+
 FROM yq AS urls_config_1
 USER root
 WORKDIR /homelab
 ARG HOMELAB_APP_TYPE
 ARG HOMELAB_ENV=dev
 COPY ./docker-images/.shared/build-utils/parse-app-entry-utils.sh ./docker-images/favicons/parse-app-entry.sh /homelab/
+COPY --from=homelab_repository_current_config /output/sites/home/servers/ /homelab/sites/home/servers/
+COPY --from=homelab_repository_current_config /output/docker-compose/ /homelab/docker-compose/
 # hadolint ignore=SC2016
-RUN --mount=type=bind,source=./sites/home/servers/,target=/homelab/sites/home/servers,readonly \
-    --mount=type=bind,source=./docker-compose/,target=/homelab/docker-compose,readonly \
-    printf 'apps:\n' >'/homelab/app-entries.yml' && \
+RUN printf 'apps:\n' >'/homelab/app-entries.yml' && \
     find '/homelab/sites/home/servers' -path '/homelab/sites/home/servers/*/docker-apps/*' -mindepth 3 -maxdepth 3 -type d -not -name '.*' -print0 | xargs -0 -I% sh '/homelab/parse-app-entry.sh' % '/homelab/app-entries.yml' && \
     yq --in-place --yaml-output '.apps |= (sort_by(.app_type) | unique_by(.app_type))' '/homelab/app-entries.yml' && \
     yq --in-place --yaml-output --arg homelab_app_type "${HOMELAB_APP_TYPE}" '.apps |= map(select(.app_type == $homelab_app_type))' '/homelab/app-entries.yml' && \
