@@ -117,8 +117,6 @@ COPY --from=npmconfig /root/.npmrc /root/.npmrc
 COPY ./docker-images/apache/errors/package-lock.json ./docker-images/apache/errors/package.json /homelab/
 RUN --mount=type=cache,target=/root/.npm,sharing=shared,id=homelab_nodejs_npmcache \
     NODE_OPTIONS=--dns-result-order=ipv4first npm ci --no-audit --no-fund --no-progress --no-save --loglevel=error --prefer-offline
-COPY ./docker-images/apache/errors/eleventy.config.js ./docker-images/apache/errors/postcss.config.js ./docker-images/apache/errors/terser.json ./docker-images/apache/errors/vite.config.ts ./docker-images/apache/errors/tsconfig.json /homelab/
-COPY ./docker-images/apache/errors/src/ /homelab/src/
 # TODO: Remove the wasm workaround after decommisioning Odroid H3 server
 # hadolint ignore=DL3016 # The version is read from the locked rolldown dependency
 RUN --mount=type=cache,target=/root/.npm,sharing=shared,id=homelab_nodejs_npmcache \
@@ -150,6 +148,10 @@ RUN --mount=type=cache,target=/root/.npm,sharing=shared,id=homelab_nodejs_npmcac
             esac && \
         true; done && \
         rm --recursive --force "${tmpdir}" && \
+    true; fi
+COPY ./docker-images/apache/errors/eleventy.config.js ./docker-images/apache/errors/postcss.config.js ./docker-images/apache/errors/terser.json ./docker-images/apache/errors/vite.config.ts ./docker-images/apache/errors/tsconfig.json /homelab/
+COPY ./docker-images/apache/errors/src/ /homelab/src/
+RUN if [ "$(uname -m)" = 'x86_64' ] && ! grep --quiet --word-regexp 'avx2' '/proc/cpuinfo'; then \
         NAPI_RS_FORCE_WASI=error npm run build && \
     true; else \
         npm run build && \
