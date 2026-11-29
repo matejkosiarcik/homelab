@@ -80,17 +80,33 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_runwisp_b
         file libdigest-sha-perl moreutils >'/dev/null' && \
     rm -rf /var/lib/apt/lists/*
 COPY --from=runwisp_gitman /homelab/gitman-repositories/runwisp/ ./runwisp/
-COPY ./docker-images/runwisp/add-prefix.sh /homelab/
+COPY ./docker-images/runwisp/tweak-paths.sh /homelab/
 WORKDIR /homelab/runwisp
-RUN sh '/homelab/add-prefix.sh'
+RUN sh '/homelab/tweak-paths.sh'
+
+FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS runwisp_frontend_install_inputs
+USER root
+WORKDIR /homelab
+SHELL [ "/bin/bash", "-eufo", "pipefail", "-c" ]
+COPY --from=runwisp_build_tweak_paths /homelab/runwisp/ /source/
+RUN test -d '/source/apps' && \
+    test -d '/source/packages' && \
+    find -L '/source/apps' '/source/packages' -mindepth 2 -maxdepth 2 -type f -name 'package.json' | while IFS= read -r file; do \
+        target="/homelab/runwisp/${file#/source/}" && \
+        mkdir -p "$(dirname "${target}")" && \
+        cp "${file}" "${target}" || exit 1 && \
+    true; done && \
+    cp '/source/apps/ui/svelte.config.js' '/source/apps/ui/tsconfig.json' '/homelab/runwisp/apps/ui/'
+COPY --from=runwisp_build_tweak_paths /homelab/runwisp/package.json /homelab/runwisp/bun.lock /homelab/runwisp/bunfig.toml ./runwisp/
 
 FROM oven/bun:1.4.5-debian@sha256:3dddea58e1f8f2240eca906b023fedb944f9a8352515a35309fd0c879fe00aaa AS runwisp_build_frontend
 USER root
 WORKDIR /homelab
-COPY --from=runwisp_build_tweak_paths /homelab/runwisp/ ./runwisp/
+COPY --from=runwisp_frontend_install_inputs /homelab/runwisp/ ./runwisp/
 WORKDIR /homelab/runwisp
 RUN --mount=type=cache,target=/root/.bun/install/cache,sharing=shared,id=homelab_runwisp_buncache \
     bun install --frozen-lockfile
+COPY --from=runwisp_build_tweak_paths /homelab/runwisp/ ./
 WORKDIR /homelab/runwisp/apps/ui
 RUN bunx --bun vite build
 
