@@ -10,9 +10,10 @@ import dotenv from 'dotenv';
 events.EventEmitter.defaultMaxListeners = 100;
 
 // Load env files
-if (fs.existsSync('.secrets.env')) {
-    dotenv.config({ path: '.secrets.env', quiet: true, fast: true });
+if (!fs.existsSync('.secrets.env')) {
+    throw new Error('Secrets file .secrets.env not found');
 }
+dotenv.config({ path: '.secrets.env', quiet: true, fast: true });
 if (fs.existsSync('.env')) {
     dotenv.config({ path: '.env', quiet: true, fast: true });
 }
@@ -32,7 +33,7 @@ const reporters: ReporterDescription[] = [
         {
             apiKey: process.env['REPORTPORTAL__API_KEY'],
             endpoint: 'https://reportportal.matejhome.com/api/v2',
-            project: 'Homelab',
+            project: 'my-organization.homelab',
             launch: `Homelab tests ${new Date().toISOString()}`,
         },
     ],

@@ -56,5 +56,6 @@ Subservices:
 
 ## After initial installation
 
-- Login with default user: `admin@reportportal.internal`
-- Invite user `matej`
+- Login with default user: `admin@reportportal.internal` and change to `matej@matejhome.com`
+- Rename default project -> "Homelab"
+- Add project "Placeholder" and invite user `homelab-test@homelab.matejhome.com`
