@@ -69,6 +69,6 @@ ENV HOMELAB_CONTAINER_NAME="reportportal-migrations" \
     POSTGRES_SERVER="postgres" \
     POSTGRES_SSLMODE="require" \
     POSTGRES_USER="postgres" \
-    TZ="Europe/Bratislava"
+    TZ="UTC"
 
 HEALTHCHECK --interval=10s --start-period=10m --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"file:///homelab/tmpfs/status.txt\",\"body\":\"started\\n\"}" ]

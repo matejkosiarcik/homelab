@@ -54,6 +54,6 @@ ENV AUTH_URL="../api" \
     HOMELAB_CONTAINER_VARIANT="default" \
     PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
     RP_SERVER_PORT="8080" \
-    TZ="Europe/Bratislava"
+    TZ="UTC"
 
 HEALTHCHECK --interval=10s --start-period=2m --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:8080/health\"}" ]

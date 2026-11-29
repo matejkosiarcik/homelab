@@ -47,7 +47,7 @@ ENV HOMELAB_CONTAINER_NAME="rabbitmq" \
     RABBITMQ_DISK_FREE_ABSOLUTE_LIMIT="100MB" \
     RABBITMQ_MANAGEMENT_ALLOW_WEB_ACCESS="true" \
     RABBITMQ_PLUGINS="rabbitmq_consistent_hash_exchange rabbitmq_management rabbitmq_auth_backend_ldap rabbitmq_shovel rabbitmq_shovel_management" \
-    TZ="Europe/Bratislava"
+    TZ="UTC"
 
 # Port 5672 - AMQP protocol port
 # Port 15672 - RabbitMQ dashboard

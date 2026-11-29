@@ -93,6 +93,6 @@ ENV DATASTORE_PATH="/data/storage" \
     RP_ENVIRONMENT_VARIABLE_STORAGE_PROJECT_CRON="0 */5 * * * *" \
     RP_PROCESSING_LOG_MAXBATCHSIZE="2000" \
     RP_PROCESSING_LOG_MAXBATCHTIMEOUT="6000" \
-    TZ="Europe/Bratislava"
+    TZ="UTC"
 
 HEALTHCHECK --interval=10s --start-period=2m --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:8686/health\"}" ]

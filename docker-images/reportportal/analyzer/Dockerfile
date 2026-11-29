@@ -57,6 +57,6 @@ ENV AMQP_EXCHANGE_NAME="app-analyzer-default" \
     HOMELAB_CONTAINER_VARIANT="default" \
     LOGGING_LEVEL="info" \
     PATH="/homelab/bin:${PATH}" \
-    TZ="Europe/Bratislava"
+    TZ="UTC"
 
 HEALTHCHECK --interval=10s --start-period=2m --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:5001\"}" ]

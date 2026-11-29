@@ -84,6 +84,6 @@ ENV AUDIT_LOGGER="OFF" \
     RP_REQUESTLOGGING="false" \
     RP_SAML_SESSION-LIVE="4320" \
     RP_SESSION_LIVE="86400" \
-    TZ="Europe/Bratislava"
+    TZ="UTC"
 
 HEALTHCHECK --interval=10s --start-period=2m --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:8585/health\"}" ]
