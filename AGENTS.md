@@ -1,5 +1,7 @@
 # Homelab repository instructions
 
+Follow the repository's established coding guidelines, standards, and conventions when making changes.
+
 ## Adding a service
 
 Apply this checklist when adding a new application or completing a partially implemented application. Inspect comparable
