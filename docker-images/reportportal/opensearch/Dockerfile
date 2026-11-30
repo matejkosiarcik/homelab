@@ -62,9 +62,9 @@ COPY --from=healthcheck_build /homelab/healthcheck /homelab/bin/
 COPY --from=runtime_dirs /homelab/original /homelab/original
 
 FROM scratch AS prefinal
-COPY --from=tzdata /homelab/zoneinfo/ /fsroot/usr/share/zoneinfo/
 COPY --from=user_setup /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=user_setup /home/homelab /home/homelab
+COPY --from=tzdata /homelab/zoneinfo/ /fsroot/usr/share/zoneinfo/
 COPY --from=homelab_dir /homelab /homelab
 COPY --from=entrypoint /homelab/entrypoint-final.sh /fsroot/entrypoint/opensearch-docker-entrypoint.sh
 

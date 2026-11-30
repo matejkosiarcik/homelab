@@ -234,9 +234,9 @@ COPY --from=healthcheck_build /homelab/healthcheck /homelab/bin/
 COPY --from=config_4 /homelab/unbound.conf /homelab/
 
 FROM scratch AS prefinal
-COPY --from=tzdata /homelab/zoneinfo/ /fsroot/usr/share/zoneinfo/
 COPY --from=user_setup /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=user_setup /home/homelab /home/homelab
+COPY --from=tzdata /homelab/zoneinfo/ /fsroot/usr/share/zoneinfo/
 COPY --from=homelab_dir /homelab /homelab
 COPY --from=busybox /fsroot/bin/ /fsroot/bin/
 COPY --from=unbound_build /homelab/unbound/unbound /homelab/unbound/unbound-checkconf /homelab/unbound/unbound-control /fsroot/usr/bin/

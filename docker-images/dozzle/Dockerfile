@@ -46,9 +46,9 @@ FROM scratch AS homelab_dir
 WORKDIR /homelab
 
 FROM scratch AS prefinal
-COPY --from=tzdata /homelab/zoneinfo/ /fsroot/usr/share/zoneinfo/
 COPY --from=user_setup /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=user_setup /home/homelab /home/homelab
+COPY --from=tzdata /homelab/zoneinfo/ /fsroot/usr/share/zoneinfo/
 COPY --from=homelab_dir /homelab /homelab
 COPY --from=dozzle_app /dozzle /dozzle
 COPY --from=dozzle_app /data /data

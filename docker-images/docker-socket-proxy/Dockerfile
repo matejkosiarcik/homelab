@@ -134,10 +134,10 @@ COPY ./docker-images/docker-socket-proxy/entrypoint.sh /homelab/entrypoint.sh
 COPY ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
 
 FROM scratch AS prefinal
-COPY --from=tzdata /homelab/zoneinfo/ /fsroot/usr/share/zoneinfo/
-COPY --from=app_final /approot /approot
 COPY --from=user_setup /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=user_setup /home/homelab /home/homelab
+COPY --from=tzdata /homelab/zoneinfo/ /fsroot/usr/share/zoneinfo/
+COPY --from=app_final /approot /approot
 COPY --from=homelab_dir /homelab /homelab
 COPY --from=stunnel_build /homelab/stunnel-bin /fsroot/usr/bin/stunnel
 

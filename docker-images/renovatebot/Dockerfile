@@ -171,9 +171,9 @@ COPY ./docker-images/renovatebot/main.sh /homelab/
 COPY --from=healthcheck_build /homelab/healthcheck /homelab/bin/
 
 FROM scratch AS prefinal
-COPY --from=tzdata /homelab/zoneinfo/ /fsroot/usr/share/zoneinfo/
 COPY --from=user_setup /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=user_setup /home/homelab /home/homelab
+COPY --from=tzdata /homelab/zoneinfo/ /fsroot/usr/share/zoneinfo/
 COPY --from=homelab_dir /homelab /homelab
 COPY --from=package_ca_certificates /etc/ssl/certs/ca-certificates.crt /fsroot/etc/ssl/certs/
 COPY --from=package_curl_final /homelab/curl /fsroot/usr/bin/

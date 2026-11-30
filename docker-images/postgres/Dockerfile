@@ -33,9 +33,9 @@ COPY ./docker-images/postgres/postgres.conf /homelab/postgresql.conf
 COPY ./docker-images/postgres/pg_hba.conf /homelab/pg_hba.conf
 
 FROM scratch AS prefinal
-COPY --from=tzdata /homelab/zoneinfo/ /fsroot/usr/share/zoneinfo/
 COPY --from=user_setup /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=user_setup /home/homelab /home/homelab
+COPY --from=tzdata /homelab/zoneinfo/ /fsroot/usr/share/zoneinfo/
 COPY --from=homelab_dir /homelab /homelab
 
 ### Final ###

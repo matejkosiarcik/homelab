@@ -114,9 +114,9 @@ COPY --from=app_build /homelab/node_modules/ /homelab/node_modules/
 COPY --from=config_1 /homelab/apps.json /homelab/users.json /homelab/
 
 FROM scratch AS prefinal
-COPY --from=tzdata /homelab/zoneinfo/ /fsroot/usr/share/zoneinfo/
 COPY --from=user_setup /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=user_setup /home/homelab /home/homelab
+COPY --from=tzdata /homelab/zoneinfo/ /fsroot/usr/share/zoneinfo/
 COPY --from=homelab_dir /homelab /homelab
 
 ### Final ###

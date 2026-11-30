@@ -158,9 +158,9 @@ COPY --from=nodejs_main_build /homelab/node_modules /homelab/node_modules
 COPY --from=nodejs_main_build /homelab/dist /homelab/dist
 
 FROM scratch AS prefinal
-COPY --from=tzdata /homelab/zoneinfo/ /fsroot/usr/share/zoneinfo/
 COPY --from=user_setup /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=user_setup /home/homelab /home/homelab
+COPY --from=tzdata /homelab/zoneinfo/ /fsroot/usr/share/zoneinfo/
 COPY --from=homelab_dir /homelab /homelab
 COPY --from=supercronic_build /homelab/supercronic/supercronic /fsroot/usr/bin/
 

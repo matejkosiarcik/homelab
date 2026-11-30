@@ -52,9 +52,9 @@ WORKDIR /homelab
 COPY --from=empty_dir /empty /homelab/logs
 
 FROM scratch AS prefinal
-COPY --from=tzdata /homelab/zoneinfo/ /fsroot/usr/share/zoneinfo/
 COPY --from=user_setup /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=user_setup /home/homelab /home/homelab
+COPY --from=tzdata /homelab/zoneinfo/ /fsroot/usr/share/zoneinfo/
 COPY --from=homelab_dir /homelab /homelab
 COPY ./docker-images/vikunja/config.yml /etc/vikunja/config.yml
 COPY --from=vikunja_app /app /app

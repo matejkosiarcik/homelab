@@ -156,9 +156,9 @@ COPY --from=healthcheck_build /homelab/healthcheck /homelab/bin/
 COPY --from=empty_dir /empty /homelab/logs/samba
 
 FROM scratch AS prefinal
-COPY --from=tzdata /homelab/zoneinfo/ /fsroot/usr/share/zoneinfo/
 COPY --from=user_setup /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=user_setup /home/homelab /home/homelab
+COPY --from=tzdata /homelab/zoneinfo/ /fsroot/usr/share/zoneinfo/
 COPY --from=homelab_dir /homelab /homelab
 COPY --from=envsubst_build /homelab/envsubst /fsroot/usr/bin/
 COPY --from=samba_exporter_build /homelab/samba_exporter/bin /fsroot/usr/bin/

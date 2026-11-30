@@ -85,9 +85,9 @@ COPY --from=healthcheck_build /homelab/healthcheck /homelab/bin/
 COPY --from=libretranslate_build /homelab/python-vendor/ /homelab/python-vendor/
 
 FROM scratch AS prefinal
-COPY --from=tzdata /homelab/zoneinfo/ /fsroot/usr/share/zoneinfo/
 COPY --from=user_setup /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=user_setup /home/homelab /home/homelab
+COPY --from=tzdata /homelab/zoneinfo/ /fsroot/usr/share/zoneinfo/
 COPY --from=homelab_dir /homelab /homelab
 COPY --from=libretranslate_build /root/.local-copy /home/homelab/.local
 

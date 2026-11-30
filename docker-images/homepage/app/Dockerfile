@@ -107,9 +107,9 @@ COPY --from=nodejs_build /homelab/dist/main.css /homelab/config/custom.css
 COPY --from=runtime_dirs /homelab/original /homelab/original
 
 FROM scratch AS prefinal
-COPY --from=tzdata /homelab/zoneinfo/ /fsroot/usr/share/zoneinfo/
 COPY --from=user_setup /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=user_setup /home/homelab /home/homelab
+COPY --from=tzdata /homelab/zoneinfo/ /fsroot/usr/share/zoneinfo/
 COPY --from=homelab_dir /homelab /homelab
 COPY ./docker-images/homepage/app/icons/ /app/public/icons/
 COPY --from=entrypoint /homelab/entrypoint-final.sh /fsroot/entrypoint/docker-entrypoint.sh

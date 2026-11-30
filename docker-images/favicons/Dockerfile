@@ -312,9 +312,9 @@ COPY --from=imagemagick_final /homelab/imagemagick/ /homelab/imagemagick/
 COPY --from=urls_config_3 /homelab/urls.json /homelab/
 
 FROM scratch AS prefinal
-COPY --from=tzdata /homelab/zoneinfo/ /fsroot/usr/share/zoneinfo/
 COPY --from=user_setup /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=user_setup /home/homelab /home/homelab
+COPY --from=tzdata /homelab/zoneinfo/ /fsroot/usr/share/zoneinfo/
 COPY --from=homelab_dir /homelab /homelab
 
 ### Final ###
