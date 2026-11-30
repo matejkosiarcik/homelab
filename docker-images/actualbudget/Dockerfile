@@ -95,7 +95,7 @@ LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.vendor="Matej Kosiarcik" \
     org.opencontainers.image.version="1.0.0"
 USER root
-RUN --mount=type=bind,from=busybox,source=/bin/busybox,target=/tmp/busybox \
+RUN --mount=type=bind,from=busybox,source=/bin/busybox,target=/tmp/busybox,readonly \
     ["/tmp/busybox", "rm", "-rf", "/usr/share/zoneinfo"]
 COPY --from=prefinal /output/ /
 ENV ERR_ERL_UNEXPECTED_X_FORWARDED_FOR="false" \

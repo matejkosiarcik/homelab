@@ -60,13 +60,7 @@ FROM jellyfin/jellyfin:12.4.20261026-211555@sha256:fea863d0cd9ec445985d9c75fc6ed
 USER root
 RUN mkdir -p '/output/jellyfin/jellyfin-web' && \
     find '/jellyfin/jellyfin-web' -name 'favicon.*.ico' -type f -maxdepth 1 -exec cp {} '/output/jellyfin/jellyfin-web/favicon.ico' \; && \
-    if [ ! -f '/output/jellyfin/jellyfin-web/favicon.ico' ] && [ -f '/jellyfin/jellyfin-web/favicon.ico' ]; then \
-        cp -a '/jellyfin/jellyfin-web/favicon.ico' '/output/jellyfin/jellyfin-web/' && \
-    true; fi && \
-    if [ ! -f '/output/jellyfin/jellyfin-web/favicon.ico' ]; then \
-        printf 'Favicon not found\n' >&2 && \
-        exit 1 && \
-    true; fi
+    { test -f '/output/jellyfin/jellyfin-web/favicon.ico' || cp -a '/jellyfin/jellyfin-web/favicon.ico' '/output/jellyfin/jellyfin-web/'; }
 
 ### Prefinal ###
 

@@ -90,7 +90,7 @@ RUN mkdir -p '/homelab/config' && \
 
 FROM codeswhat/sockguard:2.4.10@sha256:af66f6dcab2d6c04c4a45823ea9b72549985bf1957dea3bb4382c1515ab9461e AS sockguard_app
 USER root
-RUN --mount=type=bind,from=busybox,source=/bin/busybox,target=/busybox,ro \
+RUN --mount=type=bind,from=busybox,source=/bin/busybox,target=/busybox,readonly \
     ["/busybox", "sh", "-c", "/busybox mkdir -p '/output' && /busybox cp -a '/sockguard' '/output/sockguard'"]
 
 ### Prefinal ###
