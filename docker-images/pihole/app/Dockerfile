@@ -160,7 +160,8 @@ RUN --mount=type=bind,from=prefinal,source=/etc/passwd,target=/etc/passwd,readon
     rm -rf '/usr/share/zoneinfo' && \
     chown -R homelab:homelab '/macvendor.db' '/etc/.pihole' '/etc/pihole' '/usr/local/bin/pihole' '/usr/bin/pihole-FTL' && \
     mv '/usr/sbin/setcap' '/usr/sbin/setcap-original' && \
-    mv '/usr/sbin/capsh' '/usr/sbin/capsh-original'
+    mv '/usr/sbin/capsh' '/usr/sbin/capsh-original' && \
+    ln -sf "$(which true)" "$(which crond)"
 COPY --from=prefinal /output/ /
 ARG GID=1000
 ARG UID=1000
