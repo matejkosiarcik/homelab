@@ -219,22 +219,29 @@ RUN apk add --no-cache tzdata && \
 
 FROM scratch AS homelab_dir
 USER root
+COPY --from=empty_dir --chown=0:0 /output/empty.d/ /etc/
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/certs/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/logs/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.txt /homelab/users/empty.htpasswd
+COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/bin/
 COPY --from=healthcheck_build --chown=homelab:homelab /output/healthcheck /homelab/bin/
+COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/www/
 COPY --chown=homelab:homelab ./docker-images/apache/www/ /homelab/www/
 COPY --from=htaccess_config_3 --chown=homelab:homelab /homelab/.htaccess /homelab/www/
+COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/www/.apache/errors/
 COPY --from=errors_build --chown=homelab:homelab /homelab/dist/out/ /homelab/www/.apache/errors/
 COPY --chown=homelab:homelab ./docker-images/apache/entrypoint.sh ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
 
 FROM scratch AS prefinal
+COPY --from=empty_dir --chown=0:0 /output/empty.d/ /etc/
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
+COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/etc/
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /output/etc/
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/home/
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/etc/apache2/sites-enabled/
+COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/usr/share/zoneinfo/
 COPY --from=tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr/share/zoneinfo/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/home/homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/homelab/

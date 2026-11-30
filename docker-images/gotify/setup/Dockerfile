@@ -119,18 +119,25 @@ RUN mkdir -p '/output/empty.d' && \
 
 FROM scratch AS homelab_dir
 USER root
+COPY --from=empty_dir --chown=0:0 /output/empty.d/ /etc/
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/
+COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/bin/
 COPY --from=healthcheck_build --chown=homelab:homelab /output/healthcheck /homelab/bin/
 COPY --from=app_build --chown=homelab:homelab /homelab/package.json /homelab/
+COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/dist/
 COPY --from=app_build --chown=homelab:homelab /homelab/dist/ /homelab/dist/
+COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/node_modules/
 COPY --from=app_build --chown=homelab:homelab /homelab/node_modules/ /homelab/node_modules/
 COPY --from=config_1 --chown=homelab:homelab /homelab/apps.json /homelab/users.json /homelab/
 
 FROM scratch AS prefinal
+COPY --from=empty_dir --chown=0:0 /output/empty.d/ /etc/
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
+COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/etc/
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /output/etc/
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/home/
+COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/usr/share/zoneinfo/
 COPY --from=tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr/share/zoneinfo/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/home/homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/homelab/
