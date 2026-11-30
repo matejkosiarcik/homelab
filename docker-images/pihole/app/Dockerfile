@@ -131,8 +131,8 @@ COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /output/etc/
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/home/
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/usr/sbin/
-COPY --chown=0:0 ./docker-images/pihole/app/capsh.sh /output/usr/sbin/capsh
-COPY --chown=0:0 ./docker-images/pihole/app/setcap.sh /output/usr/sbin/setcap
+COPY --chown=0:0 --chmod=0555 ./docker-images/pihole/app/capsh.sh /output/usr/sbin/capsh
+COPY --chown=0:0 --chmod=0555 ./docker-images/pihole/app/setcap.sh /output/usr/sbin/setcap
 COPY --from=tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr/share/zoneinfo/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/home/homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/homelab/
