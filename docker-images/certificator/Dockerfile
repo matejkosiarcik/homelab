@@ -154,7 +154,8 @@ RUN tag="$(cat '/homelab/curl-tag.txt')" && \
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_dir
 USER root
-RUN mkdir '/empty'
+RUN mkdir -p '/output/empty.d' && \
+    touch '/output/empty.txt'
 
 ### Users ###
 
@@ -185,21 +186,21 @@ RUN apk add --no-cache tzdata && \
 FROM scratch AS homelab_dir
 USER root
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
-COPY --from=empty_dir --chown=homelab:homelab /empty/ /homelab/
-COPY --from=empty_dir --chown=homelab:homelab /empty/ /homelab/certs/
-COPY --from=empty_dir --chown=homelab:homelab /empty/ /homelab/logs/
+COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/
+COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/certs/
+COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/logs/
 COPY --from=healthcheck_build --chown=homelab:homelab /homelab/healthcheck /homelab/bin/
 COPY --chown=homelab:homelab ./docker-images/.shared/cron-utils/cron-wrapper.sh ./docker-images/.shared/cron-utils/entrypoint.sh ./docker-images/certificator/crontab.cron ./docker-images/certificator/main.sh /homelab/
 
 FROM scratch AS prefinal
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /output/etc/
-COPY --from=empty_dir --chown=0:0 /empty/ /output/home/
+COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/home/
 COPY --from=tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr/share/zoneinfo/
 COPY --from=package_ca_certificates --chown=0:0 /etc/ssl/certs/ca-certificates.crt /output/etc/ssl/certs/
 COPY --from=supercronic_build --chown=0:0 /homelab/supercronic/supercronic /output/usr/bin/
 COPY --from=package_curl_final --chown=0:0 /homelab/curl /output/usr/bin/
-COPY --from=empty_dir --chown=homelab:homelab /empty/ /output/home/homelab/
+COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/home/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 
 ### Final ###

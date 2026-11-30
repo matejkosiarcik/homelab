@@ -54,8 +54,8 @@ RUN sh './validate-executable.sh' './healthcheck'
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_dir
 USER root
-RUN mkdir '/empty' && \
-    touch '/empty.txt'
+RUN mkdir -p '/output/empty.d' && \
+    touch '/output/empty.txt'
 
 FROM ghcr.io/gethomepage/homepage:v2.8.0@sha256:019d8f063a7299e7c1c51ee4a70b692291809af3244894fbec2c2ac7d1f71b18 AS entrypoint
 USER root
@@ -100,7 +100,7 @@ RUN apk add --no-cache tzdata && \
 FROM scratch AS homelab_dir
 USER root
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
-COPY --from=empty_dir --chown=homelab:homelab /empty/ /homelab/
+COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/
 COPY --from=healthcheck_build --chown=homelab:homelab /homelab/healthcheck /homelab/bin/
 COPY --from=runtime_dirs --chown=homelab:homelab /homelab/original/ /homelab/original/
 COPY --chown=homelab:homelab ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
@@ -111,14 +111,14 @@ COPY --from=nodejs_build --chown=homelab:homelab /homelab/dist/main.css /homelab
 FROM scratch AS prefinal
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /output/etc/
-COPY --from=empty_dir --chown=0:0 /empty/ /output/home/
-COPY --from=empty_dir --chown=0:0 /empty/ /output/usr/local/bin/
+COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/home/
+COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/usr/local/bin/
 COPY --from=tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr/share/zoneinfo/
-COPY --from=empty_dir --chown=homelab:homelab /empty/ /output/home/homelab/
+COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/home/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 COPY --chown=homelab:homelab ./docker-images/homepage/app/icons/ /output/app/public/icons/
 COPY --from=entrypoint --chown=homelab:homelab /homelab/entrypoint-final.sh /output/usr/local/bin/docker-entrypoint.sh
-COPY --from=empty_dir --chown=homelab:homelab /empty/ /output/app/config/logs/
+COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/app/config/logs/
 
 ### Final ###
 
