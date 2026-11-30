@@ -142,8 +142,9 @@ RUN mkdir -p '/output/empty.d' && \
 FROM scratch AS homelab_dir
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/
+COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/crontabs/abc /homelab/crontabs/
 COPY --from=healthcheck_build --chown=homelab:homelab /output/healthcheck /homelab/bin/
-COPY --from=speedtesttracker_config --chown=homelab:homelab /homelab/crontabs/abc /homelab/crontabs/
+COPY --from=speedtesttracker_config --chown=homelab:homelab --chmod=0555  /homelab/crontabs/abc /homelab/crontabs/
 
 FROM scratch AS prefinal
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
@@ -155,7 +156,7 @@ COPY --from=supercronic_build --chown=0:0 /output/supercronic /output/usr/bin/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/home/homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
-COPY --chown=homelab:homelab ./docker-images/speedtesttracker/cron-run.sh /output/etc/s6-overlay/s6-rc.d/svc-cron/run
+COPY --chown=homelab:homelab --chmod=0555 ./docker-images/speedtesttracker/cron-run.sh /output/etc/s6-overlay/s6-rc.d/svc-cron/run
 
 ### Final ###
 
