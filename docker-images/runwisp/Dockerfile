@@ -176,7 +176,7 @@ COPY --from=runwisp_build_backend /homelab/runwisp/apps/runwisp/runwisp /fsroot/
 
 ### Final ###
 
-FROM docker:29.10.1@sha256:fbbc96e0af32cdc190aff92ba97a1281a115351a723afe21af78879cc55126b0 AS final
+FROM docker:29.10.1@sha256:788c403e819858c41171119a6fa32ac79431d3ea5b50596a9712a5a7db5a1679 AS final
 LABEL build.user="matejkosiarcik" \
     dev.dozzle.icon="none"
 USER root
