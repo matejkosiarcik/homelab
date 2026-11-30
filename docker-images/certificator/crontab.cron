@@ -1,1 +1,2 @@
+CRON_TZ=Europe/Bratislava
 30 01 * * * sh '/homelab/cron-wrapper.sh'

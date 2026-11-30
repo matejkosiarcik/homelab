@@ -50,12 +50,12 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_script_se
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
         git retry >'/dev/null' && \
     rm -rf /var/lib/apt/lists/*
-COPY --from=gitman /homelab/python-vendor /homelab/python-vendor
+COPY --from=gitman /homelab/python-vendor/ /homelab/python-vendor/
 ENV GITMAN_CACHE="/root/.gitcache" \
     PATH="/homelab/python-vendor/bin:${PATH}" \
     PYTHONPATH="/homelab/python-vendor"
 COPY ./docker-images/.shared/dependencies/static-curl/gitman.yml /homelab/
-COPY --from=gitconfig /root/.gitconfig /root/.gitconfig
+COPY --from=gitconfig /root/.gitconfig /root/
 RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_gitcache \
     retry --times=3 -- gitman install --quiet --fetch
 WORKDIR /homelab/gitman-repositories/static-curl
@@ -92,6 +92,7 @@ RUN tag="$(cat '/homelab/curl-tag.txt')" && \
     mkdir -p "${tmpdir}/curl.d" && \
     tar -xJf "${tmpdir}/curl.tar.xz" -C "${tmpdir}/curl.d" && \
     cp "${tmpdir}/curl.d/curl" '/homelab/curl' && \
+    chmod 0555 '/homelab/curl' && \
     rm -rf "${tmpdir}"
 
 FROM golang:1.27.4-trixie@sha256:430985542100b871e108ccc00e8dcc5eef08ca14ee5825e98ebf563d8ffec4ee AS envsubst_build
@@ -109,8 +110,9 @@ RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcach
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     envsubst_version="$(grep "github.com/a8m/envsubst" <'/homelab/go.mod' | cut -d ' ' -f 3)" && \
     go install -ldflags='-s -w -buildid=' -buildvcs=false "github.com/a8m/envsubst/cmd/envsubst@${envsubst_version}" && \
-    strip --strip-all '/go/bin/envsubst' && \
-    mv '/go/bin/envsubst' '/homelab/envsubst'
+    strip --strip-all --remove-section='.comment' '/go/bin/envsubst' && \
+    mv '/go/bin/envsubst' '/homelab/envsubst' && \
+    chmod 0555 '/homelab/envsubst'
 COPY ./docker-images/.shared/build-utils/validate-executable.sh /homelab/
 RUN sh './validate-executable.sh' '/homelab/envsubst'
 
@@ -119,10 +121,15 @@ RUN sh './validate-executable.sh' '/homelab/envsubst'
 FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS healthcheck_build
 USER root
 WORKDIR /homelab
+RUN apk add --no-cache binutils file
 COPY ./docker-images/.shared/healthchecks/http-healthcheck/main.go ./docker-images/.shared/healthchecks/http-healthcheck/go.mod ./docker-images/.shared/healthchecks/http-healthcheck/go.sum /homelab/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
-    CGO_ENABLED=0 GOOS=linux go build -installsuffix cgo -o './healthcheck' .
+    CGO_ENABLED='0' GOOS='linux' go build -installsuffix cgo -o './healthcheck' . && \
+    strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' './healthcheck' && \
+    chmod 0555 '/homelab/healthcheck'
+COPY ./docker-images/.shared/build-utils/validate-executable.sh '/homelab/'
+RUN sh './validate-executable.sh' './healthcheck'
 
 ### Other ###
 
@@ -144,25 +151,37 @@ RUN sh '/homelab/create-user.sh' && \
     pwconv && \
     passwd --lock homelab
 
+### Timezone data ###
+
+FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS tzdata
+USER root
+RUN apk add --no-cache tzdata && \
+    mkdir -p '/homelab/zoneinfo/Etc' '/homelab/zoneinfo/Europe' && \
+    cp -L '/usr/share/zoneinfo/UTC' '/usr/share/zoneinfo/GMT' '/usr/share/zoneinfo/CET' '/homelab/zoneinfo/' && \
+    cp -L '/usr/share/zoneinfo/Etc/UTC' '/usr/share/zoneinfo/Etc/GMT' '/homelab/zoneinfo/Etc/' && \
+    cp -L '/usr/share/zoneinfo/Europe/Bratislava' '/usr/share/zoneinfo/Europe/Prague' '/homelab/zoneinfo/Europe/'
+
 ### Prefinal ###
 
 FROM scratch AS homelab_dir
 USER root
-WORKDIR /homelab
-COPY --from=empty_dir /empty /homelab/logs
-COPY ./docker-images/.shared/cron-utils/cron-wrapper.sh /homelab/
-COPY ./docker-images/renovatebot/entrypoint.sh /homelab/
-COPY ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
-COPY ./docker-images/renovatebot/main.sh /homelab/
-COPY --from=healthcheck_build /homelab/healthcheck /homelab/bin/
+COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
+COPY --from=empty_dir --chown=homelab:homelab /empty/ /homelab/
+COPY --from=empty_dir --chown=homelab:homelab /empty/ /homelab/logs/
+COPY --from=healthcheck_build --chown=homelab:homelab /homelab/healthcheck /homelab/bin/
+COPY --chown=homelab:homelab ./docker-images/.shared/cron-utils/cron-wrapper.sh ./docker-images/renovatebot/entrypoint.sh ./docker-images/.shared/entrypoint-utils/check-volume.sh ./docker-images/renovatebot/main.sh /homelab/
 
 FROM scratch AS prefinal
-COPY --from=user_setup /etc/group /etc/passwd /etc/shadow /etc/
-COPY --from=user_setup /home/homelab /home/homelab
-COPY --from=homelab_dir /homelab /homelab
-COPY --from=package_ca_certificates /etc/ssl/certs/ca-certificates.crt /fsroot/etc/ssl/certs/
-COPY --from=package_curl_final /homelab/curl /fsroot/usr/bin/
-COPY ./docker-images/renovatebot/config.js ./docker-images/renovatebot/test-config.js /fsroot/usr/src/app/
+COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
+COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /output/etc/
+COPY --from=empty_dir --chown=0:0 /empty/ /output/home/
+COPY --from=empty_dir --chown=0:0 /empty/ /output/usr/src/
+COPY --from=tzdata --chown=0:0 /homelab/zoneinfo/ /output/usr/share/zoneinfo/
+COPY --from=package_ca_certificates --chown=0:0 /etc/ssl/certs/ca-certificates.crt /output/etc/ssl/certs/
+COPY --from=package_curl_final --chown=0:0 /homelab/curl /output/usr/bin/
+COPY --from=empty_dir --chown=homelab:homelab /empty/ /output/home/homelab/
+COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
+COPY --chown=homelab:homelab ./docker-images/renovatebot/config.js ./docker-images/renovatebot/test-config.js /output/usr/src/app/
 
 ### Final ###
 
@@ -170,23 +189,23 @@ FROM renovate/renovate:45.6.0-full@sha256:e6be9108b6fd625526b69621b492a1a6b9b9be
 LABEL build.user="matejkosiarcik" \
     dev.dozzle.icon="none"
 USER root
-COPY --from=prefinal /etc/group /etc/passwd /etc/shadow /etc/
-RUN chown -R homelab:homelab '/usr/src/app' '/home/ubuntu'
-COPY --from=prefinal --chown=homelab:homelab /home/homelab /home/homelab
-COPY --from=prefinal --chown=homelab:homelab /homelab /homelab
-COPY --from=prefinal --chown=homelab:homelab /fsroot/usr/src/app/ /usr/src/app/
-COPY --from=prefinal --chown=homelab:homelab /fsroot/etc/ssl/certs/ /etc/ssl/certs/
-COPY --from=prefinal --chown=homelab:homelab /fsroot/usr/bin/ /usr/bin/
-ENV HOMELAB_CONTAINER_NAME="renovatebot" \
+RUN --mount=type=bind,from=prefinal,source=/etc/passwd,target=/etc/passwd,readonly \
+    --mount=type=bind,from=prefinal,source=/etc/group,target=/etc/group,readonly \
+    rm -rf '/usr/share/zoneinfo' && \
+    chown -R homelab:homelab '/usr/src/app' '/home/ubuntu'
+COPY --from=prefinal /output/ /
+ENV HOME="/home/homelab" \
+    HOMELAB_CONTAINER_NAME="renovatebot" \
     HOMELAB_CONTAINER_VARIANT="default" \
     HOMELAB_CRON_TIMEOUT="30m" \
     HOMELAB_CRON_SKIP_INITIAL="1" \
     HOMELAB_HEALTHCHECK_URL="" \
     PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
     RENOVATE_BASE_DIR="/tmp/renovate" \
+    RENOVATE_CONFIG_FILE="/usr/src/app/config.js" \
     RENOVATE_GITHUB_COM_TOKEN="" \
     RENOVATE_TOKEN="" \
-    TZ="Europe/Bratislava"
+    TZ="UTC"
 USER homelab
 HEALTHCHECK --interval=10s --start-period=2m --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"file:///homelab/tmpfs/status.txt\",\"body\":\"started\\n\"}" ]
 ENTRYPOINT [ "/bin/sh", "/homelab/entrypoint.sh" ]

@@ -15,17 +15,37 @@ RUN sh '/homelab/create-user.sh' && \
     pwconv && \
     passwd --lock homelab
 
+### Timezone data ###
+
+FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS tzdata
+USER root
+RUN apk add --no-cache tzdata && \
+    mkdir -p '/homelab/zoneinfo/Etc' '/homelab/zoneinfo/Europe' && \
+    cp -L '/usr/share/zoneinfo/UTC' '/usr/share/zoneinfo/GMT' '/usr/share/zoneinfo/CET' '/homelab/zoneinfo/' && \
+    cp -L '/usr/share/zoneinfo/Etc/UTC' '/usr/share/zoneinfo/Etc/GMT' '/homelab/zoneinfo/Etc/' && \
+    cp -L '/usr/share/zoneinfo/Europe/Bratislava' '/usr/share/zoneinfo/Europe/Prague' '/homelab/zoneinfo/Europe/'
+
+### Empty directory ###
+
+FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_dir
+USER root
+RUN mkdir '/empty'
+
 ### Prefinal ###
 
 FROM scratch AS homelab_dir
-WORKDIR /homelab
-COPY ./docker-images/postgres/postgres.conf /homelab/postgresql.conf
-COPY ./docker-images/postgres/pg_hba.conf /homelab/pg_hba.conf
+COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
+COPY --from=empty_dir --chown=homelab:homelab /empty/ /homelab/
+COPY --chown=homelab:homelab ./docker-images/postgres/postgres.conf /homelab/postgresql.conf
+COPY --chown=homelab:homelab ./docker-images/postgres/pg_hba.conf /homelab/
 
 FROM scratch AS prefinal
-COPY --from=user_setup /etc/group /etc/passwd /etc/shadow /etc/
-COPY --from=user_setup /home/homelab /home/homelab
-COPY --from=homelab_dir /homelab /homelab
+COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
+COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /output/etc/
+COPY --from=empty_dir --chown=0:0 /empty/ /output/home/
+COPY --from=tzdata --chown=0:0 /homelab/zoneinfo/ /output/usr/share/zoneinfo/
+COPY --from=empty_dir --chown=homelab:homelab /empty/ /output/home/homelab/
+COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 
 ### Final ###
 
@@ -39,18 +59,18 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_postgres_
     apt-get update -qq && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
         openssl && \
-    rm -rf /var/lib/apt/lists/*
-COPY --from=prefinal /etc/group /etc/passwd /etc/shadow /etc/
-COPY --from=prefinal --chown=homelab:homelab /homelab /homelab
-COPY --from=prefinal --chown=homelab:homelab /home/homelab /home/homelab
-ENV HOMELAB_CONTAINER_NAME="postgres" \
+    rm -rf /var/lib/apt/lists/* && \
+    rm -rf '/usr/share/zoneinfo'
+COPY --from=prefinal /output/ /
+ENV HOME="/home/homelab" \
+    HOMELAB_CONTAINER_NAME="postgres" \
     HOMELAB_CONTAINER_VARIANT="default" \
     PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
     PGDATA="/var/lib/postgresql/data/database" \
     POSTGRES_DB="database" \
     POSTGRES_PASSWORD="" \
     POSTGRES_USER="postgres" \
-    TZ="Europe/Bratislava"
+    TZ="UTC"
 
 # NOTE: The PGDATA has to be a subdirectory in "/var/lib/postgresql/data" so postgres can create it itself
 # otherwise there are permissions problems in Docker Desktop

@@ -14,16 +14,36 @@ RUN sh '/homelab/create-user.sh' && \
     pwconv && \
     passwd --lock homelab
 
+### Timezone data ###
+
+FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS tzdata
+USER root
+RUN apk add --no-cache tzdata && \
+    mkdir -p '/homelab/zoneinfo/Etc' '/homelab/zoneinfo/Europe' && \
+    cp -L '/usr/share/zoneinfo/UTC' '/usr/share/zoneinfo/GMT' '/usr/share/zoneinfo/CET' '/homelab/zoneinfo/' && \
+    cp -L '/usr/share/zoneinfo/Etc/UTC' '/usr/share/zoneinfo/Etc/GMT' '/homelab/zoneinfo/Etc/' && \
+    cp -L '/usr/share/zoneinfo/Europe/Bratislava' '/usr/share/zoneinfo/Europe/Prague' '/homelab/zoneinfo/Europe/'
+
+### Empty directory ###
+
+FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_dir
+USER root
+RUN mkdir '/empty'
+
 ### Prefinal ###
 
 FROM scratch AS homelab_dir
 USER root
-WORKDIR /homelab
+COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
+COPY --from=empty_dir --chown=homelab:homelab /empty/ /homelab/
 
 FROM scratch AS prefinal
-COPY --from=user_setup /etc/group /etc/passwd /etc/shadow /etc/
-COPY --from=user_setup /home/homelab /home/homelab
-COPY --from=homelab_dir /homelab /homelab
+COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
+COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /output/etc/
+COPY --from=empty_dir --chown=0:0 /empty/ /output/home/
+COPY --from=tzdata --chown=0:0 /homelab/zoneinfo/ /output/usr/share/zoneinfo/
+COPY --from=empty_dir --chown=homelab:homelab /empty/ /output/home/homelab/
+COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 
 ### Final ###
 
@@ -32,14 +52,16 @@ LABEL build.user="matejkosiarcik" \
     dev.dozzle.icon="none"
 # FROM rabbitmq:4.3.2-management
 USER root
-COPY --from=prefinal /etc/group /etc/passwd /etc/shadow /etc/
-RUN chown -R 'homelab:homelab' '/opt/bitnami/rabbitmq'
-COPY --from=prefinal --chown=homelab:homelab /home/homelab /home/homelab
-COPY --from=prefinal --chown=homelab:homelab /homelab /homelab
+RUN --mount=type=bind,from=prefinal,source=/etc/passwd,target=/etc/passwd,readonly \
+    --mount=type=bind,from=prefinal,source=/etc/group,target=/etc/group,readonly \
+    rm -rf '/usr/share/zoneinfo' && \
+    chown -R 'homelab:homelab' '/opt/bitnami/rabbitmq'
+COPY --from=prefinal /output/ /
 USER homelab
 
 # RABBITMQ_DISK_FREE_ABSOLUTE_LIMIT - Blocks all procedures when free disk space is less than 50MB, see: https://www.rabbitmq.com/docs/disk-alarms
-ENV HOMELAB_CONTAINER_NAME="rabbitmq" \
+ENV HOME="/home/homelab" \
+    HOMELAB_CONTAINER_NAME="rabbitmq" \
     HOMELAB_CONTAINER_VARIANT="default" \
     PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
     RABBITMQ_DEFAULT_PASS="" \
@@ -47,7 +69,7 @@ ENV HOMELAB_CONTAINER_NAME="rabbitmq" \
     RABBITMQ_DISK_FREE_ABSOLUTE_LIMIT="100MB" \
     RABBITMQ_MANAGEMENT_ALLOW_WEB_ACCESS="true" \
     RABBITMQ_PLUGINS="rabbitmq_consistent_hash_exchange rabbitmq_management rabbitmq_auth_backend_ldap rabbitmq_shovel rabbitmq_shovel_management" \
-    TZ="Europe/Bratislava"
+    TZ="UTC"
 
 # Port 5672 - AMQP protocol port
 # Port 15672 - RabbitMQ dashboard

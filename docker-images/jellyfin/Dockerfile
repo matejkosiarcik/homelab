@@ -15,10 +15,15 @@ RUN find '/jellyfin/jellyfin-web' -name 'favicon.*.ico' -type f -maxdepth 1 -exe
 FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS healthcheck_build
 USER root
 WORKDIR /homelab
+RUN apk add --no-cache binutils file
 COPY ./docker-images/.shared/healthchecks/http-healthcheck/main.go ./docker-images/.shared/healthchecks/http-healthcheck/go.mod ./docker-images/.shared/healthchecks/http-healthcheck/go.sum /homelab/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
-    CGO_ENABLED=0 GOOS=linux go build -installsuffix cgo -o './healthcheck' .
+    CGO_ENABLED='0' GOOS='linux' go build -installsuffix cgo -o './healthcheck' . && \
+    strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' './healthcheck' && \
+    chmod 0555 '/homelab/healthcheck'
+COPY ./docker-images/.shared/build-utils/validate-executable.sh '/homelab/'
+RUN sh './validate-executable.sh' './healthcheck'
 
 ### User setup ###
 
@@ -41,17 +46,37 @@ RUN sh '/homelab/create-user.sh' && \
     pwconv && \
     passwd --lock homelab
 
+### Timezone data ###
+
+FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS tzdata
+USER root
+RUN apk add --no-cache tzdata && \
+    mkdir -p '/homelab/zoneinfo/Etc' '/homelab/zoneinfo/Europe' && \
+    cp -L '/usr/share/zoneinfo/UTC' '/usr/share/zoneinfo/GMT' '/usr/share/zoneinfo/CET' '/homelab/zoneinfo/' && \
+    cp -L '/usr/share/zoneinfo/Etc/UTC' '/usr/share/zoneinfo/Etc/GMT' '/homelab/zoneinfo/Etc/' && \
+    cp -L '/usr/share/zoneinfo/Europe/Bratislava' '/usr/share/zoneinfo/Europe/Prague' '/homelab/zoneinfo/Europe/'
+
+### Empty directory ###
+
+FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_dir
+USER root
+RUN mkdir '/empty'
+
 ### Prefinal ###
 
 FROM scratch AS homelab_dir
-WORKDIR /homelab
-COPY --from=healthcheck_build /homelab/healthcheck /homelab/bin/
+COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
+COPY --from=empty_dir --chown=homelab:homelab /empty/ /homelab/
+COPY --from=healthcheck_build --chown=homelab:homelab /homelab/healthcheck /homelab/bin/
 
 FROM scratch AS prefinal
-COPY --from=user_setup /etc/group /etc/passwd /etc/shadow /etc/
-COPY --from=user_setup /home/homelab /home/homelab
-COPY --from=homelab_dir /homelab /homelab
-COPY --from=favicon /jellyfin/jellyfin-web/favicon.ico /fsroot/favicon/favicon.ico
+COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
+COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /output/etc/
+COPY --from=empty_dir --chown=0:0 /empty/ /output/home/
+COPY --from=tzdata --chown=0:0 /homelab/zoneinfo/ /output/usr/share/zoneinfo/
+COPY --from=favicon --chown=0:0 /jellyfin/jellyfin-web/favicon.ico /output/jellyfin/jellyfin-web/
+COPY --from=empty_dir --chown=homelab:homelab /empty/ /output/home/homelab/
+COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 
 ### Final ###
 
@@ -59,15 +84,14 @@ FROM jellyfin/jellyfin:12.4.20261026-211555@sha256:fea863d0cd9ec445985d9c75fc6ed
 LABEL build.user="matejkosiarcik" \
     dev.dozzle.icon="none"
 USER root
-COPY --from=prefinal /etc/group /etc/passwd /etc/shadow /etc/
-COPY --from=prefinal --chown=homelab:homelab /homelab /homelab
-COPY --from=prefinal --chown=homelab:homelab /home/homelab /home/homelab
-COPY --from=prefinal /fsroot/favicon/favicon.ico /jellyfin/jellyfin-web/favicon.ico
-ENV HOMELAB_CONTAINER_NAME="jellyfin" \
+RUN rm -rf '/usr/share/zoneinfo'
+COPY --from=prefinal /output/ /
+ENV HOME="/home/homelab" \
+    HOMELAB_CONTAINER_NAME="jellyfin" \
     HOMELAB_CONTAINER_VARIANT="default" \
     JELLYFIN_CACHE_DIR="/cache" \
     JELLYFIN_LOG_DIR="/logs" \
     PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
-    TZ="Europe/Bratislava"
+    TZ="UTC"
 USER homelab
 HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:8096\"}", "--endpoint", "{\"url\":\"udpl://:7359\"}" ]

@@ -30,18 +30,38 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_package_c
         ca-certificates >'/dev/null' && \
     rm -rf /var/lib/apt/lists/*
 
+### Timezone data ###
+
+FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS tzdata
+USER root
+RUN apk add --no-cache tzdata && \
+    mkdir -p '/homelab/zoneinfo/Etc' '/homelab/zoneinfo/Europe' && \
+    cp -L '/usr/share/zoneinfo/UTC' '/usr/share/zoneinfo/GMT' '/usr/share/zoneinfo/CET' '/homelab/zoneinfo/' && \
+    cp -L '/usr/share/zoneinfo/Etc/UTC' '/usr/share/zoneinfo/Etc/GMT' '/homelab/zoneinfo/Etc/' && \
+    cp -L '/usr/share/zoneinfo/Europe/Bratislava' '/usr/share/zoneinfo/Europe/Prague' '/homelab/zoneinfo/Europe/'
+
+### Empty directory ###
+
+FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_dir
+USER root
+RUN mkdir '/empty'
+
 ### Prefinal ###
 
 FROM scratch AS homelab_dir
-WORKDIR /homelab
+COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
+COPY --from=empty_dir --chown=homelab:homelab /empty/ /homelab/
 
 FROM scratch AS prefinal
-COPY --from=user_setup /etc/group /etc/passwd /etc/shadow /etc/
-COPY --from=user_setup /home/homelab /home/homelab
-COPY --from=homelab_dir /homelab /homelab
-COPY --from=dozzle_app /dozzle /dozzle
-COPY --from=dozzle_app /data /data
-COPY --from=package_ca_certificates /etc/ssl/certs/ca-certificates.crt /fsroot/certs/
+COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
+COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /output/etc/
+COPY --from=empty_dir --chown=0:0 /empty/ /output/home/
+COPY --from=tzdata --chown=0:0 /homelab/zoneinfo/ /output/usr/share/zoneinfo/
+COPY --from=package_ca_certificates --chown=0:0 /etc/ssl/certs/ca-certificates.crt /output/etc/ssl/certs/
+COPY --from=dozzle_app --chown=0:0 /dozzle /output/usr/bin/
+COPY --from=empty_dir --chown=homelab:homelab /empty/ /output/home/homelab/
+COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
+COPY --from=dozzle_app --chown=homelab:homelab /data/ /output/data/
 
 ### Final ###
 
@@ -49,12 +69,7 @@ FROM scratch AS final
 LABEL build.user="matejkosiarcik" \
     dev.dozzle.icon="none"
 USER root
-COPY --from=prefinal /etc/group /etc/passwd /etc/shadow /etc/
-COPY --from=prefinal --chown=homelab:homelab /home/homelab /home/homelab
-COPY --from=prefinal --chown=homelab:homelab /homelab /homelab
-COPY --from=prefinal --chown=homelab:homelab /dozzle /dozzle
-COPY --from=prefinal --chown=homelab:homelab /data /data
-COPY --from=prefinal --chown=homelab:homelab /fsroot/certs /etc/ssl/certs
+COPY --from=prefinal /output/ /
 ENV DOCKER_TLS_VERIFY="" \
     DOZZLE_AUTH_PROVIDER="simple" \
     DOZZLE_CERT="/certs/dozzle-cert.pem" \
@@ -62,10 +77,11 @@ ENV DOCKER_TLS_VERIFY="" \
     DOZZLE_HOSTNAME="Server" \
     DOZZLE_KEY="/certs/dozzle-key.pem" \
     DOZZLE_REMOTE_AGENT="dozzleagent-odroid-h3.matejhome.com:7007,dozzleagent-odroid-h4-ultra.matejhome.com:7007,dozzleagent-raspberry-pi-4b-2g.matejhome.com:7007,dozzleagent-raspberry-pi-4b-4g.matejhome.com:7007" \
+    HOME="/home/homelab" \
     HOMELAB_CONTAINER_NAME="dozzle" \
     HOMELAB_CONTAINER_VARIANT="default" \
     PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
-    TZ="Europe/Bratislava"
+    TZ="UTC"
 USER homelab
-HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "/dozzle", "healthcheck" ]
-ENTRYPOINT [ "/dozzle" ]
+HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "dozzle", "healthcheck" ]
+ENTRYPOINT [ "dozzle" ]

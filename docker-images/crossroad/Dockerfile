@@ -100,7 +100,7 @@ FROM node:26.13.1-slim@sha256:abe7e5a82b61a8ef67b315b85497c9e65173387ccf2f4a0292
 USER root
 WORKDIR /homelab
 COPY ./docker-images/.shared/homepage-helpers/package-lock.json ./docker-images/.shared/homepage-helpers/package.json /homelab/
-COPY --from=npmconfig /root/.npmrc /root/.npmrc
+COPY --from=npmconfig /root/.npmrc /root/
 RUN --mount=type=cache,target=/root/.npm,sharing=shared,id=homelab_nodejs_npmcache \
     NODE_OPTIONS=--dns-result-order=ipv4first npm ci --no-audit --no-fund --no-progress --no-save --loglevel=error --prefer-offline
 COPY ./docker-images/.shared/homepage-helpers/terser.json ./docker-images/.shared/homepage-helpers/tsconfig.json ./docker-images/.shared/homepage-helpers/vite.config.ts /homelab/
@@ -115,10 +115,15 @@ RUN npm run build && \
 FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS healthcheck_build
 USER root
 WORKDIR /homelab
+RUN apk add --no-cache binutils file
 COPY ./docker-images/.shared/healthchecks/http-healthcheck/main.go ./docker-images/.shared/healthchecks/http-healthcheck/go.mod ./docker-images/.shared/healthchecks/http-healthcheck/go.sum /homelab/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
-    CGO_ENABLED=0 GOOS=linux go build -installsuffix cgo -o './healthcheck' .
+    CGO_ENABLED='0' GOOS='linux' go build -installsuffix cgo -o './healthcheck' . && \
+    strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' './healthcheck' && \
+    chmod 0555 '/homelab/healthcheck'
+COPY ./docker-images/.shared/build-utils/validate-executable.sh '/homelab/'
+RUN sh './validate-executable.sh' './healthcheck'
 
 ### Other ###
 
@@ -155,28 +160,43 @@ RUN sh '/homelab/create-user.sh' && \
     pwconv && \
     passwd --lock homelab
 
+### Timezone data ###
+
+FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS tzdata
+USER root
+RUN apk add --no-cache tzdata && \
+    mkdir -p '/homelab/zoneinfo/Etc' '/homelab/zoneinfo/Europe' && \
+    cp -L '/usr/share/zoneinfo/UTC' '/usr/share/zoneinfo/GMT' '/usr/share/zoneinfo/CET' '/homelab/zoneinfo/' && \
+    cp -L '/usr/share/zoneinfo/Etc/UTC' '/usr/share/zoneinfo/Etc/GMT' '/homelab/zoneinfo/Etc/' && \
+    cp -L '/usr/share/zoneinfo/Europe/Bratislava' '/usr/share/zoneinfo/Europe/Prague' '/homelab/zoneinfo/Europe/'
+
 ### Prefinal ###
 
 FROM scratch AS homelab_dir
 USER root
-WORKDIR /homelab
-COPY ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
-COPY --from=healthcheck_build /homelab/healthcheck /homelab/bin/
-COPY ./docker-images/crossroad/config/general/ /homelab/config/
-COPY --from=homepage_config /homelab/services.yaml /homelab/config/services.yaml
-COPY --from=nodejs_build /homelab/dist/main.js /homelab/config/custom.js
-COPY --from=nodejs_build /homelab/dist/main.css /homelab/config/custom.css
-COPY --from=runtime_dirs /homelab/original /homelab/original
+COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
+COPY --from=empty_dir --chown=homelab:homelab /empty/ /homelab/
+COPY --from=healthcheck_build --chown=homelab:homelab /homelab/healthcheck /homelab/bin/
+COPY --from=runtime_dirs --chown=homelab:homelab /homelab/original/ /homelab/original/
+COPY --chown=homelab:homelab ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
+COPY --chown=homelab:homelab ./docker-images/crossroad/config/general/ /homelab/config/
+COPY --from=homepage_config --chown=homelab:homelab /homelab/services.yaml /homelab/config/
+COPY --from=nodejs_build --chown=homelab:homelab /homelab/dist/main.js /homelab/config/custom.js
+COPY --from=nodejs_build --chown=homelab:homelab /homelab/dist/main.css /homelab/config/custom.css
 
 FROM scratch AS prefinal
-COPY --from=user_setup /etc/group /etc/passwd /etc/shadow /etc/
-COPY --from=user_setup /home/homelab /home/homelab
-COPY --from=homelab_dir /homelab /homelab
-COPY --from=entrypoint /homelab/entrypoint-final.sh /fsroot/entrypoint/docker-entrypoint.sh
+COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
+COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /output/etc/
+COPY --from=empty_dir --chown=0:0 /empty/ /output/home/
+COPY --from=empty_dir --chown=0:0 /empty/ /output/usr/local/bin/
+COPY --from=tzdata --chown=0:0 /homelab/zoneinfo/ /output/usr/share/zoneinfo/
+COPY --from=empty_dir --chown=homelab:homelab /empty/ /output/home/homelab/
+COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
+COPY --from=entrypoint --chown=homelab:homelab /homelab/entrypoint-final.sh /output/usr/local/bin/docker-entrypoint.sh
 ARG CROSSROAD_TYPE="placeholder"
-COPY ./docker-images/crossroad/icons/${CROSSROAD_TYPE}/ /app/public/icons/
-COPY ./docker-images/crossroad/favicon/ /app/public/icons/favicon/
-COPY --from=empty_dir /empty /app/config/logs
+COPY --chown=homelab:homelab ./docker-images/crossroad/icons/${CROSSROAD_TYPE}/ /output/app/public/icons/
+COPY --chown=homelab:homelab ./docker-images/crossroad/favicon/ /output/app/public/icons/favicon/
+COPY --from=empty_dir --chown=homelab:homelab /empty/ /output/app/config/logs/
 
 ### Final ###
 
@@ -184,21 +204,19 @@ FROM ghcr.io/gethomepage/homepage:v2.8.0@sha256:019d8f063a7299e7c1c51ee4a70b6922
 LABEL build.user="matejkosiarcik" \
     dev.dozzle.icon="none"
 USER root
-RUN rm -rf '/app/.next/server/pages' '/app/config' '/app/config/logs'
-COPY --from=prefinal /etc/group /etc/passwd /etc/shadow /etc/
-RUN chown -R homelab:homelab '/app'
-COPY --from=prefinal --chown=homelab:homelab /homelab /homelab
-COPY --from=prefinal --chown=homelab:homelab /home/homelab /home/homelab
-COPY --from=prefinal --chown=homelab:homelab /app/public/icons /app/public/icons
-COPY --from=prefinal --chown=homelab:homelab /fsroot/entrypoint/docker-entrypoint.sh /usr/local/bin/
-COPY --from=prefinal --chown=homelab:homelab /app/config/logs /app/config/logs
-ENV HOMELAB_CONTAINER_NAME="crossroad" \
+RUN --mount=type=bind,from=prefinal,source=/etc/passwd,target=/etc/passwd,readonly \
+    --mount=type=bind,from=prefinal,source=/etc/group,target=/etc/group,readonly \
+    rm -rf '/usr/share/zoneinfo' '/app/.next/server/pages' '/app/config' '/app/config/logs' && \
+    chown -R homelab:homelab '/app'
+COPY --from=prefinal /output/ /
+ENV HOME="/home/homelab" \
+    HOMELAB_CONTAINER_NAME="crossroad" \
     HOMELAB_CONTAINER_VARIANT="default" \
     HOMEPAGE_AUTH_ENABLED="false" \
     HOMEPAGE_AUTH_PASSWORD="" \
     HOMEPAGE_AUTH_SECRET="" \
     HOMEPAGE_MCP_ENABLED="false" \
     PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
-    TZ="Europe/Bratislava"
+    TZ="UTC"
 USER homelab
 HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:${PORT}/api/healthcheck\",\"status\":\"200\",\"bodyRegex\":\"^up\"}" ]

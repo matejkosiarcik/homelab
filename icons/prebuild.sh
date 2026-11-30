@@ -226,10 +226,8 @@ fi
 
 # ReportPortal migrations
 if should_generate_icon "${tmpdir}/other/reportportal.svg" "${input_dir}/gitman-repositories/bash-logo/assets/Logos/Icons/SVG/512x512_white.svg" "${output_dir}/reportportal-migrations.png"; then
-    # TODO: Merge this call into a single magick call
-    convert_image_draft 'magick -density 2000 -background none -bordercolor transparent INPUT_FILE -resize 1000x1000 OUTPUT_FILE' "${tmpdir}/other/reportportal.svg" "${tmpdir}/reportportal.png"
     magick -size 1000x1000 xc:none \
-        \( "${tmpdir}/reportportal.png" -background none -resize 812x812 \) -gravity NorthWest -geometry +0+200 -composite \
+        \( -density 2000 -background none -bordercolor transparent "${tmpdir}/other/reportportal.svg" -resize 1000x1000 -resize 812x812 \) -gravity NorthWest -geometry +0+200 -composite \
         \( "${input_dir}/gitman-repositories/bash-logo/assets/Logos/Icons/SVG/512x512_white.svg" -background none -resize 400x400 \) -gravity NorthEast -geometry +0+0 -composite \
         "${tmpdir}/reportportal-migrations.png"
     convert_image_full "${tmpdir}/reportportal-migrations.png" "${output_dir}/reportportal-migrations.png"

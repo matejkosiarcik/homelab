@@ -53,7 +53,7 @@ FROM node:26.13.1-slim@sha256:abe7e5a82b61a8ef67b315b85497c9e65173387ccf2f4a0292
 USER root
 WORKDIR /homelab
 COPY ./docker-images/prebudget/backend/package-lock.json ./docker-images/prebudget/backend/package.json /homelab/
-COPY --from=npmconfig /root/.npmrc /root/.npmrc
+COPY --from=npmconfig /root/.npmrc /root/
 RUN --mount=type=cache,target=/root/.npm,sharing=shared,id=homelab_nodejs_npmcache \
     NODE_OPTIONS=--dns-result-order=ipv4first npm ci --no-audit --no-fund --no-progress --no-save --loglevel=error --prefer-offline
 COPY ./docker-images/prebudget/backend/tsconfig.json /homelab/
@@ -67,7 +67,7 @@ FROM node:26.13.1-slim@sha256:abe7e5a82b61a8ef67b315b85497c9e65173387ccf2f4a0292
 USER root
 WORKDIR /homelab
 COPY ./docker-images/prebudget/frontend/package-lock.json ./docker-images/prebudget/frontend/package.json /homelab/
-COPY --from=npmconfig /root/.npmrc /root/.npmrc
+COPY --from=npmconfig /root/.npmrc /root/
 RUN --mount=type=cache,target=/root/.npm,sharing=shared,id=homelab_nodejs_npmcache \
     NODE_OPTIONS=--dns-result-order=ipv4first npm ci --no-audit --no-fund --no-progress --no-save --loglevel=error --prefer-offline
 COPY ./docker-images/prebudget/frontend/index.html ./docker-images/prebudget/frontend/tsconfig.json ./docker-images/prebudget/frontend/vite.config.ts ./docker-images/prebudget/frontend/terser.json /homelab/
@@ -82,10 +82,15 @@ RUN npm run build && \
 FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS healthcheck_build
 USER root
 WORKDIR /homelab
+RUN apk add --no-cache binutils file
 COPY ./docker-images/.shared/healthchecks/http-healthcheck/main.go ./docker-images/.shared/healthchecks/http-healthcheck/go.mod ./docker-images/.shared/healthchecks/http-healthcheck/go.sum /homelab/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
-    CGO_ENABLED=0 GOOS=linux go build -installsuffix cgo -o './healthcheck' .
+    CGO_ENABLED='0' GOOS='linux' go build -installsuffix cgo -o './healthcheck' . && \
+    strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' './healthcheck' && \
+    chmod 0555 '/homelab/healthcheck'
+COPY ./docker-images/.shared/build-utils/validate-executable.sh '/homelab/'
+RUN sh './validate-executable.sh' './healthcheck'
 
 ### Other ###
 
@@ -118,25 +123,39 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_package_c
         ca-certificates >'/dev/null' && \
     rm -rf /var/lib/apt/lists/*
 
+### Timezone data ###
+
+FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS tzdata
+USER root
+RUN apk add --no-cache tzdata && \
+    mkdir -p '/homelab/zoneinfo/Etc' '/homelab/zoneinfo/Europe' && \
+    cp -L '/usr/share/zoneinfo/UTC' '/usr/share/zoneinfo/GMT' '/usr/share/zoneinfo/CET' '/homelab/zoneinfo/' && \
+    cp -L '/usr/share/zoneinfo/Etc/UTC' '/usr/share/zoneinfo/Etc/GMT' '/homelab/zoneinfo/Etc/' && \
+    cp -L '/usr/share/zoneinfo/Europe/Bratislava' '/usr/share/zoneinfo/Europe/Prague' '/homelab/zoneinfo/Europe/'
+
 ### Prefinal ###
 
 FROM scratch AS homelab_dir
 USER root
-WORKDIR /homelab
-COPY --from=empty_dir /empty /homelab/logs
-COPY ./docker-images/prebudget/main.sh /homelab/
-COPY ./docker-images/prebudget/icons/favicon.png ./docker-images/prebudget/icons/favicon.ico /homelab/icons/
-COPY --from=healthcheck_build /homelab/healthcheck /homelab/bin/
-COPY --from=nodejs_backend_build /homelab/package.json /homelab/
-COPY --from=nodejs_backend_build /homelab/node_modules /homelab/node_modules
-COPY --from=nodejs_backend_build /homelab/dist /homelab/dist
-COPY --from=nodejs_frontend_build /homelab/dist /homelab/www
+COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
+COPY --from=empty_dir --chown=homelab:homelab /empty/ /homelab/
+COPY --from=empty_dir --chown=homelab:homelab /empty/ /homelab/logs/
+COPY --from=healthcheck_build --chown=homelab:homelab /homelab/healthcheck /homelab/bin/
+COPY --from=nodejs_backend_build --chown=homelab:homelab /homelab/package.json /homelab/
+COPY --from=nodejs_backend_build --chown=homelab:homelab /homelab/node_modules/ /homelab/node_modules/
+COPY --from=nodejs_backend_build --chown=homelab:homelab /homelab/dist/ /homelab/dist/
+COPY --from=nodejs_frontend_build --chown=homelab:homelab /homelab/dist/ /homelab/www/
+COPY --chown=homelab:homelab ./docker-images/prebudget/main.sh /homelab/
+COPY --chown=homelab:homelab ./docker-images/prebudget/icons/favicon.png ./docker-images/prebudget/icons/favicon.ico /homelab/icons/
 
 FROM scratch AS prefinal
-COPY --from=user_setup /etc/group /etc/passwd /etc/shadow /etc/
-COPY --from=user_setup /home/homelab /home/homelab
-COPY --from=homelab_dir /homelab /homelab
-COPY --from=package_ca_certificates /etc/ssl/certs/ca-certificates.crt /fsroot/certs/
+COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
+COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /output/etc/
+COPY --from=empty_dir --chown=0:0 /empty/ /output/home/
+COPY --from=tzdata --chown=0:0 /homelab/zoneinfo/ /output/usr/share/zoneinfo/
+COPY --from=package_ca_certificates --chown=0:0 /etc/ssl/certs/ca-certificates.crt /output/etc/ssl/certs/
+COPY --from=empty_dir --chown=homelab:homelab /empty/ /output/home/homelab/
+COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 
 ### Final ###
 
@@ -144,17 +163,16 @@ FROM node:26.13.1-slim@sha256:abe7e5a82b61a8ef67b315b85497c9e65173387ccf2f4a0292
 LABEL build.user="matejkosiarcik" \
     dev.dozzle.icon="none"
 USER root
-COPY --from=prefinal /etc/group /etc/passwd /etc/shadow /etc/
-COPY --from=prefinal --chown=homelab:homelab /homelab /homelab
-COPY --from=prefinal --chown=homelab:homelab /home/homelab /home/homelab
-COPY --from=prefinal --chown=homelab:homelab /fsroot/certs /etc/ssl/certs
+RUN rm -rf '/usr/share/zoneinfo'
+COPY --from=prefinal /output/ /
 WORKDIR /homelab
-ENV HOMELAB_CONTAINER_NAME="prebudget" \
+ENV HOME="/home/homelab" \
+    HOMELAB_CONTAINER_NAME="prebudget" \
     HOMELAB_CONTAINER_VARIANT="default" \
     HOMELAB_CRON_SKIP_INITIAL="1" \
     PASSWORD_ENCRYPTED="" \
     PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
-    TZ="Europe/Bratislava"
+    TZ="UTC"
 USER homelab
 HEALTHCHECK --interval=10s --start-period=5m --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:8080/.health\"}" ]
 ENTRYPOINT [ "/bin/sh", "/homelab/main.sh" ]

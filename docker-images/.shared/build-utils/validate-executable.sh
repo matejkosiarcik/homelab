@@ -28,6 +28,15 @@ if [ "${#}" -lt 1 ]; then
     exit 1
 fi
 
+if ! executable_mode="$(stat -c '%a' "${1}" 2>&1)"; then
+    log ERROR "$(printf 'Could not inspect executable mode %s: %s' "${1}" "${executable_mode}")"
+    exit 1
+fi
+if [ "${executable_mode}" != '555' ]; then
+    log ERROR "$(printf 'Executable mode is not 0555: %s (mode %s)' "${1}" "${executable_mode}")"
+    exit 1
+fi
+
 if ! executable_info="$(file "${1}" 2>&1)"; then
     log ERROR "$(printf 'Could not inspect executable %s: %s' "${1}" "${executable_info}")"
     exit 1
@@ -54,6 +63,26 @@ if ! printf '%s\n' "${executable_info}" | grep -q 'ELF'; then
     log ERROR "Executable is not an ELF binary: ${executable_info}"
     exit 1
 fi
+if ! elf_header="$(readelf -h "${1}" 2>&1)"; then
+    log ERROR "Could not inspect ELF header: ${elf_header}"
+    exit 1
+fi
+if ! printf '%s\n' "${elf_header}" | grep -Eq 'Type:[[:space:]]+(EXEC|DYN)([[:space:]]|$)' || ! printf '%s\n' "${executable_info}" | grep -qi 'executable'; then
+    log ERROR "Executable is not an ELF executable: ${1}"
+    exit 1
+fi
+if ! section_headers="$(readelf -SW "${1}" 2>&1)"; then
+    log ERROR "Could not inspect ELF sections: ${section_headers}"
+    exit 1
+fi
+if unwanted_sections="$(printf '%s\n' "${section_headers}" | grep -E '[[:space:]]\.(note\.go\.buildid|note\.gnu\.build-id|debug([_.][[:alnum:]_.]+)?|zdebug_[[:alnum:]_.]+|gnu_debug(link|altlink)|comment)([[:space:]]|$)')"; then
+    log ERROR "$(printf 'Executable contains unwanted ELF sections: %s' "${unwanted_sections}")"
+    exit 1
+fi
+if symbol_sections="$(printf '%s\n' "${section_headers}" | grep -E '[[:space:]]\.(symtab|symtab_shndx|strtab)([[:space:]]|$)')"; then
+    log ERROR "$(printf 'Executable contains symbol table sections: %s' "${symbol_sections}")"
+    exit 1
+fi
 if ! program_headers="$(readelf -l "${1}" 2>&1)"; then
     log ERROR "Could not inspect program headers: ${program_headers}"
     exit 1
@@ -66,8 +95,8 @@ if printf '%s\n' "${program_headers}" | grep -q 'INTERP'; then
     log ERROR "Executable requires an ELF interpreter: ${1}"
     exit 1
 fi
-if printf '%s\n' "${dynamic_section}" | grep -q '(NEEDED)'; then
-    log ERROR "Executable requires shared libraries: ${1}"
+if printf '%s\n' "${dynamic_section}" | grep -Eq '\((NEEDED|RPATH|RUNPATH|TEXTREL)\)'; then
+    log ERROR "Executable requires shared libraries or has dynamic-linker metadata: ${1}"
     exit 1
 fi
 

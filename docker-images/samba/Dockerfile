@@ -42,8 +42,9 @@ RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcach
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     envsubst_version="$(grep "github.com/a8m/envsubst" <'/homelab/go.mod' | cut -d ' ' -f 3)" && \
     go install -ldflags='-s -w -buildid=' -buildvcs=false "github.com/a8m/envsubst/cmd/envsubst@${envsubst_version}" && \
-    strip --strip-all '/go/bin/envsubst' && \
-    mv '/go/bin/envsubst' '/homelab/envsubst'
+    strip --strip-all --remove-section='.comment' '/go/bin/envsubst' && \
+    mv '/go/bin/envsubst' '/homelab/envsubst' && \
+    chmod 0555 '/homelab/envsubst'
 COPY ./docker-images/.shared/build-utils/validate-executable.sh /homelab/
 RUN sh './validate-executable.sh' '/homelab/envsubst'
 
@@ -68,12 +69,12 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_samba_pro
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
         git retry >'/dev/null' && \
     rm -rf /var/lib/apt/lists/*
-COPY --from=gitman /homelab/python-vendor /homelab/python-vendor
+COPY --from=gitman /homelab/python-vendor/ /homelab/python-vendor/
 ENV GITMAN_CACHE="/root/.gitcache" \
     PATH="/homelab/python-vendor/bin:${PATH}" \
     PYTHONPATH="/homelab/python-vendor"
 COPY ./docker-images/samba/prometheus-exporter/gitman.yml /homelab/
-COPY --from=gitconfig /root/.gitconfig /root/.gitconfig
+COPY --from=gitconfig /root/.gitconfig /root/
 RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_gitcache \
     retry --times=3 -- gitman install --quiet && \
     mkdir -p '/root/.gitcache-copy' && \
@@ -94,9 +95,10 @@ ENV CGO_ENABLED="0"
 WORKDIR /homelab/samba_exporter
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
-    './build.sh' build && \
-    strip --strip-all --remove-section=.note.go.buildid --remove-section=.note.gnu.build-id './bin/samba_exporter' && \
-    strip --strip-all --remove-section=.note.go.buildid --remove-section=.note.gnu.build-id './bin/samba_statusd'
+    PATH=".:${PATH}" build.sh build && \
+    strip --strip-all --remove-section='.comment' --remove-section=.note.go.buildid --remove-section=.note.gnu.build-id './bin/samba_exporter' && \
+    strip --strip-all --remove-section='.comment' --remove-section=.note.go.buildid --remove-section=.note.gnu.build-id './bin/samba_statusd' && \
+    chmod 0555 '/homelab/samba_exporter/bin/samba_exporter' '/homelab/samba_exporter/bin/samba_statusd'
 WORKDIR /homelab
 COPY ./docker-images/.shared/build-utils/validate-executable.sh /homelab/
 RUN sh './validate-executable.sh' './samba_exporter/bin/samba_exporter' && \
@@ -107,10 +109,15 @@ RUN sh './validate-executable.sh' './samba_exporter/bin/samba_exporter' && \
 FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS healthcheck_build
 USER root
 WORKDIR /homelab
+RUN apk add --no-cache binutils file
 COPY ./docker-images/.shared/healthchecks/http-healthcheck/main.go ./docker-images/.shared/healthchecks/http-healthcheck/go.mod ./docker-images/.shared/healthchecks/http-healthcheck/go.sum /homelab/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
-    CGO_ENABLED=0 GOOS=linux go build -installsuffix cgo -o './healthcheck' .
+    CGO_ENABLED='0' GOOS='linux' go build -installsuffix cgo -o './healthcheck' . && \
+    strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' './healthcheck' && \
+    chmod 0555 '/homelab/healthcheck'
+COPY ./docker-images/.shared/build-utils/validate-executable.sh '/homelab/'
+RUN sh './validate-executable.sh' './healthcheck'
 
 ### App config ###
 
@@ -135,22 +142,35 @@ RUN sh '/homelab/create-user.sh' && \
     pwconv && \
     passwd --lock homelab
 
+### Timezone data ###
+
+FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS tzdata
+USER root
+RUN apk add --no-cache tzdata && \
+    mkdir -p '/homelab/zoneinfo/Etc' '/homelab/zoneinfo/Europe' && \
+    cp -L '/usr/share/zoneinfo/UTC' '/usr/share/zoneinfo/GMT' '/usr/share/zoneinfo/CET' '/homelab/zoneinfo/' && \
+    cp -L '/usr/share/zoneinfo/Etc/UTC' '/usr/share/zoneinfo/Etc/GMT' '/homelab/zoneinfo/Etc/' && \
+    cp -L '/usr/share/zoneinfo/Europe/Bratislava' '/usr/share/zoneinfo/Europe/Prague' '/homelab/zoneinfo/Europe/'
+
 ### Prefinal ###
 
 FROM scratch AS homelab_dir
-WORKDIR /homelab
-COPY --from=app_config /homelab/smb.conf /homelab/
-COPY ./docker-images/samba/entrypoint.sh /homelab/
-COPY ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
-COPY --from=healthcheck_build /homelab/healthcheck /homelab/bin/
-COPY --from=empty_dir /empty /homelab/logs/samba
+COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
+COPY --from=empty_dir --chown=homelab:homelab /empty/ /homelab/
+COPY --from=app_config --chown=homelab:homelab /homelab/smb.conf /homelab/
+COPY --from=healthcheck_build --chown=homelab:homelab /homelab/healthcheck /homelab/bin/
+COPY --from=empty_dir --chown=homelab:homelab /empty/ /homelab/logs/samba/
+COPY --chown=homelab:homelab ./docker-images/samba/entrypoint.sh ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
 
 FROM scratch AS prefinal
-COPY --from=user_setup /etc/group /etc/passwd /etc/shadow /etc/
-COPY --from=user_setup /home/homelab /home/homelab
-COPY --from=homelab_dir /homelab /homelab
-COPY --from=envsubst_build /homelab/envsubst /fsroot/usr/bin/
-COPY --from=samba_exporter_build /homelab/samba_exporter/bin /fsroot/usr/bin/
+COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
+COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /output/etc/
+COPY --from=empty_dir --chown=0:0 /empty/ /output/home/
+COPY --from=tzdata --chown=0:0 /homelab/zoneinfo/ /output/usr/share/zoneinfo/
+COPY --from=envsubst_build --chown=0:0 /homelab/envsubst /output/usr/bin/
+COPY --from=samba_exporter_build --chown=0:0 /homelab/samba_exporter/bin/ /output/usr/bin/
+COPY --from=empty_dir --chown=homelab:homelab /empty/ /output/home/homelab/
+COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 
 ### Final ###
 
@@ -223,11 +243,9 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_samba_fin
         '/usr/sbin/eventlogadm' \
         '/usr/sbin/nmbd' \
         '/usr/share/samba/is-configured' \
-        '/usr/share/samba/update-apparmor-samba-profile'
-COPY --from=prefinal /etc/group /etc/passwd /etc/shadow /etc/
-COPY --from=prefinal --chown=homelab:homelab /home/homelab /home/homelab
-COPY --from=prefinal --chown=homelab:homelab /homelab /homelab
-COPY --from=prefinal /fsroot/usr/bin/ /usr/bin/
+        '/usr/share/samba/update-apparmor-samba-profile' && \
+    rm -rf '/usr/share/zoneinfo'
+COPY --from=prefinal /output/ /
 WORKDIR /homelab
 ENV HOMELAB_CONTAINER_NAME="samba" \
     HOMELAB_CONTAINER_VARIANT="default" \
@@ -235,6 +253,6 @@ ENV HOMELAB_CONTAINER_NAME="samba" \
     SAMBA_GROUP="homelab" \
     SAMBA_PASSWORD="" \
     SAMBA_USERNAME="homelab" \
-    TZ="Europe/Bratislava"
+    TZ="UTC"
 HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "su", "--shell", "/bin/sh", "--command", "exec healthcheck --endpoint '{\"url\":\"tcp://localhost:139\"}' --endpoint '{\"url\":\"tcp://localhost:445\"}' --endpoint '{\"url\":\"http://localhost:9922/metrics\"}' --endpoint '{\"url\":\"process:///samba_statusd\"}'", "homelab" ]
 ENTRYPOINT [ "/bin/sh", "/homelab/entrypoint.sh" ]

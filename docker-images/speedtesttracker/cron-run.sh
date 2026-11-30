@@ -6,7 +6,7 @@
 # shellcheck disable=SC2093
 exec \
     s6-setuidgid abc \
-    env HOME='/home/homelab' USER=abc LOGNAME=abc SHELL='/bin/sh' \
+    env HOME='/home/homelab' USER='abc' LOGNAME='abc' SHELL='/bin/sh' \
     'supercronic' \
     -split-logs \
     '/homelab/crontabs/abc'
