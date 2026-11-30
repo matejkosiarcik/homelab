@@ -74,7 +74,8 @@ WORKDIR /homelab/stunnel
 RUN PATH=".:${PATH}" configure --prefix='/homelab' --with-ssl='/usr' --disable-shared --disable-systemd --disable-libwrap && \
     make -j"$(getconf _NPROCESSORS_ONLN)" && \
     gcc -static -no-pie -Wl,--build-id=none,-z,noexecstack -o '/homelab/stunnel-bin' src/stunnel-*.o -lssl -lcrypto -lz && \
-    strip --strip-all '/homelab/stunnel-bin'
+    strip --strip-all --remove-section='.comment' '/homelab/stunnel-bin' && \
+    chmod 0555 '/homelab/stunnel-bin'
 COPY ./docker-images/.shared/build-utils/validate-executable.sh /homelab/
 RUN sh '/homelab/validate-executable.sh' '/homelab/stunnel-bin'
 
@@ -131,6 +132,7 @@ RUN tag="$(cat '/homelab/curl-tag.txt')" && \
     mkdir -p "${tmpdir}/curl.d" && \
     tar -xJf "${tmpdir}/curl.tar.xz" -C "${tmpdir}/curl.d" && \
     cp "${tmpdir}/curl.d/curl" '/homelab/curl' && \
+    chmod 0555 '/homelab/curl' && \
     rm -rf "${tmpdir}"
 
 ### Other ###
@@ -138,7 +140,8 @@ RUN tag="$(cat '/homelab/curl-tag.txt')" && \
 FROM busybox:1.38.0-uclibc@sha256:b2e35951f72501f6a99f1bf45bcfe6d4795be08c518c2f97d0ed2fe776958a3b AS busybox
 USER root
 RUN mkdir -p '/fsroot/bin' && \
-    cp -a '/bin/busybox' '/bin/date' '/bin/sh' '/bin/mktemp' '/bin/rm' '/bin/sleep' '/bin/timeout' '/fsroot/bin/'
+    cp -a '/bin/busybox' '/bin/date' '/bin/sh' '/bin/mktemp' '/bin/rm' '/bin/sleep' '/bin/timeout' '/fsroot/bin/' && \
+    find '/fsroot/bin' -type f -exec chmod 0555 {} \;
 
 ### App ###
 
@@ -154,7 +157,8 @@ COPY ./docker-images/.shared/healthchecks/http-healthcheck/main.go ./docker-imag
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     CGO_ENABLED='0' GOOS='linux' go build -installsuffix cgo -o './healthcheck' . && \
-    strip --strip-all --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' './healthcheck'
+    strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' './healthcheck' && \
+    chmod 0555 '/homelab/healthcheck'
 COPY ./docker-images/.shared/build-utils/validate-executable.sh '/homelab/'
 RUN sh './validate-executable.sh' './healthcheck'
 

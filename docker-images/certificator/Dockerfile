@@ -66,7 +66,8 @@ WORKDIR /homelab/supercronic
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     go build -ldflags='-s -w -buildid=' -buildvcs=false && \
-    strip --strip-all supercronic
+    strip --strip-all --remove-section='.comment' supercronic && \
+    chmod 0555 '/homelab/supercronic/supercronic'
 WORKDIR /homelab
 COPY ./docker-images/.shared/build-utils/validate-executable.sh /homelab/
 RUN sh './validate-executable.sh' './supercronic/supercronic'
@@ -81,7 +82,8 @@ COPY ./docker-images/.shared/healthchecks/http-healthcheck/main.go ./docker-imag
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     CGO_ENABLED='0' GOOS='linux' go build -installsuffix cgo -o './healthcheck' . && \
-    strip --strip-all --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' './healthcheck'
+    strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' './healthcheck' && \
+    chmod 0555 '/homelab/healthcheck'
 COPY ./docker-images/.shared/build-utils/validate-executable.sh '/homelab/'
 RUN sh './validate-executable.sh' './healthcheck'
 
@@ -147,6 +149,7 @@ RUN tag="$(cat '/homelab/curl-tag.txt')" && \
     mkdir -p "${tmpdir}/curl.d" && \
     tar -xJf "${tmpdir}/curl.tar.xz" -C "${tmpdir}/curl.d" && \
     cp "${tmpdir}/curl.d/curl" '/homelab/curl' && \
+    chmod 0555 '/homelab/curl' && \
     rm -rf "${tmpdir}"
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_dir

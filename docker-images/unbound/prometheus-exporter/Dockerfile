@@ -66,7 +66,8 @@ WORKDIR /homelab/unbound_exporter
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     go build -ldflags='-s -w -buildid=' -buildvcs=false && \
-    strip --strip-all unbound_exporter
+    strip --strip-all --remove-section='.comment' unbound_exporter && \
+    chmod 0555 '/homelab/unbound_exporter/unbound_exporter'
 WORKDIR /homelab
 COPY ./docker-images/.shared/build-utils/validate-executable.sh /homelab/
 RUN sh './validate-executable.sh' './unbound_exporter/unbound_exporter'
@@ -81,7 +82,8 @@ COPY ./docker-images/.shared/healthchecks/http-healthcheck/main.go ./docker-imag
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     CGO_ENABLED='0' GOOS='linux' go build -installsuffix cgo -o './healthcheck' . && \
-    strip --strip-all --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' './healthcheck'
+    strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' './healthcheck' && \
+    chmod 0555 '/homelab/healthcheck'
 COPY ./docker-images/.shared/build-utils/validate-executable.sh '/homelab/'
 RUN sh './validate-executable.sh' './healthcheck'
 
@@ -90,7 +92,8 @@ RUN sh './validate-executable.sh' './healthcheck'
 FROM busybox:1.38.0-uclibc@sha256:b2e35951f72501f6a99f1bf45bcfe6d4795be08c518c2f97d0ed2fe776958a3b AS busybox
 USER root
 RUN mkdir -p '/fsroot/bin' && \
-    cp -a '/bin/busybox' '/bin/date' '/bin/sh' '/bin/sleep' '/bin/timeout' '/bin/mktemp' '/bin/rm' '/fsroot/bin/'
+    cp -a '/bin/busybox' '/bin/date' '/bin/sh' '/bin/sleep' '/bin/timeout' '/bin/mktemp' '/bin/rm' '/fsroot/bin/' && \
+    find '/fsroot/bin' -type f -exec chmod 0555 {} \;
 
 ### User setup ###
 

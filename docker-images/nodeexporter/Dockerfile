@@ -75,7 +75,8 @@ RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcach
     go mod init 'homelab-node-exporter-build' && \
     go get "github.com/prometheus/node_exporter@${version}" && \
     go build -ldflags="-s -w -buildid= -X github.com/prometheus/common/version.Version=${version#v}" -buildvcs=false -o './node_exporter' 'github.com/prometheus/node_exporter' && \
-    strip --strip-all './node_exporter'
+    strip --strip-all --remove-section='.comment' './node_exporter' && \
+    chmod 0555 '/homelab/node_exporter'
 COPY ./docker-images/.shared/build-utils/validate-executable.sh /homelab/
 RUN sh './validate-executable.sh' './node_exporter'
 
@@ -89,7 +90,8 @@ COPY ./docker-images/.shared/healthchecks/http-healthcheck/main.go ./docker-imag
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     CGO_ENABLED='0' GOOS='linux' go build -installsuffix cgo -o './healthcheck' . && \
-    strip --strip-all --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' './healthcheck'
+    strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' './healthcheck' && \
+    chmod 0555 '/homelab/healthcheck'
 COPY ./docker-images/.shared/build-utils/validate-executable.sh '/homelab/'
 RUN sh './validate-executable.sh' './healthcheck'
 

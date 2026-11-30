@@ -66,7 +66,8 @@ WORKDIR /homelab/supercronic
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     go build -ldflags='-s -w -buildid=' -buildvcs=false && \
-    strip --strip-all supercronic
+    strip --strip-all --remove-section='.comment' supercronic && \
+    chmod 0555 '/homelab/supercronic/supercronic'
 WORKDIR /homelab
 COPY ./docker-images/.shared/build-utils/validate-executable.sh /homelab/
 RUN sh './validate-executable.sh' './supercronic/supercronic'
@@ -81,7 +82,8 @@ COPY ./docker-images/.shared/healthchecks/http-healthcheck/main.go ./docker-imag
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     CGO_ENABLED='0' GOOS='linux' go build -installsuffix cgo -o './healthcheck' . && \
-    strip --strip-all --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' './healthcheck'
+    strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' './healthcheck' && \
+    chmod 0555 '/homelab/healthcheck'
 COPY ./docker-images/.shared/build-utils/validate-executable.sh '/homelab/'
 RUN sh './validate-executable.sh' './healthcheck'
 

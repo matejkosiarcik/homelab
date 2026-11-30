@@ -67,7 +67,8 @@ WORKDIR /homelab/supercronic
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     go build -ldflags='-s -w -buildid=' -buildvcs=false && \
-    strip --strip-all supercronic
+    strip --strip-all --remove-section='.comment' supercronic && \
+    chmod 0555 '/homelab/supercronic/supercronic'
 WORKDIR /homelab
 COPY ./docker-images/.shared/build-utils/validate-executable.sh /homelab/
 RUN sh './validate-executable.sh' './supercronic/supercronic'
@@ -89,7 +90,8 @@ COPY ./docker-images/.shared/healthchecks/http-healthcheck/main.go ./docker-imag
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     CGO_ENABLED='0' GOOS='linux' go build -installsuffix cgo -o './healthcheck' . && \
-    strip --strip-all --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' './healthcheck'
+    strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' './healthcheck' && \
+    chmod 0555 '/homelab/healthcheck'
 COPY ./docker-images/.shared/build-utils/validate-executable.sh '/homelab/'
 RUN sh './validate-executable.sh' './healthcheck'
 
@@ -139,7 +141,7 @@ FROM scratch AS homelab_dir
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=empty_dir --chown=homelab:homelab /empty/ /homelab/
 COPY --from=healthcheck_build --chown=homelab:homelab /homelab/healthcheck /homelab/bin/
-COPY --from=speedtesttracker_config --chown=homelab:homelab --chmod=0555 /homelab/crontabs/abc /homelab/crontabs/
+COPY --from=speedtesttracker_config --chown=homelab:homelab /homelab/crontabs/abc /homelab/crontabs/
 
 FROM scratch AS prefinal
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
@@ -150,7 +152,7 @@ COPY --from=tzdata --chown=0:0 /homelab/zoneinfo/ /output/usr/share/zoneinfo/
 COPY --from=supercronic_build --chown=0:0 /homelab/supercronic/supercronic /output/usr/bin/
 COPY --from=empty_dir --chown=homelab:homelab /empty/ /output/home/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
-COPY --chown=homelab:homelab --chmod=0755 ./docker-images/speedtesttracker/cron-run.sh /output/etc/s6-overlay/s6-rc.d/svc-cron/run
+COPY --chown=homelab:homelab ./docker-images/speedtesttracker/cron-run.sh /output/etc/s6-overlay/s6-rc.d/svc-cron/run
 
 ### Final ###
 

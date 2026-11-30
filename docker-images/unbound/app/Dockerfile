@@ -81,7 +81,8 @@ RUN CFLAGS='-Os -flto=auto' LDFLAGS='-Os -flto=auto -Wl,-O1,--build-id=none' './
         --enable-fully-static \
         --disable-shared && \
     make -j"$(nproc)" unbound unbound-checkconf unbound-control && \
-    strip --strip-all './unbound' './unbound-checkconf' './unbound-control'
+    strip --strip-all --remove-section='.comment' './unbound' './unbound-checkconf' './unbound-control' && \
+    chmod 0555 '/homelab/unbound/unbound' '/homelab/unbound/unbound-checkconf' '/homelab/unbound/unbound-control'
 WORKDIR /homelab
 COPY ./docker-images/.shared/build-utils/validate-executable.sh /homelab/
 RUN sh '/homelab/validate-executable.sh' '/homelab/unbound/unbound' && \
@@ -97,7 +98,8 @@ RUN if [ "${CONFIG}" != 'blackhole' ]; then \
 FROM busybox:1.38.0-musl@sha256:80e38f9a1b39188b8bdb28879178edb322a4402b081a9aedda1924609decd6f6 AS busybox
 USER root
 RUN mkdir -p '/fsroot/bin' && \
-    cp -a '/bin/busybox' '/bin/chmod' '/bin/date' '/bin/ls' '/bin/mktemp' '/bin/rm' '/bin/sh' '/bin/touch' '/fsroot/bin/'
+    cp -a '/bin/busybox' '/bin/chmod' '/bin/date' '/bin/ls' '/bin/mktemp' '/bin/rm' '/bin/sh' '/bin/touch' '/fsroot/bin/' && \
+    find '/fsroot/bin' -type f -exec chmod 0555 {} \;
 
 ### Healthcheck ###
 
@@ -109,7 +111,8 @@ COPY ./docker-images/.shared/healthchecks/http-healthcheck/main.go ./docker-imag
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     CGO_ENABLED='0' GOOS='linux' go build -installsuffix cgo -o './healthcheck' . && \
-    strip --strip-all --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' './healthcheck'
+    strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' './healthcheck' && \
+    chmod 0555 '/homelab/healthcheck'
 COPY ./docker-images/.shared/build-utils/validate-executable.sh '/homelab/'
 RUN sh './validate-executable.sh' './healthcheck'
 

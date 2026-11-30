@@ -45,8 +45,9 @@ RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcach
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     envsubst_version="$(grep "github.com/a8m/envsubst" <'/homelab/go.mod' | cut -d ' ' -f 3)" && \
     go install -ldflags='-s -w -buildid=' -buildvcs=false "github.com/a8m/envsubst/cmd/envsubst@${envsubst_version}" && \
-    strip --strip-all '/go/bin/envsubst' && \
-    mv '/go/bin/envsubst' '/homelab/envsubst'
+    strip --strip-all --remove-section='.comment' '/go/bin/envsubst' && \
+    mv '/go/bin/envsubst' '/homelab/envsubst' && \
+    chmod 0555 '/homelab/envsubst'
 COPY ./docker-images/.shared/build-utils/validate-executable.sh /homelab/
 RUN sh './validate-executable.sh' '/homelab/envsubst'
 
@@ -119,13 +120,15 @@ WORKDIR /homelab
 RUN apk add --no-cache binutils file
 COPY --from=docker_cli_source /usr/local/bin/docker /homelab/docker
 COPY ./docker-images/.shared/build-utils/validate-executable.sh /homelab/
-RUN strip --strip-all --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/homelab/docker' && \
+RUN strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/homelab/docker' && \
+    chmod 0555 './docker' && \
     sh './validate-executable.sh' './docker'
 
 FROM busybox:1.38.0-uclibc@sha256:b2e35951f72501f6a99f1bf45bcfe6d4795be08c518c2f97d0ed2fe776958a3b AS busybox
 USER root
 RUN mkdir -p '/fsroot/bin' && \
-    cp -a '/bin/busybox' '/bin/date' '/bin/sh' '/bin/mktemp' '/bin/rm' '/fsroot/bin/'
+    cp -a '/bin/busybox' '/bin/date' '/bin/sh' '/bin/mktemp' '/bin/rm' '/fsroot/bin/' && \
+    find '/fsroot/bin' -type f -exec chmod 0555 {} \;
 
 FROM golang:1.27.4-trixie@sha256:430985542100b871e108ccc00e8dcc5eef08ca14ee5825e98ebf563d8ffec4ee AS runwisp_build_backend
 USER root
@@ -144,7 +147,8 @@ ENV CGO_ENABLED="0"
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     RELEASE=1 bash -o pipefail -c 'source "./scripts/metadata.sh" && go build -ldflags "$(runner_ldflags) -buildid=" -buildvcs=false -o "./runwisp" "./cmd/runwisp"' && \
-    strip --strip-all './runwisp'
+    strip --strip-all --remove-section='.comment' './runwisp' && \
+    chmod 0555 '/homelab/runwisp/apps/runwisp/runwisp'
 WORKDIR /homelab
 COPY ./docker-images/.shared/build-utils/validate-executable.sh /homelab/
 RUN sh './validate-executable.sh' './runwisp/apps/runwisp/runwisp'

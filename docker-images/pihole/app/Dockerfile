@@ -30,7 +30,8 @@ COPY ./docker-images/.shared/healthchecks/http-healthcheck/main.go ./docker-imag
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     CGO_ENABLED='0' GOOS='linux' go build -installsuffix cgo -o './healthcheck' . && \
-    strip --strip-all --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' './healthcheck'
+    strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' './healthcheck' && \
+    chmod 0555 '/homelab/healthcheck'
 COPY ./docker-images/.shared/build-utils/validate-executable.sh '/homelab/'
 RUN sh './validate-executable.sh' './healthcheck'
 
@@ -131,8 +132,8 @@ COPY --from=empty_dir --chown=0:0 /empty/ /output/usr/sbin/
 COPY --from=tzdata --chown=0:0 /homelab/zoneinfo/ /output/usr/share/zoneinfo/
 COPY --from=empty_dir --chown=homelab:homelab /empty/ /output/home/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
-COPY --chown=homelab:homelab --chmod=0777 ./docker-images/pihole/app/capsh.sh /output/usr/sbin/capsh
-COPY --chown=homelab:homelab --chmod=0777 ./docker-images/pihole/app/setcap.sh /output/usr/sbin/setcap
+COPY --chown=homelab:homelab ./docker-images/pihole/app/capsh.sh /output/usr/sbin/capsh
+COPY --chown=homelab:homelab ./docker-images/pihole/app/setcap.sh /output/usr/sbin/setcap
 
 ### Final ###
 
