@@ -62,7 +62,7 @@ RUN apk add --no-cache tzdata && \
 
 FROM jellyfin/jellyfin:12.4.20261026-211555@sha256:fea863d0cd9ec445985d9c75fc6ed64e38a1d2766cf0c250a33d553f4fc1b771 AS favicon
 USER root
-RUN mkdir -p '/output/jellyfin/jellyfin-web' && \
+RUN mkdir -p '/output' && \
     find '/jellyfin/jellyfin-web' -name 'favicon.*.ico' -type f -maxdepth 1 -exec cp {} '/output/favicon.ico' \; && \
     if [ ! -f '/output/favicon.ico' ]; then \
         printf 'Favicon not found\n' >&2 && \
@@ -87,7 +87,7 @@ COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/home/
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/usr/share/zoneinfo/
 COPY --from=tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr/share/zoneinfo/
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/jellyfin/jellyfin-web/
-COPY --from=favicon --chown=0:0 /output/jellyfin/jellyfin-web/favicon.ico /output/jellyfin/jellyfin-web/
+COPY --from=favicon --chown=0:0 /output/favicon.ico /output/jellyfin/jellyfin-web/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/home/homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
