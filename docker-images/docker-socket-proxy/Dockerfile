@@ -51,13 +51,14 @@ RUN version="$(cat '/homelab/stunnel-version.txt')" && \
     mkdir -p '/homelab/stunnel' && \
     tar -xzf "${archive}" --strip-components=1 -C '/homelab/stunnel'
 WORKDIR /homelab/stunnel
-RUN PATH=".:${PATH}" configure --prefix='/homelab' --with-ssl='/usr' --disable-shared --disable-systemd --disable-libwrap && \
+RUN mkdir -p '/output' && \
+    PATH=".:${PATH}" configure --prefix='/homelab' --with-ssl='/usr' --disable-shared --disable-systemd --disable-libwrap && \
     make -j"$(getconf _NPROCESSORS_ONLN)" && \
-    gcc -static -no-pie -Wl,--build-id=none,-z,noexecstack -o '/homelab/stunnel-bin' src/stunnel-*.o -lssl -lcrypto -lz && \
-    strip --strip-all --remove-section='.comment' '/homelab/stunnel-bin' && \
-    chmod 0555 '/homelab/stunnel-bin'
+    gcc -static -no-pie -Wl,--build-id=none,-z,noexecstack -o '/output/stunnel' src/stunnel-*.o -lssl -lcrypto -lz && \
+    strip --strip-all --remove-section='.comment' '/output/stunnel' && \
+    chmod 0555 '/output/stunnel'
 COPY ./docker-images/.shared/build-utils/validate-executable.sh /homelab/
-RUN sh '/homelab/validate-executable.sh' '/homelab/stunnel-bin'
+RUN sh '/homelab/validate-executable.sh' '/output/stunnel'
 
 ### User setup ###
 
@@ -120,8 +121,8 @@ RUN git apply --check '/docker-entrypoint.sh.patch' && \
     chmod 0555 '/docker-entrypoint.sh'
 
 FROM scratch AS app_final
-COPY --from=app /approot/ /approot/
-COPY --from=app_entrypoint --chmod=0555 /docker-entrypoint.sh /approot/
+COPY --from=app /approot/ /output/approot/
+COPY --from=app_entrypoint --chmod=0555 /docker-entrypoint.sh /output/approot/
 
 ### Timezone data ###
 
@@ -158,9 +159,9 @@ COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /output/et
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/home/
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/usr/share/zoneinfo/
 COPY --from=tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr/share/zoneinfo/
-COPY --from=app_final --chown=0:0 /approot/ /output/
+COPY --from=app_final --chown=0:0 /output/approot/ /output/
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/usr/bin/
-COPY --from=stunnel_build --chown=0:0 --chmod=0555 /homelab/stunnel-bin /output/usr/bin/stunnel
+COPY --from=stunnel_build --chown=0:0 --chmod=0555 /output/stunnel /output/usr/bin/stunnel
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/home/homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/

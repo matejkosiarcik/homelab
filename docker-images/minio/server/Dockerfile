@@ -4,6 +4,8 @@
 
 FROM coollabsio/minio:RELEASE.2025-10-15T17-29-55Z@sha256:69b55a1c1c5dc285ce04db96689f5b2102317fc77a50680a1874ca6efd1c87f9 AS minio
 USER root
+RUN mkdir -p '/output' && \
+    cp -a '/usr/bin/minio' '/output/minio'
 
 ### Healthcheck ###
 
@@ -71,7 +73,7 @@ COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/home/
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/usr/share/zoneinfo/
 COPY --from=tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr/share/zoneinfo/
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/usr/bin/
-COPY --from=minio --chown=0:0 /usr/bin/minio /output/usr/bin/
+COPY --from=minio --chown=0:0 /output/minio /output/usr/bin/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/home/homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/

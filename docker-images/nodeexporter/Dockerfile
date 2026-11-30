@@ -73,11 +73,12 @@ RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcach
     version="$(cat '/homelab/node-exporter-version.txt')" && \
     go mod init 'homelab-node-exporter-build' && \
     go get "github.com/prometheus/node_exporter@${version}" && \
-    CGO_ENABLED='0' GOOS='linux' go build -installsuffix cgo -ldflags="-s -w -buildid= -X github.com/prometheus/common/version.Version=${version#v}" -buildvcs=false -trimpath -o './node_exporter' 'github.com/prometheus/node_exporter' && \
-    strip --strip-all --remove-section='.comment' './node_exporter' && \
-    chmod 0555 '/homelab/node_exporter'
+    mkdir -p '/output' && \
+    CGO_ENABLED='0' GOOS='linux' go build -installsuffix cgo -ldflags="-s -w -buildid= -X github.com/prometheus/common/version.Version=${version#v}" -buildvcs=false -trimpath -o '/output/node_exporter' 'github.com/prometheus/node_exporter' && \
+    strip --strip-all --remove-section='.comment' '/output/node_exporter' && \
+    chmod 0555 '/output/node_exporter'
 COPY ./docker-images/.shared/build-utils/validate-executable.sh /homelab/
-RUN sh './validate-executable.sh' './node_exporter'
+RUN sh './validate-executable.sh' '/output/node_exporter'
 
 ### Healthcheck ###
 
@@ -145,7 +146,7 @@ COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/home/
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/usr/share/zoneinfo/
 COPY --from=tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr/share/zoneinfo/
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/usr/bin/
-COPY --from=nodeexporter_build --chown=0:0 --chmod=0555 /homelab/node_exporter /output/usr/bin/
+COPY --from=nodeexporter_build --chown=0:0 --chmod=0555 /output/node_exporter /output/usr/bin/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/home/homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/

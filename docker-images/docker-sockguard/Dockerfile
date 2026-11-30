@@ -52,10 +52,6 @@ COPY ./docker-images/docker-sockguard/config/${HOMELAB_APP_TYPE}.yaml /homelab/i
 RUN mkdir -p '/homelab/config' && \
     envsubst -no-digit -no-unset -no-empty -i '/homelab/input/sockguard.yaml' -o '/homelab/config/sockguard.yaml'
 
-### App ###
-
-FROM codeswhat/sockguard:2.4.10@sha256:af66f6dcab2d6c04c4a45823ea9b72549985bf1957dea3bb4382c1515ab9461e AS sockguard_app
-
 ### Other ###
 
 FROM busybox:1.38.0-uclibc@sha256:b2e35951f72501f6a99f1bf45bcfe6d4795be08c518c2f97d0ed2fe776958a3b AS busybox
@@ -63,6 +59,13 @@ USER root
 RUN mkdir -p '/fsroot/bin' && \
     cp -a '/bin/busybox' '/bin/date' '/bin/sh' '/bin/mktemp' '/bin/rm' '/fsroot/bin/' && \
     find '/fsroot/bin' -type f -exec chmod 0555 {} \;
+
+### App ###
+
+FROM codeswhat/sockguard:2.4.10@sha256:af66f6dcab2d6c04c4a45823ea9b72549985bf1957dea3bb4382c1515ab9461e AS sockguard_app
+USER root
+RUN --mount=from=busybox,source=/bin/busybox,target=/busybox,ro \
+    ["/busybox", "sh", "-c", "/busybox mkdir -p '/output' && /busybox cp -a '/sockguard' '/output/sockguard'"]
 
 ### User setup ###
 
@@ -116,7 +119,7 @@ COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/home/
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/usr/share/zoneinfo/
 COPY --from=tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr/share/zoneinfo/
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/usr/bin/
-COPY --from=sockguard_app --chown=0:0 /sockguard /output/usr/bin/
+COPY --from=sockguard_app --chown=0:0 /output/sockguard /output/usr/bin/
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/bin/
 COPY --from=busybox --chown=0:0 --chmod=0555 /fsroot/bin/ /output/bin/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/home/homelab/

@@ -33,7 +33,9 @@ COPY ./docker-images/.shared/homepage-helpers/src/ /homelab/src/
 RUN npm run build && \
     npx modclean --patterns default:safe --run --error-halt && \
     npx node-prune && \
-    npm prune --production
+    npm prune --production && \
+    mkdir -p '/output' && \
+    cp -a '/homelab/dist' '/output/'
 
 ### Healthcheck ###
 
@@ -110,8 +112,8 @@ COPY --from=runtime_dirs --chown=homelab:homelab /homelab/original/ /homelab/ori
 COPY --chown=homelab:homelab ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/config/
 COPY --chown=homelab:homelab ./docker-images/homepage/app/config/ /homelab/config/
-COPY --from=nodejs_build --chown=homelab:homelab /homelab/dist/main.js /homelab/config/custom.js
-COPY --from=nodejs_build --chown=homelab:homelab /homelab/dist/main.css /homelab/config/custom.css
+COPY --from=nodejs_build --chown=homelab:homelab /output/dist/main.js /homelab/config/custom.js
+COPY --from=nodejs_build --chown=homelab:homelab /output/dist/main.css /homelab/config/custom.css
 
 FROM scratch AS prefinal
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /etc/

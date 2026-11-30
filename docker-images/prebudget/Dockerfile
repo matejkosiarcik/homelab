@@ -61,7 +61,9 @@ COPY ./docker-images/prebudget/backend/src/ /homelab/src/
 RUN npm run build && \
     npx modclean --patterns default:safe --run --error-halt && \
     npx node-prune && \
-    npm prune --production
+    npm prune --production && \
+    mkdir -p '/output' && \
+    cp -a '/homelab/package.json' '/homelab/node_modules' '/homelab/dist' '/output/'
 
 FROM node:26.13.1-slim@sha256:abe7e5a82b61a8ef67b315b85497c9e65173387ccf2f4a029248184b8e020be5 AS nodejs_frontend_build
 USER root
@@ -75,7 +77,9 @@ COPY ./docker-images/prebudget/frontend/src/ /homelab/src/
 RUN npm run build && \
     npx modclean --patterns default:safe --run --error-halt && \
     npx node-prune && \
-    npm prune --production
+    npm prune --production && \
+    mkdir -p '/output' && \
+    cp -a '/homelab/package.json' '/homelab/node_modules' '/homelab/dist' '/output/'
 
 ### Healthcheck ###
 
@@ -145,13 +149,13 @@ COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/logs/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/bin/
 COPY --from=healthcheck_build --chown=homelab:homelab --chmod=0555 /output/healthcheck /homelab/bin/
-COPY --from=nodejs_backend_build --chown=homelab:homelab /homelab/package.json /homelab/
+COPY --from=nodejs_backend_build --chown=homelab:homelab /output/package.json /homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/node_modules/
-COPY --from=nodejs_backend_build --chown=homelab:homelab /homelab/node_modules/ /homelab/node_modules/
+COPY --from=nodejs_backend_build --chown=homelab:homelab /output/node_modules/ /homelab/node_modules/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/dist/
-COPY --from=nodejs_backend_build --chown=homelab:homelab /homelab/dist/ /homelab/dist/
+COPY --from=nodejs_backend_build --chown=homelab:homelab /output/dist/ /homelab/dist/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/www/
-COPY --from=nodejs_frontend_build --chown=homelab:homelab /homelab/dist/ /homelab/www/
+COPY --from=nodejs_frontend_build --chown=homelab:homelab /output/dist/ /homelab/www/
 COPY --chown=homelab:homelab ./docker-images/prebudget/main.sh /homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/icons/
 COPY --chown=homelab:homelab ./docker-images/prebudget/icons/favicon.png ./docker-images/prebudget/icons/favicon.ico /homelab/icons/

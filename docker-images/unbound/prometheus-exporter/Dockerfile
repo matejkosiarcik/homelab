@@ -64,12 +64,13 @@ COPY --from=unbound_prometheus_exporter_gitman /homelab/gitman-repositories/unbo
 WORKDIR /homelab/unbound_exporter
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
-    CGO_ENABLED='0' GOOS='linux' go build -installsuffix cgo -ldflags='-s -w -buildid=' -buildvcs=false -trimpath && \
-    strip --strip-all --remove-section='.comment' unbound_exporter && \
-    chmod 0555 '/homelab/unbound_exporter/unbound_exporter'
+    mkdir -p '/output' && \
+    CGO_ENABLED='0' GOOS='linux' go build -installsuffix cgo -o '/output/unbound_exporter' -ldflags='-s -w -buildid=' -buildvcs=false -trimpath && \
+    strip --strip-all --remove-section='.comment' '/output/unbound_exporter' && \
+    chmod 0555 '/output/unbound_exporter'
 WORKDIR /homelab
 COPY ./docker-images/.shared/build-utils/validate-executable.sh /homelab/
-RUN sh './validate-executable.sh' './unbound_exporter/unbound_exporter'
+RUN sh './validate-executable.sh' '/output/unbound_exporter'
 
 ### Healthcheck ###
 
@@ -150,7 +151,7 @@ COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/home/
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/usr/share/zoneinfo/
 COPY --from=tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr/share/zoneinfo/
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/usr/bin/
-COPY --from=unbound_prometheus_exporter_build --chown=0:0 --chmod=0555 /homelab/unbound_exporter/unbound_exporter /output/usr/bin/
+COPY --from=unbound_prometheus_exporter_build --chown=0:0 --chmod=0555 /output/unbound_exporter /output/usr/bin/
 COPY --from=busybox --chown=0:0 --chmod=0555 /fsroot/bin/ /output/usr/bin/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/home/homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/homelab/

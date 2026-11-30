@@ -149,8 +149,9 @@ RUN tag="$(cat '/homelab/curl-tag.txt')" && \
     sha256sum --check --status "${tmpdir}/curl.tar.xz.sha256" && \
     mkdir -p "${tmpdir}/curl.d" && \
     tar -xJf "${tmpdir}/curl.tar.xz" -C "${tmpdir}/curl.d" && \
-    cp "${tmpdir}/curl.d/curl" '/homelab/curl' && \
-    chmod 0555 '/homelab/curl' && \
+    mkdir -p '/output' && \
+    mv "${tmpdir}/curl.d/curl" '/output/curl' && \
+    chmod 0555 '/output/curl' && \
     rm -rf "${tmpdir}"
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_dir
@@ -207,7 +208,7 @@ COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/etc/ssl/certs/
 COPY --from=package_ca_certificates --chown=0:0 /etc/ssl/certs/ca-certificates.crt /output/etc/ssl/certs/
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/usr/bin/
 COPY --from=supercronic_build --chown=0:0 --chmod=0555 /output/supercronic /output/usr/bin/
-COPY --from=package_curl_final --chown=0:0 --chmod=0555 /homelab/curl /output/usr/bin/
+COPY --from=package_curl_final --chown=0:0 --chmod=0555 /output/curl /output/usr/bin/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/home/homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/

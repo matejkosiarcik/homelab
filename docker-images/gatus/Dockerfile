@@ -1,9 +1,16 @@
 # syntax=docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
 
+### BusyBox ###
+
+FROM busybox:1.38.0-uclibc@sha256:b2e35951f72501f6a99f1bf45bcfe6d4795be08c518c2f97d0ed2fe776958a3b AS busybox
+
 ### App ###
 
 FROM twinproduction/gatus:v5.38.0@sha256:085ed63da963728965d00a3c78aa6167e3bf135218485b893201758e079e8415 AS gatus_app
+COPY --from=busybox /etc/passwd /etc/passwd
 USER root
+RUN --mount=from=busybox,source=/bin/busybox,target=/busybox,ro \
+    ["/busybox", "sh", "-c", "/busybox mkdir -p '/output' && /busybox cp -a '/gatus' '/output/gatus'"]
 
 ### Dependencies ###
 
@@ -158,7 +165,7 @@ COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/home/
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/usr/share/zoneinfo/
 COPY --from=tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr/share/zoneinfo/
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/usr/bin/
-COPY --from=gatus_app --chown=0:0 /gatus /output/usr/bin/
+COPY --from=gatus_app --chown=0:0 /output/gatus /output/usr/bin/
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/etc/ssl/certs/
 COPY --from=package_ca_certificates --chown=0:0 /etc/ssl/certs/ca-certificates.crt /output/etc/ssl/certs/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/home/homelab/

@@ -33,7 +33,9 @@ COPY ./docker-images/homepage/widgets/src/ /homelab/src/
 RUN npm run build && \
     npx modclean --patterns default:safe --run --error-halt && \
     npx node-prune && \
-    npm prune --production
+    npm prune --production && \
+    mkdir -p '/output' && \
+    cp -a '/homelab/package.json' '/homelab/node_modules' '/homelab/dist' '/output/'
 
 ### Healthcheck ###
 
@@ -93,11 +95,11 @@ USER root
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /etc/
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/
-COPY --from=nodejs_build --chown=homelab:homelab /homelab/package.json /homelab/
+COPY --from=nodejs_build --chown=homelab:homelab /output/package.json /homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/node_modules/
-COPY --from=nodejs_build --chown=homelab:homelab /homelab/node_modules/ /homelab/node_modules/
+COPY --from=nodejs_build --chown=homelab:homelab /output/node_modules/ /homelab/node_modules/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/dist/
-COPY --from=nodejs_build --chown=homelab:homelab /homelab/dist/ /homelab/dist/
+COPY --from=nodejs_build --chown=homelab:homelab /output/dist/ /homelab/dist/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/bin/
 COPY --from=healthcheck_build --chown=homelab:homelab --chmod=0555 /output/healthcheck /homelab/bin/
 

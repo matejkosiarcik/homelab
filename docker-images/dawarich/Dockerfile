@@ -20,7 +20,9 @@ RUN mkdir -p '/homelab/original/var/app/db' && \
     bundle exec 'foreman' --version && \
     bundle exec 'prometheus_exporter' --help >'/dev/null' && \
     find './vendor/bundle/ruby' -path '*.*.*/cache/*.gem' -prune -exec rm -rf {} \; && \
-    rm -rf './tmp/cache'
+    rm -rf './tmp/cache' && \
+    mkdir -p '/output/var' && \
+    cp -a '/var/app' '/output/var/'
 
 ### Healthcheck ###
 
@@ -93,7 +95,7 @@ COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/home/home
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/var/app/
-COPY --from=app --chown=homelab:homelab /var/app/ /output/var/app/
+COPY --from=app --chown=homelab:homelab /output/var/app/ /output/var/app/
 
 ### Final ###
 

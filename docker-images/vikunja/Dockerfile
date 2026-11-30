@@ -1,9 +1,16 @@
 # syntax=docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
 
+### BusyBox ###
+
+FROM busybox:1.38.0-uclibc@sha256:b2e35951f72501f6a99f1bf45bcfe6d4795be08c518c2f97d0ed2fe776958a3b AS busybox
+
 ### App ###
 
 FROM vikunja/vikunja:2.8.0@sha256:35d937baf3b5d5803bed6b9e11d007448b7b536df9e4346dc35551e1072636c3 AS vikunja_app
+COPY --from=busybox /etc/passwd /etc/passwd
 USER root
+RUN --mount=from=busybox,source=/bin/busybox,target=/busybox,ro \
+    ["/busybox", "sh", "-c", "/busybox mkdir -p '/output/app' && /busybox cp -a '/app/.' '/output/app/'"]
 
 ### Other ###
 
@@ -70,7 +77,7 @@ COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 COPY --chown=homelab:homelab ./docker-images/vikunja/config.yml /output/etc/vikunja/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/app/
-COPY --from=vikunja_app --chown=homelab:homelab /app/ /output/app/
+COPY --from=vikunja_app --chown=homelab:homelab /output/app/ /output/app/
 
 ### Final ###
 

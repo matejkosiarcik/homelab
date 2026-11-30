@@ -71,13 +71,14 @@ RUN version="$(cat '/homelab/stunnel-version.txt')" && \
     mkdir -p '/homelab/stunnel' && \
     tar -xzf "${archive}" --strip-components=1 -C '/homelab/stunnel'
 WORKDIR /homelab/stunnel
-RUN PATH=".:${PATH}" configure --prefix='/homelab' --with-ssl='/usr' --disable-shared --disable-systemd --disable-libwrap && \
+RUN mkdir -p '/output' && \
+    PATH=".:${PATH}" configure --prefix='/homelab' --with-ssl='/usr' --disable-shared --disable-systemd --disable-libwrap && \
     make -j"$(getconf _NPROCESSORS_ONLN)" && \
-    gcc -static -no-pie -Wl,--build-id=none,-z,noexecstack -o '/homelab/stunnel-bin' src/stunnel-*.o -lssl -lcrypto -lz && \
-    strip --strip-all --remove-section='.comment' '/homelab/stunnel-bin' && \
-    chmod 0555 '/homelab/stunnel-bin'
+    gcc -static -no-pie -Wl,--build-id=none,-z,noexecstack -o '/output/stunnel' src/stunnel-*.o -lssl -lcrypto -lz && \
+    strip --strip-all --remove-section='.comment' '/output/stunnel' && \
+    chmod 0555 '/output/stunnel'
 COPY ./docker-images/.shared/build-utils/validate-executable.sh /homelab/
-RUN sh '/homelab/validate-executable.sh' '/homelab/stunnel-bin'
+RUN sh '/homelab/validate-executable.sh' '/output/stunnel'
 
 ### Curl ###
 
@@ -131,8 +132,9 @@ RUN tag="$(cat '/homelab/curl-tag.txt')" && \
     sha256sum --check --status "${tmpdir}/curl.tar.xz.sha256" && \
     mkdir -p "${tmpdir}/curl.d" && \
     tar -xJf "${tmpdir}/curl.tar.xz" -C "${tmpdir}/curl.d" && \
-    cp "${tmpdir}/curl.d/curl" '/homelab/curl' && \
-    chmod 0555 '/homelab/curl' && \
+    mkdir -p '/output' && \
+    mv "${tmpdir}/curl.d/curl" '/output/curl' && \
+    chmod 0555 '/output/curl' && \
     rm -rf "${tmpdir}"
 
 ### Other ###
@@ -146,6 +148,9 @@ RUN mkdir -p '/fsroot/bin' && \
 ### App ###
 
 FROM wywywywy/docker_stats_exporter:20220516@sha256:1e56d63987bbb10fc78ccca97a388e14696e305f52738a1f063e54f04cea779b AS docker_stats_exporter_app
+USER root
+RUN mkdir -p '/output/app' && \
+    cp -a '/usr/src/app/.' '/output/app/'
 
 ### Healthcheck ###
 
@@ -207,7 +212,7 @@ COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/bin/
 COPY --from=healthcheck_build --chown=homelab:homelab --chmod=0555 /output/healthcheck /homelab/bin/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/app/
-COPY --from=docker_stats_exporter_app --chown=homelab:homelab /usr/src/app/ /homelab/app/
+COPY --from=docker_stats_exporter_app --chown=homelab:homelab /output/app/ /homelab/app/
 COPY --chown=homelab:homelab ./docker-images/docker-stats-exporter/entrypoint.sh ./docker-images/docker-stats-exporter/stunnel.conf ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
 
 FROM scratch AS prefinal
@@ -220,8 +225,8 @@ COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/usr/share/zoneinfo/
 COPY --from=tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr/share/zoneinfo/
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/usr/bin/
 COPY --from=busybox --chown=0:0 --chmod=0555 /fsroot/bin/ /output/usr/bin/
-COPY --from=package_curl_final --chown=0:0 --chmod=0555 /homelab/curl /output/usr/bin/
-COPY --from=stunnel_build --chown=0:0 --chmod=0555 /homelab/stunnel-bin /output/usr/bin/stunnel
+COPY --from=package_curl_final --chown=0:0 --chmod=0555 /output/curl /output/usr/bin/
+COPY --from=stunnel_build --chown=0:0 --chmod=0555 /output/stunnel /output/usr/bin/stunnel
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/home/homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/

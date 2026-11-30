@@ -200,6 +200,8 @@ RUN tmpdir="$(mktemp -d)" && \
     magick convert -background none -auto-orient '/homelab/test-icons/test.ico' "${tmpdir}/ico2png/test.png" && \
     magick convert -background none -resize 100x100 -auto-orient '/homelab/test-icons/test.png' "${tmpdir}/png2png/test.png" && \
     rm -rf "${tmpdir}"
+RUN mkdir -p '/output' && \
+    mv '/homelab/imagemagick' '/output/imagemagick'
 
 ### App config ###
 
@@ -259,7 +261,9 @@ COPY ./docker-images/favicons/src/ /homelab/src/
 RUN npm run build && \
     npx modclean --patterns default:safe --run --error-halt && \
     npx node-prune && \
-    npm prune --production
+    npm prune --production && \
+    mkdir -p '/output' && \
+    cp -a '/homelab/package.json' '/homelab/node_modules' '/homelab/dist' '/output/'
 
 ### Healthcheck ###
 
@@ -319,15 +323,15 @@ USER root
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /etc/
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/
-COPY --from=nodejs_build --chown=homelab:homelab /homelab/package.json /homelab/
+COPY --from=nodejs_build --chown=homelab:homelab /output/package.json /homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/node_modules/
-COPY --from=nodejs_build --chown=homelab:homelab /homelab/node_modules/ /homelab/node_modules/
+COPY --from=nodejs_build --chown=homelab:homelab /output/node_modules/ /homelab/node_modules/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/dist/
-COPY --from=nodejs_build --chown=homelab:homelab /homelab/dist/ /homelab/dist/
+COPY --from=nodejs_build --chown=homelab:homelab /output/dist/ /homelab/dist/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/bin/
 COPY --from=healthcheck_build --chown=homelab:homelab --chmod=0555 /output/healthcheck /homelab/bin/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/imagemagick/
-COPY --from=imagemagick_final --chown=homelab:homelab /homelab/imagemagick/ /homelab/imagemagick/
+COPY --from=imagemagick_final --chown=homelab:homelab /output/imagemagick/ /homelab/imagemagick/
 COPY --from=urls_config_3 --chown=homelab:homelab /homelab/urls.json /homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/icons/
 COPY --chown=homelab:homelab ./docker-images/favicons/icons/ /homelab/icons/

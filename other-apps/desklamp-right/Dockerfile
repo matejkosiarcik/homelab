@@ -16,7 +16,8 @@ RUN apk add --no-cache tzdata && \
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_dir
 USER root
-RUN mkdir '/empty'
+RUN mkdir -p '/output/empty.d' && \
+    touch '/output/empty.txt'
 
 ### Users ###
 
@@ -29,9 +30,9 @@ RUN groupadd --system homelab && \
 
 FROM scratch AS prefinal
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
-COPY --from=empty_dir --chown=0:0 /empty /output/home
+COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/home/
 COPY --from=tzdata --chown=0:0 /homelab/zoneinfo/ /output/usr/share/zoneinfo/
-COPY --from=empty_dir --chown=homelab:homelab /empty /output/home/homelab
+COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/home/homelab/
 COPY --chown=homelab:homelab ./libraries.txt /output/homelab/
 COPY --chown=homelab:homelab ./desklamp-right.ino /output/homelab/desklamp-right/
 

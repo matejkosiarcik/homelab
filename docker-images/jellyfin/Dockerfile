@@ -9,6 +9,8 @@ RUN find '/jellyfin/jellyfin-web' -name 'favicon.*.ico' -type f -maxdepth 1 -exe
         printf 'Favicon not found\n' >&2 && \
         exit 1 && \
     true; fi
+RUN mkdir -p '/output/jellyfin/jellyfin-web' && \
+    cp -a '/jellyfin/jellyfin-web/favicon.ico' '/output/jellyfin/jellyfin-web/'
 
 ### Healthcheck ###
 
@@ -82,7 +84,7 @@ COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/home/
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/usr/share/zoneinfo/
 COPY --from=tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr/share/zoneinfo/
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/jellyfin/jellyfin-web/
-COPY --from=favicon --chown=0:0 /jellyfin/jellyfin-web/favicon.ico /output/jellyfin/jellyfin-web/
+COPY --from=favicon --chown=0:0 /output/jellyfin/jellyfin-web/favicon.ico /output/jellyfin/jellyfin-web/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/home/homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/

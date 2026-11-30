@@ -8,11 +8,11 @@ FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5
 USER root
 WORKDIR /homelab
 RUN apk add --no-cache binutils file
-COPY --from=docker_cli_source /usr/local/bin/docker /homelab/docker
+COPY --from=docker_cli_source /usr/local/bin/docker /output/docker
 COPY ./docker-images/.shared/build-utils/validate-executable.sh /homelab/
-RUN strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/homelab/docker' && \
-    chmod 0555 './docker' && \
-    sh './validate-executable.sh' './docker'
+RUN strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/output/docker' && \
+    chmod 0555 '/output/docker' && \
+    sh './validate-executable.sh' '/output/docker'
 
 FROM busybox:1.38.0-uclibc@sha256:b2e35951f72501f6a99f1bf45bcfe6d4795be08c518c2f97d0ed2fe776958a3b AS busybox
 USER root
@@ -87,7 +87,7 @@ COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/home/
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/usr/share/zoneinfo/
 COPY --from=tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr/share/zoneinfo/
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/usr/bin/
-COPY --from=docker_cli --chown=0:0 --chmod=0555 /homelab/docker /output/usr/bin/
+COPY --from=docker_cli --chown=0:0 --chmod=0555 /output/docker /output/usr/bin/
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/bin/
 COPY --from=busybox --chown=0:0 --chmod=0555 /fsroot/bin/ /output/bin/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/home/homelab/

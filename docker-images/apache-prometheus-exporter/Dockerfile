@@ -80,8 +80,9 @@ RUN tag="$(cat '/homelab/curl-tag.txt')" && \
     sha256sum --check --status "${tmpdir}/curl.tar.xz.sha256" && \
     mkdir -p "${tmpdir}/curl.d" && \
     tar -xJf "${tmpdir}/curl.tar.xz" -C "${tmpdir}/curl.d" && \
-    cp "${tmpdir}/curl.d/curl" '/homelab/curl' && \
-    chmod 0555 '/homelab/curl' && \
+    mkdir -p '/output' && \
+    mv "${tmpdir}/curl.d/curl" '/output/curl' && \
+    chmod 0555 '/output/curl' && \
     rm -rf "${tmpdir}"
 
 ### App ###
@@ -127,11 +128,12 @@ RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcach
     version="$(cat '/homelab/apache-exporter-version.txt')" && \
     go mod init 'homelab-apache-exporter-build' && \
     go get "github.com/Lusitaniae/apache_exporter@${version}" && \
-    CGO_ENABLED='0' GOOS='linux' go build -installsuffix cgo -ldflags="-s -w -buildid= -X github.com/prometheus/common/version.Version=${version#v}" -buildvcs=false -trimpath -o './prometheus-apache-exporter' 'github.com/Lusitaniae/apache_exporter' && \
-    strip --strip-all --remove-section='.comment' './prometheus-apache-exporter' && \
-    chmod 0555 '/homelab/prometheus-apache-exporter'
+    mkdir -p '/output' && \
+    CGO_ENABLED='0' GOOS='linux' go build -installsuffix cgo -ldflags="-s -w -buildid= -X github.com/prometheus/common/version.Version=${version#v}" -buildvcs=false -trimpath -o '/output/prometheus-apache-exporter' 'github.com/Lusitaniae/apache_exporter' && \
+    strip --strip-all --remove-section='.comment' '/output/prometheus-apache-exporter' && \
+    chmod 0555 '/output/prometheus-apache-exporter'
 COPY ./docker-images/.shared/build-utils/validate-executable.sh /homelab/
-RUN sh './validate-executable.sh' './prometheus-apache-exporter'
+RUN sh './validate-executable.sh' '/output/prometheus-apache-exporter'
 
 ### Healthcheck ###
 
@@ -219,8 +221,8 @@ COPY --from=tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr/share/zon
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/bin/
 COPY --from=busybox --chown=0:0 --chmod=0555 /fsroot/bin/ /output/bin/
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/usr/bin/
-COPY --from=apache_prometheus_exporter_build --chown=0:0 --chmod=0555 /homelab/prometheus-apache-exporter /output/usr/bin/
-COPY --from=package_curl_final --chown=0:0 --chmod=0555 /homelab/curl /output/usr/bin/
+COPY --from=apache_prometheus_exporter_build --chown=0:0 --chmod=0555 /output/prometheus-apache-exporter /output/usr/bin/
+COPY --from=package_curl_final --chown=0:0 --chmod=0555 /output/curl /output/usr/bin/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/home/homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/

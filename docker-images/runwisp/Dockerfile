@@ -111,7 +111,9 @@ RUN --mount=type=cache,target=/root/.bun/install/cache,sharing=shared,id=homelab
     bun install --frozen-lockfile
 COPY --from=runwisp_build_tweak_paths /homelab/runwisp/ ./
 WORKDIR /homelab/runwisp/apps/ui
-RUN bunx --bun vite build
+RUN bunx --bun vite build && \
+    mkdir -p '/output' && \
+    cp -a '/homelab/runwisp/apps/ui/build' '/output/'
 
 FROM docker:29.10.1@sha256:788c403e819858c41171119a6fa32ac79431d3ea5b50596a9712a5a7db5a1679 AS docker_cli_source
 
@@ -119,11 +121,11 @@ FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5
 USER root
 WORKDIR /homelab
 RUN apk add --no-cache binutils file
-COPY --from=docker_cli_source /usr/local/bin/docker /homelab/docker
+COPY --from=docker_cli_source /usr/local/bin/docker /output/docker
 COPY ./docker-images/.shared/build-utils/validate-executable.sh /homelab/
-RUN strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/homelab/docker' && \
-    chmod 0555 './docker' && \
-    sh './validate-executable.sh' './docker'
+RUN strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/output/docker' && \
+    chmod 0555 '/output/docker' && \
+    sh './validate-executable.sh' '/output/docker'
 
 FROM busybox:1.38.0-uclibc@sha256:b2e35951f72501f6a99f1bf45bcfe6d4795be08c518c2f97d0ed2fe776958a3b AS busybox
 USER root
@@ -141,17 +143,18 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_runwisp_b
         binutils file >'/dev/null' && \
     rm -rf /var/lib/apt/lists/*
 COPY --from=runwisp_build_tweak_paths /homelab/runwisp/ ./runwisp/
-COPY --from=runwisp_build_frontend /homelab/runwisp/apps/ui/build/ ./runwisp/apps/runwisp/internal/ui/dist/
-COPY --from=runwisp_build_frontend /homelab/runwisp/apps/ui/build/ ./runwisp/apps/runwisp/internal/ui/dist/runwisp/
+COPY --from=runwisp_build_frontend /output/build/ ./runwisp/apps/runwisp/internal/ui/dist/
+COPY --from=runwisp_build_frontend /output/build/ ./runwisp/apps/runwisp/internal/ui/dist/runwisp/
 WORKDIR /homelab/runwisp/apps/runwisp
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
-    RELEASE=1 bash -o pipefail -c 'source "./scripts/metadata.sh" && CGO_ENABLED="0" GOOS="linux" go build -installsuffix cgo -ldflags "$(runner_ldflags) -buildid= -s -w" -buildvcs=false -trimpath -o "./runwisp" "./cmd/runwisp"' && \
-    strip --strip-all --remove-section='.comment' './runwisp' && \
-    chmod 0555 '/homelab/runwisp/apps/runwisp/runwisp'
+    mkdir -p '/output' && \
+    RELEASE=1 bash -o pipefail -c 'source "./scripts/metadata.sh" && CGO_ENABLED="0" GOOS="linux" go build -installsuffix cgo -ldflags "$(runner_ldflags) -buildid= -s -w" -buildvcs=false -trimpath -o "/output/runwisp" "./cmd/runwisp"' && \
+    strip --strip-all --remove-section='.comment' '/output/runwisp' && \
+    chmod 0555 '/output/runwisp'
 WORKDIR /homelab
 COPY ./docker-images/.shared/build-utils/validate-executable.sh /homelab/
-RUN sh './validate-executable.sh' './runwisp/apps/runwisp/runwisp'
+RUN sh './validate-executable.sh' '/output/runwisp'
 
 ### Config ###
 
@@ -216,8 +219,8 @@ COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/home/
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/usr/share/zoneinfo/
 COPY --from=tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr/share/zoneinfo/
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/usr/bin/
-COPY --from=runwisp_build_backend --chown=0:0 --chmod=0555 /homelab/runwisp/apps/runwisp/runwisp /output/usr/bin/
-COPY --from=docker_cli --chown=0:0 --chmod=0555 /homelab/docker /output/usr/bin/
+COPY --from=runwisp_build_backend --chown=0:0 --chmod=0555 /output/runwisp /output/usr/bin/
+COPY --from=docker_cli --chown=0:0 --chmod=0555 /output/docker /output/usr/bin/
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/bin/
 COPY --from=busybox --chown=0:0 --chmod=0555 /fsroot/bin/ /output/bin/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/home/homelab/

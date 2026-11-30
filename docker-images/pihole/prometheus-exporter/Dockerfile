@@ -80,8 +80,9 @@ RUN tag="$(cat '/homelab/curl-tag.txt')" && \
     sha256sum --check --status "${tmpdir}/curl.tar.xz.sha256" && \
     mkdir -p "${tmpdir}/curl.d" && \
     tar -xJf "${tmpdir}/curl.tar.xz" -C "${tmpdir}/curl.d" && \
-    cp "${tmpdir}/curl.d/curl" '/homelab/curl' && \
-    chmod 0555 '/homelab/curl' && \
+    mkdir -p '/output' && \
+    mv "${tmpdir}/curl.d/curl" '/output/curl' && \
+    chmod 0555 '/output/curl' && \
     rm -rf "${tmpdir}"
 
 ### Other ###
@@ -144,11 +145,12 @@ RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcach
     version="$(cat '/homelab/pihole-exporter-version.txt')" && \
     go mod init 'homelab-pihole-exporter-build' && \
     go get "github.com/eko/pihole-exporter@${version}" && \
-    CGO_ENABLED='0' GOOS='linux' go build -installsuffix cgo -ldflags="-s -w -buildid= -X main.version=${version}" -buildvcs=false -trimpath -o './pihole-exporter' 'github.com/eko/pihole-exporter' && \
-    strip --strip-all --remove-section='.comment' './pihole-exporter' && \
-    chmod 0555 '/homelab/pihole-exporter'
+    mkdir -p '/output' && \
+    CGO_ENABLED='0' GOOS='linux' go build -installsuffix cgo -ldflags="-s -w -buildid= -X main.version=${version}" -buildvcs=false -trimpath -o '/output/pihole-exporter' 'github.com/eko/pihole-exporter' && \
+    strip --strip-all --remove-section='.comment' '/output/pihole-exporter' && \
+    chmod 0555 '/output/pihole-exporter'
 COPY ./docker-images/.shared/build-utils/validate-executable.sh /homelab/
-RUN sh './validate-executable.sh' './pihole-exporter'
+RUN sh './validate-executable.sh' '/output/pihole-exporter'
 
 ### Healthcheck ###
 
@@ -221,8 +223,8 @@ COPY --from=busybox --chown=0:0 --chmod=0555 /fsroot/bin/ /output/bin/
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/etc/ssl/certs/
 COPY --from=package_ca_certificates --chown=0:0 /etc/ssl/certs/ca-certificates.crt /output/etc/ssl/certs/
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/usr/bin/
-COPY --from=package_curl_final --chown=0:0 --chmod=0555 /homelab/curl /output/usr/bin/
-COPY --from=pihole_prometheus_exporter_build --chown=0:0 --chmod=0555 /homelab/pihole-exporter /output/usr/bin/
+COPY --from=package_curl_final --chown=0:0 --chmod=0555 /output/curl /output/usr/bin/
+COPY --from=pihole_prometheus_exporter_build --chown=0:0 --chmod=0555 /output/pihole-exporter /output/usr/bin/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/home/homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/

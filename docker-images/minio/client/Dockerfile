@@ -91,8 +91,9 @@ RUN tag="$(cat '/homelab/curl-tag.txt')" && \
     sha256sum --check --status "${tmpdir}/curl.tar.xz.sha256" && \
     mkdir -p "${tmpdir}/curl.d" && \
     tar -xJf "${tmpdir}/curl.tar.xz" -C "${tmpdir}/curl.d" && \
-    cp "${tmpdir}/curl.d/curl" '/homelab/curl' && \
-    chmod 0555 '/homelab/curl' && \
+    mkdir -p '/output' && \
+    mv "${tmpdir}/curl.d/curl" '/output/curl' && \
+    chmod 0555 '/output/curl' && \
     rm -rf "${tmpdir}"
 
 FROM busybox:1.38.0-uclibc@sha256:b2e35951f72501f6a99f1bf45bcfe6d4795be08c518c2f97d0ed2fe776958a3b AS busybox
@@ -135,12 +136,13 @@ COPY --from=minio_mc_gitman /homelab/gitman-repositories/minio-mc/ ./minio-mc/
 WORKDIR /homelab/minio-mc
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
-    CGO_ENABLED='0' GOOS='linux' go build -installsuffix cgo -ldflags='-s -w -buildid=' -buildvcs=false -trimpath && \
-    strip --strip-all --remove-section='.comment' mc && \
-    chmod 0555 '/homelab/minio-mc/mc'
+    mkdir -p '/output' && \
+    CGO_ENABLED='0' GOOS='linux' go build -installsuffix cgo -o '/output/mc' -ldflags='-s -w -buildid=' -buildvcs=false -trimpath && \
+    strip --strip-all --remove-section='.comment' '/output/mc' && \
+    chmod 0555 '/output/mc'
 WORKDIR /homelab
 COPY ./docker-images/.shared/build-utils/validate-executable.sh /homelab/
-RUN sh './validate-executable.sh' './minio-mc/mc'
+RUN sh './validate-executable.sh' '/output/mc'
 
 ### Healthcheck ###
 
@@ -215,8 +217,8 @@ COPY --from=tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr/share/zon
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/etc/ssl/certs/
 COPY --from=package_ca_certificates --chown=0:0 /etc/ssl/certs/ca-certificates.crt /output/etc/ssl/certs/
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/usr/bin/
-COPY --from=minio_mc_build --chown=0:0 --chmod=0555 /homelab/minio-mc/mc /output/usr/bin/
-COPY --from=package_curl_final --chown=0:0 --chmod=0555 /homelab/curl /output/usr/bin/
+COPY --from=minio_mc_build --chown=0:0 --chmod=0555 /output/mc /output/usr/bin/
+COPY --from=package_curl_final --chown=0:0 --chmod=0555 /output/curl /output/usr/bin/
 COPY --from=busybox --chown=0:0 --chmod=0555 /fsroot/bin/ /output/usr/bin/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/home/homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/homelab/

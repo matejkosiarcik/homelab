@@ -33,7 +33,10 @@ RUN --mount=type=cache,target=/root/.local,sharing=locked,id=homelab_libretransl
     true; fi && \
     pkill -f libretranslate && \
     rm -f './status.txt' && \
-    cp -R '/root/.local' '/root/.local-copy'
+    cp -R '/root/.local' '/root/.local-copy' && \
+    mkdir -p '/output' && \
+    cp -a '/homelab/python-vendor' '/output/' && \
+    cp -a '/root/.local-copy' '/output/local-copy'
 
 ### Healthcheck ###
 
@@ -93,7 +96,7 @@ COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/bin/
 COPY --from=healthcheck_build --chown=homelab:homelab --chmod=0555 /output/healthcheck /homelab/bin/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/python-vendor/
-COPY --from=libretranslate_build --chown=homelab:homelab /homelab/python-vendor/ /homelab/python-vendor/
+COPY --from=libretranslate_build --chown=homelab:homelab /output/python-vendor/ /homelab/python-vendor/
 
 FROM scratch AS prefinal
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /etc/
@@ -107,7 +110,7 @@ COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/home/home
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/home/homelab/.local/
-COPY --from=libretranslate_build --chown=homelab:homelab /root/.local-copy/ /output/home/homelab/.local/
+COPY --from=libretranslate_build --chown=homelab:homelab /output/local-copy/ /output/home/homelab/.local/
 
 ### Final ###
 

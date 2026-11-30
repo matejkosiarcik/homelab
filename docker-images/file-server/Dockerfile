@@ -33,7 +33,9 @@ COPY ./docker-images/file-server/src/ /homelab/src/
 RUN npm run build && \
     npx modclean --patterns default:safe --run --error-halt && \
     npx node-prune && \
-    npm prune --production
+    npm prune --production && \
+    mkdir -p '/output' && \
+    cp -a '/homelab/package.json' '/homelab/node_modules' '/homelab/dist' '/output/'
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS copy_paths
 USER root
@@ -125,11 +127,11 @@ USER root
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /etc/
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/
-COPY --from=nodejs_build --chown=homelab:homelab /homelab/package.json /homelab/
+COPY --from=nodejs_build --chown=homelab:homelab /output/package.json /homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/node_modules/
-COPY --from=nodejs_build --chown=homelab:homelab /homelab/node_modules/ /homelab/node_modules/
+COPY --from=nodejs_build --chown=homelab:homelab /output/node_modules/ /homelab/node_modules/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/dist/
-COPY --from=nodejs_build --chown=homelab:homelab /homelab/dist/ /homelab/dist/
+COPY --from=nodejs_build --chown=homelab:homelab /output/dist/ /homelab/dist/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/www/
 COPY --from=copy_paths --chown=homelab:homelab /homelab/www/ /homelab/www/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/bin/

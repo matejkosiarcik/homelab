@@ -69,7 +69,8 @@ RUN unbound_version="$(cat '/homelab/unbound-version.txt')" && \
     tar -xzf '/homelab/unbound.tar.gz' --strip-components=1 -C '/homelab/unbound' && \
     rm '/homelab/unbound.tar.gz'
 WORKDIR /homelab/unbound
-RUN CFLAGS='-Os -flto=auto' LDFLAGS='-Os -flto=auto -Wl,-O1,--build-id=none' './configure' \
+RUN mkdir -p '/output' && \
+    CFLAGS='-Os -flto=auto' LDFLAGS='-Os -flto=auto -Wl,-O1,--build-id=none' './configure' \
         --prefix='/homelab' \
         --sysconfdir='/homelab' \
         --with-conf-file='/homelab/unbound.conf' \
@@ -81,16 +82,17 @@ RUN CFLAGS='-Os -flto=auto' LDFLAGS='-Os -flto=auto -Wl,-O1,--build-id=none' './
         --enable-fully-static \
         --disable-shared && \
     make -j"$(nproc)" unbound unbound-checkconf unbound-control && \
-    strip --strip-all --remove-section='.comment' './unbound' './unbound-checkconf' './unbound-control' && \
-    chmod 0555 '/homelab/unbound/unbound' '/homelab/unbound/unbound-checkconf' '/homelab/unbound/unbound-control'
+    cp -a './unbound' './unbound-checkconf' './unbound-control' '/output/' && \
+    strip --strip-all --remove-section='.comment' '/output/unbound' '/output/unbound-checkconf' '/output/unbound-control' && \
+    chmod 0555 '/output/unbound' '/output/unbound-checkconf' '/output/unbound-control'
 WORKDIR /homelab
 COPY ./docker-images/.shared/build-utils/validate-executable.sh /homelab/
-RUN sh '/homelab/validate-executable.sh' '/homelab/unbound/unbound' && \
-    sh '/homelab/validate-executable.sh' '/homelab/unbound/unbound-checkconf' && \
-    sh '/homelab/validate-executable.sh' '/homelab/unbound/unbound-control'
+RUN sh '/homelab/validate-executable.sh' '/output/unbound' && \
+    sh '/homelab/validate-executable.sh' '/output/unbound-checkconf' && \
+    sh '/homelab/validate-executable.sh' '/output/unbound-control'
 ARG CONFIG=default
 RUN if [ "${CONFIG}" != 'blackhole' ]; then \
-        setcap 'cap_net_bind_service=+ep' '/homelab/unbound/unbound'; \
+        setcap 'cap_net_bind_service=+ep' '/output/unbound'; \
     fi
 
 ### Other ###
@@ -261,7 +263,7 @@ COPY --from=tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr/share/zon
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/bin/
 COPY --from=busybox --chown=0:0 --chmod=0555 /fsroot/bin/ /output/bin/
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/usr/bin/
-COPY --from=unbound_build --chown=0:0 --chmod=0555 /homelab/unbound/unbound /homelab/unbound/unbound-checkconf /homelab/unbound/unbound-control /output/usr/bin/
+COPY --from=unbound_build --chown=0:0 --chmod=0555 /output/unbound /output/unbound-checkconf /output/unbound-control /output/usr/bin/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/home/homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/

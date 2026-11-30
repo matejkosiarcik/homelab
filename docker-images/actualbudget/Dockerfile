@@ -3,6 +3,9 @@
 ### App ###
 
 FROM actualbudget/actual-server:26.11.0@sha256:06cf186569cf58d93e12659ff1a517b65b5b0ebee7050a3991d4bd8a1d398da6 AS actualbudget_app
+USER root
+RUN mkdir -p '/output/app' && \
+    cp -a '/app/.' '/output/app/'
 
 ### Healthcheck ###
 
@@ -63,7 +66,7 @@ COPY --from=empty_dir --chown=0:0 /output/empty.d/ /etc/
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/app/
-COPY --from=actualbudget_app --chown=homelab:homelab /app/ /homelab/app/
+COPY --from=actualbudget_app --chown=homelab:homelab /output/app/ /homelab/app/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/bin/
 COPY --from=healthcheck_build --chown=homelab:homelab --chmod=0555 /output/healthcheck /homelab/bin/
 

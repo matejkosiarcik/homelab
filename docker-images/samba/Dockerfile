@@ -97,13 +97,15 @@ WORKDIR /homelab/samba_exporter
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     CGO_ENABLED='0' GOOS='linux' GOFLAGS='-buildvcs=false -installsuffix=cgo -ldflags=-buildid= -trimpath' PATH=".:${PATH}" build.sh build && \
-    strip --strip-all --remove-section='.comment' --remove-section=.note.go.buildid --remove-section=.note.gnu.build-id './bin/samba_exporter' && \
-    strip --strip-all --remove-section='.comment' --remove-section=.note.go.buildid --remove-section=.note.gnu.build-id './bin/samba_statusd' && \
-    chmod 0555 '/homelab/samba_exporter/bin/samba_exporter' '/homelab/samba_exporter/bin/samba_statusd'
+    mkdir -p '/output' && \
+    cp -a './bin/samba_exporter' './bin/samba_statusd' '/output/' && \
+    strip --strip-all --remove-section='.comment' --remove-section=.note.go.buildid --remove-section=.note.gnu.build-id '/output/samba_exporter' && \
+    strip --strip-all --remove-section='.comment' --remove-section=.note.go.buildid --remove-section=.note.gnu.build-id '/output/samba_statusd' && \
+    chmod 0555 '/output/samba_exporter' '/output/samba_statusd'
 WORKDIR /homelab
 COPY ./docker-images/.shared/build-utils/validate-executable.sh /homelab/
-RUN sh './validate-executable.sh' './samba_exporter/bin/samba_exporter' && \
-    sh './validate-executable.sh' './samba_exporter/bin/samba_statusd'
+RUN sh './validate-executable.sh' '/output/samba_exporter' && \
+    sh './validate-executable.sh' '/output/samba_statusd'
 
 ### Healthcheck ###
 
@@ -176,7 +178,7 @@ COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/usr/share/zoneinfo/
 COPY --from=tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr/share/zoneinfo/
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/usr/bin/
 COPY --from=envsubst_build --chown=0:0 --chmod=0555 /output/envsubst /output/usr/bin/
-COPY --from=samba_exporter_build --chown=0:0 /homelab/samba_exporter/bin/ /output/usr/bin/
+COPY --from=samba_exporter_build --chown=0:0 /output/ /output/usr/bin/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/home/homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/

@@ -4,6 +4,8 @@
 
 FROM registry:3.1.2@sha256:82f6ff4a7f982960c8aa51617fea3aabc485df6e55cce80d22deb1de36f1bc3c AS docker_registry_app
 USER root
+RUN mkdir -p '/output' && \
+    cp -a '/bin/registry' '/output/registry'
 
 ### Dependencies ###
 
@@ -108,7 +110,7 @@ COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/usr/share/zoneinfo/
 COPY --from=tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr/share/zoneinfo/
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/usr/bin/
 COPY --from=envsubst_build --chown=0:0 --chmod=0555 /output/envsubst /output/usr/bin/
-COPY --from=docker_registry_app --chown=0:0 /bin/registry /output/usr/bin/
+COPY --from=docker_registry_app --chown=0:0 /output/registry /output/usr/bin/
 COPY --from=busybox --chown=0:0 --chmod=0555 /fsroot/bin/ /output/usr/bin/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/home/homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/homelab/
