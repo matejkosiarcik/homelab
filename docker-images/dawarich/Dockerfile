@@ -56,11 +56,10 @@ RUN sh '/homelab/create-user.sh' && \
 
 FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS tzdata
 USER root
+# NOTE: Dawarich requires full timezones info
 RUN apk add --no-cache tzdata && \
-    mkdir -p '/output/usr/share/zoneinfo/Etc' '/output/usr/share/zoneinfo/Europe' && \
-    cp -L '/usr/share/zoneinfo/UTC' '/usr/share/zoneinfo/GMT' '/usr/share/zoneinfo/CET' '/output/usr/share/zoneinfo/' && \
-    cp -L '/usr/share/zoneinfo/Etc/UTC' '/usr/share/zoneinfo/Etc/GMT' '/output/usr/share/zoneinfo/Etc/' && \
-    cp -L '/usr/share/zoneinfo/Europe/Bratislava' '/usr/share/zoneinfo/Europe/Prague' '/output/usr/share/zoneinfo/Europe/'
+    mkdir -p '/output/usr/share/zoneinfo' && \
+    cp -a '/usr/share/zoneinfo/.' '/output/usr/share/zoneinfo/'
 
 ### Empty directory ###
 
@@ -131,7 +130,7 @@ ENV APPLICATION_PROTOCOL="http" \
     PROMETHEUS_EXPORTER_ENABLED="true" \
     PROMETHEUS_EXPORTER_HOST="0.0.0.0" \
     PROMETHEUS_EXPORTER_PORT="9394" \
-    RAILS_ENV="development" \
+    RAILS_ENV="production" \
     REDIS_PASSWORD="" \
     REDIS_URL="redis://redis:6379" \
     SELF_HOSTED="true" \
