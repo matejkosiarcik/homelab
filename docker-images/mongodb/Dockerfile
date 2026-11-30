@@ -20,37 +20,54 @@ RUN sh '/homelab/create-user.sh' && \
 FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS tzdata
 USER root
 RUN apk add --no-cache tzdata && \
-    mkdir -p '/homelab/zoneinfo/Etc' '/homelab/zoneinfo/Europe' && \
-    cp -L '/usr/share/zoneinfo/UTC' '/usr/share/zoneinfo/GMT' '/usr/share/zoneinfo/CET' '/homelab/zoneinfo/' && \
-    cp -L '/usr/share/zoneinfo/Etc/UTC' '/usr/share/zoneinfo/Etc/GMT' '/homelab/zoneinfo/Etc/' && \
-    cp -L '/usr/share/zoneinfo/Europe/Bratislava' '/usr/share/zoneinfo/Europe/Prague' '/homelab/zoneinfo/Europe/'
+    mkdir -p '/output/usr/share/zoneinfo/Etc' '/output/usr/share/zoneinfo/Europe' && \
+    cp -L '/usr/share/zoneinfo/UTC' '/usr/share/zoneinfo/GMT' '/usr/share/zoneinfo/CET' '/output/usr/share/zoneinfo/' && \
+    cp -L '/usr/share/zoneinfo/Etc/UTC' '/usr/share/zoneinfo/Etc/GMT' '/output/usr/share/zoneinfo/Etc/' && \
+    cp -L '/usr/share/zoneinfo/Europe/Bratislava' '/usr/share/zoneinfo/Europe/Prague' '/output/usr/share/zoneinfo/Europe/'
 
 ### Empty directory ###
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_dir
 USER root
-RUN mkdir '/empty'
+RUN mkdir -p '/output/empty.d' && \
+    touch '/output/empty.txt'
 
 ### Prefinal ###
 
 FROM scratch AS homelab_dir
+COPY --from=empty_dir --chown=0:0 /output/empty.d/ /etc/
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
-COPY --from=empty_dir --chown=homelab:homelab /empty/ /homelab/
+COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/
 COPY --chown=homelab:homelab ./docker-images/mongodb/healthcheck.sh /homelab/
 
 FROM scratch AS prefinal
+COPY --from=empty_dir --chown=0:0 /output/empty.d/ /etc/
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
+COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/etc/
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /output/etc/
-COPY --from=empty_dir --chown=0:0 /empty/ /output/home/
-COPY --from=tzdata --chown=0:0 /homelab/zoneinfo/ /output/usr/share/zoneinfo/
-COPY --from=empty_dir --chown=homelab:homelab /empty/ /output/home/homelab/
+COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/home/
+COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/usr/share/zoneinfo/
+COPY --from=tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr/share/zoneinfo/
+COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/home/homelab/
+COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 
 ### Final ###
 
 FROM mongo:9.0.8@sha256:b0c835c26e5997413e985000f1013c275377cd9607761c1784d486f6dd620b7f AS final
-LABEL build.user="matejkosiarcik" \
-    dev.dozzle.icon="none"
+ARG HOMELAB_APP_FULLNAME="placeholder"
+ARG HOMELAB_APP_SHORTNAME="placeholder"
+ARG LABEL_REVISION="unknown"
+LABEL dev.dozzle.icon="none" \
+    org.opencontainers.image.authors="Matej Kosiarcik" \
+    org.opencontainers.image.description="${HOMELAB_APP_FULLNAME}" \
+    org.opencontainers.image.documentation="https://github.com/matejkosiarcik/homelab/blob/main/docker-compose/${HOMELAB_APP_SHORTNAME}/README.md" \
+    org.opencontainers.image.licenses="MIT" \
+    org.opencontainers.image.revision="${LABEL_REVISION}" \
+    org.opencontainers.image.source="https://github.com/matejkosiarcik/homelab" \
+    org.opencontainers.image.title="${HOMELAB_APP_SHORTNAME}" \
+    org.opencontainers.image.vendor="Matej Kosiarcik" \
+    org.opencontainers.image.version="1.0.0"
 USER root
 RUN rm -rf '/usr/share/zoneinfo'
 COPY --from=prefinal /output/ /

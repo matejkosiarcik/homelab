@@ -31,11 +31,12 @@ RUN apk add --no-cache binutils file
 COPY ./docker-images/.shared/healthchecks/http-healthcheck/main.go ./docker-images/.shared/healthchecks/http-healthcheck/go.mod ./docker-images/.shared/healthchecks/http-healthcheck/go.sum /homelab/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
-    CGO_ENABLED='0' GOOS='linux' go build -installsuffix cgo -o './healthcheck' . && \
-    strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' './healthcheck' && \
-    chmod 0555 '/homelab/healthcheck'
+    mkdir -p '/output' && \
+    CGO_ENABLED='0' GOOS='linux' go build -ldflags='-s -w -buildid=' -installsuffix cgo -o '/output/healthcheck' -buildvcs=false -trimpath . && \
+    strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/output/healthcheck' && \
+    chmod 0555 '/output/healthcheck'
 COPY ./docker-images/.shared/build-utils/validate-executable.sh '/homelab/'
-RUN sh './validate-executable.sh' './healthcheck'
+RUN sh './validate-executable.sh' '/output/healthcheck'
 
 ### Users ###
 
@@ -55,51 +56,72 @@ RUN sh '/homelab/create-user.sh' && \
 
 FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS tzdata
 USER root
+# NOTE: Dawarich requires full timezones info
 RUN apk add --no-cache tzdata && \
-    mkdir -p '/homelab/zoneinfo/Etc' '/homelab/zoneinfo/Europe' && \
-    cp -L '/usr/share/zoneinfo/UTC' '/usr/share/zoneinfo/GMT' '/usr/share/zoneinfo/CET' '/homelab/zoneinfo/' && \
-    cp -L '/usr/share/zoneinfo/Etc/UTC' '/usr/share/zoneinfo/Etc/GMT' '/homelab/zoneinfo/Etc/' && \
-    cp -L '/usr/share/zoneinfo/Europe/Bratislava' '/usr/share/zoneinfo/Europe/Prague' '/homelab/zoneinfo/Europe/'
+    mkdir -p '/output/usr/share/zoneinfo' && \
+    cp -a '/usr/share/zoneinfo/.' '/output/usr/share/zoneinfo/'
 
 ### Empty directory ###
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_dir
 USER root
-RUN mkdir '/empty'
+RUN mkdir -p '/output/empty.d' && \
+    touch '/output/empty.txt'
 
 ### Prefinal ###
 
 FROM scratch AS homelab_dir
+COPY --from=empty_dir --chown=0:0 /output/empty.d/ /etc/
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
-COPY --from=empty_dir --chown=homelab:homelab /empty/ /homelab/
+COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/
+COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/original/
 COPY --from=app --chown=homelab:homelab /homelab/original/ /homelab/original/
-COPY --from=healthcheck_build --chown=homelab:homelab /homelab/healthcheck /homelab/bin/
+COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/bin/
+COPY --from=healthcheck_build --chown=homelab:homelab --chmod=0555 /output/healthcheck /homelab/bin/
 COPY --chown=homelab:homelab ./docker-images/dawarich/entrypoint.sh ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
 
 FROM scratch AS prefinal
+COPY --from=empty_dir --chown=0:0 /output/empty.d/ /etc/
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
+COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/etc/
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /output/etc/
-COPY --from=empty_dir --chown=0:0 /empty/ /output/home/
-COPY --from=empty_dir --chown=0:0 /empty/ /output/var/
-COPY --from=tzdata --chown=0:0 /homelab/zoneinfo/ /output/usr/share/zoneinfo/
-COPY --from=empty_dir --chown=homelab:homelab /empty/ /output/home/homelab/
+COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/home/
+COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/var/
+COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/usr/share/zoneinfo/
+COPY --from=tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr/share/zoneinfo/
+COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/home/homelab/
+COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
+COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/var/app/
 COPY --from=app --chown=homelab:homelab /var/app/ /output/var/app/
 
 ### Final ###
 
 FROM freikin/dawarich:1.24.0@sha256:5634307e9c9a50abf86112dbda896ea20fc4116c51cf90e391b9c8633b563cf1 AS final
-LABEL build.user="matejkosiarcik" \
-    dev.dozzle.icon="none"
+ARG HOMELAB_APP_FULLNAME="placeholder"
+ARG HOMELAB_APP_SHORTNAME="placeholder"
+ARG LABEL_REVISION="unknown"
+LABEL dev.dozzle.icon="none" \
+    org.opencontainers.image.authors="Matej Kosiarcik" \
+    org.opencontainers.image.description="${HOMELAB_APP_FULLNAME}" \
+    org.opencontainers.image.documentation="https://github.com/matejkosiarcik/homelab/blob/main/docker-compose/${HOMELAB_APP_SHORTNAME}/README.md" \
+    org.opencontainers.image.licenses="MIT" \
+    org.opencontainers.image.revision="${LABEL_REVISION}" \
+    org.opencontainers.image.source="https://github.com/matejkosiarcik/homelab" \
+    org.opencontainers.image.title="${HOMELAB_APP_SHORTNAME}" \
+    org.opencontainers.image.vendor="Matej Kosiarcik" \
+    org.opencontainers.image.version="1.0.0"
 USER root
 RUN rm -rf '/usr/share/zoneinfo' '/var/app'
 COPY --from=prefinal /output/ /
-ENV APPLICATION_PROTOCOL="http" \
-    BACKGROUND_PROCESSING_CONCURRENCY="10" \
+ENV APPLICATION_HOSTS="localhost,::1,127.0.0.1" \
+    APPLICATION_PROTOCOL="http" \
+    BACKGROUND_PROCESSING_CONCURRENCY="1" \
     BUNDLE_PATH="/var/app/vendor/bundle/ruby/4.0.0/gems" \
     DATABASE_HOST="postgis" \
     DATABASE_NAME="database" \
     DATABASE_PASSWORD="" \
+    DATABASE_PORT="5432" \
     DATABASE_USERNAME="postgres" \
     DISABLE_TELEMETRY="true" \
     HOME="/home/homelab" \
@@ -110,13 +132,17 @@ ENV APPLICATION_PROTOCOL="http" \
     PROMETHEUS_EXPORTER_ENABLED="true" \
     PROMETHEUS_EXPORTER_HOST="0.0.0.0" \
     PROMETHEUS_EXPORTER_PORT="9394" \
-    RAILS_ENV="development" \
+    RAILS_ENV="production" \
+    RAILS_LOG_TO_STDOUT="true" \
     REDIS_PASSWORD="" \
     REDIS_URL="redis://redis:6379" \
+    SECRET_KEY_BASE="" \
     SELF_HOSTED="true" \
+    SIDEKIQ_EMBEDDED="false" \
     STORE_GEODATA="true" \
     TIME_ZONE="Europe/Bratislava" \
     TZ="UTC" \
+    WEB_CONCURRENCY="0" \
     WEBUI_SECRET_KEY=""
 USER homelab
 # hadolint ignore=DL3025

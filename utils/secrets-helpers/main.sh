@@ -428,6 +428,7 @@ dawarich)
     matej_password="$(load_secret ".${app_full_name_key}.app.matej_user" dev=default)"
     matej_api_key="$(load_secret ".${app_full_name_key}.app.matej_api_key" dev=empty)"
     homelab_test_password="$(load_secret ".${app_full_name_key}.app.homelab_test_user" dev=default)"
+    secret_key_base="$(load_secret ".${app_full_name_key}.app.secret_key_base" dev=default)"
 
     # App #
     printf 'matej-api-key,%s\n' "${matej_api_key}" >>"${initial_output}/.secrets.csv"
@@ -436,6 +437,9 @@ dawarich)
 
     write_http_auth_user prometheus "${app_prometheus_password}" prometheus
     printf 'app-prometheus,%s\n' "${app_prometheus_password}" >>"${initial_output}/.secrets.csv"
+
+    printf 'secret-key-base,%s\n' "${secret_key_base}" >>"${initial_output}/.secrets.csv"
+    printf 'SECRET_KEY_BASE="%s"\n' "${secret_key_base}" >>"${initial_output}/app.env"
 
     # Decryptor #
     printf 'WEBUI_SECRET_KEY="%s"\n' "${decryptor_key}" >>"${initial_output}/app.env"
