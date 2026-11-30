@@ -142,7 +142,7 @@ RUN mkdir -p '/output/empty.d' && \
 FROM scratch AS homelab_dir
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/
-COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/crontabs/abc /homelab/crontabs/
+COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/crontabs/
 COPY --from=healthcheck_build --chown=homelab:homelab /output/healthcheck /homelab/bin/
 COPY --from=speedtesttracker_config --chown=homelab:homelab --chmod=0555  /homelab/crontabs/abc /homelab/crontabs/
 
