@@ -94,6 +94,7 @@ COPY --from=prefinal /output/ /
 ENV HOME="/home/homelab" \
     HOMELAB_CONTAINER_NAME="openwebui" \
     HOMELAB_CONTAINER_VARIANT="default" \
+    OFFLINE_MODE="true" \
     OLLAMA_BASE_URL="" \
     PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
     TZ="UTC" \
