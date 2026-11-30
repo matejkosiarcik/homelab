@@ -212,6 +212,7 @@ COPY --from=minio_mc_build --chown=0:0 /homelab/minio-mc/mc /output/usr/bin/
 COPY --from=package_curl_final --chown=0:0 /homelab/curl /output/usr/bin/
 COPY --from=busybox --chown=0:0 /fsroot/bin/ /output/usr/bin/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/home/homelab/
+COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 
 ### Final ###

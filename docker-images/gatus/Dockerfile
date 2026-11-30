@@ -155,6 +155,7 @@ COPY --from=tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr/share/zon
 COPY --from=gatus_app --chown=0:0 /gatus /output/usr/bin/
 COPY --from=package_ca_certificates --chown=0:0 /etc/ssl/certs/ca-certificates.crt /output/etc/ssl/certs/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/home/homelab/
+COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 
 ### Final ###

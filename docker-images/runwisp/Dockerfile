@@ -214,6 +214,7 @@ COPY --from=runwisp_build_backend --chown=0:0 /homelab/runwisp/apps/runwisp/runw
 COPY --from=docker_cli --chown=0:0 /homelab/docker /output/usr/bin/
 COPY --from=busybox --chown=0:0 /fsroot/bin/ /output/bin/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/home/homelab/
+COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 
 ### Final ###

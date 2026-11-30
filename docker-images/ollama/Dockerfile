@@ -64,6 +64,7 @@ COPY --from=tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr/share/zon
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/home/homelab/
 USER root
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/home/homelab/.ollama/
+COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 
 ### Final ###
