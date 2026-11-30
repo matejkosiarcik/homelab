@@ -15,8 +15,8 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_motioneye
         moreutils && \
     rm -rf /var/lib/apt/lists/*
 COPY --from=user_setup_base /etc/group /etc/passwd /etc/
-ARG GID=1000
-ARG UID=1000
+ARG GID=1000 \
+    UID=1000
 COPY ./docker-images/.shared/build-utils/create-user.sh /homelab/
 RUN sh '/homelab/create-user.sh' && \
     grep -E '^homelab:' <'/etc/group' | sed 's~^homelab~motion~' | sponge --append '/etc/group' && \
@@ -82,9 +82,9 @@ COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 ### Final ###
 
 FROM ghcr.io/motioneye-project/motioneye:0.44.0@sha256:7da31d62e6c46ee8b61280f872801e429ec6f3db81bb23aca11c83863939cade AS final
-ARG HOMELAB_APP_FULLNAME="placeholder"
-ARG HOMELAB_APP_SHORTNAME="placeholder"
-ARG LABEL_REVISION="unknown"
+ARG HOMELAB_APP_FULLNAME="placeholder" \
+    HOMELAB_APP_SHORTNAME="placeholder" \
+    LABEL_REVISION="unknown"
 LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.authors="Matej Kosiarcik" \
     org.opencontainers.image.description="${HOMELAB_APP_FULLNAME}" \

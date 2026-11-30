@@ -7,8 +7,8 @@ FROM gcr.io/distroless/static-debian13:latest@sha256:4c2cd1dee442c9a99924a378c7c
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS user_setup
 USER root
 COPY --from=user_setup_base /etc/group /etc/passwd /etc/
-ARG GID=1000
-ARG UID=1000
+ARG GID=1000 \
+    UID=1000
 COPY ./docker-images/.shared/build-utils/create-user.sh /homelab/
 RUN sh '/homelab/create-user.sh' && \
     pwconv && \
@@ -45,9 +45,9 @@ RUN apk add --no-cache tzdata && \
 ### App ###
 
 FROM amir20/dozzle:v11.5.0@sha256:74600d62dd73a72a5d36fbd0c98af649203df921d74310b7ed383ef63392358e AS dozzle_app
-COPY --from=busybox /etc/passwd /etc/passwd
-USER root
-RUN --mount=from=busybox,source=/bin/busybox,target=/busybox,ro \
+USER 0
+RUN --mount=type=bind,from=user_setup,source=/etc/passwd,target=/etc/passwd,readonly \
+    --mount=type=bind,from=busybox,source=/bin/busybox,target=/busybox,ro \
     ["/busybox", "sh", "-c", "/busybox mkdir -p '/output/data' && /busybox cp -a '/dozzle' '/output/dozzle' && /busybox cp -a '/data/.' '/output/data/'"]
 
 ### Prefinal ###
@@ -78,9 +78,9 @@ COPY --from=dozzle_app --chown=homelab:homelab /output/data/ /output/data/
 ### Final ###
 
 FROM scratch AS final
-ARG HOMELAB_APP_FULLNAME="placeholder"
-ARG HOMELAB_APP_SHORTNAME="placeholder"
-ARG LABEL_REVISION="unknown"
+ARG HOMELAB_APP_FULLNAME="placeholder" \
+    HOMELAB_APP_SHORTNAME="placeholder" \
+    LABEL_REVISION="unknown"
 LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.authors="Matej Kosiarcik" \
     org.opencontainers.image.description="${HOMELAB_APP_FULLNAME}" \

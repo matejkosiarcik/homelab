@@ -8,8 +8,8 @@ FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672
 USER root
 WORKDIR /homelab
 COPY --from=user_setup_base /etc/group /etc/passwd /etc/
-ARG GID=1000
-ARG UID=1000
+ARG GID=1000 \
+    UID=1000
 COPY ./docker-images/.shared/build-utils/create-user.sh /homelab/
 RUN sh '/homelab/create-user.sh' && \
     pwconv && \
@@ -75,9 +75,9 @@ COPY --chown=homelab:homelab ./docker-images/ntfy/config/server.yml /output/etc/
 ### Final ###
 
 FROM binwiederhier/ntfy:v2.38.3@sha256:874299b207a9815e7a0cf551b3a094241db7604fa2d274bbd86f569154b6ea51 AS final
-ARG HOMELAB_APP_FULLNAME="placeholder"
-ARG HOMELAB_APP_SHORTNAME="placeholder"
-ARG LABEL_REVISION="unknown"
+ARG HOMELAB_APP_FULLNAME="placeholder" \
+    HOMELAB_APP_SHORTNAME="placeholder" \
+    LABEL_REVISION="unknown"
 LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.authors="Matej Kosiarcik" \
     org.opencontainers.image.description="${HOMELAB_APP_FULLNAME}" \

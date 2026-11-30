@@ -14,8 +14,8 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_pihole_us
         moreutils && \
     rm -rf /var/lib/apt/lists/*
 COPY --from=user_setup_base /etc/group /etc/passwd /etc/
-ARG GID=1000
-ARG UID=1000
+ARG GID=1000 \
+    UID=1000
 COPY ./docker-images/.shared/build-utils/create-user.sh /homelab/
 RUN sh '/homelab/create-user.sh' && \
     grep -E '^homelab:' <'/etc/group' | sed 's~^homelab~pihole~' | sponge --append '/etc/group' && \
@@ -145,9 +145,9 @@ COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 ### Final ###
 
 FROM pihole/pihole:2026.11.0@sha256:66c798d79a95c2691f280329c3611dba1746117c61c9f331907ca35a06a52778 AS final
-ARG HOMELAB_APP_FULLNAME="placeholder"
-ARG HOMELAB_APP_SHORTNAME="placeholder"
-ARG LABEL_REVISION="unknown"
+ARG HOMELAB_APP_FULLNAME="placeholder" \
+    HOMELAB_APP_SHORTNAME="placeholder" \
+    LABEL_REVISION="unknown"
 LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.authors="Matej Kosiarcik" \
     org.opencontainers.image.description="${HOMELAB_APP_FULLNAME}" \
@@ -167,8 +167,8 @@ RUN --mount=type=bind,from=prefinal,source=/etc/passwd,target=/etc/passwd,readon
     mv '/usr/sbin/capsh' '/usr/sbin/capsh-original' && \
     ln -sf "$(which true)" "$(which crond)"
 COPY --from=prefinal /output/ /
-ARG GID=1000
-ARG UID=1000
+ARG GID=1000 \
+    UID=1000
 ENV DHCP_ACTIVE="false" \
     DNSMASQ_USER="homelab" \
     FTLCONF_dns_blocking_active="true" \

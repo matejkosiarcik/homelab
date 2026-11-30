@@ -8,8 +8,8 @@ FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672
 USER root
 WORKDIR /homelab
 COPY --from=user_setup_base /etc/group /etc/passwd /etc/
-ARG GID=1000
-ARG UID=1000
+ARG GID=1000 \
+    UID=1000
 COPY ./docker-images/.shared/build-utils/create-user.sh /homelab/
 RUN sh '/homelab/create-user.sh' && \
     pwconv && \
@@ -82,10 +82,9 @@ RUN --mount=type=cache,target=/root/.local,sharing=locked,id=homelab_libretransl
     true; fi && \
     pkill -f libretranslate && \
     rm -f './status.txt' && \
-    cp -R '/root/.local' '/root/.local-copy' && \
     mkdir -p '/output' && \
     cp -a '/homelab/python-vendor' '/output/' && \
-    cp -a '/root/.local-copy' '/output/local-copy'
+    cp -R '/root/.local' '/output/.local'
 
 ### Prefinal ###
 
@@ -110,15 +109,15 @@ COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/home/home
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/home/homelab/.local/
-COPY --from=libretranslate_build --chown=homelab:homelab /output/local-copy/ /output/home/homelab/.local/
+COPY --from=libretranslate_build --chown=homelab:homelab /output/.local/ /output/home/homelab/.local/
 
 ### Final ###
 
 # hadolint ignore=DL3029
 FROM --platform=linux/amd64 debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS final
-ARG HOMELAB_APP_FULLNAME="placeholder"
-ARG HOMELAB_APP_SHORTNAME="placeholder"
-ARG LABEL_REVISION="unknown"
+ARG HOMELAB_APP_FULLNAME="placeholder" \
+    HOMELAB_APP_SHORTNAME="placeholder" \
+    LABEL_REVISION="unknown"
 LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.authors="Matej Kosiarcik" \
     org.opencontainers.image.description="${HOMELAB_APP_FULLNAME}" \

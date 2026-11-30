@@ -15,8 +15,8 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_speedtest
         moreutils && \
     rm -rf /var/lib/apt/lists/*
 COPY --from=user_setup_base /etc/group /etc/passwd /etc/
-ARG GID=1000
-ARG UID=1000
+ARG GID=1000 \
+    UID=1000
 COPY ./docker-images/.shared/build-utils/create-user.sh /homelab/
 RUN sh '/homelab/create-user.sh' && \
     grep -E '^homelab:' <'/etc/group' | sed 's~^homelab~abc~' | sponge --append '/etc/group' && \
@@ -34,7 +34,7 @@ USER root
 RUN mkdir -p '/output/empty.d' && \
     touch '/output/empty.txt'
 
-### Auxiliary config ###
+### Build config ###
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS gitconfig
 USER root
@@ -165,9 +165,9 @@ COPY --chown=homelab:homelab --chmod=0555 ./docker-images/speedtesttracker/cron-
 ### Final ###
 
 FROM linuxserver/speedtest-tracker:1.15.2@sha256:5b9532220c558055a999bee20b190adc5a17c6fdbdc81b7af44538773899ae59 AS final
-ARG HOMELAB_APP_FULLNAME="placeholder"
-ARG HOMELAB_APP_SHORTNAME="placeholder"
-ARG LABEL_REVISION="unknown"
+ARG HOMELAB_APP_FULLNAME="placeholder" \
+    HOMELAB_APP_SHORTNAME="placeholder" \
+    LABEL_REVISION="unknown"
 LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.authors="Matej Kosiarcik" \
     org.opencontainers.image.description="${HOMELAB_APP_FULLNAME}" \
@@ -185,8 +185,8 @@ RUN --mount=type=bind,from=prefinal,source=/etc/passwd,target=/etc/passwd,readon
     chown -R homelab:homelab '/app' '/config' '/etc/logrotate.d' '/etc/crontabs' '/var/lib/nginx' && \
     ln -sf '/config/database.sqlite' '/app/www/database/database.sqlite'
 COPY --from=prefinal /output/ /
-ARG GID=1000
-ARG UID=1000
+ARG GID=1000 \
+    UID=1000
 ENV ADMIN_EMAIL="" \
     ADMIN_NAME="" \
     ADMIN_PASSWORD="" \

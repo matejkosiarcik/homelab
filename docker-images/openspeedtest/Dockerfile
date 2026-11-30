@@ -14,8 +14,8 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_openspeed
         moreutils && \
     rm -rf /var/lib/apt/lists/*
 COPY --from=user_setup_base /etc/group /etc/passwd /etc/
-ARG GID=1000
-ARG UID=1000
+ARG GID=1000 \
+    UID=1000
 COPY ./docker-images/.shared/build-utils/create-user.sh /homelab/
 RUN sh '/homelab/create-user.sh' && \
     grep -E '^homelab:' <'/etc/group' | sed 's~^homelab~nginx~' | sponge --append '/etc/group' && \
@@ -101,9 +101,9 @@ COPY --from=entrypoint --chown=homelab:homelab --chmod=0500 /homelab/entrypoint-
 ### Final ###
 
 FROM openspeedtest/latest:v2.0.9@sha256:ba63bc8396e5ea334b58b96d925cd173957649935abb88efc9d8ada112cc45f8 AS final
-ARG HOMELAB_APP_FULLNAME="placeholder"
-ARG HOMELAB_APP_SHORTNAME="placeholder"
-ARG LABEL_REVISION="unknown"
+ARG HOMELAB_APP_FULLNAME="placeholder" \
+    HOMELAB_APP_SHORTNAME="placeholder" \
+    LABEL_REVISION="unknown"
 LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.authors="Matej Kosiarcik" \
     org.opencontainers.image.description="${HOMELAB_APP_FULLNAME}" \
@@ -121,8 +121,8 @@ RUN --mount=type=bind,from=prefinal,source=/etc/passwd,target=/etc/passwd,readon
     chown -R homelab:homelab '/etc/nginx' && \
     ln -sf "$(which true)" "$(which crond)"
 COPY --from=prefinal /output/ /
-ARG GID=1000
-ARG UID=1000
+ARG GID=1000 \
+    UID=1000
 ENV ENABLE_LETSENCRYPT="False" \
     HOME="/home/homelab" \
     HOMELAB_CONTAINER_NAME="openspeedtest" \

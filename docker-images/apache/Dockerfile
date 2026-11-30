@@ -13,8 +13,8 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_apache_us
         moreutils && \
     rm -rf /var/lib/apt/lists/*
 COPY --from=user_setup_base /etc/group /etc/passwd /etc/
-ARG GID=1000
-ARG UID=1000
+ARG GID=1000 \
+    UID=1000
 COPY ./docker-images/.shared/build-utils/create-user.sh /homelab/
 RUN sh '/homelab/create-user.sh' && \
     grep -E '^homelab:' <'/etc/group' | sed 's~^homelab~www-data~' | sponge --append '/etc/group' && \
@@ -32,7 +32,7 @@ USER root
 RUN mkdir -p '/output/empty.d' && \
     touch '/output/empty.txt'
 
-### Auxiliary config ###
+### Build config ###
 
 FROM node:26.13.1-slim@sha256:abe7e5a82b61a8ef67b315b85497c9e65173387ccf2f4a029248184b8e020be5 AS npmconfig
 USER root
@@ -116,8 +116,8 @@ RUN apk add --no-cache tzdata && \
 FROM yq AS apache_htaccess_config_1
 USER root
 WORKDIR /homelab
-ARG HOMELAB_APP_TYPE=".template"
-ARG HOMELAB_ENV=dev
+ARG HOMELAB_APP_TYPE=".template" \
+    HOMELAB_ENV=dev
 COPY ./docker-compose/${HOMELAB_APP_TYPE}/config.yml /homelab/
 # hadolint ignore=SC2016
 RUN yq --arg homelab_env "${HOMELAB_ENV}" 'if .apache."upstream-url" == null then . else (.apache."upstream-url") |= map(select(.env == null or .env == $homelab_env) | del(.env)) end' config.yml >config.json
@@ -251,9 +251,9 @@ COPY --from=apache_config_3 --chown=homelab:homelab /homelab/apache.conf /output
 ### Final ###
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS final
-ARG HOMELAB_APP_FULLNAME="placeholder"
-ARG HOMELAB_APP_SHORTNAME="placeholder"
-ARG LABEL_REVISION="unknown"
+ARG HOMELAB_APP_FULLNAME="placeholder" \
+    HOMELAB_APP_SHORTNAME="placeholder" \
+    LABEL_REVISION="unknown"
 LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.authors="Matej Kosiarcik" \
     org.opencontainers.image.description="${HOMELAB_APP_FULLNAME}" \

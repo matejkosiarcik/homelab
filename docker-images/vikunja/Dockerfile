@@ -8,8 +8,8 @@ FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672
 USER root
 WORKDIR /homelab
 COPY --from=user_setup_base /etc/group /etc/passwd /etc/
-ARG GID=1000
-ARG UID=1000
+ARG GID=1000 \
+    UID=1000
 COPY ./docker-images/.shared/build-utils/create-user.sh /homelab/
 RUN sh '/homelab/create-user.sh' && \
     pwconv && \
@@ -46,9 +46,9 @@ RUN apk add --no-cache tzdata && \
 ### App ###
 
 FROM vikunja/vikunja:2.8.0@sha256:35d937baf3b5d5803bed6b9e11d007448b7b536df9e4346dc35551e1072636c3 AS vikunja_app
-COPY --from=busybox /etc/passwd /etc/passwd
-USER root
-RUN --mount=from=busybox,source=/bin/busybox,target=/busybox,ro \
+USER 0
+RUN --mount=type=bind,from=user_setup,source=/etc/passwd,target=/etc/passwd,readonly \
+    --mount=type=bind,from=busybox,source=/bin/busybox,target=/busybox,ro \
     ["/busybox", "sh", "-c", "/busybox mkdir -p '/output/app' && /busybox cp -a '/app/.' '/output/app/'"]
 
 ### Prefinal ###
@@ -80,9 +80,9 @@ COPY --from=vikunja_app --chown=homelab:homelab /output/app/ /output/app/
 ### Final ###
 
 FROM scratch AS final
-ARG HOMELAB_APP_FULLNAME="placeholder"
-ARG HOMELAB_APP_SHORTNAME="placeholder"
-ARG LABEL_REVISION="unknown"
+ARG HOMELAB_APP_FULLNAME="placeholder" \
+    HOMELAB_APP_SHORTNAME="placeholder" \
+    LABEL_REVISION="unknown"
 LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.authors="Matej Kosiarcik" \
     org.opencontainers.image.description="${HOMELAB_APP_FULLNAME}" \

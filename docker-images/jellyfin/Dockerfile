@@ -14,8 +14,8 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_jellyfin_
         moreutils && \
     rm -rf /var/lib/apt/lists/*
 COPY --from=user_setup_base /etc/group /etc/passwd /etc/
-ARG GID=1000
-ARG UID=1000
+ARG GID=1000 \
+    UID=1000
 COPY ./docker-images/.shared/build-utils/create-user.sh /homelab/
 RUN sh '/homelab/create-user.sh' && \
     pwconv && \
@@ -58,13 +58,15 @@ RUN apk add --no-cache tzdata && \
 
 FROM jellyfin/jellyfin:12.4.20261026-211555@sha256:fea863d0cd9ec445985d9c75fc6ed64e38a1d2766cf0c250a33d553f4fc1b771 AS favicon
 USER root
-RUN find '/jellyfin/jellyfin-web' -name 'favicon.*.ico' -type f -maxdepth 1 -exec cp {} '/jellyfin/jellyfin-web/favicon.ico' \; && \
-    if [ ! -f '/jellyfin/jellyfin-web/favicon.ico' ]; then \
+RUN mkdir -p '/output/jellyfin/jellyfin-web' && \
+    find '/jellyfin/jellyfin-web' -name 'favicon.*.ico' -type f -maxdepth 1 -exec cp {} '/output/jellyfin/jellyfin-web/favicon.ico' \; && \
+    if [ ! -f '/output/jellyfin/jellyfin-web/favicon.ico' ] && [ -f '/jellyfin/jellyfin-web/favicon.ico' ]; then \
+        cp -a '/jellyfin/jellyfin-web/favicon.ico' '/output/jellyfin/jellyfin-web/' && \
+    true; fi && \
+    if [ ! -f '/output/jellyfin/jellyfin-web/favicon.ico' ]; then \
         printf 'Favicon not found\n' >&2 && \
         exit 1 && \
     true; fi
-RUN mkdir -p '/output/jellyfin/jellyfin-web' && \
-    cp -a '/jellyfin/jellyfin-web/favicon.ico' '/output/jellyfin/jellyfin-web/'
 
 ### Prefinal ###
 
@@ -92,9 +94,9 @@ COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 ### Final ###
 
 FROM jellyfin/jellyfin:12.4.20261026-211555@sha256:fea863d0cd9ec445985d9c75fc6ed64e38a1d2766cf0c250a33d553f4fc1b771 AS final
-ARG HOMELAB_APP_FULLNAME="placeholder"
-ARG HOMELAB_APP_SHORTNAME="placeholder"
-ARG LABEL_REVISION="unknown"
+ARG HOMELAB_APP_FULLNAME="placeholder" \
+    HOMELAB_APP_SHORTNAME="placeholder" \
+    LABEL_REVISION="unknown"
 LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.authors="Matej Kosiarcik" \
     org.opencontainers.image.description="${HOMELAB_APP_FULLNAME}" \

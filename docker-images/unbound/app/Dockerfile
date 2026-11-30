@@ -8,8 +8,8 @@ FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672
 USER root
 WORKDIR /homelab
 COPY --from=user_setup_base /etc/group /etc/passwd /etc/
-ARG GID=1000
-ARG UID=1000
+ARG GID=1000 \
+    UID=1000
 COPY ./docker-images/.shared/build-utils/create-user.sh /homelab/
 RUN sh '/homelab/create-user.sh' && \
     pwconv && \
@@ -28,7 +28,7 @@ USER root
 RUN mkdir -p '/output/empty.d' && \
     touch '/output/empty.txt'
 
-### Auxiliary config ###
+### Build config ###
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS gitconfig
 USER root
@@ -121,13 +121,13 @@ RUN apk add --no-cache tzdata && \
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS config_1
 USER root
 WORKDIR /homelab
-ARG HOMELAB_APP_EXTERNAL_DOMAIN=placeholder.example.com
-ARG HOMELAB_APP_EXTERNAL_IP=127.0.0.1
-ARG HOMELAB_APP_EXTERNAL_URL=https://placeholder.example.com
-ARG HOMELAB_APP_FULLNAME=placeholder
-ARG HOMELAB_APP_SHORTNAME=placeholder
-ARG HOMELAB_APP_TYPE=placeholder
-ARG HOMELAB_ENV=dev
+ARG HOMELAB_APP_EXTERNAL_DOMAIN=placeholder.example.com \
+    HOMELAB_APP_EXTERNAL_IP=127.0.0.1 \
+    HOMELAB_APP_EXTERNAL_URL=https://placeholder.example.com \
+    HOMELAB_APP_FULLNAME=placeholder \
+    HOMELAB_APP_SHORTNAME=placeholder \
+    HOMELAB_APP_TYPE=placeholder \
+    HOMELAB_ENV=dev
 RUN printf 'env:\n' >>'./config-data.yml' && \
     printf '  HOMELAB_APP_EXTERNAL_DOMAIN: %s\n' "${HOMELAB_APP_EXTERNAL_DOMAIN}" >>'./config-data.yml' && \
     printf '  HOMELAB_APP_EXTERNAL_IP: %s\n' "${HOMELAB_APP_EXTERNAL_IP}" >>'./config-data.yml' && \
@@ -263,9 +263,9 @@ COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 ### Final ###
 
 FROM scratch AS final
-ARG HOMELAB_APP_FULLNAME="placeholder"
-ARG HOMELAB_APP_SHORTNAME="placeholder"
-ARG LABEL_REVISION="unknown"
+ARG HOMELAB_APP_FULLNAME="placeholder" \
+    HOMELAB_APP_SHORTNAME="placeholder" \
+    LABEL_REVISION="unknown"
 LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.authors="Matej Kosiarcik" \
     org.opencontainers.image.description="${HOMELAB_APP_FULLNAME}" \
