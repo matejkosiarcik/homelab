@@ -160,7 +160,11 @@ RUN mkdir -p '/fsroot/bin' && \
 
 FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS tzdata
 USER root
-RUN apk add --no-cache tzdata
+RUN apk add --no-cache tzdata && \
+    mkdir -p '/homelab/zoneinfo/Etc' '/homelab/zoneinfo/Europe' && \
+    cp -L '/usr/share/zoneinfo/UTC' '/usr/share/zoneinfo/GMT' '/usr/share/zoneinfo/CET' '/homelab/zoneinfo/' && \
+    cp -L '/usr/share/zoneinfo/Etc/UTC' '/usr/share/zoneinfo/Etc/GMT' '/homelab/zoneinfo/Etc/' && \
+    cp -L '/usr/share/zoneinfo/Europe/Bratislava' '/usr/share/zoneinfo/Europe/Prague' '/homelab/zoneinfo/Europe/'
 
 ### Users ###
 
@@ -193,7 +197,7 @@ COPY --from=busybox /fsroot/bin /fsroot/bin
 COPY --from=apache_prometheus_exporter_build /homelab/prometheus-apache-exporter /fsroot/usr/bin/
 COPY --from=package_curl_final /homelab/curl /fsroot/usr/bin/
 COPY --from=package_ca_certificates /etc/ssl/certs/ca-certificates.crt /fsroot/etc/ssl/certs/
-COPY --from=tzdata /usr/share/zoneinfo/ /fsroot/usr/share/zoneinfo/
+COPY --from=tzdata /homelab/zoneinfo/ /fsroot/usr/share/zoneinfo/
 
 ### Final ###
 
