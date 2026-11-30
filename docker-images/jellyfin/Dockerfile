@@ -21,13 +21,17 @@ RUN sh '/homelab/create-user.sh' && \
     pwconv && \
     passwd --lock homelab
 
-### BusyBox and empty directory ###
+### BusyBox, empty directory, and empty file ###
 
 FROM busybox:1.38.0-uclibc@sha256:b2e35951f72501f6a99f1bf45bcfe6d4795be08c518c2f97d0ed2fe776958a3b AS busybox
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_dir
 USER root
-RUN mkdir -p '/output/empty.d' && \
+RUN mkdir -p '/output/empty.d'
+
+FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_file
+USER root
+RUN mkdir -p '/output' && \
     touch '/output/empty.txt'
 
 ### Dependencies ###
@@ -59,8 +63,11 @@ RUN apk add --no-cache tzdata && \
 FROM jellyfin/jellyfin:12.4.20261026-211555@sha256:fea863d0cd9ec445985d9c75fc6ed64e38a1d2766cf0c250a33d553f4fc1b771 AS favicon
 USER root
 RUN mkdir -p '/output/jellyfin/jellyfin-web' && \
-    find '/jellyfin/jellyfin-web' -name 'favicon.*.ico' -type f -maxdepth 1 -exec cp {} '/output/jellyfin/jellyfin-web/favicon.ico' \; && \
-    { test -f '/output/jellyfin/jellyfin-web/favicon.ico' || cp -a '/jellyfin/jellyfin-web/favicon.ico' '/output/jellyfin/jellyfin-web/'; }
+    find '/jellyfin/jellyfin-web' -name 'favicon.*.ico' -type f -maxdepth 1 -exec cp {} '/output/favicon.ico' \; && \
+    if [ ! -f '/output/favicon.ico' ]; then \
+        printf 'Favicon not found\n' >&2 && \
+        exit 1 && \
+    true; fi
 
 ### Prefinal ###
 
