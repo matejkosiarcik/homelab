@@ -123,7 +123,7 @@ COPY --from=empty_dir --chown=0:0 /output/empty.d/ /etc/
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/bin/
-COPY --from=healthcheck_build --chown=homelab:homelab /output/healthcheck /homelab/bin/
+COPY --from=healthcheck_build --chown=homelab:homelab --chmod=0555 /output/healthcheck /homelab/bin/
 COPY --from=app_build --chown=homelab:homelab /homelab/package.json /homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/dist/
 COPY --from=app_build --chown=homelab:homelab /homelab/dist/ /homelab/dist/

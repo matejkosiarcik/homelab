@@ -65,7 +65,7 @@ COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/app/
 COPY --from=actualbudget_app --chown=homelab:homelab /app/ /homelab/app/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/bin/
-COPY --from=healthcheck_build --chown=homelab:homelab /output/healthcheck /homelab/bin/
+COPY --from=healthcheck_build --chown=homelab:homelab --chmod=0555 /output/healthcheck /homelab/bin/
 
 FROM scratch AS prefinal
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /etc/

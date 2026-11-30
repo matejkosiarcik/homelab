@@ -173,7 +173,7 @@ COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/logs/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/bin/
-COPY --from=healthcheck_build --chown=homelab:homelab /output/healthcheck /homelab/bin/
+COPY --from=healthcheck_build --chown=homelab:homelab --chmod=0555 /output/healthcheck /homelab/bin/
 COPY --chown=homelab:homelab ./docker-images/.shared/cron-utils/cron-wrapper.sh ./docker-images/renovatebot/entrypoint.sh ./docker-images/.shared/entrypoint-utils/check-volume.sh ./docker-images/renovatebot/main.sh /homelab/
 
 FROM scratch AS prefinal
@@ -188,7 +188,7 @@ COPY --from=tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr/share/zon
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/etc/ssl/certs/
 COPY --from=package_ca_certificates --chown=0:0 /etc/ssl/certs/ca-certificates.crt /output/etc/ssl/certs/
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/usr/bin/
-COPY --from=package_curl_final --chown=0:0 /homelab/curl /output/usr/bin/
+COPY --from=package_curl_final --chown=0:0 --chmod=0555 /homelab/curl /output/usr/bin/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/home/homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/

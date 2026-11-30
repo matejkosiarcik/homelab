@@ -86,7 +86,7 @@ COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/original/
 COPY --from=runtime_dirs --chown=homelab:homelab /homelab/original/ /homelab/original/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/bin/
-COPY --from=healthcheck_build --chown=homelab:homelab /output/healthcheck /homelab/bin/
+COPY --from=healthcheck_build --chown=homelab:homelab --chmod=0555 /output/healthcheck /homelab/bin/
 
 FROM scratch AS prefinal
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /etc/
@@ -99,7 +99,7 @@ COPY --from=tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr/share/zon
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/home/homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
-COPY --from=entrypoint --chown=homelab:homelab /homelab/entrypoint-final.sh /output/init
+COPY --from=entrypoint --chown=homelab:homelab --chmod=0550 /homelab/entrypoint-final.sh /output/init
 
 ### Final ###
 

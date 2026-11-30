@@ -205,7 +205,7 @@ COPY --from=empty_dir --chown=0:0 /output/empty.d/ /etc/
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/bin/
-COPY --from=healthcheck_build --chown=homelab:homelab /output/healthcheck /homelab/bin/
+COPY --from=healthcheck_build --chown=homelab:homelab --chmod=0555 /output/healthcheck /homelab/bin/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/app/
 COPY --from=docker_stats_exporter_app --chown=homelab:homelab /usr/src/app/ /homelab/app/
 COPY --chown=homelab:homelab ./docker-images/docker-stats-exporter/entrypoint.sh ./docker-images/docker-stats-exporter/stunnel.conf ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
@@ -219,9 +219,9 @@ COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/home/
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/usr/share/zoneinfo/
 COPY --from=tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr/share/zoneinfo/
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/usr/bin/
-COPY --from=busybox --chown=0:0 /fsroot/bin/ /output/usr/bin/
-COPY --from=package_curl_final --chown=0:0 /homelab/curl /output/usr/bin/
-COPY --from=stunnel_build --chown=0:0 /homelab/stunnel-bin /output/usr/bin/stunnel
+COPY --from=busybox --chown=0:0 --chmod=0555 /fsroot/bin/ /output/usr/bin/
+COPY --from=package_curl_final --chown=0:0 --chmod=0555 /homelab/curl /output/usr/bin/
+COPY --from=stunnel_build --chown=0:0 --chmod=0555 /homelab/stunnel-bin /output/usr/bin/stunnel
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/home/homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/

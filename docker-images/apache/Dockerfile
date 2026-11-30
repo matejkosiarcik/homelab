@@ -226,7 +226,7 @@ COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/certs/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/logs/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.txt /homelab/users/empty.htpasswd
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/bin/
-COPY --from=healthcheck_build --chown=homelab:homelab /output/healthcheck /homelab/bin/
+COPY --from=healthcheck_build --chown=homelab:homelab --chmod=0555 /output/healthcheck /homelab/bin/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/www/
 COPY --chown=homelab:homelab ./docker-images/apache/www/ /homelab/www/
 COPY --from=htaccess_config_3 --chown=homelab:homelab /homelab/.htaccess /homelab/www/

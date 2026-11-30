@@ -99,7 +99,7 @@ COPY --from=nodejs_build --chown=homelab:homelab /homelab/node_modules/ /homelab
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/dist/
 COPY --from=nodejs_build --chown=homelab:homelab /homelab/dist/ /homelab/dist/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/bin/
-COPY --from=healthcheck_build --chown=homelab:homelab /output/healthcheck /homelab/bin/
+COPY --from=healthcheck_build --chown=homelab:homelab --chmod=0555 /output/healthcheck /homelab/bin/
 
 FROM scratch AS prefinal
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /etc/

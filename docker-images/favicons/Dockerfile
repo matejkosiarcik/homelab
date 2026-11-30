@@ -325,7 +325,7 @@ COPY --from=nodejs_build --chown=homelab:homelab /homelab/node_modules/ /homelab
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/dist/
 COPY --from=nodejs_build --chown=homelab:homelab /homelab/dist/ /homelab/dist/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/bin/
-COPY --from=healthcheck_build --chown=homelab:homelab /output/healthcheck /homelab/bin/
+COPY --from=healthcheck_build --chown=homelab:homelab --chmod=0555 /output/healthcheck /homelab/bin/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/imagemagick/
 COPY --from=imagemagick_final --chown=homelab:homelab /homelab/imagemagick/ /homelab/imagemagick/
 COPY --from=urls_config_3 --chown=homelab:homelab /homelab/urls.json /homelab/

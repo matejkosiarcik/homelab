@@ -45,7 +45,7 @@ RUN sh './validate-executable.sh' '/output/healthcheck'
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS config
 USER root
 WORKDIR /homelab
-COPY --from=envsubst_build /output/envsubst /usr/bin/
+COPY --from=envsubst_build --chmod=0555 /output/envsubst /usr/bin/
 ARG HOMELAB_APP_TYPE="placeholder" \
     HOMELAB_APP_SHORTNAME="placeholder"
 COPY ./docker-images/docker-sockguard/config/${HOMELAB_APP_TYPE}.yaml /homelab/input/sockguard.yaml
@@ -103,7 +103,7 @@ COPY --from=empty_dir --chown=0:0 /output/empty.d/ /etc/
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/bin/
-COPY --from=healthcheck_build --chown=homelab:homelab /output/healthcheck /homelab/bin/
+COPY --from=healthcheck_build --chown=homelab:homelab --chmod=0555 /output/healthcheck /homelab/bin/
 COPY --from=config --chown=homelab:homelab /homelab/config/sockguard.yaml /homelab/
 COPY --chown=homelab:homelab ./docker-images/docker-sockguard/entrypoint.sh ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
 
@@ -118,7 +118,7 @@ COPY --from=tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr/share/zon
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/usr/bin/
 COPY --from=sockguard_app --chown=0:0 /sockguard /output/usr/bin/
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/bin/
-COPY --from=busybox --chown=0:0 /fsroot/bin/ /output/bin/
+COPY --from=busybox --chown=0:0 --chmod=0555 /fsroot/bin/ /output/bin/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/home/homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/

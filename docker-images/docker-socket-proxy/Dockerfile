@@ -114,14 +114,14 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_jinja_apt
         git >'/dev/null' && \
     rm -rf /var/lib/apt/lists/*
 COPY ./docker-images/docker-socket-proxy/docker-entrypoint.sh.patch /
-COPY --from=app /docker-entrypoint.sh /
+COPY --from=app --chmod=0555 /docker-entrypoint.sh /
 RUN git apply --check '/docker-entrypoint.sh.patch' && \
     git apply '/docker-entrypoint.sh.patch' && \
     chmod 0555 '/docker-entrypoint.sh'
 
 FROM scratch AS app_final
 COPY --from=app /approot/ /approot/
-COPY --from=app_entrypoint /docker-entrypoint.sh /approot/
+COPY --from=app_entrypoint --chmod=0555 /docker-entrypoint.sh /approot/
 
 ### Timezone data ###
 
@@ -147,7 +147,7 @@ COPY --from=empty_dir --chown=0:0 /output/empty.d/ /etc/
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/bin/
-COPY --from=healthcheck_build --chown=homelab:homelab /output/healthcheck /homelab/bin/
+COPY --from=healthcheck_build --chown=homelab:homelab --chmod=0555 /output/healthcheck /homelab/bin/
 COPY --chown=homelab:homelab ./docker-images/docker-socket-proxy/stunnel/stunnel.conf ./docker-images/docker-socket-proxy/entrypoint.sh ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
 
 FROM scratch AS prefinal
@@ -160,7 +160,7 @@ COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/usr/share/zoneinfo/
 COPY --from=tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr/share/zoneinfo/
 COPY --from=app_final --chown=0:0 /approot/ /output/
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/usr/bin/
-COPY --from=stunnel_build --chown=0:0 /homelab/stunnel-bin /output/usr/bin/stunnel
+COPY --from=stunnel_build --chown=0:0 --chmod=0555 /homelab/stunnel-bin /output/usr/bin/stunnel
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/home/homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
