@@ -43,7 +43,7 @@ COPY ./docker-images/.shared/dependencies/envsubst/go.mod /homelab/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     envsubst_version="$(grep "github.com/a8m/envsubst" <'/homelab/go.mod' | cut -d ' ' -f 3)" && \
-    CGO_ENABLED='0' GOOS='linux' go install -ldflags='-s -w -buildid=' -buildvcs=false "github.com/a8m/envsubst/cmd/envsubst@${envsubst_version}" && \
+    CGO_ENABLED='0' GOOS='linux' go install -installsuffix cgo -ldflags='-s -w -buildid=' -buildvcs=false -trimpath "github.com/a8m/envsubst/cmd/envsubst@${envsubst_version}" && \
     strip --strip-all --remove-section='.comment' '/go/bin/envsubst' && \
     mkdir -p '/output' && \
     mv '/go/bin/envsubst' '/output/envsubst' && \
@@ -145,7 +145,7 @@ COPY --from=runwisp_build_frontend /homelab/runwisp/apps/ui/build/ ./runwisp/app
 WORKDIR /homelab/runwisp/apps/runwisp
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
-    RELEASE=1 bash -o pipefail -c 'source "./scripts/metadata.sh" && CGO_ENABLED="0" GOOS="linux" go build -ldflags "$(runner_ldflags) -buildid=" -buildvcs=false -o "./runwisp" "./cmd/runwisp"' && \
+    RELEASE=1 bash -o pipefail -c 'source "./scripts/metadata.sh" && CGO_ENABLED="0" GOOS="linux" go build -installsuffix cgo -ldflags "$(runner_ldflags) -buildid= -s -w" -buildvcs=false -trimpath -o "./runwisp" "./cmd/runwisp"' && \
     strip --strip-all --remove-section='.comment' './runwisp' && \
     chmod 0555 '/homelab/runwisp/apps/runwisp/runwisp'
 WORKDIR /homelab

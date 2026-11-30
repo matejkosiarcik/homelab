@@ -64,7 +64,7 @@ COPY --from=unbound_prometheus_exporter_gitman /homelab/gitman-repositories/unbo
 WORKDIR /homelab/unbound_exporter
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
-    CGO_ENABLED='0' GOOS='linux' go build -ldflags='-s -w -buildid=' -buildvcs=false && \
+    CGO_ENABLED='0' GOOS='linux' go build -installsuffix cgo -ldflags='-s -w -buildid=' -buildvcs=false -trimpath && \
     strip --strip-all --remove-section='.comment' unbound_exporter && \
     chmod 0555 '/homelab/unbound_exporter/unbound_exporter'
 WORKDIR /homelab
@@ -81,7 +81,7 @@ COPY ./docker-images/.shared/healthchecks/http-healthcheck/main.go ./docker-imag
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     mkdir -p '/output' && \
-    CGO_ENABLED='0' GOOS='linux' go build -installsuffix cgo -o '/output/healthcheck' . && \
+    CGO_ENABLED='0' GOOS='linux' go build -ldflags='-s -w -buildid=' -installsuffix cgo -o '/output/healthcheck' -buildvcs=false -trimpath . && \
     strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/output/healthcheck' && \
     chmod 0555 '/output/healthcheck'
 COPY ./docker-images/.shared/build-utils/validate-executable.sh '/homelab/'

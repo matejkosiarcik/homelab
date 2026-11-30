@@ -144,7 +144,7 @@ RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcach
     version="$(cat '/homelab/pihole-exporter-version.txt')" && \
     go mod init 'homelab-pihole-exporter-build' && \
     go get "github.com/eko/pihole-exporter@${version}" && \
-    CGO_ENABLED='0' GOOS='linux' go build -ldflags="-s -w -buildid= -X main.version=${version}" -buildvcs=false -o './pihole-exporter' 'github.com/eko/pihole-exporter' && \
+    CGO_ENABLED='0' GOOS='linux' go build -installsuffix cgo -ldflags="-s -w -buildid= -X main.version=${version}" -buildvcs=false -trimpath -o './pihole-exporter' 'github.com/eko/pihole-exporter' && \
     strip --strip-all --remove-section='.comment' './pihole-exporter' && \
     chmod 0555 '/homelab/pihole-exporter'
 COPY ./docker-images/.shared/build-utils/validate-executable.sh /homelab/
@@ -160,7 +160,7 @@ COPY ./docker-images/.shared/healthchecks/http-healthcheck/main.go ./docker-imag
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     mkdir -p '/output' && \
-    CGO_ENABLED='0' GOOS='linux' go build -installsuffix cgo -o '/output/healthcheck' . && \
+    CGO_ENABLED='0' GOOS='linux' go build -ldflags='-s -w -buildid=' -installsuffix cgo -o '/output/healthcheck' -buildvcs=false -trimpath . && \
     strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/output/healthcheck' && \
     chmod 0555 '/output/healthcheck'
 COPY ./docker-images/.shared/build-utils/validate-executable.sh '/homelab/'
