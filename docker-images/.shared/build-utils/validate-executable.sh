@@ -67,8 +67,7 @@ if ! elf_header="$(readelf -h "${1}" 2>&1)"; then
     log ERROR "Could not inspect ELF header: ${elf_header}"
     exit 1
 fi
-if ! printf '%s\n' "${elf_header}" | grep -Eq 'Type:[[:space:]]+(EXEC|DYN)([[:space:]]|$)' || \
-    ! printf '%s\n' "${executable_info}" | grep -qi 'executable'; then
+if ! printf '%s\n' "${elf_header}" | grep -Eq 'Type:[[:space:]]+(EXEC|DYN)([[:space:]]|$)' || ! printf '%s\n' "${executable_info}" | grep -qi 'executable'; then
     log ERROR "Executable is not an ELF executable: ${1}"
     exit 1
 fi
