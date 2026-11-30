@@ -114,12 +114,14 @@ LABEL dev.dozzle.icon="none" \
 USER root
 RUN rm -rf '/usr/share/zoneinfo' '/var/app'
 COPY --from=prefinal /output/ /
-ENV APPLICATION_PROTOCOL="http" \
-    BACKGROUND_PROCESSING_CONCURRENCY="10" \
+ENV APPLICATION_HOSTS="localhost,::1,127.0.0.1" \
+    APPLICATION_PROTOCOL="http" \
+    BACKGROUND_PROCESSING_CONCURRENCY="1" \
     BUNDLE_PATH="/var/app/vendor/bundle/ruby/4.0.0/gems" \
     DATABASE_HOST="postgis" \
     DATABASE_NAME="database" \
     DATABASE_PASSWORD="" \
+    DATABASE_PORT="5432" \
     DATABASE_USERNAME="postgres" \
     DISABLE_TELEMETRY="true" \
     HOME="/home/homelab" \
@@ -131,13 +133,16 @@ ENV APPLICATION_PROTOCOL="http" \
     PROMETHEUS_EXPORTER_HOST="0.0.0.0" \
     PROMETHEUS_EXPORTER_PORT="9394" \
     RAILS_ENV="production" \
+    RAILS_LOG_TO_STDOUT="true" \
     REDIS_PASSWORD="" \
     REDIS_URL="redis://redis:6379" \
     SECRET_KEY_BASE="" \
     SELF_HOSTED="true" \
+    SIDEKIQ_EMBEDDED="false" \
     STORE_GEODATA="true" \
     TIME_ZONE="Europe/Bratislava" \
     TZ="UTC" \
+    WEB_CONCURRENCY="0" \
     WEBUI_SECRET_KEY=""
 USER homelab
 # hadolint ignore=DL3025
