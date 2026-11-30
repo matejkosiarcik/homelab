@@ -62,7 +62,8 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_postgres_
     rm -rf '/usr/share/zoneinfo'
 COPY --from=prefinal --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=prefinal /output/ /
-ENV HOMELAB_CONTAINER_NAME="postgres" \
+ENV HOME="/home/homelab" \
+    HOMELAB_CONTAINER_NAME="postgres" \
     HOMELAB_CONTAINER_VARIANT="default" \
     PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
     PGDATA="/var/lib/postgresql/data/database" \

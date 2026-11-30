@@ -204,6 +204,7 @@ COPY --from=prefinal --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=prefinal /output/ /
 ENV DOCKER_HOST="tcp://docker-sockguard:2375" \
     DOCKER_TLS_VERIFY="" \
+    HOME="/home/homelab" \
     HOMELAB_CONTAINER_NAME="runwisp" \
     HOMELAB_CONTAINER_VARIANT="default" \
     PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \

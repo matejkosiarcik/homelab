@@ -86,7 +86,8 @@ USER root
 RUN --mount=type=bind,from=timezone_cleanup,source=/bin/busybox,target=/tmp/busybox \
     ["/tmp/busybox", "rm", "-rf", "/usr/share/zoneinfo"]
 COPY --from=prefinal /output/ /
-ENV HOMELAB_CONTAINER_NAME="jellyfin" \
+ENV HOME="/home/homelab" \
+    HOMELAB_CONTAINER_NAME="jellyfin" \
     HOMELAB_CONTAINER_VARIANT="default" \
     JELLYFIN_CACHE_DIR="/cache" \
     JELLYFIN_LOG_DIR="/logs" \

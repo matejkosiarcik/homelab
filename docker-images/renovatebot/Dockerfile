@@ -185,7 +185,8 @@ RUN rm -rf '/usr/share/zoneinfo'
 COPY --from=prefinal --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
 RUN chown -R homelab:homelab '/usr/src/app' '/home/ubuntu'
 COPY --from=prefinal /output/ /
-ENV HOMELAB_CONTAINER_NAME="renovatebot" \
+ENV HOME="/home/homelab" \
+    HOMELAB_CONTAINER_NAME="renovatebot" \
     HOMELAB_CONTAINER_VARIANT="default" \
     HOMELAB_CRON_TIMEOUT="30m" \
     HOMELAB_CRON_SKIP_INITIAL="1" \

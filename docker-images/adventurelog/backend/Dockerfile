@@ -168,6 +168,7 @@ ENV DEBUG="False" \
     EMAIL_PORT="25" \
     EMAIL_USE_SSL="False" \
     EMAIL_USE_TLS="False" \
+    HOME="/home/homelab" \
     HOMELAB_CONTAINER_NAME="adventurelog" \
     HOMELAB_CONTAINER_VARIANT="default" \
     PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \

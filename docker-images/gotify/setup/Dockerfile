@@ -140,6 +140,7 @@ COPY --from=prefinal /output/ /
 WORKDIR /homelab
 ENV GOTIFY_DEFAULTUSER_NAME="matej" \
     GOTIFY_DEFAULTUSER_PASS="" \
+    HOME="/home/homelab" \
     HOMELAB_CONTAINER_NAME="script-setup" \
     HOMELAB_CONTAINER_VARIANT="default" \
     NODE_OPTIONS="--dns-result-order=ipv4first" \

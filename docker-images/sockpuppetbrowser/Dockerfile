@@ -60,6 +60,7 @@ RUN --mount=type=bind,from=timezone_cleanup,source=/bin/busybox,target=/tmp/busy
 COPY --from=prefinal /output/ /
 ENV ALLOW_CDP_LOG="no" \
     CHROME_USER_DATA_DIR="/homelab/chrome-user-data" \
+    HOME="/home/homelab" \
     HOMELAB_CONTAINER_NAME="sockpuppetbrowser" \
     HOMELAB_CONTAINER_VARIANT="default" \
     PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \

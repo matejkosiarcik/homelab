@@ -74,6 +74,7 @@ ENV DONETICK_DISABLE_SIGNUP="true" \
     DT_IS_USER_CREATION_DISABLED="true" \
     DT_JWT_SECRET="" \
     DT_SQLITE_PATH="/data/donetick.db" \
+    HOME="/home/homelab" \
     HOMELAB_CONTAINER_NAME="donetick" \
     HOMELAB_CONTAINER_VARIANT="default" \
     PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \

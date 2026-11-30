@@ -74,6 +74,7 @@ COPY --from=prefinal --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=prefinal /output/ /
 # NOTE: Placeholders are replaced during runtime (in config or secrets)
 ENV AUTOCONNECT="true" \
+    HOME="/home/homelab" \
     HOMELAB_CONTAINER_NAME="novnc" \
     HOMELAB_CONTAINER_VARIANT="default" \
     PATH="/homelab/bin:/usr/share/novnc/utils:/usr/bin:/bin:${PATH}" \

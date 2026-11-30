@@ -278,6 +278,7 @@ COPY --from=prefinal --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=prefinal /output/ /
 WORKDIR /homelab
 ENV CERTBOT_PUBLIC_EMAIL="" \
+    HOME="/home/homelab" \
     HOMELAB_CONTAINER_NAME="certbot" \
     HOMELAB_CONTAINER_VARIANT="default" \
     HOMELAB_HEALTHCHECK_URL="" \

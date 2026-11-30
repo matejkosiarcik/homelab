@@ -102,6 +102,7 @@ COPY --from=prefinal /output/ /
 ARG GID=1000
 ARG UID=1000
 ENV ENABLE_LETSENCRYPT="False" \
+    HOME="/home/homelab" \
     HOMELAB_CONTAINER_NAME="openspeedtest" \
     HOMELAB_CONTAINER_VARIANT="default" \
     PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \

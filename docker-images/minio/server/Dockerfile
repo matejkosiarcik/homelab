@@ -69,7 +69,8 @@ LABEL build.user="matejkosiarcik" \
 USER root
 COPY --from=prefinal --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=prefinal /output/ /
-ENV HOMELAB_CONTAINER_NAME="minio-server" \
+ENV HOME="/home/homelab" \
+    HOMELAB_CONTAINER_NAME="minio-server" \
     HOMELAB_CONTAINER_VARIANT="default" \
     MINIO_ROOT_PASSWORD="" \
     MINIO_ROOT_USER="matej" \

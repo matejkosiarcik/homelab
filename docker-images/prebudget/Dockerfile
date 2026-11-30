@@ -161,7 +161,8 @@ RUN rm -rf '/usr/share/zoneinfo'
 COPY --from=prefinal --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=prefinal /output/ /
 WORKDIR /homelab
-ENV HOMELAB_CONTAINER_NAME="prebudget" \
+ENV HOME="/home/homelab" \
+    HOMELAB_CONTAINER_NAME="prebudget" \
     HOMELAB_CONTAINER_VARIANT="default" \
     HOMELAB_CRON_SKIP_INITIAL="1" \
     PASSWORD_ENCRYPTED="" \

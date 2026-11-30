@@ -183,7 +183,8 @@ RUN --mount=type=bind,from=timezone_cleanup,source=/bin/busybox,target=/tmp/busy
     ["/tmp/busybox", "rm", "-rf", "/usr/share/zoneinfo"]
 COPY --from=prefinal /output/ /
 WORKDIR /homelab
-ENV HOMELAB_CONTAINER_NAME="script-setup" \
+ENV HOME="/home/homelab" \
+    HOMELAB_CONTAINER_NAME="script-setup" \
     HOMELAB_CONTAINER_VARIANT="default" \
     PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
     SPEEDTEST_RUN_TOKEN="" \

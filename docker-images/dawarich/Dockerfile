@@ -97,6 +97,7 @@ ENV APPLICATION_PROTOCOL="http" \
     DATABASE_PASSWORD="" \
     DATABASE_USERNAME="postgres" \
     DISABLE_TELEMETRY="true" \
+    HOME="/home/homelab" \
     HOMELAB_CONTAINER_NAME="dawarich" \
     HOMELAB_CONTAINER_VARIANT="default" \
     MIN_MINUTES_SPENT_IN_CITY="60" \

@@ -104,6 +104,7 @@ RUN rm -rf '/usr/share/zoneinfo' '/opt/couchdb/etc/local.d'
 COPY --from=prefinal --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=prefinal /output/ /
 ENV COUCHDB_USER="admin" \
+    HOME="/home/homelab" \
     HOMELAB_CONTAINER_NAME="couchdb" \
     HOMELAB_CONTAINER_VARIANT="default" \
     PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \

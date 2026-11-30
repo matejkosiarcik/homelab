@@ -70,7 +70,8 @@ USER root
 RUN --mount=type=bind,from=timezone_cleanup,source=/bin/busybox,target=/tmp/busybox \
     ["/tmp/busybox", "rm", "-rf", "/usr/share/zoneinfo"]
 COPY --from=prefinal /output/ /
-ENV HOMELAB_CONTAINER_NAME="smtp4dev" \
+ENV HOME="/home/homelab" \
+    HOMELAB_CONTAINER_NAME="smtp4dev" \
     HOMELAB_CONTAINER_VARIANT="default" \
     PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
     ServerOptions__LockSettings="true" \

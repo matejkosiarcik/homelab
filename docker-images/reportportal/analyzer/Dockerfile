@@ -77,6 +77,7 @@ ENV AMQP_EXCHANGE_NAME="app-analyzer-default" \
     DATASTORE_TYPE="filesystem" \
     ES_HOSTS="http://opensearch:9200" \
     FILESYSTEM_DEFAULT_PATH="/data/storage/analyzer" \
+    HOME="/home/homelab" \
     HOMELAB_CONTAINER_NAME="reportportal-analyzer" \
     HOMELAB_CONTAINER_VARIANT="default" \
     LOGGING_LEVEL="info" \

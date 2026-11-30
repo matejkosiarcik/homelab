@@ -66,6 +66,7 @@ RUN rm -rf '/usr/share/zoneinfo'
 COPY --from=prefinal --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=prefinal /output/ /
 ENV GOTIFY_DEFAULTUSER_PASS="" \
+    HOME="/home/homelab" \
     HOMELAB_CONTAINER_NAME="gotify" \
     HOMELAB_CONTAINER_VARIANT="default" \
     PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \

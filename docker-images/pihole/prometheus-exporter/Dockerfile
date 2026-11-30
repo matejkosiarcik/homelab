@@ -216,7 +216,8 @@ LABEL build.user="matejkosiarcik" \
 USER root
 COPY --from=prefinal --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=prefinal /output/ /
-ENV HOMELAB_CONTAINER_NAME="pihole-prometheus-exporter" \
+ENV HOME="/home/homelab" \
+    HOMELAB_CONTAINER_NAME="pihole-prometheus-exporter" \
     HOMELAB_CONTAINER_VARIANT="default" \
     PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
     PIHOLE_HOSTNAME="app" \

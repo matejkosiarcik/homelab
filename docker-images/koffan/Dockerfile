@@ -66,6 +66,7 @@ COPY --from=prefinal --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=prefinal /output/ /
 ENV APP_ENV="production" \
     APP_PASSWORD="" \
+    HOME="/home/homelab" \
     HOMELAB_CONTAINER_NAME="koffan" \
     HOMELAB_CONTAINER_VARIANT="default" \
     PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \

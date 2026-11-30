@@ -72,6 +72,7 @@ ENV AUDIT_LOGGER="OFF" \
     COM_TA_REPORTPORTAL_JOB_LOAD_PLUGINS_CRON="PT10S" \
     DATASTORE_PATH="/data/storage" \
     DATASTORE_TYPE="filesystem" \
+    HOME="/home/homelab" \
     HOMELAB_CONTAINER_NAME="reportportal-api" \
     HOMELAB_CONTAINER_VARIANT="default" \
     JAVA_OPTS="-Djava.io.tmpdir=/tmp/exec -Xmx1g -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=/tmp -Dcom.sun.management.jmxremote.rmi.port=12349 -Dcom.sun.management.jmxremote -Dcom.sun.management.jmxremote.local.only=false -Dcom.sun.management.jmxremote.port=9010 -Dcom.sun.management.jmxremote.authenticate=false -Dcom.sun.management.jmxremote.ssl=false -Djava.rmi.server.hostname=0.0.0.0" \

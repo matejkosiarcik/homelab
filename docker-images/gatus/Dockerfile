@@ -161,6 +161,7 @@ WORKDIR /homelab
 ENV GATUS_CONFIG_PATH="/homelab/config.yml" \
     GATUS_DELAY_START_SECONDS="0" \
     GATUS_LOG_LEVEL="INFO" \
+    HOME="/home/homelab" \
     HOMELAB_CONTAINER_NAME="gatus" \
     HOMELAB_CONTAINER_VARIANT="default" \
     PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \

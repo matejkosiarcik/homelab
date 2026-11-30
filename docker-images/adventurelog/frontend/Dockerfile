@@ -69,6 +69,7 @@ RUN --mount=type=bind,from=timezone_cleanup,source=/bin/busybox,target=/tmp/busy
     ["/tmp/busybox", "rm", "-rf", "/usr/share/zoneinfo"]
 COPY --from=prefinal /output/ /
 ENV BODY_SIZE_LIMIT="Infinity" \
+    HOME="/home/homelab" \
     HOMELAB_CONTAINER_NAME="adventurelog" \
     HOMELAB_CONTAINER_VARIANT="default" \
     PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \

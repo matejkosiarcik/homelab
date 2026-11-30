@@ -85,7 +85,8 @@ COPY --from=prefinal --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
 RUN chown -R homelab:homelab '/app' && \
     rm -rf '/app/backend/open_webui/static' '/app/config'
 COPY --from=prefinal /output/ /
-ENV HOMELAB_CONTAINER_NAME="openwebui" \
+ENV HOME="/home/homelab" \
+    HOMELAB_CONTAINER_NAME="openwebui" \
     HOMELAB_CONTAINER_VARIANT="default" \
     OLLAMA_BASE_URL="" \
     PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \

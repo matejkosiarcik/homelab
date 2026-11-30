@@ -141,7 +141,8 @@ RUN --mount=type=bind,from=timezone_cleanup,source=/bin/busybox,target=/tmp/busy
     ["/tmp/busybox", "rm", "-rf", "/usr/share/zoneinfo"]
 COPY --from=prefinal /output/ /
 WORKDIR /homelab
-ENV HOMELAB_CONTAINER_NAME="file-server" \
+ENV HOME="/home/homelab" \
+    HOMELAB_CONTAINER_NAME="file-server" \
     HOMELAB_CONTAINER_VARIANT="default" \
     NODE_OPTIONS="--dns-result-order=ipv4first" \
     PATH="/homelab/bin:/nodejs/bin:/usr/bin:/bin:${PATH}" \

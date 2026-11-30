@@ -80,6 +80,7 @@ ENV DB="sqlite" \
     EMAIL_PORT="25" \
     EMAIL_USE_SSL="False" \
     EMAIL_USE_TLS="False" \
+    HOME="/home/homelab" \
     HOMELAB_CONTAINER_NAME="healthchecks" \
     HOMELAB_CONTAINER_VARIANT="default" \
     INTEGRATIONS_ALLOW_PRIVATE_IPS="True" \

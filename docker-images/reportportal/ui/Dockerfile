@@ -69,6 +69,7 @@ COPY --from=prefinal /output/ /
 USER homelab
 
 ENV AUTH_URL="../api" \
+    HOME="/home/homelab" \
     HOMELAB_CONTAINER_NAME="reportportal-ui" \
     HOMELAB_CONTAINER_VARIANT="default" \
     PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \

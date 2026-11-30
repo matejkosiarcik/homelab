@@ -77,6 +77,7 @@ ENV GF_LOG_LEVEL="error" \
     GF_SECURITY_COOKIE_SAMESITE="strict" \
     GF_SECURITY_COOKIE_SECURE="true" \
     GF_SECURITY_DISABLE_GRAVATAR="true" \
+    HOME="/home/homelab" \
     HOMELAB_CONTAINER_NAME="grafana" \
     HOMELAB_CONTAINER_VARIANT="default" \
     PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \

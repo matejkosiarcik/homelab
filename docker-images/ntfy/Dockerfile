@@ -67,7 +67,8 @@ USER root
 RUN rm -rf '/usr/share/zoneinfo'
 COPY --from=prefinal --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=prefinal /output/ /
-ENV HOMELAB_CONTAINER_NAME="ntfy" \
+ENV HOME="/home/homelab" \
+    HOMELAB_CONTAINER_NAME="ntfy" \
     HOMELAB_CONTAINER_VARIANT="default" \
     NTFY_PASSWORD_HOMELAB_PUBLISHER="" \
     NTFY_PASSWORD_HOMELAB_TEST="" \

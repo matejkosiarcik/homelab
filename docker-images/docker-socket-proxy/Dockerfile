@@ -173,6 +173,7 @@ ENV ALLOW_ARCHIVE="0" \
     DISTRIBUTION="0" \
     EVENTS="0" \
     EXEC="0" \
+    HOME="/home/homelab" \
     HOMELAB_CONTAINER_NAME="docker-socket-proxy" \
     HOMELAB_CONTAINER_VARIANT="default" \
     IMAGES="0" \

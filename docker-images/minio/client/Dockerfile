@@ -215,7 +215,8 @@ RUN --mount=type=bind,from=timezone_cleanup,source=/bin/busybox,target=/tmp/busy
     ["/tmp/busybox", "rm", "-rf", "/usr/share/zoneinfo"]
 COPY --from=prefinal /output/ /
 WORKDIR /homelab
-ENV HOMELAB_CONTAINER_NAME="certificator" \
+ENV HOME="/home/homelab" \
+    HOMELAB_CONTAINER_NAME="certificator" \
     HOMELAB_CONTAINER_VARIANT="default" \
     MINIO_HOMELAB_TEST_PASSWORD="" \
     MINIO_HOMELAB_VIEWER_PASSWORD="" \

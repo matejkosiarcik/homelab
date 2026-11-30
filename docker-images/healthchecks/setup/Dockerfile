@@ -188,6 +188,7 @@ RUN --mount=type=bind,from=timezone_cleanup,source=/bin/busybox,target=/tmp/busy
 COPY --from=prefinal /output/ /
 WORKDIR /homelab
 ENV HEALTHCHECKS_API_KEY="" \
+    HOME="/home/homelab" \
     HOMELAB_CONTAINER_NAME="script-setup" \
     HOMELAB_CONTAINER_VARIANT="default" \
     NODE_OPTIONS="--dns-result-order=ipv4first" \

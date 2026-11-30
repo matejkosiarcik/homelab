@@ -112,7 +112,8 @@ COPY --from=prefinal --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=prefinal /output/ /
 WORKDIR /homelab
 USER homelab
-ENV HOMELAB_CONTAINER_NAME="libretranslate" \
+ENV HOME="/home/homelab" \
+    HOMELAB_CONTAINER_NAME="libretranslate" \
     HOMELAB_CONTAINER_VARIANT="default" \
     PATH="/homelab/bin:/usr/bin:/bin:/homelab/python-vendor/bin:${PATH}" \
     PYTHONPATH="/homelab/python-vendor" \

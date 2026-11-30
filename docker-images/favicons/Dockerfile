@@ -337,6 +337,7 @@ RUN --mount=type=bind,from=timezone_cleanup,source=/bin/busybox,target=/tmp/busy
 COPY --from=prefinal /output/ /
 WORKDIR /homelab
 ENV FAVICON_PASSWORD="" \
+    HOME="/home/homelab" \
     HOMELAB_CONTAINER_NAME="favicons" \
     HOMELAB_CONTAINER_VARIANT="default" \
     NODE_OPTIONS="--dns-result-order=ipv4first" \

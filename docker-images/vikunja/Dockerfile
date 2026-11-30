@@ -71,7 +71,8 @@ LABEL build.user="matejkosiarcik" \
 USER root
 COPY --from=prefinal --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=prefinal /output/ /
-ENV HOMELAB_CONTAINER_NAME="vikunja" \
+ENV HOME="/home/homelab" \
+    HOMELAB_CONTAINER_NAME="vikunja" \
     HOMELAB_CONTAINER_VARIANT="default" \
     HOMELAB_TEST_PASSWORD="" \
     MATEJ_PASSWORD="" \

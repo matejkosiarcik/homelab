@@ -107,7 +107,8 @@ RUN --mount=type=bind,from=timezone_cleanup,source=/bin/busybox,target=/tmp/busy
     ["/tmp/busybox", "rm", "-rf", "/usr/share/zoneinfo"]
 COPY --from=prefinal /output/ /
 WORKDIR /homelab
-ENV HOMELAB_CONTAINER_NAME="docker-registry" \
+ENV HOME="/home/homelab" \
+    HOMELAB_CONTAINER_NAME="docker-registry" \
     HOMELAB_CONTAINER_VARIANT="default" \
     OTEL_TRACES_EXPORTER="none" \
     PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \

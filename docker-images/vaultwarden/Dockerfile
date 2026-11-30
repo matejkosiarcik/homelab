@@ -66,6 +66,7 @@ COPY --from=prefinal --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=prefinal /output/ /
 ENV ADMIN_TOKEN="" \
     EXTENDED_LOGGING="true" \
+    HOME="/home/homelab" \
     HOMELAB_CONTAINER_NAME="vaultwarden" \
     HOMELAB_CONTAINER_VARIANT="default" \
     LOG_FILE="/homelab/logs/default/vaultwarden.log" \

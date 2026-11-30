@@ -67,6 +67,7 @@ COPY --from=prefinal --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=prefinal /output/ /
 WORKDIR /homelab
 ENV DOCKER_TLS_VERIFY="" \
+    HOME="/home/homelab" \
     HOMELAB_CONTAINER_NAME="docker-setup" \
     HOMELAB_CONTAINER_VARIANT="default" \
     HOMELAB_SETUP_TARGET_USER="homelab" \

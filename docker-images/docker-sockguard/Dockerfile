@@ -162,6 +162,7 @@ ENV AUTH="0" \
     SOCKGUARD_METRICS_ENABLED="true" \
     SOCKGUARD_INSECURE_ALLOW_READ_EXFILTRATION="false" \
     SOCKGUARD_UPSTREAM_FLAVOR="docker" \
+    HOME="/home/homelab" \
     HOMELAB_CONTAINER_NAME="docker-sockguard" \
     HOMELAB_CONTAINER_VARIANT="default" \
     PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \

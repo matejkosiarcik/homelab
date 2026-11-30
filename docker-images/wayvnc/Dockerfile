@@ -84,7 +84,8 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_wayvnc_ap
 COPY --from=prefinal --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=prefinal /output/ /
 ARG UID=1000
-ENV HOMELAB_CONTAINER_NAME="wayvnc" \
+ENV HOME="/home/homelab" \
+    HOMELAB_CONTAINER_NAME="wayvnc" \
     HOMELAB_CONTAINER_VARIANT="default" \
     PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
     TZ="UTC" \

@@ -331,7 +331,8 @@ COPY --from=prefinal /output/ /
 WORKDIR /homelab
 # For debugging enable following modules: dump_io log_forensic
 # NOTE: "alias" module is disabled because it causes 403/404 errors, see also: https://serverfault.com/questions/153177/apache2-and-icons-path-behaving-differently
-ENV HOMELAB_CONTAINER_NAME="apache" \
+ENV HOME="/home/homelab" \
+    HOMELAB_CONTAINER_NAME="apache" \
     HOMELAB_CONTAINER_VARIANT="default" \
     PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
     TZ="UTC"

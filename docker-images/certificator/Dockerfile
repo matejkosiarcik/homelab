@@ -269,6 +269,7 @@ COPY --from=prefinal /output/ /
 WORKDIR /homelab
 ENV CERTBOT_CERTIFICATOR_PASSWORD="" \
     CERTBOT_HOMELAB_VIEWER_PASSWORD="" \
+    HOME="/home/homelab" \
     HOMELAB_CONTAINER_NAME="certificator" \
     HOMELAB_CONTAINER_VARIANT="default" \
     HOMELAB_HEALTHCHECK_URL="" \

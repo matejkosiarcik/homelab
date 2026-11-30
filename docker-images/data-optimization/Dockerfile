@@ -181,7 +181,8 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_data_opti
 COPY --from=prefinal --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=prefinal /output/ /
 WORKDIR /homelab
-ENV HOMELAB_CONTAINER_NAME="homepage-widgets" \
+ENV HOME="/home/homelab" \
+    HOMELAB_CONTAINER_NAME="homepage-widgets" \
     HOMELAB_CONTAINER_VARIANT="default" \
     HOMELAB_CRON_SKIP_INITIAL="1" \
     PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \

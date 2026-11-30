@@ -87,6 +87,7 @@ USER homelab
 ENV bootstrap.memory_lock="true" \
     DISABLE_INSTALL_DEMO_CONFIG="true" \
     discovery.type="single-node" \
+    HOME="/home/homelab" \
     HOMELAB_CONTAINER_NAME="opensearch" \
     HOMELAB_CONTAINER_VARIANT="default" \
     OPENSEARCH_JAVA_OPTS="-Xms512m -Xmx512m" \

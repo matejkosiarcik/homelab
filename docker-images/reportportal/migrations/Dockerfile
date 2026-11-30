@@ -78,7 +78,8 @@ RUN rm -rf '/usr/share/zoneinfo'
 COPY --from=prefinal /output/ /
 USER homelab
 
-ENV HOMELAB_CONTAINER_NAME="reportportal-migrations" \
+ENV HOME="/home/homelab" \
+    HOMELAB_CONTAINER_NAME="reportportal-migrations" \
     HOMELAB_CONTAINER_VARIANT="default" \
     PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
     POSTGRES_DB="database" \

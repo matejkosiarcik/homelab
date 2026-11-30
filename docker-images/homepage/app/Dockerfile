@@ -124,7 +124,8 @@ RUN rm -rf '/usr/share/zoneinfo' '/app/.next/server/pages' '/app/config' '/app/c
 COPY --from=prefinal --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
 RUN chown -R homelab:homelab '/app'
 COPY --from=prefinal /output/ /
-ENV HOMELAB_CONTAINER_NAME="homepage" \
+ENV HOME="/home/homelab" \
+    HOMELAB_CONTAINER_NAME="homepage" \
     HOMELAB_CONTAINER_VARIANT="default" \
     HOMEPAGE_AUTH_ENABLED="true" \
     HOMEPAGE_AUTH_PASSWORD="" \

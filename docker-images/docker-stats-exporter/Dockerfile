@@ -222,6 +222,7 @@ ENV DOCKER_HOST="tcp://docker-sockguard:2375" \
     DOCKERSTATS_HOSTIP="docker-sockguard" \
     DOCKERSTATS_HOSTPORT="2375" \
     DOCKERSTATS_INTERVAL="60" \
+    HOME="/home/homelab" \
     HOMELAB_CONTAINER_NAME="docker-stats-exporter" \
     HOMELAB_CONTAINER_VARIANT="default" \
     NODE_OPTIONS="--dns-result-order=ipv4first" \

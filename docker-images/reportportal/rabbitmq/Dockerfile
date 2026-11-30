@@ -58,7 +58,8 @@ COPY --from=prefinal /output/ /
 USER homelab
 
 # RABBITMQ_DISK_FREE_ABSOLUTE_LIMIT - Blocks all procedures when free disk space is less than 50MB, see: https://www.rabbitmq.com/docs/disk-alarms
-ENV HOMELAB_CONTAINER_NAME="rabbitmq" \
+ENV HOME="/home/homelab" \
+    HOMELAB_CONTAINER_NAME="rabbitmq" \
     HOMELAB_CONTAINER_VARIANT="default" \
     PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
     RABBITMQ_DEFAULT_PASS="" \
