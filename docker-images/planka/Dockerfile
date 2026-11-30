@@ -49,35 +49,41 @@ RUN apk add --no-cache tzdata && \
     cp -L '/usr/share/zoneinfo/Etc/UTC' '/usr/share/zoneinfo/Etc/GMT' '/homelab/zoneinfo/Etc/' && \
     cp -L '/usr/share/zoneinfo/Europe/Bratislava' '/usr/share/zoneinfo/Europe/Prague' '/homelab/zoneinfo/Europe/'
 
+### Empty directory ###
+
+FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_dir
+USER root
+RUN mkdir '/empty'
+
 ### Prefinal ###
 
 FROM scratch AS homelab_dir
 USER root
-WORKDIR /homelab
-COPY ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
-COPY --from=healthcheck_build /homelab/healthcheck /homelab/bin/
+COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
+COPY --from=empty_dir --chown=homelab:homelab /empty /homelab
+COPY --from=healthcheck_build --chown=homelab:homelab /homelab/healthcheck /homelab/bin/
+COPY --chown=homelab:homelab ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
 
 FROM scratch AS prefinal
-COPY --from=user_setup /etc/group /etc/passwd /etc/shadow /etc/
-COPY --from=user_setup /home/homelab /home/homelab
-COPY --from=tzdata /homelab/zoneinfo/ /fsroot/usr/share/zoneinfo/
-COPY --from=homelab_dir /homelab /homelab
-COPY --from=entrypoint /homelab/entrypoint-final.sh /fsroot/entrypoint/docker-entrypoint.sh
+COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
+COPY --from=empty_dir --chown=0:0 /empty /output/home
+COPY --from=empty_dir --chown=0:0 /empty /output/usr/local/bin
+COPY --from=tzdata --chown=0:0 /homelab/zoneinfo/ /output/usr/share/zoneinfo/
+COPY --from=empty_dir --chown=homelab:homelab /empty /output/home/homelab
+COPY --from=homelab_dir --chown=homelab:homelab /homelab /output/homelab
+COPY --from=entrypoint --chown=homelab:homelab /homelab/entrypoint-final.sh /output/usr/local/bin/docker-entrypoint.sh
 
 ### Final ###
 
 FROM ghcr.io/plankanban/planka:2.3.1@sha256:f767ab97b878265ea1fff826867718d6ffa95dac04cd979fb5db82489806fb51 AS final
 LABEL build.user="matejkosiarcik" \
     dev.dozzle.icon="none"
+COPY --from=prefinal --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
 USER root
 RUN --mount=type=bind,from=timezone_cleanup,source=/bin/busybox,target=/tmp/busybox \
     ["/tmp/busybox", "rm", "-rf", "/usr/share/zoneinfo"]
 ARG HOMELAB_APP_EXTERNAL_URL
-COPY --from=prefinal /etc/group /etc/passwd /etc/shadow /etc/
-COPY --from=prefinal --chown=homelab:homelab /home/homelab /home/homelab
-COPY --from=prefinal --chown=homelab:homelab /homelab /homelab
-COPY --from=prefinal --chown=homelab:homelab /fsroot/entrypoint/docker-entrypoint.sh /usr/local/bin/
-COPY --from=prefinal --chown=homelab:homelab /fsroot/usr/share/zoneinfo/ /usr/share/zoneinfo/
+COPY --from=prefinal /output/ /
 ENV BASE_URL="${HOMELAB_APP_EXTERNAL_URL}" \
     DATABASE_PASSWORD="" \
     DEFAULT_ADMIN_EMAIL="" \

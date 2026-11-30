@@ -63,7 +63,7 @@ ENV GITMAN_CACHE="/root/.gitcache" \
     PATH="/homelab/python-vendor/bin:${PATH}" \
     PYTHONPATH="/homelab/python-vendor"
 COPY ./docker-images/.shared/dependencies/supercronic/gitman.yml /homelab/
-COPY --from=gitconfig /root/.gitconfig /root/.gitconfig
+COPY --from=gitconfig /root/.gitconfig /root/
 RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_gitcache \
     retry --times=3 -- gitman install --quiet && \
     find '.' -type d -name '.git' -prune -exec rm -rf {} \;
@@ -94,7 +94,7 @@ FROM node:26.13.1-slim@sha256:abe7e5a82b61a8ef67b315b85497c9e65173387ccf2f4a0292
 USER root
 WORKDIR /homelab
 COPY ./docker-images/data-optimization/package-lock.json ./docker-images/data-optimization/package.json /homelab/
-COPY --from=npmconfig /root/.npmrc /root/.npmrc
+COPY --from=npmconfig /root/.npmrc /root/
 RUN --mount=type=cache,target=/root/.npm,sharing=shared,id=homelab_nodejs_npmcache \
     NODE_OPTIONS=--dns-result-order=ipv4first npm ci --no-audit --no-fund --no-progress --no-save --loglevel=error --prefer-offline
 COPY ./docker-images/data-optimization/tsconfig.json /homelab/
@@ -148,21 +148,22 @@ RUN apk add --no-cache tzdata && \
 
 FROM scratch AS homelab_dir
 USER root
-WORKDIR /homelab
-COPY --from=empty_dir /empty /homelab/logs
-COPY ./docker-images/.shared/cron-utils/cron-wrapper.sh ./docker-images/.shared/cron-utils/entrypoint.sh /homelab/
-COPY ./docker-images/data-optimization/crontab.cron ./docker-images/data-optimization/main.sh /homelab/
-COPY --from=healthcheck_build /homelab/healthcheck /homelab/bin/
-COPY --from=nodejs_main_build /homelab/package.json /homelab/
-COPY --from=nodejs_main_build /homelab/node_modules /homelab/node_modules
-COPY --from=nodejs_main_build /homelab/dist /homelab/dist
+COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
+COPY --from=empty_dir --chown=homelab:homelab /empty /homelab
+COPY --from=empty_dir --chown=homelab:homelab /empty /homelab/logs
+COPY --from=healthcheck_build --chown=homelab:homelab /homelab/healthcheck /homelab/bin/
+COPY --from=nodejs_main_build --chown=homelab:homelab /homelab/package.json /homelab/
+COPY --from=nodejs_main_build --chown=homelab:homelab /homelab/node_modules /homelab/node_modules
+COPY --from=nodejs_main_build --chown=homelab:homelab /homelab/dist /homelab/dist
+COPY --chown=homelab:homelab ./docker-images/.shared/cron-utils/cron-wrapper.sh ./docker-images/.shared/cron-utils/entrypoint.sh ./docker-images/data-optimization/crontab.cron ./docker-images/data-optimization/main.sh /homelab/
 
 FROM scratch AS prefinal
-COPY --from=user_setup /etc/group /etc/passwd /etc/shadow /etc/
-COPY --from=user_setup /home/homelab /home/homelab
-COPY --from=tzdata /homelab/zoneinfo/ /fsroot/usr/share/zoneinfo/
-COPY --from=homelab_dir /homelab /homelab
-COPY --from=supercronic_build /homelab/supercronic/supercronic /fsroot/usr/bin/
+COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
+COPY --from=empty_dir --chown=0:0 /empty /output/home
+COPY --from=tzdata --chown=0:0 /homelab/zoneinfo/ /output/usr/share/zoneinfo/
+COPY --from=supercronic_build --chown=0:0 /homelab/supercronic/supercronic /output/usr/bin/
+COPY --from=empty_dir --chown=homelab:homelab /empty /output/home/homelab
+COPY --from=homelab_dir --chown=homelab:homelab /homelab /output/homelab
 
 ### Final ###
 
@@ -177,11 +178,8 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_data_opti
         ghostscript imagemagick jq libreoffice && \
     rm -rf /var/lib/apt/lists/* && \
     rm -rf '/usr/share/zoneinfo'
-COPY --from=prefinal /etc/group /etc/passwd /etc/shadow /etc/
-COPY --from=prefinal --chown=homelab:homelab /homelab /homelab
-COPY --from=prefinal /fsroot/usr/bin/ /usr/bin/
-COPY --from=prefinal --chown=homelab:homelab /home/homelab /home/homelab
-COPY --from=prefinal --chown=homelab:homelab /fsroot/usr/share/zoneinfo/ /usr/share/zoneinfo/
+COPY --from=prefinal --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
+COPY --from=prefinal /output/ /
 WORKDIR /homelab
 ENV HOMELAB_CONTAINER_NAME="homepage-widgets" \
     HOMELAB_CONTAINER_VARIANT="default" \

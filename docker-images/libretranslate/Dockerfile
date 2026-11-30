@@ -80,16 +80,18 @@ RUN apk add --no-cache tzdata && \
 ### Prefinal ###
 
 FROM scratch AS homelab_dir
-WORKDIR /homelab
-COPY --from=healthcheck_build /homelab/healthcheck /homelab/bin/
-COPY --from=libretranslate_build /homelab/python-vendor/ /homelab/python-vendor/
+COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
+COPY --from=empty_dir --chown=homelab:homelab /empty /homelab
+COPY --from=healthcheck_build --chown=homelab:homelab /homelab/healthcheck /homelab/bin/
+COPY --from=libretranslate_build --chown=homelab:homelab /homelab/python-vendor/ /homelab/python-vendor/
 
 FROM scratch AS prefinal
-COPY --from=user_setup /etc/group /etc/passwd /etc/shadow /etc/
-COPY --from=user_setup /home/homelab /home/homelab
-COPY --from=tzdata /homelab/zoneinfo/ /fsroot/usr/share/zoneinfo/
-COPY --from=homelab_dir /homelab /homelab
-COPY --from=libretranslate_build /root/.local-copy /home/homelab/.local
+COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
+COPY --from=empty_dir --chown=0:0 /empty /output/home
+COPY --from=tzdata --chown=0:0 /homelab/zoneinfo/ /output/usr/share/zoneinfo/
+COPY --from=empty_dir --chown=homelab:homelab /empty /output/home/homelab
+COPY --from=homelab_dir --chown=homelab:homelab /homelab /output/homelab
+COPY --from=libretranslate_build --chown=homelab:homelab /root/.local-copy /output/home/homelab/.local
 
 ### Final ###
 
@@ -106,10 +108,8 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_libretran
         python3 >'/dev/null' && \
     rm -rf /var/lib/apt/lists/* && \
     rm -rf '/usr/share/zoneinfo'
-COPY --from=prefinal /etc/group /etc/passwd /etc/shadow /etc/
-COPY --from=prefinal --chown=homelab:homelab /homelab /homelab
-COPY --from=prefinal --chown=homelab:homelab /home/homelab /home/homelab
-COPY --from=prefinal --chown=homelab:homelab /fsroot/usr/share/zoneinfo/ /usr/share/zoneinfo/
+COPY --from=prefinal --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
+COPY --from=prefinal /output/ /
 WORKDIR /homelab
 USER homelab
 ENV HOMELAB_CONTAINER_NAME="libretranslate" \

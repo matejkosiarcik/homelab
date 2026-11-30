@@ -46,7 +46,7 @@ ENV GITMAN_CACHE="/root/.gitcache" \
     PATH="/homelab/python-vendor/bin:${PATH}" \
     PYTHONPATH="/homelab/python-vendor"
 COPY ./docker-images/.shared/dependencies/supercronic/gitman.yml /homelab/
-COPY --from=gitconfig /root/.gitconfig /root/.gitconfig
+COPY --from=gitconfig /root/.gitconfig /root/
 RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_gitcache \
     retry --times=3 -- gitman install --quiet && \
     find '.' -type d -name '.git' -prune -exec rm -rf {} \;
@@ -121,39 +121,44 @@ RUN apk add --no-cache tzdata && \
     cp -L '/usr/share/zoneinfo/Etc/UTC' '/usr/share/zoneinfo/Etc/GMT' '/homelab/zoneinfo/Etc/' && \
     cp -L '/usr/share/zoneinfo/Europe/Bratislava' '/usr/share/zoneinfo/Europe/Prague' '/homelab/zoneinfo/Europe/'
 
+### Empty directory ###
+
+FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_dir
+USER root
+RUN mkdir '/empty'
+
 ### Prefinal ###
 
 FROM scratch AS homelab_dir
-WORKDIR /homelab
-COPY ./docker-images/adventurelog/backend/crontab.cron /homelab/
-COPY --from=healthcheck_build /homelab/healthcheck /homelab/bin/
+COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
+COPY --from=empty_dir --chown=homelab:homelab /empty /homelab
+COPY --from=healthcheck_build --chown=homelab:homelab /homelab/healthcheck /homelab/bin/
+COPY --chown=homelab:homelab ./docker-images/adventurelog/backend/crontab.cron /homelab/
 
 FROM scratch AS prefinal
-COPY --from=user_setup /etc/group /etc/passwd /etc/shadow /etc/
-COPY --from=user_setup /home/homelab /home/homelab
-COPY --from=tzdata /homelab/zoneinfo/ /fsroot/usr/share/zoneinfo/
-COPY --from=homelab_dir /homelab /homelab
-COPY --from=supercronic_build /homelab/supercronic/supercronic /fsroot/usr/bin/
-COPY --from=adventurelog_backend /etc/supervisor/conf.d /fsroot/etc/supervisor/conf.d
+COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
+COPY --from=empty_dir --chown=0:0 /empty /output/home
+COPY --from=empty_dir --chown=0:0 /empty /output/etc/supervisor
+COPY --from=tzdata --chown=0:0 /homelab/zoneinfo/ /output/usr/share/zoneinfo/
+COPY --from=supercronic_build --chown=0:0 /homelab/supercronic/supercronic /output/usr/bin/
+COPY --from=empty_dir --chown=homelab:homelab /empty /output/home/homelab
+COPY --from=homelab_dir --chown=homelab:homelab /homelab /output/homelab
+COPY --from=adventurelog_backend --chown=homelab:homelab /etc/supervisor/conf.d /output/etc/supervisor/conf.d
 
 ### Final ###
 
 FROM ghcr.io/seanmorley15/adventurelog-backend:v0.14.0@sha256:741a11ab16f53de555149f9750178873dd75b5ff1cb189fc6d55b577f26fbdc6 AS final
 LABEL build.user="matejkosiarcik" \
     dev.dozzle.icon="none"
+COPY --from=prefinal --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
 USER root
 RUN --mount=type=bind,from=timezone_cleanup,source=/bin/busybox,target=/tmp/busybox \
     ["/tmp/busybox", "rm", "-rf", "/usr/share/zoneinfo"]
-COPY --from=prefinal /etc/group /etc/passwd /etc/shadow /etc/
 RUN ln -sf '/run/supervisord.pid' '/code/supervisord.pid' && \
     ln -sf '/run/supervisord.log' '/code/supervisord.log' && \
     ln -sf '/run/scheduler.log' '/code/scheduler.log' && \
     chown -R homelab:homelab '/code' '/var/log/nginx'
-COPY --from=prefinal --chown=homelab:homelab /home/homelab /home/homelab
-COPY --from=prefinal --chown=homelab:homelab /homelab /homelab
-COPY --from=prefinal /fsroot/usr/bin/ /usr/bin/
-COPY --from=prefinal --chown=homelab:homelab /fsroot/etc/supervisor/conf.d /etc/supervisor/conf.d
-COPY --from=prefinal --chown=homelab:homelab /fsroot/usr/share/zoneinfo/ /usr/share/zoneinfo/
+COPY --from=prefinal /output/ /
 ENV DEBUG="False" \
     DISABLE_REGISTRATION="True" \
     DJANGO_ADMIN_PASSWORD="" \

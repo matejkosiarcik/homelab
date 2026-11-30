@@ -48,17 +48,20 @@ RUN apk add --no-cache tzdata && \
 ### Prefinal ###
 
 FROM scratch AS homelab_dir
-WORKDIR /homelab
-COPY --from=empty_dir /empty /homelab/logs
+COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
+COPY --from=empty_dir --chown=homelab:homelab /empty /homelab
+COPY --from=empty_dir --chown=homelab:homelab /empty /homelab/logs
 
 FROM scratch AS prefinal
-COPY --from=user_setup /etc/group /etc/passwd /etc/shadow /etc/
-COPY --from=user_setup /home/homelab /home/homelab
-COPY --from=tzdata /homelab/zoneinfo/ /fsroot/usr/share/zoneinfo/
-COPY --from=homelab_dir /homelab /homelab
-COPY ./docker-images/vikunja/config.yml /etc/vikunja/config.yml
-COPY --from=vikunja_app /app /app
-COPY --from=package_ca_certificates /etc/ssl/certs/ca-certificates.crt /fsroot/certs/
+COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
+COPY --from=empty_dir --chown=0:0 /empty /output/home
+COPY --from=empty_dir --chown=0:0 /empty /output/etc/vikunja
+COPY --from=tzdata --chown=0:0 /homelab/zoneinfo/ /output/usr/share/zoneinfo/
+COPY --from=package_ca_certificates --chown=0:0 /etc/ssl/certs/ca-certificates.crt /output/etc/ssl/certs/
+COPY --from=empty_dir --chown=homelab:homelab /empty /output/home/homelab
+COPY --from=homelab_dir --chown=homelab:homelab /homelab /output/homelab
+COPY --chown=homelab:homelab ./docker-images/vikunja/config.yml /output/etc/vikunja/
+COPY --from=vikunja_app --chown=homelab:homelab /app /output/app
 
 ### Final ###
 
@@ -66,13 +69,8 @@ FROM scratch AS final
 LABEL build.user="matejkosiarcik" \
     dev.dozzle.icon="none"
 USER root
-COPY --from=prefinal /etc/group /etc/passwd /etc/shadow /etc/
-COPY --from=prefinal --chown=homelab:homelab /home/homelab /home/homelab
-COPY --from=prefinal --chown=homelab:homelab /homelab /homelab
-COPY --from=prefinal --chown=homelab:homelab /etc/vikunja/config.yml /etc/vikunja/config.yml
-COPY --from=prefinal --chown=homelab:homelab /app /app
-COPY --from=prefinal --chown=homelab:homelab /fsroot/certs /etc/ssl/certs
-COPY --from=prefinal --chown=homelab:homelab /fsroot/usr/share/zoneinfo/ /usr/share/zoneinfo/
+COPY --from=prefinal --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
+COPY --from=prefinal /output/ /
 ENV HOMELAB_CONTAINER_NAME="vikunja" \
     HOMELAB_CONTAINER_VARIANT="default" \
     HOMELAB_TEST_PASSWORD="" \

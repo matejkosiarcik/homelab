@@ -98,7 +98,6 @@ RUN mkdir -p '/approot/bin' '/approot/lib' '/approot/usr/bin' '/approot/usr/lib'
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS app_entrypoint
 USER root
-WORKDIR /
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_jinja_aptcache \
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_jinja_aptlibcache \
     apt-get update -qq && \
@@ -124,22 +123,28 @@ RUN apk add --no-cache tzdata && \
     cp -L '/usr/share/zoneinfo/Etc/UTC' '/usr/share/zoneinfo/Etc/GMT' '/homelab/zoneinfo/Etc/' && \
     cp -L '/usr/share/zoneinfo/Europe/Bratislava' '/usr/share/zoneinfo/Europe/Prague' '/homelab/zoneinfo/Europe/'
 
+### Empty directory ###
+
+FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_dir
+USER root
+RUN mkdir '/empty'
+
 ### Prefinal ###
 
 FROM scratch AS homelab_dir
-WORKDIR /homelab
-COPY --from=healthcheck_build /homelab/healthcheck /homelab/bin/
-COPY ./docker-images/docker-socket-proxy/stunnel/stunnel.conf /homelab/stunnel.conf
-COPY ./docker-images/docker-socket-proxy/entrypoint.sh /homelab/entrypoint.sh
-COPY ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
+COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
+COPY --from=empty_dir --chown=homelab:homelab /empty /homelab
+COPY --from=healthcheck_build --chown=homelab:homelab /homelab/healthcheck /homelab/bin/
+COPY --chown=homelab:homelab ./docker-images/docker-socket-proxy/stunnel/stunnel.conf ./docker-images/docker-socket-proxy/entrypoint.sh ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
 
 FROM scratch AS prefinal
-COPY --from=user_setup /etc/group /etc/passwd /etc/shadow /etc/
-COPY --from=user_setup /home/homelab /home/homelab
-COPY --from=tzdata /homelab/zoneinfo/ /fsroot/usr/share/zoneinfo/
-COPY --from=app_final /approot /approot
-COPY --from=homelab_dir /homelab /homelab
-COPY --from=stunnel_build /homelab/stunnel-bin /fsroot/usr/bin/stunnel
+COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
+COPY --from=empty_dir --chown=0:0 /empty /output/home
+COPY --from=tzdata --chown=0:0 /homelab/zoneinfo/ /output/usr/share/zoneinfo/
+COPY --from=app_final --chown=0:0 /approot /output/
+COPY --from=stunnel_build --chown=0:0 /homelab/stunnel-bin /output/usr/bin/stunnel
+COPY --from=empty_dir --chown=homelab:homelab /empty /output/home/homelab
+COPY --from=homelab_dir --chown=homelab:homelab /homelab /output/homelab
 
 ### Final ###
 
@@ -147,12 +152,8 @@ FROM scratch AS final
 LABEL build.user="matejkosiarcik" \
     dev.dozzle.icon="none"
 USER root
-COPY --from=prefinal /approot/ /
-COPY --from=prefinal /etc/group /etc/passwd /etc/shadow /etc/
-COPY --from=prefinal --chown=homelab:homelab /home/homelab /home/homelab
-COPY --from=prefinal --chown=homelab:homelab /homelab /homelab
-COPY --from=prefinal /fsroot/usr/bin/ /usr/bin/
-COPY --from=prefinal --chown=homelab:homelab /fsroot/usr/share/zoneinfo/ /usr/share/zoneinfo/
+COPY --from=prefinal --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
+COPY --from=prefinal /output/ /
 ENV ALLOW_ARCHIVE="0" \
     ALLOW_CHANGES="0" \
     ALLOW_EXPORT="0" \

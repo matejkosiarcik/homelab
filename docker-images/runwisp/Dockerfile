@@ -145,6 +145,13 @@ COPY ./docker-images/runwisp/config/${HOMELAB_APP_TYPE}.toml /homelab/input/runw
 RUN mkdir -p '/homelab/config' && \
     envsubst -no-digit -no-unset -no-empty -i '/homelab/input/runwisp.toml' -o '/homelab/config/runwisp.toml'
 
+### Other ###
+
+FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_dir
+USER root
+RUN mkdir '/empty' && \
+    touch '/empty.txt'
+
 ### Users ###
 
 FROM gcr.io/distroless/static-debian13:latest@sha256:4c2cd1dee442c9a99924a378c7c126fac8fef14771579ef567c3f2bdd7a5122a AS user_setup_base
@@ -158,10 +165,6 @@ COPY ./docker-images/.shared/build-utils/create-user.sh /homelab/
 RUN sh '/homelab/create-user.sh' && \
     pwconv && \
     passwd --lock homelab
-
-### Timezone cleanup ###
-
-FROM busybox:1.38.0-uclibc@sha256:b2e35951f72501f6a99f1bf45bcfe6d4795be08c518c2f97d0ed2fe776958a3b AS timezone_cleanup
 
 ### Timezone data ###
 
@@ -177,17 +180,18 @@ RUN apk add --no-cache tzdata && \
 
 FROM scratch AS homelab_dir
 USER root
-WORKDIR /homelab
-COPY --from=config /homelab/config/runwisp.toml /homelab/runwisp.toml
-COPY ./docker-images/runwisp/entrypoint.sh /homelab/
-COPY ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
+COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
+COPY --from=empty_dir --chown=homelab:homelab /empty /homelab
+COPY --from=config --chown=homelab:homelab /homelab/config/runwisp.toml /homelab/
+COPY --chown=homelab:homelab ./docker-images/runwisp/entrypoint.sh ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
 
 FROM scratch AS prefinal
-COPY --from=user_setup /etc/group /etc/passwd /etc/shadow /etc/
-COPY --from=user_setup /home/homelab /home/homelab
-COPY --from=tzdata /homelab/zoneinfo/ /fsroot/usr/share/zoneinfo/
-COPY --from=homelab_dir /homelab /homelab
-COPY --from=runwisp_build_backend /homelab/runwisp/apps/runwisp/runwisp /fsroot/usr/bin/
+COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
+COPY --from=empty_dir --chown=0:0 /empty /output/home
+COPY --from=tzdata --chown=0:0 /homelab/zoneinfo/ /output/usr/share/zoneinfo/
+COPY --from=runwisp_build_backend --chown=0:0 /homelab/runwisp/apps/runwisp/runwisp /output/usr/bin/
+COPY --from=empty_dir --chown=homelab:homelab /empty /output/home/homelab
+COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 
 ### Final ###
 
@@ -195,13 +199,9 @@ FROM docker:29.10.1@sha256:788c403e819858c41171119a6fa32ac79431d3ea5b50596a9712a
 LABEL build.user="matejkosiarcik" \
     dev.dozzle.icon="none"
 USER root
-RUN --mount=type=bind,from=timezone_cleanup,source=/bin/busybox,target=/tmp/busybox \
-    ["/tmp/busybox", "rm", "-rf", "/usr/share/zoneinfo"]
-COPY --from=prefinal /etc/group /etc/passwd /etc/shadow /etc/
-COPY --from=prefinal --chown=homelab:homelab /home/homelab /home/homelab
-COPY --from=prefinal --chown=homelab:homelab /homelab /homelab
-COPY --from=prefinal /fsroot/usr/bin/ /usr/bin/
-COPY --from=prefinal --chown=homelab:homelab /fsroot/usr/share/zoneinfo/ /usr/share/zoneinfo/
+RUN rm -rf '/usr/share/zoneinfo'
+COPY --from=prefinal --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
+COPY --from=prefinal /output/ /
 ENV DOCKER_HOST="tcp://docker-sockguard:2375" \
     DOCKER_TLS_VERIFY="" \
     HOMELAB_CONTAINER_NAME="runwisp" \

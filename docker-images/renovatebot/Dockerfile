@@ -55,7 +55,7 @@ ENV GITMAN_CACHE="/root/.gitcache" \
     PATH="/homelab/python-vendor/bin:${PATH}" \
     PYTHONPATH="/homelab/python-vendor"
 COPY ./docker-images/.shared/dependencies/static-curl/gitman.yml /homelab/
-COPY --from=gitconfig /root/.gitconfig /root/.gitconfig
+COPY --from=gitconfig /root/.gitconfig /root/
 RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_gitcache \
     retry --times=3 -- gitman install --quiet --fetch
 WORKDIR /homelab/gitman-repositories/static-curl
@@ -144,10 +144,6 @@ RUN sh '/homelab/create-user.sh' && \
     pwconv && \
     passwd --lock homelab
 
-### Timezone cleanup ###
-
-FROM busybox:1.38.0-uclibc@sha256:b2e35951f72501f6a99f1bf45bcfe6d4795be08c518c2f97d0ed2fe776958a3b AS timezone_cleanup
-
 ### Timezone data ###
 
 FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS tzdata
@@ -162,22 +158,22 @@ RUN apk add --no-cache tzdata && \
 
 FROM scratch AS homelab_dir
 USER root
-WORKDIR /homelab
-COPY --from=empty_dir /empty /homelab/logs
-COPY ./docker-images/.shared/cron-utils/cron-wrapper.sh /homelab/
-COPY ./docker-images/renovatebot/entrypoint.sh /homelab/
-COPY ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
-COPY ./docker-images/renovatebot/main.sh /homelab/
-COPY --from=healthcheck_build /homelab/healthcheck /homelab/bin/
+COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
+COPY --from=empty_dir --chown=homelab:homelab /empty /homelab
+COPY --from=empty_dir --chown=homelab:homelab /empty /homelab/logs
+COPY --from=healthcheck_build --chown=homelab:homelab /homelab/healthcheck /homelab/bin/
+COPY --chown=homelab:homelab ./docker-images/.shared/cron-utils/cron-wrapper.sh ./docker-images/renovatebot/entrypoint.sh ./docker-images/.shared/entrypoint-utils/check-volume.sh ./docker-images/renovatebot/main.sh /homelab/
 
 FROM scratch AS prefinal
-COPY --from=user_setup /etc/group /etc/passwd /etc/shadow /etc/
-COPY --from=user_setup /home/homelab /home/homelab
-COPY --from=tzdata /homelab/zoneinfo/ /fsroot/usr/share/zoneinfo/
-COPY --from=homelab_dir /homelab /homelab
-COPY --from=package_ca_certificates /etc/ssl/certs/ca-certificates.crt /fsroot/etc/ssl/certs/
-COPY --from=package_curl_final /homelab/curl /fsroot/usr/bin/
-COPY ./docker-images/renovatebot/config.js ./docker-images/renovatebot/test-config.js /fsroot/usr/src/app/
+COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
+COPY --from=empty_dir --chown=0:0 /empty /output/home
+COPY --from=empty_dir --chown=0:0 /empty /output/usr/src
+COPY --from=tzdata --chown=0:0 /homelab/zoneinfo/ /output/usr/share/zoneinfo/
+COPY --from=package_ca_certificates --chown=0:0 /etc/ssl/certs/ca-certificates.crt /output/etc/ssl/certs/
+COPY --from=package_curl_final --chown=0:0 /homelab/curl /output/usr/bin/
+COPY --from=empty_dir --chown=homelab:homelab /empty /output/home/homelab
+COPY --from=homelab_dir --chown=homelab:homelab /homelab /output/homelab
+COPY --chown=homelab:homelab ./docker-images/renovatebot/config.js ./docker-images/renovatebot/test-config.js /output/usr/src/app/
 
 ### Final ###
 
@@ -185,16 +181,10 @@ FROM renovate/renovate:45.6.0-full@sha256:e6be9108b6fd625526b69621b492a1a6b9b9be
 LABEL build.user="matejkosiarcik" \
     dev.dozzle.icon="none"
 USER root
-RUN --mount=type=bind,from=timezone_cleanup,source=/bin/busybox,target=/tmp/busybox \
-    ["/tmp/busybox", "rm", "-rf", "/usr/share/zoneinfo"]
-COPY --from=prefinal /etc/group /etc/passwd /etc/shadow /etc/
+RUN rm -rf '/usr/share/zoneinfo'
+COPY --from=prefinal --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
 RUN chown -R homelab:homelab '/usr/src/app' '/home/ubuntu'
-COPY --from=prefinal --chown=homelab:homelab /home/homelab /home/homelab
-COPY --from=prefinal --chown=homelab:homelab /homelab /homelab
-COPY --from=prefinal --chown=homelab:homelab /fsroot/usr/src/app/ /usr/src/app/
-COPY --from=prefinal --chown=homelab:homelab /fsroot/etc/ssl/certs/ /etc/ssl/certs/
-COPY --from=prefinal --chown=homelab:homelab /fsroot/usr/bin/ /usr/bin/
-COPY --from=prefinal --chown=homelab:homelab /fsroot/usr/share/zoneinfo/ /usr/share/zoneinfo/
+COPY --from=prefinal /output/ /
 ENV HOMELAB_CONTAINER_NAME="renovatebot" \
     HOMELAB_CONTAINER_VARIANT="default" \
     HOMELAB_CRON_TIMEOUT="30m" \
@@ -202,6 +192,7 @@ ENV HOMELAB_CONTAINER_NAME="renovatebot" \
     HOMELAB_HEALTHCHECK_URL="" \
     PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
     RENOVATE_BASE_DIR="/tmp/renovate" \
+    RENOVATE_CONFIG_FILE="/usr/src/app/config.js" \
     RENOVATE_GITHUB_COM_TOKEN="" \
     RENOVATE_TOKEN="" \
     TZ="UTC"

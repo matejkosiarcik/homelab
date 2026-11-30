@@ -2,10 +2,6 @@
 # TODO: Investigate if it is possible to run as non-root
 # checkov:skip=CKV_DOCKER_2: No need for healthcheck
 
-### Timezone cleanup ###
-
-FROM busybox:1.38.0-uclibc@sha256:b2e35951f72501f6a99f1bf45bcfe6d4795be08c518c2f97d0ed2fe776958a3b AS timezone_cleanup
-
 ### Timezone data ###
 
 FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS tzdata
@@ -16,10 +12,28 @@ RUN apk add --no-cache tzdata && \
     cp -L '/usr/share/zoneinfo/Etc/UTC' '/usr/share/zoneinfo/Etc/GMT' '/homelab/zoneinfo/Etc/' && \
     cp -L '/usr/share/zoneinfo/Europe/Bratislava' '/usr/share/zoneinfo/Europe/Prague' '/homelab/zoneinfo/Europe/'
 
+### Empty directory ###
+
+FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_dir
+USER root
+RUN mkdir '/empty'
+
+### Users ###
+
+FROM arduinoci/ci-arduino-cli:v1.6.0@sha256:d4fdf0bc45ae10499084aaeb825e51db847bd068246a28b60a00a35a4c092593 AS user_setup
+USER root
+RUN groupadd --system homelab && \
+    useradd --system --gid homelab --no-create-home --shell /usr/sbin/nologin homelab
+
 ### Prefinal ###
 
 FROM scratch AS prefinal
-COPY --from=tzdata /homelab/zoneinfo/ /fsroot/usr/share/zoneinfo/
+COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
+COPY --from=empty_dir --chown=0:0 /empty /output/home
+COPY --from=tzdata --chown=0:0 /homelab/zoneinfo/ /output/usr/share/zoneinfo/
+COPY --from=empty_dir --chown=homelab:homelab /empty /output/home/homelab
+COPY --chown=homelab:homelab ./libraries.txt /output/homelab/
+COPY --chown=homelab:homelab ./desklamp-left.ino /output/homelab/desklamp-left/
 
 ### Final ###
 
@@ -29,17 +43,14 @@ ENV PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
 LABEL build.user="matejkosiarcik" \
     dev.dozzle.icon="none"
 USER root
-RUN --mount=type=bind,from=timezone_cleanup,source=/bin/busybox,target=/tmp/busybox \
-    ["/tmp/busybox", "rm", "-rf", "/usr/share/zoneinfo"]
-RUN groupadd --system homelab && \
-    useradd --system --gid homelab --no-create-home --shell /usr/sbin/nologin homelab
-COPY --from=prefinal --chown=homelab:homelab /fsroot/usr/share/zoneinfo/ /usr/share/zoneinfo/
+RUN rm -rf '/usr/share/zoneinfo'
+COPY --from=prefinal --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
+COPY --from=prefinal /output/ /
 WORKDIR /homelab
 RUN arduino-cli core update-index && \
-    arduino-cli core install arduino:mbed_rp2040
-COPY ./libraries.txt /homelab/
-RUN xargs -n1 arduino-cli lib install <'./libraries.txt'
-COPY ./desklamp-left.ino /homelab/desklamp-left/
-RUN arduino-cli compile -b arduino:mbed_rp2040:pico './desklamp-left'
+    arduino-cli core install arduino:mbed_rp2040 && \
+    xargs -n1 arduino-cli lib install <'./libraries.txt' && \
+    arduino-cli compile -b arduino:mbed_rp2040:pico './desklamp-left' && \
+    chown -R homelab:homelab /homelab
 ENTRYPOINT ["bash"]
 CMD []

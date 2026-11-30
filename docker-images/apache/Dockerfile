@@ -64,7 +64,7 @@ USER root
 WORKDIR /homelab
 ARG HOMELAB_APP_TYPE=".template"
 ARG HOMELAB_ENV=dev
-COPY ./docker-compose/${HOMELAB_APP_TYPE}/config.yml /homelab/config.yml
+COPY ./docker-compose/${HOMELAB_APP_TYPE}/config.yml /homelab/
 # hadolint ignore=SC2016
 RUN yq --arg homelab_env "${HOMELAB_ENV}" 'if .apache."upstream-url" == null then . else (.apache."upstream-url") |= map(select(.env == null or .env == $homelab_env) | del(.env)) end' config.yml >config.json
 
@@ -113,7 +113,7 @@ RUN sed -e '/# <<INSERT_EXTRA_REVERSE_PROXY>>/{' -e 'r /homelab/apache.conf-extr
 FROM node:26.13.1-slim@sha256:abe7e5a82b61a8ef67b315b85497c9e65173387ccf2f4a029248184b8e020be5 AS errors_build
 USER root
 WORKDIR /homelab
-COPY --from=npmconfig /root/.npmrc /root/.npmrc
+COPY --from=npmconfig /root/.npmrc /root/
 COPY ./docker-images/apache/errors/package-lock.json ./docker-images/apache/errors/package.json /homelab/
 RUN --mount=type=cache,target=/root/.npm,sharing=shared,id=homelab_nodejs_npmcache \
     NODE_OPTIONS=--dns-result-order=ipv4first npm ci --no-audit --no-fund --no-progress --no-save --loglevel=error --prefer-offline
@@ -214,23 +214,25 @@ RUN apk add --no-cache tzdata && \
 
 FROM scratch AS homelab_dir
 USER root
-WORKDIR /homelab
-COPY --from=empty_dir /empty /homelab/certs
-COPY --from=empty_dir /empty /homelab/logs
-COPY --from=empty_dir /empty.txt /homelab/users/empty.htpasswd
-COPY ./docker-images/apache/www /homelab/www
-COPY --from=htaccess_config_3 /homelab/.htaccess /homelab/www/
-COPY --from=errors_build /homelab/dist/out /homelab/www/.apache/errors
-COPY ./docker-images/apache/entrypoint.sh /homelab/
-COPY ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
-COPY --from=healthcheck_build /homelab/healthcheck /homelab/bin/
+COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
+COPY --from=empty_dir --chown=homelab:homelab /empty /homelab
+COPY --from=empty_dir --chown=homelab:homelab /empty /homelab/certs
+COPY --from=empty_dir --chown=homelab:homelab /empty /homelab/logs
+COPY --from=empty_dir --chown=homelab:homelab /empty.txt /homelab/users/empty.htpasswd
+COPY --from=healthcheck_build --chown=homelab:homelab /homelab/healthcheck /homelab/bin/
+COPY --chown=homelab:homelab ./docker-images/apache/www /homelab/www
+COPY --from=htaccess_config_3 --chown=homelab:homelab /homelab/.htaccess /homelab/www/
+COPY --from=errors_build --chown=homelab:homelab /homelab/dist/out /homelab/www/.apache/errors
+COPY --chown=homelab:homelab ./docker-images/apache/entrypoint.sh ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
 
 FROM scratch AS prefinal
-COPY --from=user_setup /etc/group /etc/passwd /etc/shadow /etc/
-COPY --from=user_setup /home/homelab /home/homelab
-COPY --from=tzdata /homelab/zoneinfo/ /fsroot/usr/share/zoneinfo/
-COPY --from=homelab_dir /homelab /homelab
-COPY --from=apache_config_3 /homelab/apache.conf /fsroot/apache.conf
+COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
+COPY --from=empty_dir --chown=0:0 /empty /output/home
+COPY --from=empty_dir --chown=0:0 /empty /output/etc/apache2/sites-enabled
+COPY --from=tzdata --chown=0:0 /homelab/zoneinfo/ /output/usr/share/zoneinfo/
+COPY --from=empty_dir --chown=homelab:homelab /empty /output/home/homelab
+COPY --from=homelab_dir --chown=homelab:homelab /homelab /output/homelab
+COPY --from=apache_config_3 --chown=homelab:homelab /homelab/apache.conf /output/etc/apache2/sites-enabled/
 
 ### Final ###
 
@@ -324,11 +326,8 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_apache_fi
         '/usr/sbin/httxt2dbm' \
         '/usr/sbin/split-logfile' && \
     rm -rf '/usr/share/zoneinfo'
-COPY --from=prefinal /etc/group /etc/passwd /etc/shadow /etc/
-COPY --from=prefinal --chown=homelab:homelab /home/homelab /home/homelab
-COPY --from=prefinal --chown=homelab:homelab /homelab /homelab
-COPY --from=prefinal --chown=homelab:homelab /fsroot/apache.conf /etc/apache2/sites-enabled/apache.conf
-COPY --from=prefinal --chown=homelab:homelab /fsroot/usr/share/zoneinfo/ /usr/share/zoneinfo/
+COPY --from=prefinal --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
+COPY --from=prefinal /output/ /
 WORKDIR /homelab
 # For debugging enable following modules: dump_io log_forensic
 # NOTE: "alias" module is disabled because it causes 403/404 errors, see also: https://serverfault.com/questions/153177/apache2-and-icons-path-behaving-differently

@@ -97,7 +97,7 @@ ENV GITMAN_CACHE="/root/.gitcache" \
     PATH="/homelab/python-vendor/bin:${PATH}" \
     PYTHONPATH="/homelab/python-vendor"
 COPY ./docker-images/.shared/dependencies/imagemagick-appimage/gitman.yml /homelab/
-COPY --from=gitconfig /root/.gitconfig /root/.gitconfig
+COPY --from=gitconfig /root/.gitconfig /root/
 RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_gitcache \
     retry --times=3 -- gitman install --quiet --fetch
 WORKDIR /homelab/gitman-repositories/imagemagick-appimage
@@ -250,7 +250,7 @@ FROM node:26.13.1-slim@sha256:abe7e5a82b61a8ef67b315b85497c9e65173387ccf2f4a0292
 USER root
 WORKDIR /homelab
 COPY ./docker-images/favicons/package-lock.json ./docker-images/favicons/package.json /homelab/
-COPY --from=npmconfig /root/.npmrc /root/.npmrc
+COPY --from=npmconfig /root/.npmrc /root/
 RUN --mount=type=cache,target=/root/.npm,sharing=shared,id=homelab_nodejs_npmcache \
     NODE_OPTIONS=--dns-result-order=ipv4first npm ci --no-audit --no-fund --no-progress --no-save --loglevel=error --prefer-offline
 COPY ./docker-images/favicons/tsconfig.json /homelab/
@@ -298,37 +298,43 @@ RUN apk add --no-cache tzdata && \
     cp -L '/usr/share/zoneinfo/Etc/UTC' '/usr/share/zoneinfo/Etc/GMT' '/homelab/zoneinfo/Etc/' && \
     cp -L '/usr/share/zoneinfo/Europe/Bratislava' '/usr/share/zoneinfo/Europe/Prague' '/homelab/zoneinfo/Europe/'
 
+### Empty directory ###
+
+FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_dir
+USER root
+RUN mkdir '/empty'
+
 ### Prefinal ###
 
 FROM scratch AS homelab_dir
 USER root
-WORKDIR /homelab
-COPY --from=nodejs_build /homelab/package.json /homelab/
-COPY --from=nodejs_build /homelab/node_modules /homelab/node_modules
-COPY --from=nodejs_build /homelab/dist /homelab/dist
-COPY ./docker-images/favicons/icons /homelab/icons
-COPY --from=healthcheck_build /homelab/healthcheck /homelab/bin/
-COPY --from=imagemagick_final /homelab/imagemagick/ /homelab/imagemagick/
-COPY --from=urls_config_3 /homelab/urls.json /homelab/
+COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
+COPY --from=empty_dir --chown=homelab:homelab /empty /homelab
+COPY --from=nodejs_build --chown=homelab:homelab /homelab/package.json /homelab/
+COPY --from=nodejs_build --chown=homelab:homelab /homelab/node_modules /homelab/node_modules
+COPY --from=nodejs_build --chown=homelab:homelab /homelab/dist /homelab/dist
+COPY --from=healthcheck_build --chown=homelab:homelab /homelab/healthcheck /homelab/bin/
+COPY --from=imagemagick_final --chown=homelab:homelab /homelab/imagemagick/ /homelab/imagemagick/
+COPY --from=urls_config_3 --chown=homelab:homelab /homelab/urls.json /homelab/
+COPY --chown=homelab:homelab ./docker-images/favicons/icons /homelab/icons
 
 FROM scratch AS prefinal
-COPY --from=user_setup /etc/group /etc/passwd /etc/shadow /etc/
-COPY --from=user_setup /home/homelab /home/homelab
-COPY --from=tzdata /homelab/zoneinfo/ /fsroot/usr/share/zoneinfo/
-COPY --from=homelab_dir /homelab /homelab
+COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
+COPY --from=empty_dir --chown=0:0 /empty /output/home
+COPY --from=tzdata --chown=0:0 /homelab/zoneinfo/ /output/usr/share/zoneinfo/
+COPY --from=empty_dir --chown=homelab:homelab /empty /output/home/homelab
+COPY --from=homelab_dir --chown=homelab:homelab /homelab /output/homelab
 
 ### Final ###
 
 FROM gcr.io/distroless/nodejs26-debian13:latest@sha256:13e3ac17e2911d238622fea7808a7a161ba6b33a41e542ded6e399387e1dbc84 AS final
 LABEL build.user="matejkosiarcik" \
     dev.dozzle.icon="none"
+COPY --from=prefinal --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
 USER root
 RUN --mount=type=bind,from=timezone_cleanup,source=/bin/busybox,target=/tmp/busybox \
     ["/tmp/busybox", "rm", "-rf", "/usr/share/zoneinfo"]
-COPY --from=prefinal /etc/group /etc/passwd /etc/shadow /etc/
-COPY --from=prefinal --chown=homelab:homelab /homelab /homelab
-COPY --from=prefinal --chown=homelab:homelab /home/homelab /home/homelab
-COPY --from=prefinal --chown=homelab:homelab /fsroot/usr/share/zoneinfo/ /usr/share/zoneinfo/
+COPY --from=prefinal /output/ /
 WORKDIR /homelab
 ENV FAVICON_PASSWORD="" \
     HOMELAB_CONTAINER_NAME="favicons" \

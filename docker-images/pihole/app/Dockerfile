@@ -43,8 +43,7 @@ RUN --mount=type=bind,source=./sites/home/servers/,target=/input/sites/home/serv
 FROM yq AS pihole_config_domains
 USER root
 WORKDIR /homelab
-COPY ./docker-images/.shared/build-utils/parse-app-entry-utils.sh ./docker-images/pihole/app/parse-app-entry.sh /homelab/
-COPY ./docker-images/pihole/app/extra-domains.txt /homelab/
+COPY ./docker-images/.shared/build-utils/parse-app-entry-utils.sh ./docker-images/pihole/app/parse-app-entry.sh ./docker-images/pihole/app/extra-domains.txt /homelab/
 COPY --from=homelab_repository_current_config /output/sites/home/servers/ /homelab/sites/home/servers/
 COPY --from=homelab_repository_current_config /output/docker-compose/ /homelab/docker-compose/
 RUN mkdir -p '/homelab/config' '/homelab/config/FTL' && \
@@ -62,15 +61,14 @@ RUN mkdir -p '/homelab/config' '/homelab/config/FTL' && \
 FROM python:3.15.2-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e AS pihole_config_devices
 USER root
 WORKDIR /homelab
-COPY ./docker-images/pihole/app/clients-groups.csv /homelab/
-COPY ./docker-images/pihole/app/unfurl-clients-groups.py /homelab/
-COPY --from=pihole_config_domains /homelab/config/custom-domains-apps.txt /homelab/custom-domains-apps.txt
-COPY --from=pihole_config_domains /homelab/config/custom-domains-all.txt /homelab/config/custom-domains-all.txt
+COPY ./docker-images/pihole/app/clients-groups.csv ./docker-images/pihole/app/unfurl-clients-groups.py /homelab/
+COPY --from=pihole_config_domains /homelab/config/custom-domains-apps.txt /homelab/
+COPY --from=pihole_config_domains /homelab/config/custom-domains-all.txt /homelab/config/
 RUN python3 '/homelab/unfurl-clients-groups.py' '/homelab/clients-groups.csv' '/homelab/config/custom-domains-all.txt' '/homelab/custom-domains-apps.txt' '/homelab/clients-groups.txt'
 
 FROM scratch AS pihole_config_final
 COPY --from=pihole_config_domains /homelab/config/ /homelab/config/
-COPY --from=pihole_config_devices /homelab/clients-groups.txt /homelab/config/clients-groups.txt
+COPY --from=pihole_config_devices /homelab/clients-groups.txt /homelab/config/
 
 ### User setup ###
 
@@ -96,10 +94,6 @@ RUN sh '/homelab/create-user.sh' && \
     passwd --lock homelab && \
     passwd --lock pihole
 
-### Timezone cleanup ###
-
-FROM busybox:1.38.0-uclibc@sha256:b2e35951f72501f6a99f1bf45bcfe6d4795be08c518c2f97d0ed2fe776958a3b AS timezone_cleanup
-
 ### Timezone data ###
 
 FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS tzdata
@@ -110,21 +104,30 @@ RUN apk add --no-cache tzdata && \
     cp -L '/usr/share/zoneinfo/Etc/UTC' '/usr/share/zoneinfo/Etc/GMT' '/homelab/zoneinfo/Etc/' && \
     cp -L '/usr/share/zoneinfo/Europe/Bratislava' '/usr/share/zoneinfo/Europe/Prague' '/homelab/zoneinfo/Europe/'
 
+### Empty directory ###
+
+FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_dir
+USER root
+RUN mkdir '/empty'
+
 ### Prefinal ###
 
 FROM scratch AS homelab_dir
-WORKDIR /homelab
-COPY ./docker-images/pihole/app/setup.sh /homelab/setup.sh
-COPY --from=pihole_config_final /homelab/config/ /homelab/config/
-COPY --from=healthcheck_build /homelab/healthcheck /homelab/bin/
+COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
+COPY --from=empty_dir --chown=homelab:homelab /empty /homelab
+COPY --from=pihole_config_final --chown=homelab:homelab /homelab/config/ /homelab/config/
+COPY --from=healthcheck_build --chown=homelab:homelab /homelab/healthcheck /homelab/bin/
+COPY --chown=homelab:homelab ./docker-images/pihole/app/setup.sh /homelab/
 
 FROM scratch AS prefinal
-COPY --from=user_setup /etc/group /etc/passwd /etc/shadow /etc/
-COPY --from=user_setup /home/homelab /home/homelab
-COPY --from=tzdata /homelab/zoneinfo/ /fsroot/usr/share/zoneinfo/
-COPY --from=homelab_dir /homelab /homelab
-COPY --chmod=0777 ./docker-images/pihole/app/capsh.sh /usr/sbin/capsh
-COPY --chmod=0777 ./docker-images/pihole/app/setcap.sh /usr/sbin/setcap
+COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
+COPY --from=empty_dir --chown=0:0 /empty /output/home
+COPY --from=empty_dir --chown=0:0 /empty /output/usr/sbin
+COPY --from=tzdata --chown=0:0 /homelab/zoneinfo/ /output/usr/share/zoneinfo/
+COPY --from=empty_dir --chown=homelab:homelab /empty /output/home/homelab
+COPY --from=homelab_dir --chown=homelab:homelab /homelab /output/homelab
+COPY --chown=homelab:homelab --chmod=0777 ./docker-images/pihole/app/capsh.sh /output/usr/sbin/capsh
+COPY --chown=homelab:homelab --chmod=0777 ./docker-images/pihole/app/setcap.sh /output/usr/sbin/setcap
 
 ### Final ###
 
@@ -132,17 +135,12 @@ FROM pihole/pihole:2026.11.0@sha256:66c798d79a95c2691f280329c3611dba1746117c61c9
 LABEL build.user="matejkosiarcik" \
     dev.dozzle.icon="none"
 USER root
-RUN --mount=type=bind,from=timezone_cleanup,source=/bin/busybox,target=/tmp/busybox \
-    ["/tmp/busybox", "rm", "-rf", "/usr/share/zoneinfo"]
-COPY --from=prefinal /etc/group /etc/passwd /etc/shadow /etc/
+RUN rm -rf '/usr/share/zoneinfo'
+COPY --from=prefinal --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
 RUN chown -R homelab:homelab '/macvendor.db' '/etc/.pihole' '/etc/pihole' '/usr/local/bin/pihole' '/usr/bin/pihole-FTL' && \
     mv '/usr/sbin/setcap' '/usr/sbin/setcap-original' && \
     mv '/usr/sbin/capsh' '/usr/sbin/capsh-original'
-COPY --from=prefinal --chown=homelab:homelab /homelab /homelab
-COPY --from=prefinal --chown=homelab:homelab /home/homelab /home/homelab
-COPY --from=prefinal --chown=homelab:homelab /usr/sbin/capsh /usr/sbin/capsh
-COPY --from=prefinal --chown=homelab:homelab /usr/sbin/setcap /usr/sbin/setcap
-COPY --from=prefinal --chown=homelab:homelab /fsroot/usr/share/zoneinfo/ /usr/share/zoneinfo/
+COPY --from=prefinal /output/ /
 ARG GID=1000
 ARG UID=1000
 ENV DHCP_ACTIVE="false" \

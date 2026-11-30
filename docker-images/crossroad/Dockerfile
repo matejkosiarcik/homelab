@@ -100,7 +100,7 @@ FROM node:26.13.1-slim@sha256:abe7e5a82b61a8ef67b315b85497c9e65173387ccf2f4a0292
 USER root
 WORKDIR /homelab
 COPY ./docker-images/.shared/homepage-helpers/package-lock.json ./docker-images/.shared/homepage-helpers/package.json /homelab/
-COPY --from=npmconfig /root/.npmrc /root/.npmrc
+COPY --from=npmconfig /root/.npmrc /root/
 RUN --mount=type=cache,target=/root/.npm,sharing=shared,id=homelab_nodejs_npmcache \
     NODE_OPTIONS=--dns-result-order=ipv4first npm ci --no-audit --no-fund --no-progress --no-save --loglevel=error --prefer-offline
 COPY ./docker-images/.shared/homepage-helpers/terser.json ./docker-images/.shared/homepage-helpers/tsconfig.json ./docker-images/.shared/homepage-helpers/vite.config.ts /homelab/
@@ -155,10 +155,6 @@ RUN sh '/homelab/create-user.sh' && \
     pwconv && \
     passwd --lock homelab
 
-### Timezone cleanup ###
-
-FROM busybox:1.38.0-uclibc@sha256:b2e35951f72501f6a99f1bf45bcfe6d4795be08c518c2f97d0ed2fe776958a3b AS timezone_cleanup
-
 ### Timezone data ###
 
 FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS tzdata
@@ -173,25 +169,28 @@ RUN apk add --no-cache tzdata && \
 
 FROM scratch AS homelab_dir
 USER root
-WORKDIR /homelab
-COPY ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
-COPY --from=healthcheck_build /homelab/healthcheck /homelab/bin/
-COPY ./docker-images/crossroad/config/general/ /homelab/config/
-COPY --from=homepage_config /homelab/services.yaml /homelab/config/services.yaml
-COPY --from=nodejs_build /homelab/dist/main.js /homelab/config/custom.js
-COPY --from=nodejs_build /homelab/dist/main.css /homelab/config/custom.css
-COPY --from=runtime_dirs /homelab/original /homelab/original
+COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
+COPY --from=empty_dir --chown=homelab:homelab /empty /homelab
+COPY --from=healthcheck_build --chown=homelab:homelab /homelab/healthcheck /homelab/bin/
+COPY --from=runtime_dirs --chown=homelab:homelab /homelab/original /homelab/original
+COPY --chown=homelab:homelab ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
+COPY --chown=homelab:homelab ./docker-images/crossroad/config/general/ /homelab/config/
+COPY --from=homepage_config --chown=homelab:homelab /homelab/services.yaml /homelab/config/
+COPY --from=nodejs_build --chown=homelab:homelab /homelab/dist/main.js /homelab/config/custom.js
+COPY --from=nodejs_build --chown=homelab:homelab /homelab/dist/main.css /homelab/config/custom.css
 
 FROM scratch AS prefinal
-COPY --from=user_setup /etc/group /etc/passwd /etc/shadow /etc/
-COPY --from=user_setup /home/homelab /home/homelab
-COPY --from=tzdata /homelab/zoneinfo/ /fsroot/usr/share/zoneinfo/
-COPY --from=homelab_dir /homelab /homelab
-COPY --from=entrypoint /homelab/entrypoint-final.sh /fsroot/entrypoint/docker-entrypoint.sh
+COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
+COPY --from=empty_dir --chown=0:0 /empty /output/home
+COPY --from=empty_dir --chown=0:0 /empty /output/usr/local/bin
+COPY --from=tzdata --chown=0:0 /homelab/zoneinfo/ /output/usr/share/zoneinfo/
+COPY --from=empty_dir --chown=homelab:homelab /empty /output/home/homelab
+COPY --from=homelab_dir --chown=homelab:homelab /homelab /output/homelab
+COPY --from=entrypoint --chown=homelab:homelab /homelab/entrypoint-final.sh /output/usr/local/bin/docker-entrypoint.sh
 ARG CROSSROAD_TYPE="placeholder"
-COPY ./docker-images/crossroad/icons/${CROSSROAD_TYPE}/ /app/public/icons/
-COPY ./docker-images/crossroad/favicon/ /app/public/icons/favicon/
-COPY --from=empty_dir /empty /app/config/logs
+COPY --chown=homelab:homelab ./docker-images/crossroad/icons/${CROSSROAD_TYPE}/ /output/app/public/icons/
+COPY --chown=homelab:homelab ./docker-images/crossroad/favicon/ /output/app/public/icons/favicon/
+COPY --from=empty_dir --chown=homelab:homelab /empty /output/app/config/logs
 
 ### Final ###
 
@@ -199,17 +198,10 @@ FROM ghcr.io/gethomepage/homepage:v2.8.0@sha256:019d8f063a7299e7c1c51ee4a70b6922
 LABEL build.user="matejkosiarcik" \
     dev.dozzle.icon="none"
 USER root
-RUN --mount=type=bind,from=timezone_cleanup,source=/bin/busybox,target=/tmp/busybox \
-    ["/tmp/busybox", "rm", "-rf", "/usr/share/zoneinfo"]
-RUN rm -rf '/app/.next/server/pages' '/app/config' '/app/config/logs'
-COPY --from=prefinal /etc/group /etc/passwd /etc/shadow /etc/
+RUN rm -rf '/usr/share/zoneinfo' '/app/.next/server/pages' '/app/config' '/app/config/logs'
+COPY --from=prefinal --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
 RUN chown -R homelab:homelab '/app'
-COPY --from=prefinal --chown=homelab:homelab /homelab /homelab
-COPY --from=prefinal --chown=homelab:homelab /home/homelab /home/homelab
-COPY --from=prefinal --chown=homelab:homelab /app/public/icons /app/public/icons
-COPY --from=prefinal --chown=homelab:homelab /fsroot/entrypoint/docker-entrypoint.sh /usr/local/bin/
-COPY --from=prefinal --chown=homelab:homelab /app/config/logs /app/config/logs
-COPY --from=prefinal --chown=homelab:homelab /fsroot/usr/share/zoneinfo/ /usr/share/zoneinfo/
+COPY --from=prefinal /output/ /
 ENV HOMELAB_CONTAINER_NAME="crossroad" \
     HOMELAB_CONTAINER_VARIANT="default" \
     HOMEPAGE_AUTH_ENABLED="false" \
