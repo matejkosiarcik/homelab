@@ -69,7 +69,7 @@ COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 FROM reportportal/service-auto-analyzer:6.0.0@sha256:40ed7f5cec62bab6d2bdf0ae8d8e4da7b181675c5c494688687e272cd28716dc AS final
 LABEL build.user="matejkosiarcik" \
     dev.dozzle.icon="none"
-USER root
+USER 0
 RUN --mount=type=bind,from=timezone_cleanup,source=/bin/busybox,target=/tmp/busybox \
     ["/tmp/busybox", "rm", "-rf", "/usr/share/zoneinfo"]
 COPY --from=prefinal /output/ /
