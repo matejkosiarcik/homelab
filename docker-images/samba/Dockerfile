@@ -68,7 +68,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_samba_pro
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
         git retry >'/dev/null' && \
     rm -rf /var/lib/apt/lists/*
-COPY --from=gitman /homelab/python-vendor /homelab/python-vendor
+COPY --from=gitman /homelab/python-vendor/ /homelab/python-vendor/
 ENV GITMAN_CACHE="/root/.gitcache" \
     PATH="/homelab/python-vendor/bin:${PATH}" \
     PYTHONPATH="/homelab/python-vendor"
@@ -94,7 +94,7 @@ ENV CGO_ENABLED="0"
 WORKDIR /homelab/samba_exporter
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
-    './build.sh' build && \
+    PATH=".:${PATH}" build.sh build && \
     strip --strip-all --remove-section=.note.go.buildid --remove-section=.note.gnu.build-id './bin/samba_exporter' && \
     strip --strip-all --remove-section=.note.go.buildid --remove-section=.note.gnu.build-id './bin/samba_statusd'
 WORKDIR /homelab
@@ -149,20 +149,20 @@ RUN apk add --no-cache tzdata && \
 
 FROM scratch AS homelab_dir
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
-COPY --from=empty_dir --chown=homelab:homelab /empty /homelab
+COPY --from=empty_dir --chown=homelab:homelab /empty/ /homelab/
 COPY --from=app_config --chown=homelab:homelab /homelab/smb.conf /homelab/
 COPY --from=healthcheck_build --chown=homelab:homelab /homelab/healthcheck /homelab/bin/
-COPY --from=empty_dir --chown=homelab:homelab /empty /homelab/logs/samba
+COPY --from=empty_dir --chown=homelab:homelab /empty/ /homelab/logs/samba/
 COPY --chown=homelab:homelab ./docker-images/samba/entrypoint.sh ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
 
 FROM scratch AS prefinal
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
-COPY --from=empty_dir --chown=0:0 /empty /output/home
+COPY --from=empty_dir --chown=0:0 /empty/ /output/home/
 COPY --from=tzdata --chown=0:0 /homelab/zoneinfo/ /output/usr/share/zoneinfo/
 COPY --from=envsubst_build --chown=0:0 /homelab/envsubst /output/usr/bin/
-COPY --from=samba_exporter_build --chown=0:0 /homelab/samba_exporter/bin /output/usr/bin/
-COPY --from=empty_dir --chown=homelab:homelab /empty /output/home/homelab
-COPY --from=homelab_dir --chown=homelab:homelab /homelab /output/homelab
+COPY --from=samba_exporter_build --chown=0:0 /homelab/samba_exporter/bin/ /output/usr/bin/
+COPY --from=empty_dir --chown=homelab:homelab /empty/ /output/home/homelab/
+COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 
 ### Final ###
 
@@ -248,4 +248,4 @@ ENV HOMELAB_CONTAINER_NAME="samba" \
     SAMBA_USERNAME="homelab" \
     TZ="UTC"
 HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "su", "--shell", "/bin/sh", "--command", "exec healthcheck --endpoint '{\"url\":\"tcp://localhost:139\"}' --endpoint '{\"url\":\"tcp://localhost:445\"}' --endpoint '{\"url\":\"http://localhost:9922/metrics\"}' --endpoint '{\"url\":\"process:///samba_statusd\"}'", "homelab" ]
-ENTRYPOINT [ "/bin/sh", "/homelab/entrypoint.sh" ]
+ENTRYPOINT [ "sh", "/homelab/entrypoint.sh" ]

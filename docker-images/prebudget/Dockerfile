@@ -133,23 +133,23 @@ RUN apk add --no-cache tzdata && \
 FROM scratch AS homelab_dir
 USER root
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
-COPY --from=empty_dir --chown=homelab:homelab /empty /homelab
-COPY --from=empty_dir --chown=homelab:homelab /empty /homelab/logs
+COPY --from=empty_dir --chown=homelab:homelab /empty/ /homelab/
+COPY --from=empty_dir --chown=homelab:homelab /empty/ /homelab/logs/
 COPY --from=healthcheck_build --chown=homelab:homelab /homelab/healthcheck /homelab/bin/
 COPY --from=nodejs_backend_build --chown=homelab:homelab /homelab/package.json /homelab/
-COPY --from=nodejs_backend_build --chown=homelab:homelab /homelab/node_modules /homelab/node_modules
-COPY --from=nodejs_backend_build --chown=homelab:homelab /homelab/dist /homelab/dist
-COPY --from=nodejs_frontend_build --chown=homelab:homelab /homelab/dist /homelab/www
+COPY --from=nodejs_backend_build --chown=homelab:homelab /homelab/node_modules/ /homelab/node_modules/
+COPY --from=nodejs_backend_build --chown=homelab:homelab /homelab/dist/ /homelab/dist/
+COPY --from=nodejs_frontend_build --chown=homelab:homelab /homelab/dist/ /homelab/www/
 COPY --chown=homelab:homelab ./docker-images/prebudget/main.sh /homelab/
 COPY --chown=homelab:homelab ./docker-images/prebudget/icons/favicon.png ./docker-images/prebudget/icons/favicon.ico /homelab/icons/
 
 FROM scratch AS prefinal
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
-COPY --from=empty_dir --chown=0:0 /empty /output/home
+COPY --from=empty_dir --chown=0:0 /empty/ /output/home/
 COPY --from=tzdata --chown=0:0 /homelab/zoneinfo/ /output/usr/share/zoneinfo/
 COPY --from=package_ca_certificates --chown=0:0 /etc/ssl/certs/ca-certificates.crt /output/etc/ssl/certs/
-COPY --from=empty_dir --chown=homelab:homelab /empty /output/home/homelab
-COPY --from=homelab_dir --chown=homelab:homelab /homelab /output/homelab
+COPY --from=empty_dir --chown=homelab:homelab /empty/ /output/home/homelab/
+COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 
 ### Final ###
 
@@ -169,4 +169,4 @@ ENV HOMELAB_CONTAINER_NAME="prebudget" \
     TZ="UTC"
 USER homelab
 HEALTHCHECK --interval=10s --start-period=5m --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:8080/.health\"}" ]
-ENTRYPOINT [ "/bin/sh", "/homelab/main.sh" ]
+ENTRYPOINT [ "sh", "/homelab/main.sh" ]

@@ -81,17 +81,17 @@ RUN apk add --no-cache tzdata && \
 
 FROM scratch AS homelab_dir
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
-COPY --from=empty_dir --chown=homelab:homelab /empty /homelab
+COPY --from=empty_dir --chown=homelab:homelab /empty/ /homelab/
 COPY --from=healthcheck_build --chown=homelab:homelab /homelab/healthcheck /homelab/bin/
 COPY --from=libretranslate_build --chown=homelab:homelab /homelab/python-vendor/ /homelab/python-vendor/
 
 FROM scratch AS prefinal
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
-COPY --from=empty_dir --chown=0:0 /empty /output/home
+COPY --from=empty_dir --chown=0:0 /empty/ /output/home/
 COPY --from=tzdata --chown=0:0 /homelab/zoneinfo/ /output/usr/share/zoneinfo/
-COPY --from=empty_dir --chown=homelab:homelab /empty /output/home/homelab
-COPY --from=homelab_dir --chown=homelab:homelab /homelab /output/homelab
-COPY --from=libretranslate_build --chown=homelab:homelab /root/.local-copy /output/home/homelab/.local
+COPY --from=empty_dir --chown=homelab:homelab /empty/ /output/home/homelab/
+COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
+COPY --from=libretranslate_build --chown=homelab:homelab /root/.local-copy/ /output/home/homelab/.local/
 
 ### Final ###
 

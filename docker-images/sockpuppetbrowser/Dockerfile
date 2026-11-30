@@ -39,14 +39,14 @@ RUN mkdir '/empty'
 
 FROM scratch AS homelab_dir
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
-COPY --from=empty_dir --chown=homelab:homelab /empty /homelab
+COPY --from=empty_dir --chown=homelab:homelab /empty/ /homelab/
 
 FROM scratch AS prefinal
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
-COPY --from=empty_dir --chown=0:0 /empty /output/home
+COPY --from=empty_dir --chown=0:0 /empty/ /output/home/
 COPY --from=tzdata --chown=0:0 /homelab/zoneinfo/ /output/usr/share/zoneinfo/
-COPY --from=empty_dir --chown=homelab:homelab /empty /output/home/homelab
-COPY --from=homelab_dir --chown=homelab:homelab /homelab /output/homelab
+COPY --from=empty_dir --chown=homelab:homelab /empty/ /output/home/homelab/
+COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 
 ### Final ###
 
@@ -65,4 +65,4 @@ ENV ALLOW_CDP_LOG="no" \
     PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
     TZ="UTC"
 USER homelab
-HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "/bin/sh", "-c", "python3 /usr/src/app/docker-health-check.py --host 'http://localhost' || exit 1" ]
+HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "sh", "-c", "python3 /usr/src/app/docker-health-check.py --host 'http://localhost' || exit 1" ]

@@ -215,23 +215,23 @@ RUN apk add --no-cache tzdata && \
 FROM scratch AS homelab_dir
 USER root
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
-COPY --from=empty_dir --chown=homelab:homelab /empty /homelab
-COPY --from=empty_dir --chown=homelab:homelab /empty /homelab/certs
-COPY --from=empty_dir --chown=homelab:homelab /empty /homelab/logs
+COPY --from=empty_dir --chown=homelab:homelab /empty/ /homelab/
+COPY --from=empty_dir --chown=homelab:homelab /empty/ /homelab/certs/
+COPY --from=empty_dir --chown=homelab:homelab /empty/ /homelab/logs/
 COPY --from=empty_dir --chown=homelab:homelab /empty.txt /homelab/users/empty.htpasswd
 COPY --from=healthcheck_build --chown=homelab:homelab /homelab/healthcheck /homelab/bin/
-COPY --chown=homelab:homelab ./docker-images/apache/www /homelab/www
+COPY --chown=homelab:homelab ./docker-images/apache/www/ /homelab/www/
 COPY --from=htaccess_config_3 --chown=homelab:homelab /homelab/.htaccess /homelab/www/
-COPY --from=errors_build --chown=homelab:homelab /homelab/dist/out /homelab/www/.apache/errors
+COPY --from=errors_build --chown=homelab:homelab /homelab/dist/out/ /homelab/www/.apache/errors/
 COPY --chown=homelab:homelab ./docker-images/apache/entrypoint.sh ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
 
 FROM scratch AS prefinal
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
-COPY --from=empty_dir --chown=0:0 /empty /output/home
-COPY --from=empty_dir --chown=0:0 /empty /output/etc/apache2/sites-enabled
+COPY --from=empty_dir --chown=0:0 /empty/ /output/home/
+COPY --from=empty_dir --chown=0:0 /empty/ /output/etc/apache2/sites-enabled/
 COPY --from=tzdata --chown=0:0 /homelab/zoneinfo/ /output/usr/share/zoneinfo/
-COPY --from=empty_dir --chown=homelab:homelab /empty /output/home/homelab
-COPY --from=homelab_dir --chown=homelab:homelab /homelab /output/homelab
+COPY --from=empty_dir --chown=homelab:homelab /empty/ /output/home/homelab/
+COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 COPY --from=apache_config_3 --chown=homelab:homelab /homelab/apache.conf /output/etc/apache2/sites-enabled/
 
 ### Final ###
@@ -337,4 +337,4 @@ ENV HOMELAB_CONTAINER_NAME="apache" \
     TZ="UTC"
 USER homelab
 HEALTHCHECK --interval=10s --start-period=2m --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:80/.apache\",\"noRedirect\":true}", "--endpoint", "{\"url\":\"https://localhost:443/.apache\",\"insecure\":true}", "--endpoint", "{\"url\":\"process:///inotifywait\"}" ]
-ENTRYPOINT [ "/bin/sh", "/homelab/entrypoint.sh" ]
+ENTRYPOINT [ "sh", "/homelab/entrypoint.sh" ]

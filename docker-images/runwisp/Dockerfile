@@ -61,7 +61,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_runwisp_g
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
         git retry >'/dev/null' && \
     rm -rf /var/lib/apt/lists/*
-COPY --from=gitman /homelab/python-vendor /homelab/python-vendor
+COPY --from=gitman /homelab/python-vendor/ /homelab/python-vendor/
 ENV GITMAN_CACHE="/root/.gitcache" \
     PATH="/homelab/python-vendor/bin:${PATH}" \
     PYTHONPATH="/homelab/python-vendor"
@@ -87,7 +87,7 @@ RUN sh '/homelab/tweak-paths.sh'
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS runwisp_frontend_install_inputs
 USER root
 WORKDIR /homelab
-SHELL [ "/bin/bash", "-eufo", "pipefail", "-c" ]
+SHELL [ "bash", "-eufo", "pipefail", "-c" ]
 COPY --from=runwisp_build_tweak_paths /homelab/runwisp/ /source/
 RUN test -d '/source/apps' && \
     test -d '/source/packages' && \
@@ -181,16 +181,16 @@ RUN apk add --no-cache tzdata && \
 FROM scratch AS homelab_dir
 USER root
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
-COPY --from=empty_dir --chown=homelab:homelab /empty /homelab
+COPY --from=empty_dir --chown=homelab:homelab /empty/ /homelab/
 COPY --from=config --chown=homelab:homelab /homelab/config/runwisp.toml /homelab/
 COPY --chown=homelab:homelab ./docker-images/runwisp/entrypoint.sh ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
 
 FROM scratch AS prefinal
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
-COPY --from=empty_dir --chown=0:0 /empty /output/home
+COPY --from=empty_dir --chown=0:0 /empty/ /output/home/
 COPY --from=tzdata --chown=0:0 /homelab/zoneinfo/ /output/usr/share/zoneinfo/
 COPY --from=runwisp_build_backend --chown=0:0 /homelab/runwisp/apps/runwisp/runwisp /output/usr/bin/
-COPY --from=empty_dir --chown=homelab:homelab /empty /output/home/homelab
+COPY --from=empty_dir --chown=homelab:homelab /empty/ /output/home/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 
 ### Final ###
@@ -219,4 +219,4 @@ ENV DOCKER_HOST="tcp://docker-sockguard:2375" \
     TZ="UTC"
 USER homelab
 HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "runwisp", "status" ]
-ENTRYPOINT [ "/bin/sh", "/homelab/entrypoint.sh" ]
+ENTRYPOINT [ "sh", "/homelab/entrypoint.sh" ]

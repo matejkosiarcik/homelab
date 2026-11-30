@@ -74,16 +74,16 @@ RUN mkdir '/empty'
 
 FROM scratch AS homelab_dir
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
-COPY --from=empty_dir --chown=homelab:homelab /empty /homelab
-COPY --from=runtime_dirs --chown=homelab:homelab /homelab/original /homelab/original
+COPY --from=empty_dir --chown=homelab:homelab /empty/ /homelab/
+COPY --from=runtime_dirs --chown=homelab:homelab /homelab/original/ /homelab/original/
 COPY --from=healthcheck_build --chown=homelab:homelab /homelab/healthcheck /homelab/bin/
 
 FROM scratch AS prefinal
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
-COPY --from=empty_dir --chown=0:0 /empty /output/home
+COPY --from=empty_dir --chown=0:0 /empty/ /output/home/
 COPY --from=tzdata --chown=0:0 /homelab/zoneinfo/ /output/usr/share/zoneinfo/
-COPY --from=empty_dir --chown=homelab:homelab /empty /output/home/homelab
-COPY --from=homelab_dir --chown=homelab:homelab /homelab /output/homelab
+COPY --from=empty_dir --chown=homelab:homelab /empty/ /output/home/homelab/
+COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 COPY --from=entrypoint --chown=homelab:homelab /homelab/entrypoint-final.sh /output/init
 
 ### Final ###
@@ -123,4 +123,4 @@ ENV FILE__MONGO_PASS="/homelab/mongodb-password.txt" \
     PGID="${GID}" \
     PUID="${UID}" \
     TZ="UTC"
-HEALTHCHECK --interval=10s --start-period=6m --timeout=5s --retries=2 CMD [ "/bin/sh", "-c", "portal_http_port=\"$(grep 'portal.http.port' </defaults/system.properties | sed -E 's~^.+=~~')\" && portal_https_port=\"$(grep 'portal.https.port' </defaults/system.properties | sed -E 's~^.+=~~')\" && http_port=\"$(grep 'unifi.http.port' </defaults/system.properties | sed -E 's~^.+=~~')\" && https_port=\"$(grep 'unifi.https.port' </defaults/system.properties | sed -E 's~^.+=~~')\" && throughput_port=\"$(grep 'unifi.throughput.port' </defaults/system.properties | sed -E 's~^.+=~~')\" && stun_port=\"$(grep 'unifi.stun.port' </defaults/system.properties | sed -E 's~^.+=~~')\" && export portal_http_port portal_https_port http_port https_port throughput_port stun_port && exec healthcheck --endpoint '{\"url\":\"http://localhost:${http_port}/\",\"noRedirect\":true}' --endpoint '{\"url\":\"https://localhost:${https_port}/status\",\"insecure\":true,\"bodyJSON\":\".meta.up == true\"}' --endpoint '{\"url\":\"https://localhost:${portal_https_port}/\",\"status\":\"200-399,400\",\"noRedirect\":true,\"insecure\":true}' --endpoint '{\"url\":\"http://localhost:${portal_http_port}/\",\"status\":\"200-399,400\",\"noRedirect\":true}' --endpoint '{\"url\":\"tcpl://:${throughput_port}\"}' --endpoint '{\"url\":\"udpl://:${stun_port}\"}' --endpoint '{\"url\":\"udpl://:5514\"}' --endpoint '{\"url\":\"udpl://:10001\"}'" ]
+HEALTHCHECK --interval=10s --start-period=6m --timeout=5s --retries=2 CMD [ "sh", "-c", "portal_http_port=\"$(grep 'portal.http.port' </defaults/system.properties | sed -E 's~^.+=~~')\" && portal_https_port=\"$(grep 'portal.https.port' </defaults/system.properties | sed -E 's~^.+=~~')\" && http_port=\"$(grep 'unifi.http.port' </defaults/system.properties | sed -E 's~^.+=~~')\" && https_port=\"$(grep 'unifi.https.port' </defaults/system.properties | sed -E 's~^.+=~~')\" && throughput_port=\"$(grep 'unifi.throughput.port' </defaults/system.properties | sed -E 's~^.+=~~')\" && stun_port=\"$(grep 'unifi.stun.port' </defaults/system.properties | sed -E 's~^.+=~~')\" && export portal_http_port portal_https_port http_port https_port throughput_port stun_port && exec healthcheck --endpoint '{\"url\":\"http://localhost:${http_port}/\",\"noRedirect\":true}' --endpoint '{\"url\":\"https://localhost:${https_port}/status\",\"insecure\":true,\"bodyJSON\":\".meta.up == true\"}' --endpoint '{\"url\":\"https://localhost:${portal_https_port}/\",\"status\":\"200-399,400\",\"noRedirect\":true,\"insecure\":true}' --endpoint '{\"url\":\"http://localhost:${portal_http_port}/\",\"status\":\"200-399,400\",\"noRedirect\":true}' --endpoint '{\"url\":\"tcpl://:${throughput_port}\"}' --endpoint '{\"url\":\"udpl://:${stun_port}\"}' --endpoint '{\"url\":\"udpl://:5514\"}' --endpoint '{\"url\":\"udpl://:10001\"}'" ]

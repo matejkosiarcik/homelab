@@ -41,7 +41,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_stunnel_g
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
         git retry >'/dev/null' && \
     rm -rf /var/lib/apt/lists/*
-COPY --from=gitman /homelab/python-vendor /homelab/python-vendor
+COPY --from=gitman /homelab/python-vendor/ /homelab/python-vendor/
 ENV GITMAN_CACHE="/root/.gitcache" \
     PATH="/homelab/python-vendor/bin:${PATH}" \
     PYTHONPATH="/homelab/python-vendor"
@@ -71,7 +71,7 @@ RUN version="$(cat '/homelab/stunnel-version.txt')" && \
     mkdir -p '/homelab/stunnel' && \
     tar -xzf "${archive}" --strip-components=1 -C '/homelab/stunnel'
 WORKDIR /homelab/stunnel
-RUN './configure' --prefix='/homelab' --with-ssl='/usr' --disable-shared --disable-systemd --disable-libwrap && \
+RUN PATH=".:${PATH}" configure --prefix='/homelab' --with-ssl='/usr' --disable-shared --disable-systemd --disable-libwrap && \
     make -j"$(getconf _NPROCESSORS_ONLN)" && \
     gcc -static -no-pie -Wl,--build-id=none,-z,noexecstack -o '/homelab/stunnel-bin' src/stunnel-*.o -lssl -lcrypto -lz && \
     strip --strip-all '/homelab/stunnel-bin'
@@ -89,7 +89,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_docker_st
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
         git retry >'/dev/null' && \
     rm -rf /var/lib/apt/lists/*
-COPY --from=gitman /homelab/python-vendor /homelab/python-vendor
+COPY --from=gitman /homelab/python-vendor/ /homelab/python-vendor/
 ENV GITMAN_CACHE="/root/.gitcache" \
     PATH="/homelab/python-vendor/bin:${PATH}" \
     PYTHONPATH="/homelab/python-vendor"
@@ -192,20 +192,20 @@ RUN mkdir '/empty'
 
 FROM scratch AS homelab_dir
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
-COPY --from=empty_dir --chown=homelab:homelab /empty /homelab
+COPY --from=empty_dir --chown=homelab:homelab /empty/ /homelab/
 COPY --from=healthcheck_build --chown=homelab:homelab /homelab/healthcheck /homelab/bin/
-COPY --from=docker_stats_exporter_app --chown=homelab:homelab /usr/src/app /homelab/app/
+COPY --from=docker_stats_exporter_app --chown=homelab:homelab /usr/src/app/ /homelab/app/
 COPY --chown=homelab:homelab ./docker-images/docker-stats-exporter/entrypoint.sh ./docker-images/docker-stats-exporter/stunnel.conf ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
 
 FROM scratch AS prefinal
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
-COPY --from=empty_dir --chown=0:0 /empty /output/home
+COPY --from=empty_dir --chown=0:0 /empty/ /output/home/
 COPY --from=tzdata --chown=0:0 /homelab/zoneinfo/ /output/usr/share/zoneinfo/
 COPY --from=busybox --chown=0:0 /fsroot/bin/ /output/usr/bin/
 COPY --from=package_curl_final --chown=0:0 /homelab/curl /output/usr/bin/
 COPY --from=stunnel_build --chown=0:0 /homelab/stunnel-bin /output/usr/bin/stunnel
-COPY --from=empty_dir --chown=homelab:homelab /empty /output/home/homelab
-COPY --from=homelab_dir --chown=homelab:homelab /homelab /output/homelab
+COPY --from=empty_dir --chown=homelab:homelab /empty/ /output/home/homelab/
+COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 
 ### Final ###
 
@@ -225,8 +225,8 @@ ENV DOCKER_HOST="tcp://docker-sockguard:2375" \
     HOMELAB_CONTAINER_NAME="docker-stats-exporter" \
     HOMELAB_CONTAINER_VARIANT="default" \
     NODE_OPTIONS="--dns-result-order=ipv4first" \
-    PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
+    PATH="/homelab/bin:/nodejs/bin:/usr/bin:/bin:${PATH}" \
     TZ="UTC"
 USER homelab
 HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:9487\"}" ]
-ENTRYPOINT [ "/bin/sh", "/homelab/entrypoint.sh" ]
+ENTRYPOINT [ "sh", "/homelab/entrypoint.sh" ]

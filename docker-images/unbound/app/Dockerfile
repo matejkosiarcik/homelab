@@ -39,7 +39,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_unbound_g
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
         git retry >'/dev/null' && \
     rm -rf /var/lib/apt/lists/*
-COPY --from=gitman /homelab/python-vendor /homelab/python-vendor
+COPY --from=gitman /homelab/python-vendor/ /homelab/python-vendor/
 ENV GITMAN_CACHE="/root/.gitcache" \
     PATH="/homelab/python-vendor/bin:${PATH}" \
     PYTHONPATH="/homelab/python-vendor"
@@ -234,19 +234,19 @@ RUN mkdir '/empty'
 
 FROM scratch AS homelab_dir
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
-COPY --from=empty_dir --chown=homelab:homelab /empty /homelab
+COPY --from=empty_dir --chown=homelab:homelab /empty/ /homelab/
 COPY --from=healthcheck_build --chown=homelab:homelab /homelab/healthcheck /homelab/bin/
 COPY --from=config_4 --chown=homelab:homelab /homelab/unbound.conf /homelab/
 COPY --chown=homelab:homelab ./docker-images/unbound/app/entrypoint.sh ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
 
 FROM scratch AS prefinal
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
-COPY --from=empty_dir --chown=0:0 /empty /output/home
+COPY --from=empty_dir --chown=0:0 /empty/ /output/home/
 COPY --from=tzdata --chown=0:0 /homelab/zoneinfo/ /output/usr/share/zoneinfo/
 COPY --from=busybox --chown=0:0 /fsroot/bin/ /output/bin/
 COPY --from=unbound_build --chown=0:0 /homelab/unbound/unbound /homelab/unbound/unbound-checkconf /homelab/unbound/unbound-control /output/usr/bin/
-COPY --from=empty_dir --chown=homelab:homelab /empty /output/home/homelab
-COPY --from=homelab_dir --chown=homelab:homelab /homelab /output/homelab
+COPY --from=empty_dir --chown=homelab:homelab /empty/ /output/home/homelab/
+COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 
 ### Final ###
 
@@ -262,5 +262,5 @@ ENV HOMELAB_CONTAINER_NAME="unbound" \
     PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
     TZ="UTC"
 USER homelab
-HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "/bin/sh", "-c", "unbound-control -q -c '/homelab/unbound.conf' status && exec healthcheck --endpoint '{\"url\":\"tcp://${HOMELAB_APP_EXTERNAL_IP}:53\"}' --endpoint '{\"url\":\"udpl://:53\"}'" ]
-ENTRYPOINT [ "/bin/sh", "/homelab/entrypoint.sh" ]
+HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "sh", "-c", "unbound-control -q -c '/homelab/unbound.conf' status && exec healthcheck --endpoint '{\"url\":\"tcp://${HOMELAB_APP_EXTERNAL_IP}:53\"}' --endpoint '{\"url\":\"udpl://:53\"}'" ]
+ENTRYPOINT [ "sh", "/homelab/entrypoint.sh" ]

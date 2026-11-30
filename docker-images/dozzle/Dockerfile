@@ -50,17 +50,17 @@ RUN mkdir '/empty'
 
 FROM scratch AS homelab_dir
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
-COPY --from=empty_dir --chown=homelab:homelab /empty /homelab
+COPY --from=empty_dir --chown=homelab:homelab /empty/ /homelab/
 
 FROM scratch AS prefinal
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
-COPY --from=empty_dir --chown=0:0 /empty /output/home
+COPY --from=empty_dir --chown=0:0 /empty/ /output/home/
 COPY --from=tzdata --chown=0:0 /homelab/zoneinfo/ /output/usr/share/zoneinfo/
 COPY --from=package_ca_certificates --chown=0:0 /etc/ssl/certs/ca-certificates.crt /output/etc/ssl/certs/
-COPY --from=empty_dir --chown=homelab:homelab /empty /output/home/homelab
-COPY --from=homelab_dir --chown=homelab:homelab /homelab /output/homelab
-COPY --from=dozzle_app --chown=homelab:homelab /dozzle /output/
-COPY --from=dozzle_app --chown=homelab:homelab /data /output/data
+COPY --from=dozzle_app --chown=0:0 /dozzle /output/usr/bin/
+COPY --from=empty_dir --chown=homelab:homelab /empty/ /output/home/homelab/
+COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
+COPY --from=dozzle_app --chown=homelab:homelab /data/ /output/data/
 
 ### Final ###
 
@@ -82,5 +82,5 @@ ENV DOCKER_TLS_VERIFY="" \
     PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
     TZ="UTC"
 USER homelab
-HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "/dozzle", "healthcheck" ]
-ENTRYPOINT [ "/dozzle" ]
+HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "dozzle", "healthcheck" ]
+ENTRYPOINT [ "dozzle" ]

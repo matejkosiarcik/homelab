@@ -42,4 +42,4 @@ fi
 log INFO 'Docker API is available'
 
 log INFO 'Starting Docker Stats exporter'
-exec '/nodejs/bin/node' '/homelab/app/docker_stats_exporter.js' "${@}"
+exec node '/homelab/app/docker_stats_exporter.js' "${@}"

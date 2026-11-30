@@ -92,7 +92,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_favicons_
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
         git retry >'/dev/null' && \
     rm -rf /var/lib/apt/lists/*
-COPY --from=gitman /homelab/python-vendor /homelab/python-vendor
+COPY --from=gitman /homelab/python-vendor/ /homelab/python-vendor/
 ENV GITMAN_CACHE="/root/.gitcache" \
     PATH="/homelab/python-vendor/bin:${PATH}" \
     PYTHONPATH="/homelab/python-vendor"
@@ -309,21 +309,21 @@ RUN mkdir '/empty'
 FROM scratch AS homelab_dir
 USER root
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
-COPY --from=empty_dir --chown=homelab:homelab /empty /homelab
+COPY --from=empty_dir --chown=homelab:homelab /empty/ /homelab/
 COPY --from=nodejs_build --chown=homelab:homelab /homelab/package.json /homelab/
-COPY --from=nodejs_build --chown=homelab:homelab /homelab/node_modules /homelab/node_modules
-COPY --from=nodejs_build --chown=homelab:homelab /homelab/dist /homelab/dist
+COPY --from=nodejs_build --chown=homelab:homelab /homelab/node_modules/ /homelab/node_modules/
+COPY --from=nodejs_build --chown=homelab:homelab /homelab/dist/ /homelab/dist/
 COPY --from=healthcheck_build --chown=homelab:homelab /homelab/healthcheck /homelab/bin/
 COPY --from=imagemagick_final --chown=homelab:homelab /homelab/imagemagick/ /homelab/imagemagick/
 COPY --from=urls_config_3 --chown=homelab:homelab /homelab/urls.json /homelab/
-COPY --chown=homelab:homelab ./docker-images/favicons/icons /homelab/icons
+COPY --chown=homelab:homelab ./docker-images/favicons/icons/ /homelab/icons/
 
 FROM scratch AS prefinal
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
-COPY --from=empty_dir --chown=0:0 /empty /output/home
+COPY --from=empty_dir --chown=0:0 /empty/ /output/home/
 COPY --from=tzdata --chown=0:0 /homelab/zoneinfo/ /output/usr/share/zoneinfo/
-COPY --from=empty_dir --chown=homelab:homelab /empty /output/home/homelab
-COPY --from=homelab_dir --chown=homelab:homelab /homelab /output/homelab
+COPY --from=empty_dir --chown=homelab:homelab /empty/ /output/home/homelab/
+COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 
 ### Final ###
 
@@ -340,8 +340,8 @@ ENV FAVICON_PASSWORD="" \
     HOMELAB_CONTAINER_NAME="favicons" \
     HOMELAB_CONTAINER_VARIANT="default" \
     NODE_OPTIONS="--dns-result-order=ipv4first" \
-    PATH="/homelab/bin:/usr/bin:/bin:/homelab/imagemagick/bin:${PATH}" \
+    PATH="/homelab/bin:/nodejs/bin:/usr/bin:/bin:/homelab/imagemagick/bin:${PATH}" \
     TZ="UTC"
 USER homelab
 HEALTHCHECK --interval=10s --start-period=5m --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:8080/.health\"}" ]
-ENTRYPOINT [ "/nodejs/bin/node", "/homelab/dist/main.js" ]
+ENTRYPOINT [ "node", "/homelab/dist/main.js" ]

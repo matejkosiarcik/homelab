@@ -53,16 +53,16 @@ RUN mkdir '/empty'
 FROM scratch AS homelab_dir
 USER root
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
-COPY --from=empty_dir --chown=homelab:homelab /empty /homelab
-COPY --from=actualbudget_app --chown=homelab:homelab /app /homelab/app
+COPY --from=empty_dir --chown=homelab:homelab /empty/ /homelab/
+COPY --from=actualbudget_app --chown=homelab:homelab /app/ /homelab/app/
 COPY --from=healthcheck_build --chown=homelab:homelab /homelab/healthcheck /homelab/bin/
 
 FROM scratch AS prefinal
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
-COPY --from=empty_dir --chown=0:0 /empty /output/home
+COPY --from=empty_dir --chown=0:0 /empty/ /output/home/
 COPY --from=tzdata --chown=0:0 /homelab/zoneinfo/ /output/usr/share/zoneinfo/
-COPY --from=empty_dir --chown=homelab:homelab /empty /output/home/homelab
-COPY --from=homelab_dir --chown=homelab:homelab /homelab /output/homelab
+COPY --from=empty_dir --chown=homelab:homelab /empty/ /output/home/homelab/
+COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 
 ### Final ###
 
@@ -77,10 +77,10 @@ COPY --from=prefinal /output/ /
 ENV ERR_ERL_UNEXPECTED_X_FORWARDED_FOR="false" \
     HOMELAB_CONTAINER_NAME="actualbudget" \
     HOMELAB_CONTAINER_VARIANT="default" \
-    PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
+    PATH="/homelab/bin:/nodejs/bin:/usr/bin:/bin:${PATH}" \
     TZ="UTC"
 WORKDIR /homelab/app
 USER homelab
 HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:5006\"}" ]
-ENTRYPOINT [ "/nodejs/bin/node", "/homelab/app/app.js" ]
+ENTRYPOINT [ "node", "/homelab/app/app.js" ]
 CMD []

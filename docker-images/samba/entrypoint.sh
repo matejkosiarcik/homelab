@@ -68,7 +68,7 @@ start_log_forwarder() {
     source_logfile="$1"
     output_logfile="$2"
 
-    su --shell='/bin/sh' --command="/bin/sh -c 'datetime_format=\"${datetime_format}\"; while true; do
+    su --shell='/bin/sh' --command="sh -c 'datetime_format=\"${datetime_format}\"; while true; do
         tail -n 0 -F \"${source_logfile}\" >>\"${output_logfile}\" || {
             printf \"%s [WARNING]: Log forwarder for %s stopped; retrying in 1 second\\n\" \"\$(date -u \"\${datetime_format}\")\" \"${source_logfile}\" >&2
             sleep 1
@@ -84,14 +84,14 @@ samba_config_input_file='/homelab/smb.conf'
 samba_config_output_file='/homelab/tmpfs/smb.conf'
 samba_config_temporary_file="${samba_config_output_file}.tmp"
 
-su --shell='/bin/sh' --command="/bin/sh -c 'envsubst -no-digit -no-unset -no-empty -i \"${samba_config_input_file}\" -o \"${samba_config_temporary_file}\"'" 'homelab' || {
+su --shell='/bin/sh' --command="sh -c 'envsubst -no-digit -no-unset -no-empty -i \"${samba_config_input_file}\" -o \"${samba_config_temporary_file}\"'" 'homelab' || {
     rm -f "${samba_config_temporary_file}"
     log ERROR "$(printf 'An error happened during processing of %s to %s' "${samba_config_input_file}" "${samba_config_output_file}")"
     exit 1
 }
 
-su --shell='/bin/sh' --command="/bin/sh -c 'install --mode=0444 \"${samba_config_temporary_file}\" \"${samba_config_output_file}\"'" 'homelab'
-su --shell='/bin/sh' --command="/bin/sh -c 'rm -f \"${samba_config_temporary_file}\"'" 'homelab'
+su --shell='/bin/sh' --command="sh -c 'install --mode=0444 \"${samba_config_temporary_file}\" \"${samba_config_output_file}\"'" 'homelab'
+su --shell='/bin/sh' --command="sh -c 'rm -f \"${samba_config_temporary_file}\"'" 'homelab'
 
 # Generate user password
 printf '%s\n%s\n' "${SAMBA_PASSWORD}" "${SAMBA_PASSWORD}" | smbpasswd -s -c "${samba_config_output_file}" -a "${SAMBA_USERNAME}"

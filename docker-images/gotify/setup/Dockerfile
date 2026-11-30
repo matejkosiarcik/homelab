@@ -113,7 +113,7 @@ RUN mkdir '/empty'
 FROM scratch AS homelab_dir
 USER root
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
-COPY --from=empty_dir --chown=homelab:homelab /empty /homelab
+COPY --from=empty_dir --chown=homelab:homelab /empty/ /homelab/
 COPY --from=healthcheck_build --chown=homelab:homelab /homelab/healthcheck /homelab/bin/
 COPY --from=app_build --chown=homelab:homelab /homelab/package.json /homelab/
 COPY --from=app_build --chown=homelab:homelab /homelab/dist/ /homelab/dist/
@@ -122,10 +122,10 @@ COPY --from=config_1 --chown=homelab:homelab /homelab/apps.json /homelab/users.j
 
 FROM scratch AS prefinal
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
-COPY --from=empty_dir --chown=0:0 /empty /output/home
+COPY --from=empty_dir --chown=0:0 /empty/ /output/home/
 COPY --from=tzdata --chown=0:0 /homelab/zoneinfo/ /output/usr/share/zoneinfo/
-COPY --from=empty_dir --chown=homelab:homelab /empty /output/home/homelab
-COPY --from=homelab_dir --chown=homelab:homelab /homelab /output/homelab
+COPY --from=empty_dir --chown=homelab:homelab /empty/ /output/home/homelab/
+COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 
 ### Final ###
 
@@ -143,11 +143,11 @@ ENV GOTIFY_DEFAULTUSER_NAME="matej" \
     HOMELAB_CONTAINER_NAME="script-setup" \
     HOMELAB_CONTAINER_VARIANT="default" \
     NODE_OPTIONS="--dns-result-order=ipv4first" \
-    PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
+    PATH="/homelab/bin:/nodejs/bin:/usr/bin:/bin:${PATH}" \
     TZ="UTC" \
     USER_HOMELAB_TEST_PASSWORD="" \
     USER_HOMELAB_VIEWER_PASSWORD="" \
     USER_MATEJ_PASSWORD=""
 USER homelab
 HEALTHCHECK --interval=10s --start-period=2m --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"file:///homelab/tmpfs/status.txt\",\"body\":\"started\\n\"}" ]
-ENTRYPOINT [ "/nodejs/bin/node", "/homelab/dist/main.js" ]
+ENTRYPOINT [ "node", "/homelab/dist/main.js" ]

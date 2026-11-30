@@ -95,9 +95,9 @@ RUN apk add --no-cache tzdata && \
 FROM scratch AS homelab_dir
 USER root
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
-COPY --from=empty_dir --chown=homelab:homelab /empty /homelab
+COPY --from=empty_dir --chown=homelab:homelab /empty/ /homelab/
 COPY --from=healthcheck_build --chown=homelab:homelab /homelab/healthcheck /homelab/bin/
-COPY --from=runtime_dirs --chown=homelab:homelab /homelab/original /homelab/original
+COPY --from=runtime_dirs --chown=homelab:homelab /homelab/original/ /homelab/original/
 COPY --chown=homelab:homelab ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
 COPY --chown=homelab:homelab ./docker-images/homepage/app/config/ /homelab/config/
 COPY --from=nodejs_build --chown=homelab:homelab /homelab/dist/main.js /homelab/config/custom.js
@@ -105,14 +105,14 @@ COPY --from=nodejs_build --chown=homelab:homelab /homelab/dist/main.css /homelab
 
 FROM scratch AS prefinal
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
-COPY --from=empty_dir --chown=0:0 /empty /output/home
-COPY --from=empty_dir --chown=0:0 /empty /output/usr/local/bin
+COPY --from=empty_dir --chown=0:0 /empty/ /output/home/
+COPY --from=empty_dir --chown=0:0 /empty/ /output/usr/local/bin/
 COPY --from=tzdata --chown=0:0 /homelab/zoneinfo/ /output/usr/share/zoneinfo/
-COPY --from=empty_dir --chown=homelab:homelab /empty /output/home/homelab
-COPY --from=homelab_dir --chown=homelab:homelab /homelab /output/homelab
+COPY --from=empty_dir --chown=homelab:homelab /empty/ /output/home/homelab/
+COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 COPY --chown=homelab:homelab ./docker-images/homepage/app/icons/ /output/app/public/icons/
 COPY --from=entrypoint --chown=homelab:homelab /homelab/entrypoint-final.sh /output/usr/local/bin/docker-entrypoint.sh
-COPY --from=empty_dir --chown=homelab:homelab /empty /output/app/config/logs
+COPY --from=empty_dir --chown=homelab:homelab /empty/ /output/app/config/logs/
 
 ### Final ###
 

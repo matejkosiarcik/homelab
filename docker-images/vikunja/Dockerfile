@@ -49,19 +49,19 @@ RUN apk add --no-cache tzdata && \
 
 FROM scratch AS homelab_dir
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
-COPY --from=empty_dir --chown=homelab:homelab /empty /homelab
-COPY --from=empty_dir --chown=homelab:homelab /empty /homelab/logs
+COPY --from=empty_dir --chown=homelab:homelab /empty/ /homelab/
+COPY --from=empty_dir --chown=homelab:homelab /empty/ /homelab/logs/
 
 FROM scratch AS prefinal
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
-COPY --from=empty_dir --chown=0:0 /empty /output/home
-COPY --from=empty_dir --chown=0:0 /empty /output/etc/vikunja
+COPY --from=empty_dir --chown=0:0 /empty/ /output/home/
+COPY --from=empty_dir --chown=0:0 /empty/ /output/etc/vikunja/
 COPY --from=tzdata --chown=0:0 /homelab/zoneinfo/ /output/usr/share/zoneinfo/
 COPY --from=package_ca_certificates --chown=0:0 /etc/ssl/certs/ca-certificates.crt /output/etc/ssl/certs/
-COPY --from=empty_dir --chown=homelab:homelab /empty /output/home/homelab
-COPY --from=homelab_dir --chown=homelab:homelab /homelab /output/homelab
+COPY --from=empty_dir --chown=homelab:homelab /empty/ /output/home/homelab/
+COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 COPY --chown=homelab:homelab ./docker-images/vikunja/config.yml /output/etc/vikunja/
-COPY --from=vikunja_app --chown=homelab:homelab /app /output/app
+COPY --from=vikunja_app --chown=homelab:homelab /app/ /output/app/
 
 ### Final ###
 
@@ -75,11 +75,11 @@ ENV HOMELAB_CONTAINER_NAME="vikunja" \
     HOMELAB_CONTAINER_VARIANT="default" \
     HOMELAB_TEST_PASSWORD="" \
     MATEJ_PASSWORD="" \
-    PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
+    PATH="/homelab/bin:/app/vikunja:/usr/bin:/bin:${PATH}" \
     TZ="UTC" \
     VIKUNJA_METRICS_PASSWORD="" \
     VIKUNJA_SERVICE_SECRET=""
 WORKDIR /app/vikunja
 USER homelab
-HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "./vikunja", "user", "list" ]
-ENTRYPOINT [ "/app/vikunja/vikunja" ]
+HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "vikunja", "user", "list" ]
+ENTRYPOINT [ "vikunja" ]
