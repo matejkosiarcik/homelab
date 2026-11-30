@@ -46,7 +46,7 @@ RUN mkdir -p '/homelab/config' && \
 
 ### App ###
 
-FROM codeswhat/sockguard:2.4.9@sha256:2fa18c54c22c65947727d9ae1a3e6d7c4804afa0a0cef59c28a54032aab2d3f5 AS sockguard_app
+FROM codeswhat/sockguard:2.4.10@sha256:af66f6dcab2d6c04c4a45823ea9b72549985bf1957dea3bb4382c1515ab9461e AS sockguard_app
 
 ### Other ###
 
