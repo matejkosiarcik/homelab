@@ -92,8 +92,19 @@ COPY --from=entrypoint --chown=homelab:homelab /homelab/entrypoint-final.sh /out
 ### Final ###
 
 FROM openspeedtest/latest:v2.0.9@sha256:ba63bc8396e5ea334b58b96d925cd173957649935abb88efc9d8ada112cc45f8 AS final
-LABEL build.user="matejkosiarcik" \
-    dev.dozzle.icon="none"
+ARG HOMELAB_APP_FULLNAME="placeholder"
+ARG HOMELAB_APP_SHORTNAME="placeholder"
+ARG LABEL_REVISION="unknown"
+LABEL dev.dozzle.icon="none" \
+    org.opencontainers.image.authors="Matej Kosiarcik" \
+    org.opencontainers.image.description="${HOMELAB_APP_FULLNAME}" \
+    org.opencontainers.image.documentation="https://github.com/matejkosiarcik/homelab/blob/main/docker-compose/${HOMELAB_APP_SHORTNAME}/README.md" \
+    org.opencontainers.image.licenses="MIT" \
+    org.opencontainers.image.revision="${LABEL_REVISION}" \
+    org.opencontainers.image.source="https://github.com/matejkosiarcik/homelab" \
+    org.opencontainers.image.title="${HOMELAB_APP_SHORTNAME}" \
+    org.opencontainers.image.vendor="Matej Kosiarcik" \
+    org.opencontainers.image.version="1.0.0"
 USER root
 RUN --mount=type=bind,from=prefinal,source=/etc/passwd,target=/etc/passwd,readonly \
     --mount=type=bind,from=prefinal,source=/etc/group,target=/etc/group,readonly \

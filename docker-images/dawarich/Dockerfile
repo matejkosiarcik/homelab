@@ -89,8 +89,19 @@ COPY --from=app --chown=homelab:homelab /var/app/ /output/var/app/
 ### Final ###
 
 FROM freikin/dawarich:1.24.0@sha256:5634307e9c9a50abf86112dbda896ea20fc4116c51cf90e391b9c8633b563cf1 AS final
-LABEL build.user="matejkosiarcik" \
-    dev.dozzle.icon="none"
+ARG HOMELAB_APP_FULLNAME="placeholder"
+ARG HOMELAB_APP_SHORTNAME="placeholder"
+ARG LABEL_REVISION="unknown"
+LABEL dev.dozzle.icon="none" \
+    org.opencontainers.image.authors="Matej Kosiarcik" \
+    org.opencontainers.image.description="${HOMELAB_APP_FULLNAME}" \
+    org.opencontainers.image.documentation="https://github.com/matejkosiarcik/homelab/blob/main/docker-compose/${HOMELAB_APP_SHORTNAME}/README.md" \
+    org.opencontainers.image.licenses="MIT" \
+    org.opencontainers.image.revision="${LABEL_REVISION}" \
+    org.opencontainers.image.source="https://github.com/matejkosiarcik/homelab" \
+    org.opencontainers.image.title="${HOMELAB_APP_SHORTNAME}" \
+    org.opencontainers.image.vendor="Matej Kosiarcik" \
+    org.opencontainers.image.version="1.0.0"
 USER root
 RUN rm -rf '/usr/share/zoneinfo' '/var/app'
 COPY --from=prefinal /output/ /

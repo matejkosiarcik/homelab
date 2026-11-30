@@ -211,6 +211,12 @@ def load_full_env(main_config: MainConfig):
     default_protocol = "smb" if "samba" in app_config.app_fullname else "https"
     default_port = "8443" if env_mode == "dev" else ""
     port_delimiter = ":" if default_port != "" else ""
+    git_revision = subprocess.check_output(
+        ["git", "rev-parse", "HEAD"],
+        cwd=git_dir,
+        stderr=subprocess.DEVNULL,
+        encoding="utf-8",
+    ).strip()
     default_env_values = {
         "COMPOSE_PROJECT_NAME": app_config.app_shortname,
         "DOCKER_COMPOSE_APP_FULLNAME": app_config.app_fullname,
@@ -218,6 +224,7 @@ def load_full_env(main_config: MainConfig):
         "DOCKER_COMPOSE_APP_PATH": str(app_dir),
         "DOCKER_COMPOSE_APP_TYPE": app_config.app_type,
         "DOCKER_COMPOSE_ENV": env_mode,
+        "DOCKER_COMPOSE_GIT_REVISION": git_revision,
         "DOCKER_COMPOSE_NETWORK_DOMAIN": app_config.app_domain,
         "DOCKER_COMPOSE_NETWORK_IP": app_config.app_ip,
         "DOCKER_COMPOSE_NETWORK_URL": f"{default_protocol}://{app_config.app_domain}{port_delimiter}{default_port}",
