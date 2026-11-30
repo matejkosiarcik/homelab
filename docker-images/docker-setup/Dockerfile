@@ -1,5 +1,23 @@
 # syntax=docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
 
+### Runtime dependencies ###
+
+FROM docker:29.10.1@sha256:788c403e819858c41171119a6fa32ac79431d3ea5b50596a9712a5a7db5a1679 AS docker_cli_source
+
+FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS docker_cli
+USER root
+WORKDIR /homelab
+RUN apk add --no-cache binutils file
+COPY --from=docker_cli_source /usr/local/bin/docker /homelab/docker
+COPY ./docker-images/.shared/build-utils/validate-executable.sh /homelab/
+RUN strip --strip-all --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/homelab/docker' && \
+    sh './validate-executable.sh' './docker'
+
+FROM busybox:1.38.0-uclibc@sha256:b2e35951f72501f6a99f1bf45bcfe6d4795be08c518c2f97d0ed2fe776958a3b AS busybox
+USER root
+RUN mkdir -p '/fsroot/bin' && \
+    cp -a '/bin/busybox' '/bin/date' '/bin/sh' '/bin/mktemp' '/bin/rm' '/bin/sleep' '/bin/timeout' '/fsroot/bin/'
+
 ### Healthcheck ###
 
 FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS healthcheck_build
@@ -51,19 +69,20 @@ COPY --chown=homelab:homelab ./docker-images/docker-setup/entrypoint.sh ./docker
 
 FROM scratch AS prefinal
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
+COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /output/etc/
 COPY --from=empty_dir --chown=0:0 /empty/ /output/home/
 COPY --from=tzdata --chown=0:0 /homelab/zoneinfo/ /output/usr/share/zoneinfo/
+COPY --from=docker_cli --chown=0:0 /homelab/docker /output/usr/bin/
+COPY --from=busybox --chown=0:0 /fsroot/bin/ /output/bin/
 COPY --from=empty_dir --chown=homelab:homelab /empty/ /output/home/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 
 ### Final ###
 
-FROM docker:29.10.1@sha256:788c403e819858c41171119a6fa32ac79431d3ea5b50596a9712a5a7db5a1679 AS final
+FROM scratch AS final
 LABEL build.user="matejkosiarcik" \
     dev.dozzle.icon="none"
 USER root
-RUN rm -rf '/usr/share/zoneinfo'
-COPY --from=prefinal --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=prefinal /output/ /
 WORKDIR /homelab
 ENV DOCKER_TLS_VERIFY="" \
@@ -71,8 +90,8 @@ ENV DOCKER_TLS_VERIFY="" \
     HOMELAB_CONTAINER_NAME="docker-setup" \
     HOMELAB_CONTAINER_VARIANT="default" \
     HOMELAB_SETUP_TARGET_USER="homelab" \
-    PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
+    PATH="/homelab/bin:/usr/bin:/bin" \
     TZ="UTC"
 USER homelab
 HEALTHCHECK --interval=10s --start-period=2m --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"file:///homelab/tmpfs/status.txt\",\"body\":\"started\\n\"}" ]
-ENTRYPOINT [ "sh", "/homelab/entrypoint.sh" ]
+ENTRYPOINT [ "/bin/sh", "/homelab/entrypoint.sh" ]

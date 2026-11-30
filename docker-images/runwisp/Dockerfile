@@ -87,7 +87,7 @@ RUN sh '/homelab/tweak-paths.sh'
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS runwisp_frontend_install_inputs
 USER root
 WORKDIR /homelab
-SHELL [ "bash", "-eufo", "pipefail", "-c" ]
+SHELL [ "/bin/bash", "-eufo", "pipefail", "-c" ]
 COPY --from=runwisp_build_tweak_paths /homelab/runwisp/ /source/
 RUN test -d '/source/apps' && \
     test -d '/source/packages' && \
@@ -102,13 +102,30 @@ COPY --from=runwisp_build_tweak_paths /homelab/runwisp/package.json /homelab/run
 FROM oven/bun:1.4.5-debian@sha256:3dddea58e1f8f2240eca906b023fedb944f9a8352515a35309fd0c879fe00aaa AS runwisp_build_frontend
 USER root
 WORKDIR /homelab
+ARG TARGETARCH
 COPY --from=runwisp_frontend_install_inputs /homelab/runwisp/ ./runwisp/
 WORKDIR /homelab/runwisp
-RUN --mount=type=cache,target=/root/.bun/install/cache,sharing=shared,id=homelab_runwisp_buncache \
+RUN --mount=type=cache,target=/root/.bun/install/cache,sharing=shared,id=homelab_runwisp_buncache_${TARGETARCH} \
     bun install --frozen-lockfile
 COPY --from=runwisp_build_tweak_paths /homelab/runwisp/ ./
 WORKDIR /homelab/runwisp/apps/ui
 RUN bunx --bun vite build
+
+FROM docker:29.10.1@sha256:788c403e819858c41171119a6fa32ac79431d3ea5b50596a9712a5a7db5a1679 AS docker_cli_source
+
+FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS docker_cli
+USER root
+WORKDIR /homelab
+RUN apk add --no-cache binutils file
+COPY --from=docker_cli_source /usr/local/bin/docker /homelab/docker
+COPY ./docker-images/.shared/build-utils/validate-executable.sh /homelab/
+RUN strip --strip-all --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/homelab/docker' && \
+    sh './validate-executable.sh' './docker'
+
+FROM busybox:1.38.0-uclibc@sha256:b2e35951f72501f6a99f1bf45bcfe6d4795be08c518c2f97d0ed2fe776958a3b AS busybox
+USER root
+RUN mkdir -p '/fsroot/bin' && \
+    cp -a '/bin/busybox' '/bin/date' '/bin/sh' '/bin/mktemp' '/bin/rm' '/fsroot/bin/'
 
 FROM golang:1.27.4-trixie@sha256:430985542100b871e108ccc00e8dcc5eef08ca14ee5825e98ebf563d8ffec4ee AS runwisp_build_backend
 USER root
@@ -187,27 +204,29 @@ COPY --chown=homelab:homelab ./docker-images/runwisp/entrypoint.sh ./docker-imag
 
 FROM scratch AS prefinal
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
+COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /output/etc/
 COPY --from=empty_dir --chown=0:0 /empty/ /output/home/
 COPY --from=tzdata --chown=0:0 /homelab/zoneinfo/ /output/usr/share/zoneinfo/
 COPY --from=runwisp_build_backend --chown=0:0 /homelab/runwisp/apps/runwisp/runwisp /output/usr/bin/
+COPY --from=docker_cli --chown=0:0 /homelab/docker /output/usr/bin/
+COPY --from=busybox --chown=0:0 /fsroot/bin/ /output/bin/
 COPY --from=empty_dir --chown=homelab:homelab /empty/ /output/home/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 
 ### Final ###
 
-FROM docker:29.10.1@sha256:788c403e819858c41171119a6fa32ac79431d3ea5b50596a9712a5a7db5a1679 AS final
+FROM scratch AS final
 LABEL build.user="matejkosiarcik" \
     dev.dozzle.icon="none"
 USER root
-RUN rm -rf '/usr/share/zoneinfo'
-COPY --from=prefinal --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=prefinal /output/ /
+WORKDIR /homelab
 ENV DOCKER_HOST="tcp://docker-sockguard:2375" \
     DOCKER_TLS_VERIFY="" \
     HOME="/home/homelab" \
     HOMELAB_CONTAINER_NAME="runwisp" \
     HOMELAB_CONTAINER_VARIANT="default" \
-    PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
+    PATH="/homelab/bin:/usr/bin:/bin" \
     RUNWISP_CONFIG="/homelab/runwisp.toml" \
     RUNWISP_DATA="/data" \
     RUNWISP_HOST="0.0.0.0" \
@@ -220,4 +239,4 @@ ENV DOCKER_HOST="tcp://docker-sockguard:2375" \
     TZ="UTC"
 USER homelab
 HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "runwisp", "status" ]
-ENTRYPOINT [ "sh", "/homelab/entrypoint.sh" ]
+ENTRYPOINT [ "/bin/sh", "/homelab/entrypoint.sh" ]
