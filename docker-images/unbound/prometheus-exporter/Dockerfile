@@ -61,11 +61,10 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_unbound_p
         binutils file >'/dev/null' && \
     rm -rf /var/lib/apt/lists/*
 COPY --from=unbound_prometheus_exporter_gitman /homelab/gitman-repositories/unbound_exporter/ /homelab/unbound_exporter/
-ENV CGO_ENABLED="0"
 WORKDIR /homelab/unbound_exporter
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
-    go build -ldflags='-s -w -buildid=' -buildvcs=false && \
+    CGO_ENABLED='0' GOOS='linux' go build -ldflags='-s -w -buildid=' -buildvcs=false && \
     strip --strip-all --remove-section='.comment' unbound_exporter && \
     chmod 0555 '/homelab/unbound_exporter/unbound_exporter'
 WORKDIR /homelab
@@ -81,11 +80,12 @@ RUN apk add --no-cache binutils file
 COPY ./docker-images/.shared/healthchecks/http-healthcheck/main.go ./docker-images/.shared/healthchecks/http-healthcheck/go.mod ./docker-images/.shared/healthchecks/http-healthcheck/go.sum /homelab/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
-    CGO_ENABLED='0' GOOS='linux' go build -installsuffix cgo -o './healthcheck' . && \
-    strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' './healthcheck' && \
-    chmod 0555 '/homelab/healthcheck'
+    mkdir -p '/output' && \
+    CGO_ENABLED='0' GOOS='linux' go build -installsuffix cgo -o '/output/healthcheck' . && \
+    strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/output/healthcheck' && \
+    chmod 0555 '/output/healthcheck'
 COPY ./docker-images/.shared/build-utils/validate-executable.sh '/homelab/'
-RUN sh './validate-executable.sh' './healthcheck'
+RUN sh './validate-executable.sh' '/output/healthcheck'
 
 ### Other ###
 
@@ -136,7 +136,7 @@ RUN mkdir -p '/output/empty.d' && \
 FROM scratch AS homelab_dir
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/
-COPY --from=healthcheck_build --chown=homelab:homelab /homelab/healthcheck /homelab/bin/
+COPY --from=healthcheck_build --chown=homelab:homelab /output/healthcheck /homelab/bin/
 COPY --chown=homelab:homelab ./docker-images/unbound/prometheus-exporter/entrypoint.sh ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
 
 FROM scratch AS prefinal

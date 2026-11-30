@@ -40,16 +40,16 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_envsubst_
         binutils file >'/dev/null' && \
     rm -rf /var/lib/apt/lists/*
 COPY ./docker-images/.shared/dependencies/envsubst/go.mod /homelab/
-ENV CGO_ENABLED="0"
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     envsubst_version="$(grep "github.com/a8m/envsubst" <'/homelab/go.mod' | cut -d ' ' -f 3)" && \
-    go install -ldflags='-s -w -buildid=' -buildvcs=false "github.com/a8m/envsubst/cmd/envsubst@${envsubst_version}" && \
+    CGO_ENABLED='0' GOOS='linux' go install -ldflags='-s -w -buildid=' -buildvcs=false "github.com/a8m/envsubst/cmd/envsubst@${envsubst_version}" && \
     strip --strip-all --remove-section='.comment' '/go/bin/envsubst' && \
-    mv '/go/bin/envsubst' '/homelab/envsubst' && \
-    chmod 0555 '/homelab/envsubst'
+    mkdir -p '/output' && \
+    mv '/go/bin/envsubst' '/output/envsubst' && \
+    chmod 0555 '/output/envsubst'
 COPY ./docker-images/.shared/build-utils/validate-executable.sh /homelab/
-RUN sh './validate-executable.sh' '/homelab/envsubst'
+RUN sh './validate-executable.sh' '/output/envsubst'
 
 ### RunWisp ###
 
@@ -143,10 +143,9 @@ COPY --from=runwisp_build_tweak_paths /homelab/runwisp/ ./runwisp/
 COPY --from=runwisp_build_frontend /homelab/runwisp/apps/ui/build/ ./runwisp/apps/runwisp/internal/ui/dist/
 COPY --from=runwisp_build_frontend /homelab/runwisp/apps/ui/build/ ./runwisp/apps/runwisp/internal/ui/dist/runwisp/
 WORKDIR /homelab/runwisp/apps/runwisp
-ENV CGO_ENABLED="0"
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
-    RELEASE=1 bash -o pipefail -c 'source "./scripts/metadata.sh" && go build -ldflags "$(runner_ldflags) -buildid=" -buildvcs=false -o "./runwisp" "./cmd/runwisp"' && \
+    RELEASE=1 bash -o pipefail -c 'source "./scripts/metadata.sh" && CGO_ENABLED="0" GOOS="linux" go build -ldflags "$(runner_ldflags) -buildid=" -buildvcs=false -o "./runwisp" "./cmd/runwisp"' && \
     strip --strip-all --remove-section='.comment' './runwisp' && \
     chmod 0555 '/homelab/runwisp/apps/runwisp/runwisp'
 WORKDIR /homelab
@@ -158,7 +157,7 @@ RUN sh './validate-executable.sh' './runwisp/apps/runwisp/runwisp'
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS config
 USER root
 WORKDIR /homelab
-COPY --from=envsubst_build /homelab/envsubst /usr/bin/
+COPY --from=envsubst_build /output/envsubst /usr/bin/
 ARG HOMELAB_APP_EXTERNAL_URL="https://placeholder.matejhome.com" \
     HOMELAB_APP_SHORTNAME="placeholder" \
     HOMELAB_APP_TYPE="placeholder"
