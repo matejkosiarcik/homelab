@@ -143,6 +143,7 @@ COPY --chown=homelab:homelab ./docker-images/prometheus/web.yml ./docker-images/
 
 FROM scratch AS prefinal
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
+COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /output/etc/
 COPY --from=empty_dir --chown=0:0 /empty/ /output/home/
 COPY --from=tzdata --chown=0:0 /homelab/zoneinfo/ /output/usr/share/zoneinfo/
 COPY --from=envsubst_build --chown=0:0 /homelab/envsubst /output/usr/bin/
@@ -158,7 +159,6 @@ USER root
 RUN rm -rf '/usr/share/zoneinfo'
 ARG GID=1000
 ARG UID=1000
-COPY --from=prefinal --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=prefinal /output/ /
 ENV HOME="/home/homelab" \
     HOMELAB_CONTAINER_NAME="prometheus" \
@@ -167,5 +167,5 @@ ENV HOME="/home/homelab" \
     TZ="UTC"
 USER homelab
 HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:9090\",\"basicAuthUsername\":\"homelab-viewer\",\"basicAuthPasswordEnv\":\"PROMETHEUS__HOMELAB_VIEWER_PASSWORD\"}" ]
-ENTRYPOINT [ "sh", "/homelab/entrypoint.sh" ]
+ENTRYPOINT [ "/bin/sh", "/homelab/entrypoint.sh" ]
 CMD []

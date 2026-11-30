@@ -115,11 +115,10 @@ USER root
 WORKDIR /homelab
 COPY --from=npmconfig /root/.npmrc /root/
 COPY ./docker-images/apache/errors/package-lock.json ./docker-images/apache/errors/package.json /homelab/
-RUN --mount=type=cache,target=/root/.npm,sharing=shared,id=homelab_nodejs_npmcache \
-    NODE_OPTIONS=--dns-result-order=ipv4first npm ci --no-audit --no-fund --no-progress --no-save --loglevel=error --prefer-offline
 # TODO: Remove the wasm workaround after decommisioning Odroid H3 server
 # hadolint ignore=DL3016 # The version is read from the locked rolldown dependency
 RUN --mount=type=cache,target=/root/.npm,sharing=shared,id=homelab_nodejs_npmcache \
+    NODE_OPTIONS=--dns-result-order=ipv4first npm ci --no-audit --no-fund --no-progress --no-save --loglevel=error --prefer-offline && \
     if [ "$(uname -m)" = 'x86_64' ] && ! grep --quiet --word-regexp 'avx2' '/proc/cpuinfo'; then \
         rolldown_version="$(node --print 'require("./node_modules/rolldown/package.json").version')" && \
         printf '%s\n' "Detected an x86_64 CPU without AVX2; using Rolldown ${rolldown_version}'s WASM binding." && \
@@ -227,6 +226,7 @@ COPY --chown=homelab:homelab ./docker-images/apache/entrypoint.sh ./docker-image
 
 FROM scratch AS prefinal
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
+COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /output/etc/
 COPY --from=empty_dir --chown=0:0 /empty/ /output/home/
 COPY --from=empty_dir --chown=0:0 /empty/ /output/etc/apache2/sites-enabled/
 COPY --from=tzdata --chown=0:0 /homelab/zoneinfo/ /output/usr/share/zoneinfo/
@@ -326,7 +326,6 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_apache_fi
         '/usr/sbin/httxt2dbm' \
         '/usr/sbin/split-logfile' && \
     rm -rf '/usr/share/zoneinfo'
-COPY --from=prefinal --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=prefinal /output/ /
 WORKDIR /homelab
 # For debugging enable following modules: dump_io log_forensic
@@ -338,4 +337,4 @@ ENV HOME="/home/homelab" \
     TZ="UTC"
 USER homelab
 HEALTHCHECK --interval=10s --start-period=2m --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:80/.apache\",\"noRedirect\":true}", "--endpoint", "{\"url\":\"https://localhost:443/.apache\",\"insecure\":true}", "--endpoint", "{\"url\":\"process:///inotifywait\"}" ]
-ENTRYPOINT [ "sh", "/homelab/entrypoint.sh" ]
+ENTRYPOINT [ "/bin/sh", "/homelab/entrypoint.sh" ]

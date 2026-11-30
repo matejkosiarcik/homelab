@@ -51,6 +51,7 @@ COPY --chown=homelab:homelab ./docker-images/npmcache/entrypoint.sh /homelab/
 
 FROM scratch AS prefinal
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
+COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /output/etc/
 COPY --from=empty_dir --chown=0:0 /empty/ /output/home/
 COPY --from=tzdata --chown=0:0 /homelab/zoneinfo/ /output/usr/share/zoneinfo/
 COPY --from=empty_dir --chown=homelab:homelab /empty/ /output/home/homelab/
@@ -62,9 +63,10 @@ FROM pkgems/npm-cache-proxy:1.3.5@sha256:475ae3f1d7fb4b0acd72a091da4d317d1582599
 LABEL build.user="matejkosiarcik" \
     dev.dozzle.icon="none"
 USER root
-RUN rm -rf '/usr/share/zoneinfo'
-COPY --from=prefinal --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
-RUN chown -R homelab:homelab '/srv/app' && \
+RUN --mount=type=bind,from=prefinal,source=/etc/passwd,target=/etc/passwd,readonly \
+    --mount=type=bind,from=prefinal,source=/etc/group,target=/etc/group,readonly \
+    rm -rf '/usr/share/zoneinfo' && \
+    chown -R homelab:homelab '/srv/app' && \
     mv '/srv/app/build' '/srv/app/ncp'
 COPY --from=prefinal /output/ /
 ENV HOME="/home/homelab" \
@@ -76,4 +78,4 @@ ENV HOME="/home/homelab" \
     TZ="UTC"
 USER homelab
 HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:8080\"}" ]
-ENTRYPOINT [ "sh", "/homelab/entrypoint.sh" ]
+ENTRYPOINT [ "/bin/sh", "/homelab/entrypoint.sh" ]

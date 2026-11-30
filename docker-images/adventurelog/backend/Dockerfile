@@ -104,12 +104,8 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_apache_us
     apt-get update -qq && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
         moreutils && \
-    rm -rf /var/lib/apt/lists/*
-RUN sed -E 's~^command=/usr/sbin/cron .+~command=supercronic /homelab/crontab.cron~' <'/etc/supervisor/conf.d/supervisord.conf' | sponge '/etc/supervisor/conf.d/supervisord.conf'
-
-### Timezone cleanup ###
-
-FROM busybox:1.38.0-uclibc@sha256:b2e35951f72501f6a99f1bf45bcfe6d4795be08c518c2f97d0ed2fe776958a3b AS timezone_cleanup
+    rm -rf /var/lib/apt/lists/* && \
+    sed -E 's~^command=/usr/sbin/cron .+~command=supercronic /homelab/crontab.cron~' <'/etc/supervisor/conf.d/supervisord.conf' | sponge '/etc/supervisor/conf.d/supervisord.conf'
 
 ### Timezone data ###
 
@@ -137,6 +133,7 @@ COPY --chown=homelab:homelab ./docker-images/adventurelog/backend/crontab.cron /
 
 FROM scratch AS prefinal
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
+COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /output/etc/
 COPY --from=empty_dir --chown=0:0 /empty/ /output/home/
 COPY --from=empty_dir --chown=0:0 /empty/ /output/etc/supervisor/
 COPY --from=tzdata --chown=0:0 /homelab/zoneinfo/ /output/usr/share/zoneinfo/
@@ -150,11 +147,11 @@ COPY --from=adventurelog_backend --chown=homelab:homelab /etc/supervisor/conf.d/
 FROM ghcr.io/seanmorley15/adventurelog-backend:v0.14.0@sha256:741a11ab16f53de555149f9750178873dd75b5ff1cb189fc6d55b577f26fbdc6 AS final
 LABEL build.user="matejkosiarcik" \
     dev.dozzle.icon="none"
-COPY --from=prefinal --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
 USER root
-RUN --mount=type=bind,from=timezone_cleanup,source=/bin/busybox,target=/tmp/busybox \
-    ["/tmp/busybox", "rm", "-rf", "/usr/share/zoneinfo"]
-RUN ln -sf '/run/supervisord.pid' '/code/supervisord.pid' && \
+RUN --mount=type=bind,from=prefinal,source=/etc/passwd,target=/etc/passwd,readonly \
+    --mount=type=bind,from=prefinal,source=/etc/group,target=/etc/group,readonly \
+    rm -rf '/usr/share/zoneinfo' && \
+    ln -sf '/run/supervisord.pid' '/code/supervisord.pid' && \
     ln -sf '/run/supervisord.log' '/code/supervisord.log' && \
     ln -sf '/run/scheduler.log' '/code/scheduler.log' && \
     chown -R homelab:homelab '/code' '/var/log/nginx'

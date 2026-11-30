@@ -121,6 +121,7 @@ COPY --chown=homelab:homelab ./docker-images/pihole/app/setup.sh /homelab/
 
 FROM scratch AS prefinal
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
+COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /output/etc/
 COPY --from=empty_dir --chown=0:0 /empty/ /output/home/
 COPY --from=empty_dir --chown=0:0 /empty/ /output/usr/sbin/
 COPY --from=tzdata --chown=0:0 /homelab/zoneinfo/ /output/usr/share/zoneinfo/
@@ -135,9 +136,10 @@ FROM pihole/pihole:2026.11.0@sha256:66c798d79a95c2691f280329c3611dba1746117c61c9
 LABEL build.user="matejkosiarcik" \
     dev.dozzle.icon="none"
 USER root
-RUN rm -rf '/usr/share/zoneinfo'
-COPY --from=prefinal --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
-RUN chown -R homelab:homelab '/macvendor.db' '/etc/.pihole' '/etc/pihole' '/usr/local/bin/pihole' '/usr/bin/pihole-FTL' && \
+RUN --mount=type=bind,from=prefinal,source=/etc/passwd,target=/etc/passwd,readonly \
+    --mount=type=bind,from=prefinal,source=/etc/group,target=/etc/group,readonly \
+    rm -rf '/usr/share/zoneinfo' && \
+    chown -R homelab:homelab '/macvendor.db' '/etc/.pihole' '/etc/pihole' '/usr/local/bin/pihole' '/usr/bin/pihole-FTL' && \
     mv '/usr/sbin/setcap' '/usr/sbin/setcap-original' && \
     mv '/usr/sbin/capsh' '/usr/sbin/capsh-original'
 COPY --from=prefinal /output/ /

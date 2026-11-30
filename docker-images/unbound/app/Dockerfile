@@ -241,6 +241,7 @@ COPY --chown=homelab:homelab ./docker-images/unbound/app/entrypoint.sh ./docker-
 
 FROM scratch AS prefinal
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
+COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /output/etc/
 COPY --from=empty_dir --chown=0:0 /empty/ /output/home/
 COPY --from=tzdata --chown=0:0 /homelab/zoneinfo/ /output/usr/share/zoneinfo/
 COPY --from=busybox --chown=0:0 /fsroot/bin/ /output/bin/
@@ -254,7 +255,6 @@ FROM scratch AS final
 LABEL build.user="matejkosiarcik" \
     dev.dozzle.icon="none"
 USER root
-COPY --from=prefinal --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=prefinal /output/ /
 WORKDIR /homelab
 ENV HOME="/home/homelab" \
@@ -263,5 +263,5 @@ ENV HOME="/home/homelab" \
     PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
     TZ="UTC"
 USER homelab
-HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "sh", "-c", "unbound-control -q -c '/homelab/unbound.conf' status && exec healthcheck --endpoint '{\"url\":\"tcp://${HOMELAB_APP_EXTERNAL_IP}:53\"}' --endpoint '{\"url\":\"udpl://:53\"}'" ]
-ENTRYPOINT [ "sh", "/homelab/entrypoint.sh" ]
+HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "/bin/sh", "-c", "unbound-control -q -c '/homelab/unbound.conf' status && exec healthcheck --endpoint '{\"url\":\"tcp://${HOMELAB_APP_EXTERNAL_IP}:53\"}' --endpoint '{\"url\":\"udpl://:53\"}'" ]
+ENTRYPOINT [ "/bin/sh", "/homelab/entrypoint.sh" ]

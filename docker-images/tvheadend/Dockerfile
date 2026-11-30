@@ -41,10 +41,6 @@ RUN sh '/homelab/create-user.sh' && \
     passwd --lock video123
 # groupmod --gid 44 video123
 
-### Timezone cleanup ###
-
-FROM busybox:1.38.0-uclibc@sha256:b2e35951f72501f6a99f1bf45bcfe6d4795be08c518c2f97d0ed2fe776958a3b AS timezone_cleanup
-
 ### Timezone data ###
 
 FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS tzdata
@@ -70,6 +66,7 @@ COPY --from=healthcheck_build --chown=homelab:homelab /homelab/healthcheck /home
 
 FROM scratch AS prefinal
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
+COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /output/etc/
 COPY --from=empty_dir --chown=0:0 /empty/ /output/home/
 COPY --from=tzdata --chown=0:0 /homelab/zoneinfo/ /output/usr/share/zoneinfo/
 COPY --from=empty_dir --chown=homelab:homelab /empty/ /output/home/homelab/
@@ -80,10 +77,8 @@ COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 FROM linuxserver/tvheadend:latest@sha256:989fd717b2b143b8861ab60c31053c1d3542368532af1d429e996fa61e4fc04b AS final
 LABEL build.user="matejkosiarcik" \
     dev.dozzle.icon="none"
-COPY --from=prefinal --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
 USER root
-RUN --mount=type=bind,from=timezone_cleanup,source=/bin/busybox,target=/tmp/busybox \
-    ["/tmp/busybox", "rm", "-rf", "/usr/share/zoneinfo"]
+RUN rm -rf '/usr/share/zoneinfo'
 COPY --from=prefinal /output/ /
 ARG GID=1000
 ARG UID=1000

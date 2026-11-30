@@ -80,6 +80,7 @@ COPY --from=healthcheck_build --chown=homelab:homelab /homelab/healthcheck /home
 
 FROM scratch AS prefinal
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
+COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /output/etc/
 COPY --from=empty_dir --chown=0:0 /empty/ /output/home/
 COPY --from=tzdata --chown=0:0 /homelab/zoneinfo/ /output/usr/share/zoneinfo/
 COPY --from=empty_dir --chown=homelab:homelab /empty/ /output/home/homelab/
@@ -92,9 +93,10 @@ FROM linuxserver/unifi-network-application:10.6.109@sha256:31d2bc6f7df15fd737d79
 LABEL build.user="matejkosiarcik" \
     dev.dozzle.icon="none"
 USER root
-RUN rm -rf '/usr/share/zoneinfo'
-COPY --from=prefinal --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
-RUN find '.' \( -name 'favicon*.png' -or -name 'favicon*.ico' \) -type f -regex ".+/webapps/ROOT/app-unifi/angular/.+/images/favicons/.+" -exec cp {} './webapps/ROOT/app-unifi/angular/' \; && \
+RUN --mount=type=bind,from=prefinal,source=/etc/passwd,target=/etc/passwd,readonly \
+    --mount=type=bind,from=prefinal,source=/etc/group,target=/etc/group,readonly \
+    rm -rf '/usr/share/zoneinfo' && \
+    find '.' \( -name 'favicon*.png' -or -name 'favicon*.ico' \) -type f -regex ".+/webapps/ROOT/app-unifi/angular/.+/images/favicons/.+" -exec cp {} './webapps/ROOT/app-unifi/angular/' \; && \
     if [ ! -e './webapps/ROOT/app-unifi/angular/favicon.ico' ]; then \
         printf 'File "favicon.ico" not found\n' >&2 && \
         exit 1 && \
@@ -123,4 +125,4 @@ ENV FILE__MONGO_PASS="/homelab/mongodb-password.txt" \
     PGID="${GID}" \
     PUID="${UID}" \
     TZ="UTC"
-HEALTHCHECK --interval=10s --start-period=6m --timeout=5s --retries=2 CMD [ "sh", "-c", "portal_http_port=\"$(grep 'portal.http.port' </defaults/system.properties | sed -E 's~^.+=~~')\" && portal_https_port=\"$(grep 'portal.https.port' </defaults/system.properties | sed -E 's~^.+=~~')\" && http_port=\"$(grep 'unifi.http.port' </defaults/system.properties | sed -E 's~^.+=~~')\" && https_port=\"$(grep 'unifi.https.port' </defaults/system.properties | sed -E 's~^.+=~~')\" && throughput_port=\"$(grep 'unifi.throughput.port' </defaults/system.properties | sed -E 's~^.+=~~')\" && stun_port=\"$(grep 'unifi.stun.port' </defaults/system.properties | sed -E 's~^.+=~~')\" && export portal_http_port portal_https_port http_port https_port throughput_port stun_port && exec healthcheck --endpoint '{\"url\":\"http://localhost:${http_port}/\",\"noRedirect\":true}' --endpoint '{\"url\":\"https://localhost:${https_port}/status\",\"insecure\":true,\"bodyJSON\":\".meta.up == true\"}' --endpoint '{\"url\":\"https://localhost:${portal_https_port}/\",\"status\":\"200-399,400\",\"noRedirect\":true,\"insecure\":true}' --endpoint '{\"url\":\"http://localhost:${portal_http_port}/\",\"status\":\"200-399,400\",\"noRedirect\":true}' --endpoint '{\"url\":\"tcpl://:${throughput_port}\"}' --endpoint '{\"url\":\"udpl://:${stun_port}\"}' --endpoint '{\"url\":\"udpl://:5514\"}' --endpoint '{\"url\":\"udpl://:10001\"}'" ]
+HEALTHCHECK --interval=10s --start-period=6m --timeout=5s --retries=2 CMD [ "/bin/sh", "-c", "portal_http_port=\"$(grep 'portal.http.port' </defaults/system.properties | sed -E 's~^.+=~~')\" && portal_https_port=\"$(grep 'portal.https.port' </defaults/system.properties | sed -E 's~^.+=~~')\" && http_port=\"$(grep 'unifi.http.port' </defaults/system.properties | sed -E 's~^.+=~~')\" && https_port=\"$(grep 'unifi.https.port' </defaults/system.properties | sed -E 's~^.+=~~')\" && throughput_port=\"$(grep 'unifi.throughput.port' </defaults/system.properties | sed -E 's~^.+=~~')\" && stun_port=\"$(grep 'unifi.stun.port' </defaults/system.properties | sed -E 's~^.+=~~')\" && export portal_http_port portal_https_port http_port https_port throughput_port stun_port && exec healthcheck --endpoint '{\"url\":\"http://localhost:${http_port}/\",\"noRedirect\":true}' --endpoint '{\"url\":\"https://localhost:${https_port}/status\",\"insecure\":true,\"bodyJSON\":\".meta.up == true\"}' --endpoint '{\"url\":\"https://localhost:${portal_https_port}/\",\"status\":\"200-399,400\",\"noRedirect\":true,\"insecure\":true}' --endpoint '{\"url\":\"http://localhost:${portal_http_port}/\",\"status\":\"200-399,400\",\"noRedirect\":true}' --endpoint '{\"url\":\"tcpl://:${throughput_port}\"}' --endpoint '{\"url\":\"udpl://:${stun_port}\"}' --endpoint '{\"url\":\"udpl://:5514\"}' --endpoint '{\"url\":\"udpl://:10001\"}'" ]

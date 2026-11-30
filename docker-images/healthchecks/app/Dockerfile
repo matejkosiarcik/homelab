@@ -31,10 +31,6 @@ RUN sh '/homelab/create-user.sh' && \
     pwconv && \
     passwd --lock homelab
 
-### Timezone cleanup ###
-
-FROM busybox:1.38.0-uclibc@sha256:b2e35951f72501f6a99f1bf45bcfe6d4795be08c518c2f97d0ed2fe776958a3b AS timezone_cleanup
-
 ### Timezone data ###
 
 FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS tzdata
@@ -56,6 +52,7 @@ COPY --from=healthcheck_build --chown=homelab:homelab /homelab/healthcheck /home
 
 FROM scratch AS prefinal
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
+COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /output/etc/
 COPY --from=empty_dir --chown=0:0 /empty/ /output/home/
 COPY --from=empty_dir --chown=0:0 /empty/ /output/opt/
 COPY --from=tzdata --chown=0:0 /homelab/zoneinfo/ /output/usr/share/zoneinfo/
@@ -68,10 +65,8 @@ COPY --chown=homelab:homelab ./docker-images/healthchecks/app/icons/healthchecks
 FROM healthchecks/healthchecks:v5.0@sha256:ba6276c008de510930749f61646ba21f52413c211248297eb4896e4b0d1a8d2e AS final
 LABEL build.user="matejkosiarcik" \
     dev.dozzle.icon="none"
-COPY --from=prefinal --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
 USER root
-RUN --mount=type=bind,from=timezone_cleanup,source=/bin/busybox,target=/tmp/busybox \
-    ["/tmp/busybox", "rm", "-rf", "/usr/share/zoneinfo"]
+RUN rm -rf '/usr/share/zoneinfo'
 COPY --from=prefinal /output/ /
 ENV DB="sqlite" \
     DB_NAME="/homelab/healthchecks/database.db" \

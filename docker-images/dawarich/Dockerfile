@@ -73,6 +73,7 @@ COPY --chown=homelab:homelab ./docker-images/dawarich/entrypoint.sh ./docker-ima
 
 FROM scratch AS prefinal
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
+COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /output/etc/
 COPY --from=empty_dir --chown=0:0 /empty/ /output/home/
 COPY --from=empty_dir --chown=0:0 /empty/ /output/var/
 COPY --from=tzdata --chown=0:0 /homelab/zoneinfo/ /output/usr/share/zoneinfo/
@@ -87,7 +88,6 @@ LABEL build.user="matejkosiarcik" \
     dev.dozzle.icon="none"
 USER root
 RUN rm -rf '/usr/share/zoneinfo' '/var/app'
-COPY --from=prefinal --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=prefinal /output/ /
 ENV APPLICATION_PROTOCOL="http" \
     BACKGROUND_PROCESSING_CONCURRENCY="10" \
@@ -116,5 +116,5 @@ ENV APPLICATION_PROTOCOL="http" \
 USER homelab
 # hadolint ignore=DL3025
 HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:3000/api/v1/health\",\"bodyJSON\":\".status == \\\"ok\\\"\"}" ]
-ENTRYPOINT [ "sh", "/homelab/entrypoint.sh" ]
+ENTRYPOINT [ "/bin/sh", "/homelab/entrypoint.sh" ]
 CMD []

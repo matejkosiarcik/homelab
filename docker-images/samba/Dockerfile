@@ -157,6 +157,7 @@ COPY --chown=homelab:homelab ./docker-images/samba/entrypoint.sh ./docker-images
 
 FROM scratch AS prefinal
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
+COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /output/etc/
 COPY --from=empty_dir --chown=0:0 /empty/ /output/home/
 COPY --from=tzdata --chown=0:0 /homelab/zoneinfo/ /output/usr/share/zoneinfo/
 COPY --from=envsubst_build --chown=0:0 /homelab/envsubst /output/usr/bin/
@@ -237,7 +238,6 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_samba_fin
         '/usr/share/samba/is-configured' \
         '/usr/share/samba/update-apparmor-samba-profile' && \
     rm -rf '/usr/share/zoneinfo'
-COPY --from=prefinal --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=prefinal /output/ /
 WORKDIR /homelab
 ENV HOMELAB_CONTAINER_NAME="samba" \
@@ -248,4 +248,4 @@ ENV HOMELAB_CONTAINER_NAME="samba" \
     SAMBA_USERNAME="homelab" \
     TZ="UTC"
 HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "su", "--shell", "/bin/sh", "--command", "exec healthcheck --endpoint '{\"url\":\"tcp://localhost:139\"}' --endpoint '{\"url\":\"tcp://localhost:445\"}' --endpoint '{\"url\":\"http://localhost:9922/metrics\"}' --endpoint '{\"url\":\"process:///samba_statusd\"}'", "homelab" ]
-ENTRYPOINT [ "sh", "/homelab/entrypoint.sh" ]
+ENTRYPOINT [ "/bin/sh", "/homelab/entrypoint.sh" ]

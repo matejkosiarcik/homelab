@@ -62,6 +62,7 @@ COPY --chown=homelab:homelab ./docker-images/wayvnc/config.txt ./docker-images/w
 
 FROM scratch AS prefinal
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
+COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /output/etc/
 COPY --from=empty_dir --chown=0:0 /empty/ /output/home/
 COPY --from=tzdata --chown=0:0 /homelab/zoneinfo/ /output/usr/share/zoneinfo/
 COPY --from=envsubst_build --chown=0:0 /homelab/envsubst /output/usr/bin/
@@ -81,7 +82,6 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_wayvnc_ap
         wayvnc >'/dev/null' && \
     rm -rf /var/lib/apt/lists/* && \
     rm -rf '/usr/share/zoneinfo'
-COPY --from=prefinal --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=prefinal /output/ /
 ARG UID=1000
 ENV HOME="/home/homelab" \
@@ -95,5 +95,5 @@ ENV HOME="/home/homelab" \
 WORKDIR /homelab
 USER homelab
 HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "wayvncctl", "output-list" ]
-ENTRYPOINT [ "sh", "/homelab/entrypoint.sh" ]
+ENTRYPOINT [ "/bin/sh", "/homelab/entrypoint.sh" ]
 CMD []

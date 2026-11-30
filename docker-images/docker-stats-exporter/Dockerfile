@@ -199,6 +199,7 @@ COPY --chown=homelab:homelab ./docker-images/docker-stats-exporter/entrypoint.sh
 
 FROM scratch AS prefinal
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
+COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /output/etc/
 COPY --from=empty_dir --chown=0:0 /empty/ /output/home/
 COPY --from=tzdata --chown=0:0 /homelab/zoneinfo/ /output/usr/share/zoneinfo/
 COPY --from=busybox --chown=0:0 /fsroot/bin/ /output/usr/bin/
@@ -212,7 +213,6 @@ COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 FROM gcr.io/distroless/nodejs26-debian13:latest@sha256:13e3ac17e2911d238622fea7808a7a161ba6b33a41e542ded6e399387e1dbc84 AS final
 LABEL build.user="matejkosiarcik" \
     dev.dozzle.icon="none"
-COPY --from=prefinal --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
 USER root
 RUN --mount=type=bind,from=timezone_cleanup,source=/bin/busybox,target=/tmp/busybox \
     ["/tmp/busybox", "rm", "-rf", "/usr/share/zoneinfo"]
@@ -230,4 +230,4 @@ ENV DOCKER_HOST="tcp://docker-sockguard:2375" \
     TZ="UTC"
 USER homelab
 HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:9487\"}" ]
-ENTRYPOINT [ "sh", "/homelab/entrypoint.sh" ]
+ENTRYPOINT [ "/usr/bin/sh", "/homelab/entrypoint.sh" ]

@@ -52,6 +52,7 @@ COPY --chown=homelab:homelab ./docker-images/kiwix/empty.zim /homelab/default-da
 
 FROM scratch AS prefinal
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
+COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /output/etc/
 COPY --from=empty_dir --chown=0:0 /empty/ /output/home/
 COPY --from=tzdata --chown=0:0 /homelab/zoneinfo/ /output/usr/share/zoneinfo/
 COPY --from=empty_dir --chown=homelab:homelab /empty/ /output/home/homelab/
@@ -66,7 +67,6 @@ USER root
 RUN apk update --no-cache && \
     apk add --no-cache inotify-tools zim-tools && \
     rm -rf '/usr/share/zoneinfo'
-COPY --from=prefinal --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=prefinal /output/ /
 ENV HOME="/home/homelab" \
     HOMELAB_CONTAINER_NAME="kiwix" \
@@ -75,4 +75,4 @@ ENV HOME="/home/homelab" \
     TZ="UTC"
 USER homelab
 HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:8080\"}", "--endpoint", "{\"url\":\"process:///inotifywait\"}", "--endpoint", "{\"url\":\"process:///xargs\"}" ]
-ENTRYPOINT [ "sh", "/homelab/entrypoint.sh" ]
+ENTRYPOINT [ "/bin/sh", "/homelab/entrypoint.sh" ]

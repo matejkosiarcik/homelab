@@ -50,6 +50,7 @@ COPY --from=healthcheck_build --chown=homelab:homelab /homelab/healthcheck /home
 
 FROM scratch AS prefinal
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
+COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /output/etc/
 COPY --from=empty_dir --chown=0:0 /empty/ /output/home/
 COPY --from=tzdata --chown=0:0 /homelab/zoneinfo/ /output/usr/share/zoneinfo/
 COPY --from=empty_dir --chown=homelab:homelab /empty/ /output/home/homelab/
@@ -62,7 +63,6 @@ LABEL build.user="matejkosiarcik" \
     dev.dozzle.icon="none"
 USER root
 RUN rm -rf '/usr/share/zoneinfo'
-COPY --from=prefinal --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=prefinal /output/ /
 ENV APP_ENV="production" \
     APP_PASSWORD="" \

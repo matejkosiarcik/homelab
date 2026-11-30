@@ -197,6 +197,7 @@ COPY --chown=homelab:homelab ./docker-images/apache-prometheus-exporter/entrypoi
 
 FROM scratch AS prefinal
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
+COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /output/etc/
 COPY --from=empty_dir --chown=0:0 /empty/ /output/home/
 COPY --from=package_ca_certificates --chown=0:0 /etc/ssl/certs/ca-certificates.crt /output/etc/ssl/certs/
 COPY --from=tzdata --chown=0:0 /homelab/zoneinfo/ /output/usr/share/zoneinfo/
@@ -213,7 +214,6 @@ LABEL build.user="matejkosiarcik" \
     dev.dozzle.icon="none"
 USER root
 WORKDIR /homelab
-COPY --from=prefinal --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=prefinal /output/ /
 ENV HOME="/home/homelab" \
     HOMELAB_CONTAINER_NAME="apache-prometheus-exporter" \
@@ -222,5 +222,5 @@ ENV HOME="/home/homelab" \
     PROXY_STATUS_PASSWORD="" \
     TZ="UTC"
 USER homelab
-ENTRYPOINT [ "sh", "/homelab/entrypoint.sh" ]
+ENTRYPOINT [ "/bin/sh", "/homelab/entrypoint.sh" ]
 HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:9117/metrics\"}" ]

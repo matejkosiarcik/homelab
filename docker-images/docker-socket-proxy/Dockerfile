@@ -139,6 +139,7 @@ COPY --chown=homelab:homelab ./docker-images/docker-socket-proxy/stunnel/stunnel
 
 FROM scratch AS prefinal
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
+COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /output/etc/
 COPY --from=empty_dir --chown=0:0 /empty/ /output/home/
 COPY --from=tzdata --chown=0:0 /homelab/zoneinfo/ /output/usr/share/zoneinfo/
 COPY --from=app_final --chown=0:0 /approot/ /output/
@@ -152,7 +153,6 @@ FROM scratch AS final
 LABEL build.user="matejkosiarcik" \
     dev.dozzle.icon="none"
 USER root
-COPY --from=prefinal --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=prefinal /output/ /
 ENV ALLOW_ARCHIVE="0" \
     ALLOW_CHANGES="0" \
@@ -213,4 +213,4 @@ ENV ALLOW_ARCHIVE="0" \
 USER homelab
 VOLUME /var/run/docker.sock
 HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"tcp://127.0.0.1:2375\"}", "--endpoint", "{\"url\":\"tcp://127.0.0.1:2376\"}" ]
-ENTRYPOINT [ "sh", "/homelab/entrypoint.sh" ]
+ENTRYPOINT [ "/bin/sh", "/homelab/entrypoint.sh" ]

@@ -145,6 +145,7 @@ COPY --chown=homelab:homelab ./docker-images/prebudget/icons/favicon.png ./docke
 
 FROM scratch AS prefinal
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
+COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /output/etc/
 COPY --from=empty_dir --chown=0:0 /empty/ /output/home/
 COPY --from=tzdata --chown=0:0 /homelab/zoneinfo/ /output/usr/share/zoneinfo/
 COPY --from=package_ca_certificates --chown=0:0 /etc/ssl/certs/ca-certificates.crt /output/etc/ssl/certs/
@@ -158,7 +159,6 @@ LABEL build.user="matejkosiarcik" \
     dev.dozzle.icon="none"
 USER root
 RUN rm -rf '/usr/share/zoneinfo'
-COPY --from=prefinal --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=prefinal /output/ /
 WORKDIR /homelab
 ENV HOME="/home/homelab" \
@@ -170,4 +170,4 @@ ENV HOME="/home/homelab" \
     TZ="UTC"
 USER homelab
 HEALTHCHECK --interval=10s --start-period=5m --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:8080/.health\"}" ]
-ENTRYPOINT [ "sh", "/homelab/main.sh" ]
+ENTRYPOINT [ "/bin/sh", "/homelab/main.sh" ]

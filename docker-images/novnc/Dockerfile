@@ -51,6 +51,7 @@ COPY --chown=homelab:homelab ./docker-images/novnc/entrypoint.sh ./docker-images
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS prefinal
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
+COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /output/etc/
 COPY --from=empty_dir --chown=0:0 /empty/ /output/home/
 COPY --from=tzdata --chown=0:0 /homelab/zoneinfo/ /output/usr/share/zoneinfo/
 COPY --from=empty_dir --chown=homelab:homelab /empty/ /output/home/homelab/
@@ -70,7 +71,6 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_novnc_fin
         novnc procps >'/dev/null' && \
     rm -rf /var/lib/apt/lists/* && \
     rm -rf '/usr/share/zoneinfo'
-COPY --from=prefinal --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=prefinal /output/ /
 # NOTE: Placeholders are replaced during runtime (in config or secrets)
 ENV AUTOCONNECT="true" \
@@ -84,4 +84,4 @@ ENV AUTOCONNECT="true" \
     WEB_AUTH_USERNAME="matej"
 USER homelab
 HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:6080/vnc_lite.html\",\"basicAuthUsernameEnv\":\"WEB_AUTH_USERNAME\",\"basicAuthPasswordEnv\":\"WEB_AUTH_PASSWORD\"}" ]
-ENTRYPOINT [ "sh", "/homelab/entrypoint.sh" ]
+ENTRYPOINT [ "/bin/sh", "/homelab/entrypoint.sh" ]

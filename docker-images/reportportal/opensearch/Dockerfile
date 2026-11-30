@@ -66,6 +66,7 @@ COPY --from=runtime_dirs --chown=homelab:homelab /homelab/original/ /homelab/ori
 
 FROM scratch AS prefinal
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
+COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /output/etc/
 COPY --from=empty_dir --chown=0:0 /empty/ /output/home/
 COPY --from=tzdata --chown=0:0 /homelab/zoneinfo/ /output/usr/share/zoneinfo/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=0700 /empty/ /output/usr/share/opensearch/
@@ -80,7 +81,6 @@ LABEL build.user="matejkosiarcik" \
     dev.dozzle.icon="none"
 USER root
 RUN rm -rf '/usr/share/zoneinfo'
-COPY --from=prefinal --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=prefinal /output/ /
 USER homelab
 
