@@ -1,18 +1,6 @@
 # syntax=docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
 
-### BusyBox ###
-
-FROM busybox:1.38.0-uclibc@sha256:b2e35951f72501f6a99f1bf45bcfe6d4795be08c518c2f97d0ed2fe776958a3b AS busybox
-
-### App ###
-
-FROM amir20/dozzle:v11.5.0@sha256:74600d62dd73a72a5d36fbd0c98af649203df921d74310b7ed383ef63392358e AS dozzle_app
-COPY --from=busybox /etc/passwd /etc/passwd
-USER root
-RUN --mount=from=busybox,source=/bin/busybox,target=/busybox,ro \
-    ["/busybox", "sh", "-c", "/busybox mkdir -p '/output/data' && /busybox cp -a '/dozzle' '/output/dozzle' && /busybox cp -a '/data/.' '/output/data/'"]
-
-### Users ###
+### User setup ###
 
 FROM gcr.io/distroless/static-debian13:latest@sha256:4c2cd1dee442c9a99924a378c7c126fac8fef14771579ef567c3f2bdd7a5122a AS user_setup_base
 
@@ -26,7 +14,16 @@ RUN sh '/homelab/create-user.sh' && \
     pwconv && \
     passwd --lock homelab
 
-### Other ###
+### BusyBox and empty directory ###
+
+FROM busybox:1.38.0-uclibc@sha256:b2e35951f72501f6a99f1bf45bcfe6d4795be08c518c2f97d0ed2fe776958a3b AS busybox
+
+FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_dir
+USER root
+RUN mkdir -p '/output/empty.d' && \
+    touch '/output/empty.txt'
+
+### Dependencies ###
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS package_ca_certificates
 USER root
@@ -37,8 +34,6 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_package_c
         ca-certificates >'/dev/null' && \
     rm -rf /var/lib/apt/lists/*
 
-### Timezone data ###
-
 FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS tzdata
 USER root
 RUN apk add --no-cache tzdata && \
@@ -47,12 +42,13 @@ RUN apk add --no-cache tzdata && \
     cp -L '/usr/share/zoneinfo/Etc/UTC' '/usr/share/zoneinfo/Etc/GMT' '/output/usr/share/zoneinfo/Etc/' && \
     cp -L '/usr/share/zoneinfo/Europe/Bratislava' '/usr/share/zoneinfo/Europe/Prague' '/output/usr/share/zoneinfo/Europe/'
 
-### Empty directory ###
+### App ###
 
-FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_dir
+FROM amir20/dozzle:v11.5.0@sha256:74600d62dd73a72a5d36fbd0c98af649203df921d74310b7ed383ef63392358e AS dozzle_app
+COPY --from=busybox /etc/passwd /etc/passwd
 USER root
-RUN mkdir -p '/output/empty.d' && \
-    touch '/output/empty.txt'
+RUN --mount=from=busybox,source=/bin/busybox,target=/busybox,ro \
+    ["/busybox", "sh", "-c", "/busybox mkdir -p '/output/data' && /busybox cp -a '/dozzle' '/output/dozzle' && /busybox cp -a '/data/.' '/output/data/'"]
 
 ### Prefinal ###
 

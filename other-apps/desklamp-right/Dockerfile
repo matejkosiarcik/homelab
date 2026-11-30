@@ -2,7 +2,23 @@
 # TODO: Investigate if it is possible to run as non-root
 # checkov:skip=CKV_DOCKER_2: No need for healthcheck
 
-### Timezone data ###
+### User setup ###
+
+FROM arduinoci/ci-arduino-cli:v1.6.0@sha256:d4fdf0bc45ae10499084aaeb825e51db847bd068246a28b60a00a35a4c092593 AS user_setup
+USER root
+RUN groupadd --system homelab && \
+    useradd --system --gid homelab --no-create-home --shell /usr/sbin/nologin homelab
+
+### BusyBox and empty directory ###
+
+FROM busybox:1.38.0-uclibc@sha256:b2e35951f72501f6a99f1bf45bcfe6d4795be08c518c2f97d0ed2fe776958a3b AS busybox
+
+FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_dir
+USER root
+RUN mkdir -p '/output/empty.d' && \
+    touch '/output/empty.txt'
+
+### Dependencies ###
 
 FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS tzdata
 USER root
@@ -11,20 +27,6 @@ RUN apk add --no-cache tzdata && \
     cp -L '/usr/share/zoneinfo/UTC' '/usr/share/zoneinfo/GMT' '/usr/share/zoneinfo/CET' '/homelab/zoneinfo/' && \
     cp -L '/usr/share/zoneinfo/Etc/UTC' '/usr/share/zoneinfo/Etc/GMT' '/homelab/zoneinfo/Etc/' && \
     cp -L '/usr/share/zoneinfo/Europe/Bratislava' '/usr/share/zoneinfo/Europe/Prague' '/homelab/zoneinfo/Europe/'
-
-### Empty directory ###
-
-FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_dir
-USER root
-RUN mkdir -p '/output/empty.d' && \
-    touch '/output/empty.txt'
-
-### Users ###
-
-FROM arduinoci/ci-arduino-cli:v1.6.0@sha256:d4fdf0bc45ae10499084aaeb825e51db847bd068246a28b60a00a35a4c092593 AS user_setup
-USER root
-RUN groupadd --system homelab && \
-    useradd --system --gid homelab --no-create-home --shell /usr/sbin/nologin homelab
 
 ### Prefinal ###
 
