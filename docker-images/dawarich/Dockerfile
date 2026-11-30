@@ -133,6 +133,7 @@ ENV APPLICATION_PROTOCOL="http" \
     RAILS_ENV="production" \
     REDIS_PASSWORD="" \
     REDIS_URL="redis://redis:6379" \
+    SECRET_KEY_BASE="" \
     SELF_HOSTED="true" \
     STORE_GEODATA="true" \
     TIME_ZONE="Europe/Bratislava" \
