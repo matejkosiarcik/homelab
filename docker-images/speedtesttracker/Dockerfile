@@ -134,7 +134,7 @@ RUN apk add --no-cache tzdata && \
 
 ### App config ###
 
-FROM linuxserver/speedtest-tracker:1.15.2@sha256:5b9532220c558055a999bee20b190adc5a17c6fdbdc81b7af44538773899ae59 AS speedtesttracker_config
+FROM linuxserver/speedtest-tracker:1.15.3@sha256:7c5426f19e953185506b19199a3ffccfbece4a8412a48d8c5051e34d10080ba1 AS speedtesttracker_config
 USER root
 RUN mkdir -p '/homelab/crontabs' && \
     { printf 'CRON_TZ=Europe/Bratislava\n' && cat '/etc/crontabs/abc'; } >'/homelab/crontabs/abc'
@@ -168,7 +168,7 @@ COPY --chown=homelab:homelab --chmod=0555 ./docker-images/speedtesttracker/cron-
 
 ### Final ###
 
-FROM linuxserver/speedtest-tracker:1.15.2@sha256:5b9532220c558055a999bee20b190adc5a17c6fdbdc81b7af44538773899ae59 AS final
+FROM linuxserver/speedtest-tracker:1.15.3@sha256:7c5426f19e953185506b19199a3ffccfbece4a8412a48d8c5051e34d10080ba1 AS final
 ARG HOMELAB_APP_FULLNAME="placeholder" \
     HOMELAB_APP_SHORTNAME="placeholder" \
     LABEL_REVISION="unknown"
