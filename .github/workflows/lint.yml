@@ -26,17 +26,25 @@ jobs:
           fetch-depth: 0 # Full git history is needed to get a proper list of changed files
           persist-credentials: false
 
-      - name: Run AZLint
+      - name: Configure AZLint
         run: |
           ln -s -f "$(which true)" "$(which python)" # TODO: Re-enable python and pip checks
           ln -s -f "$(which true)" "$(which python3)" # TODO: Re-enable python and pip checks
           ln -s -f "$(which true)" '/app/linters/bin/dotenv-linter' # TODO: Re-enable partial dotenv checks (like megalinter)
           ln -s -f "$(which true)" '/app/linters/node_modules/.bin/prettier' # TODO: Re-enable prettier formatting
-          if [ "$GITHUB_REF_NAME" = main ]; then
-            azlint
-          else
-            azlint # --only-changed # TODO: Fix
-          fi
+
+      - name: Run AZLint
+        uses: Wandalen/wretry.action@v3.8.0
+        with:
+          command: azlint # --only-changed # TODO: Fix
+          attempt_limit: >-
+            ${{ (
+              startsWith(github.head_ref || github.ref_name, 'renovate/')
+              || startsWith(github.head_ref || github.ref_name, 'dependabot/')
+              || github.event.pull_request.user.login == 'renovate[bot]'
+              || github.event.pull_request.user.login == 'dependabot[bot]'
+            ) && 3 || 1 }}
+          attempt_delay: 0
 
   mega-linter:
     name: MegaLinter
