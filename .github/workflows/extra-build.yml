@@ -40,8 +40,8 @@ jobs:
               printf 'Timeout error: Package installation did not complete\n' >&2
               exit "${timeout_status}"
             fi
-          attempt_limit: 2
-          attempt_delay: 0
+          attempt_limit: 5
+          attempt_delay: 10000
 
       - name: Setup NodeJS
         uses: Wandalen/wretry.action@v3.8.0
