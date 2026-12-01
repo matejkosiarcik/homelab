@@ -48,7 +48,7 @@ jobs:
               || startsWith(github.head_ref || github.ref_name, 'dependabot/')
               || github.event.pull_request.user.login == 'renovate[bot]'
               || github.event.pull_request.user.login == 'dependabot[bot]'
-            ) && 3 || 1 }}
+            ) && 5 || 2 }}
           attempt_delay: 0
 
   mega-linter:
