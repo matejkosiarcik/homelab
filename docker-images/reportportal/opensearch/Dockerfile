@@ -63,14 +63,17 @@ RUN apk add --no-cache tzdata && \
 
 FROM opensearchproject/opensearch:3.10.1@sha256:02358b2be62b268a404a54581184d027ac0dfa8f875be15fe4c4fa3f8884f464 AS entrypoint
 USER root
-COPY ./docker-images/reportportal/opensearch/entrypoint-extra.sh /homelab/
-RUN head -n 1 '/usr/share/opensearch/opensearch-docker-entrypoint.sh' >'/homelab/entrypoint-upstream-shebang.sh' && \
-    tail -n +2 '/usr/share/opensearch/opensearch-docker-entrypoint.sh' >'/homelab/entrypoint-upstream-rest.sh' && \
-    cat '/homelab/entrypoint-upstream-shebang.sh' '/homelab/entrypoint-extra.sh' '/homelab/entrypoint-upstream-rest.sh' >'/homelab/entrypoint-final.sh' && \
-    chmod u=rx,go= '/homelab/entrypoint-final.sh'
+WORKDIR /workdir
+COPY ./docker-images/reportportal/opensearch/entrypoint-extra.sh /workdir/
+RUN mkdir -p '/output' && \
+    head -n 1 '/usr/share/opensearch/opensearch-docker-entrypoint.sh' >'/workdir/entrypoint-upstream-shebang.sh' && \
+    tail -n +2 '/usr/share/opensearch/opensearch-docker-entrypoint.sh' >'/workdir/entrypoint-upstream-rest.sh' && \
+    cat '/workdir/entrypoint-upstream-shebang.sh' '/workdir/entrypoint-extra.sh' '/workdir/entrypoint-upstream-rest.sh' >'/output/entrypoint-final.sh' && \
+    chmod u=rx,go= '/output/entrypoint-final.sh'
 
 FROM opensearchproject/opensearch:3.10.1@sha256:02358b2be62b268a404a54581184d027ac0dfa8f875be15fe4c4fa3f8884f464 AS runtime_dirs
 USER root
+WORKDIR /workdir
 RUN mkdir -p '/homelab/original/usr/share/opensearch/config' && \
     cp -R '/usr/share/opensearch/config/.' '/homelab/original/usr/share/opensearch/config'
 
@@ -101,7 +104,7 @@ COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/usr/share
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/home/homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
-COPY --from=entrypoint --chown=homelab:homelab --chmod=0500 /homelab/entrypoint-final.sh /output/usr/share/opensearch/opensearch-docker-entrypoint.sh
+COPY --from=entrypoint --chown=homelab:homelab --chmod=0500 /output/entrypoint-final.sh /output/usr/share/opensearch/opensearch-docker-entrypoint.sh
 
 ### Final ###
 

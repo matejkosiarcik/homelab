@@ -62,13 +62,16 @@ RUN apk add --no-cache tzdata && \
 ### App ###
 
 FROM reportportal/migrations:6.0.0@sha256:d21404ffefac0260fff86ededcf8fd81c73e4262b89ffd9c8964c3a82e76ba2a AS entrypoint
+USER 0
+WORKDIR /workdir
+RUN mkdir -p '/output' && \
+    chown nonroot '/workdir' '/output'
 USER nonroot
-WORKDIR /homelab
-COPY ./docker-images/reportportal/migrations/entrypoint-extra-end.sh ./docker-images/reportportal/migrations/entrypoint-extra-start.sh /homelab/
-RUN head -n 1 '/entrypoint.sh' >'/homelab/entrypoint-upstream-shebang.sh' && \
-    tail -n +2 '/entrypoint.sh' >'/homelab/entrypoint-upstream-rest.sh' && \
-    cat '/homelab/entrypoint-upstream-shebang.sh' '/homelab/entrypoint-extra-start.sh' '/homelab/entrypoint-upstream-rest.sh' '/homelab/entrypoint-extra-end.sh' | sed 's~exec /wait-for-it.sh~bash /wait-for-it.sh~g' >'/homelab/entrypoint-final.sh' && \
-    chmod u=rx,go= '/homelab/entrypoint-final.sh'
+COPY ./docker-images/reportportal/migrations/entrypoint-extra-end.sh ./docker-images/reportportal/migrations/entrypoint-extra-start.sh /workdir/
+RUN head -n 1 '/entrypoint.sh' >'/workdir/entrypoint-upstream-shebang.sh' && \
+    tail -n +2 '/entrypoint.sh' >'/workdir/entrypoint-upstream-rest.sh' && \
+    cat '/workdir/entrypoint-upstream-shebang.sh' '/workdir/entrypoint-extra-start.sh' '/workdir/entrypoint-upstream-rest.sh' '/workdir/entrypoint-extra-end.sh' | sed 's~exec /wait-for-it.sh~bash /wait-for-it.sh~g' >'/output/entrypoint-final.sh' && \
+    chmod u=rx,go= '/output/entrypoint-final.sh'
 
 ### Prefinal ###
 
@@ -94,7 +97,7 @@ COPY --from=package_tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr/s
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/home/homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
-COPY --from=entrypoint --chown=homelab:homelab --chmod=0500 /homelab/entrypoint-final.sh /output/entrypoint.sh
+COPY --from=entrypoint --chown=homelab:homelab --chmod=0500 /output/entrypoint-final.sh /output/entrypoint.sh
 
 ### Final ###
 

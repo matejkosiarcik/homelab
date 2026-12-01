@@ -63,6 +63,7 @@ RUN apk add --no-cache tzdata && \
 
 FROM coollabsio/minio:RELEASE.2025-10-15T17-29-55Z@sha256:69b55a1c1c5dc285ce04db96689f5b2102317fc77a50680a1874ca6efd1c87f9 AS minio
 USER root
+WORKDIR /workdir
 RUN mkdir -p '/output' && \
     cp -a '/usr/bin/minio' '/output/minio'
 

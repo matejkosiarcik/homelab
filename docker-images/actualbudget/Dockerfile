@@ -63,6 +63,7 @@ RUN apk add --no-cache tzdata && \
 
 FROM actualbudget/actual-server:26.11.0@sha256:06cf186569cf58d93e12659ff1a517b65b5b0ebee7050a3991d4bd8a1d398da6 AS actualbudget_app
 USER root
+WORKDIR /workdir
 RUN mkdir -p '/output/app' && \
     cp -a '/app/.' '/output/app/'
 

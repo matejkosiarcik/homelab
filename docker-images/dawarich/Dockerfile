@@ -62,7 +62,7 @@ RUN apk add --no-cache tzdata && \
 
 FROM freikin/dawarich:1.24.0@sha256:5634307e9c9a50abf86112dbda896ea20fc4116c51cf90e391b9c8633b563cf1 AS app
 USER root
-WORKDIR /homelab
+WORKDIR /workdir
 # hadolint ignore=DL3003
 RUN mkdir -p '/homelab/original/var/app/db' && \
     cp -R '/var/app/db/.' '/homelab/original/var/app/db' && \

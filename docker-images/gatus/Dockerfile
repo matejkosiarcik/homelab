@@ -150,6 +150,7 @@ RUN jinja2 --strict './config.yml.j2' './apps.json' --format json -o './config.y
 
 FROM twinproduction/gatus:v5.38.0@sha256:085ed63da963728965d00a3c78aa6167e3bf135218485b893201758e079e8415 AS gatus_app
 USER 0
+WORKDIR /workdir
 RUN --mount=type=bind,from=user_setup,source=/etc/passwd,target=/etc/passwd,readonly \
     --mount=type=bind,from=busybox,source=/bin/busybox,target=/busybox,readonly \
     ["/busybox", "sh", "-c", "/busybox mkdir -p '/output' && /busybox cp -a '/gatus' '/output/gatus'"]

@@ -72,14 +72,17 @@ RUN apk add --no-cache tzdata && \
 
 FROM openspeedtest/latest:v2.0.9@sha256:ba63bc8396e5ea334b58b96d925cd173957649935abb88efc9d8ada112cc45f8 AS entrypoint
 USER root
-COPY ./docker-images/openspeedtest/entrypoint-extra.sh /homelab/
-RUN head -n 1 '/entrypoint.sh' >'/homelab/entrypoint-upstream-shebang.sh' && \
-    tail -n +2 '/entrypoint.sh' >'/homelab/entrypoint-upstream-rest.sh' && \
-    cat '/homelab/entrypoint-upstream-shebang.sh' '/homelab/entrypoint-extra.sh' '/homelab/entrypoint-upstream-rest.sh' >'/homelab/entrypoint-final.sh' && \
-    chmod 0500 '/homelab/entrypoint-final.sh'
+WORKDIR /workdir
+COPY ./docker-images/openspeedtest/entrypoint-extra.sh /workdir/
+RUN mkdir -p '/output' && \
+    head -n 1 '/entrypoint.sh' >'/workdir/entrypoint-upstream-shebang.sh' && \
+    tail -n +2 '/entrypoint.sh' >'/workdir/entrypoint-upstream-rest.sh' && \
+    cat '/workdir/entrypoint-upstream-shebang.sh' '/workdir/entrypoint-extra.sh' '/workdir/entrypoint-upstream-rest.sh' >'/output/entrypoint-final.sh' && \
+    chmod 0500 '/output/entrypoint-final.sh'
 
 FROM openspeedtest/latest:v2.0.9@sha256:ba63bc8396e5ea334b58b96d925cd173957649935abb88efc9d8ada112cc45f8 AS runtime_dirs
 USER root
+WORKDIR /workdir
 RUN mkdir -p '/homelab/original/etc/nginx/conf.d' && \
     cp -R '/etc/nginx/conf.d/.' '/homelab/original/etc/nginx/conf.d'
 
@@ -110,7 +113,7 @@ COPY --from=package_tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr/s
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/home/homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
-COPY --from=entrypoint --chown=homelab:homelab --chmod=0500 /homelab/entrypoint-final.sh /output/entrypoint.sh
+COPY --from=entrypoint --chown=homelab:homelab --chmod=0500 /output/entrypoint-final.sh /output/entrypoint.sh
 
 ### Final ###
 

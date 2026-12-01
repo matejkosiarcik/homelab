@@ -76,15 +76,17 @@ RUN apk add --no-cache tzdata && \
 
 FROM linuxserver/unifi-network-application:10.6.109@sha256:31d2bc6f7df15fd737d7995e3907bf24e106e8b55deae22ad7bdea183c9b2e8b AS entrypoint
 USER root
-COPY ./docker-images/unifi-network-application/entrypoint-extra.sh /homelab/
-RUN head -n 1 '/init' >'/homelab/entrypoint-upstream-shebang.sh' && \
-    tail -n +2 '/init' >'/homelab/entrypoint-upstream-rest.sh' && \
-    cat '/homelab/entrypoint-upstream-shebang.sh' '/homelab/entrypoint-extra.sh' '/homelab/entrypoint-upstream-rest.sh' >'/homelab/entrypoint-final.sh' && \
-    chmod 0550 '/homelab/entrypoint-final.sh'
+WORKDIR /workdir
+COPY ./docker-images/unifi-network-application/entrypoint-extra.sh /workdir/
+RUN mkdir -p '/output' && \
+    head -n 1 '/init' >'/workdir/entrypoint-upstream-shebang.sh' && \
+    tail -n +2 '/init' >'/workdir/entrypoint-upstream-rest.sh' && \
+    cat '/workdir/entrypoint-upstream-shebang.sh' '/workdir/entrypoint-extra.sh' '/workdir/entrypoint-upstream-rest.sh' >'/output/entrypoint-final.sh' && \
+    chmod 0550 '/output/entrypoint-final.sh'
 
 FROM linuxserver/unifi-network-application:10.6.109@sha256:31d2bc6f7df15fd737d7995e3907bf24e106e8b55deae22ad7bdea183c9b2e8b AS runtime_dirs
 USER root
-WORKDIR /homelab
+WORKDIR /workdir
 RUN mkdir -p '/homelab/original/defaults' && \
     cp -R '/defaults/.' '/homelab/original/defaults'
 
@@ -114,7 +116,7 @@ COPY --from=package_tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr/s
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/home/homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
-COPY --from=entrypoint --chown=homelab:homelab --chmod=0550 /homelab/entrypoint-final.sh /output/init
+COPY --from=entrypoint --chown=homelab:homelab --chmod=0550 /output/entrypoint-final.sh /output/init
 
 ### Final ###
 

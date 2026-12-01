@@ -69,6 +69,7 @@ RUN apk add --no-cache tzdata && \
 
 FROM jellyfin/jellyfin:12.4.20261026-211555@sha256:fea863d0cd9ec445985d9c75fc6ed64e38a1d2766cf0c250a33d553f4fc1b771 AS favicon
 USER root
+WORKDIR /workdir
 RUN mkdir -p '/output' && \
     find '/jellyfin/jellyfin-web' -name 'favicon.*.ico' -type f -maxdepth 1 -exec cp {} '/output/favicon.ico' \; && \
     if [ ! -f '/output/favicon.ico' ]; then \

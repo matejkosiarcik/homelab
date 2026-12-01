@@ -63,12 +63,13 @@ RUN apk add --no-cache tzdata && \
 
 FROM ghcr.io/plankanban/planka:2.3.1@sha256:f767ab97b878265ea1fff826867718d6ffa95dac04cd979fb5db82489806fb51 AS entrypoint
 USER root
-WORKDIR /homelab
-COPY ./docker-images/planka/entrypoint-extra.sh /homelab/
-RUN head -n 1 '/usr/local/bin/docker-entrypoint.sh' >'/homelab/entrypoint-upstream-shebang.sh' && \
-    tail -n +2 '/usr/local/bin/docker-entrypoint.sh' >'/homelab/entrypoint-upstream-rest.sh' && \
-    cat '/homelab/entrypoint-upstream-shebang.sh' '/homelab/entrypoint-extra.sh' '/homelab/entrypoint-upstream-rest.sh' >'/homelab/entrypoint-final.sh' && \
-    chmod u=rx,go= '/homelab/entrypoint-final.sh'
+WORKDIR /workdir
+COPY ./docker-images/planka/entrypoint-extra.sh /workdir/
+RUN mkdir -p '/output' && \
+    head -n 1 '/usr/local/bin/docker-entrypoint.sh' >'/workdir/entrypoint-upstream-shebang.sh' && \
+    tail -n +2 '/usr/local/bin/docker-entrypoint.sh' >'/workdir/entrypoint-upstream-rest.sh' && \
+    cat '/workdir/entrypoint-upstream-shebang.sh' '/workdir/entrypoint-extra.sh' '/workdir/entrypoint-upstream-rest.sh' >'/output/entrypoint-final.sh' && \
+    chmod u=rx,go= '/output/entrypoint-final.sh'
 
 ### Prefinal ###
 
@@ -96,7 +97,7 @@ COPY --from=package_tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr/s
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/home/homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
-COPY --from=entrypoint --chown=homelab:homelab --chmod=0500 /homelab/entrypoint-final.sh /output/usr/local/bin/docker-entrypoint.sh
+COPY --from=entrypoint --chown=homelab:homelab --chmod=0500 /output/entrypoint-final.sh /output/usr/local/bin/docker-entrypoint.sh
 
 ### Final ###
 

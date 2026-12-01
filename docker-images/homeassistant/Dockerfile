@@ -63,11 +63,13 @@ RUN apk add --no-cache tzdata && \
 
 FROM homeassistant/home-assistant:2026.11.3@sha256:24e541ddae5818bf8eb27898b9ba00d0c344a655aa5097e9e9bd4b19356be847 AS entrypoint
 USER root
-COPY ./docker-images/homeassistant/entrypoint-extra.sh /homelab/
-RUN head -n 1 '/init' >'/homelab/entrypoint-upstream-shebang.sh' && \
-    tail -n +2 '/init' >'/homelab/entrypoint-upstream-rest.sh' && \
-    cat '/homelab/entrypoint-upstream-shebang.sh' '/homelab/entrypoint-extra.sh' '/homelab/entrypoint-upstream-rest.sh' >'/homelab/entrypoint-final.sh' && \
-    chmod 0500 '/homelab/entrypoint-final.sh'
+WORKDIR /workdir
+COPY ./docker-images/homeassistant/entrypoint-extra.sh /workdir/
+RUN mkdir -p '/output' && \
+    head -n 1 '/init' >'/workdir/entrypoint-upstream-shebang.sh' && \
+    tail -n +2 '/init' >'/workdir/entrypoint-upstream-rest.sh' && \
+    cat '/workdir/entrypoint-upstream-shebang.sh' '/workdir/entrypoint-extra.sh' '/workdir/entrypoint-upstream-rest.sh' >'/output/entrypoint-final.sh' && \
+    chmod 0500 '/output/entrypoint-final.sh'
 
 ### Prefinal ###
 
@@ -98,7 +100,7 @@ COPY --from=package_tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr/s
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/home/homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
-COPY --from=entrypoint --chown=homelab:homelab --chmod=0500 /homelab/entrypoint-final.sh /output/init
+COPY --from=entrypoint --chown=homelab:homelab --chmod=0500 /output/entrypoint-final.sh /output/init
 
 ### Final ###
 

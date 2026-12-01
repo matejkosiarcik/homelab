@@ -85,15 +85,17 @@ RUN apk add --no-cache tzdata && \
 
 FROM couchdb:3.5.3@sha256:0ba6b4b8dd823232185fa2c7de04634b925be62f97c9b7cbece7dd9119470e17 AS entrypoint
 USER root
-WORKDIR /homelab
-COPY ./docker-images/couchdb/entrypoint-extra.sh /homelab/
-RUN head -n 1 '/docker-entrypoint.sh' >'/homelab/entrypoint-upstream-shebang.sh' && \
-    tail -n +2 '/docker-entrypoint.sh' >'/homelab/entrypoint-upstream-rest.sh' && \
-    cat '/homelab/entrypoint-upstream-shebang.sh' '/homelab/entrypoint-extra.sh' '/homelab/entrypoint-upstream-rest.sh' >'/homelab/entrypoint-final.sh' && \
-    chmod u=rx,go= '/homelab/entrypoint-final.sh'
+WORKDIR /workdir
+COPY ./docker-images/couchdb/entrypoint-extra.sh /workdir/
+RUN mkdir -p '/output' && \
+    head -n 1 '/docker-entrypoint.sh' >'/workdir/entrypoint-upstream-shebang.sh' && \
+    tail -n +2 '/docker-entrypoint.sh' >'/workdir/entrypoint-upstream-rest.sh' && \
+    cat '/workdir/entrypoint-upstream-shebang.sh' '/workdir/entrypoint-extra.sh' '/workdir/entrypoint-upstream-rest.sh' >'/output/entrypoint-final.sh' && \
+    chmod u=rx,go= '/output/entrypoint-final.sh'
 
 FROM couchdb:3.5.3@sha256:0ba6b4b8dd823232185fa2c7de04634b925be62f97c9b7cbece7dd9119470e17 AS runtime_dirs
 USER root
+WORKDIR /workdir
 RUN mkdir -p '/homelab/original/opt/couchdb/etc/local.d' && \
     cp -R '/opt/couchdb/etc/local.d/.' '/homelab/original/opt/couchdb/etc/local.d'
 
@@ -126,7 +128,7 @@ COPY --from=envsubst_build --chown=0:0 --chmod=0555 /output/envsubst /output/usr
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/home/homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
-COPY --from=entrypoint --chown=homelab:homelab --chmod=0500 /homelab/entrypoint-final.sh /output/docker-entrypoint.sh
+COPY --from=entrypoint --chown=homelab:homelab --chmod=0500 /output/entrypoint-final.sh /output/docker-entrypoint.sh
 
 ### Final ###
 

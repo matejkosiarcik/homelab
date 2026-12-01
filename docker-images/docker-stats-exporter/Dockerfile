@@ -21,6 +21,7 @@ RUN sh '/workdir/create-user.sh' && \
 
 FROM busybox:1.38.0-uclibc@sha256:b2e35951f72501f6a99f1bf45bcfe6d4795be08c518c2f97d0ed2fe776958a3b AS busybox
 USER root
+WORKDIR /workdir
 RUN mkdir -p '/fsroot/bin' && \
     cp -a '/bin/busybox' '/bin/date' '/bin/sh' '/bin/mktemp' '/bin/rm' '/bin/sleep' '/bin/timeout' '/fsroot/bin/' && \
     find '/fsroot/bin' -type f -exec chmod 0555 {} \;
@@ -200,6 +201,7 @@ RUN apk add --no-cache tzdata && \
 
 FROM wywywywy/docker_stats_exporter:20220516@sha256:1e56d63987bbb10fc78ccca97a388e14696e305f52738a1f063e54f04cea779b AS docker_stats_exporter_app
 USER root
+WORKDIR /workdir
 RUN mkdir -p '/output/app' && \
     cp -a '/usr/src/app/.' '/output/app/'
 

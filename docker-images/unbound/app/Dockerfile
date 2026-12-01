@@ -21,6 +21,7 @@ RUN sh '/workdir/create-user.sh' && \
 
 FROM busybox:1.38.0-musl@sha256:80e38f9a1b39188b8bdb28879178edb322a4402b081a9aedda1924609decd6f6 AS busybox
 USER root
+WORKDIR /workdir
 RUN mkdir -p '/fsroot/bin' && \
     cp -a '/bin/busybox' '/bin/chmod' '/bin/date' '/bin/ls' '/bin/mktemp' '/bin/rm' '/bin/sh' '/bin/touch' '/fsroot/bin/' && \
     find '/fsroot/bin' -type f -exec chmod 0555 {} \;

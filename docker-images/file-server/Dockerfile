@@ -100,7 +100,7 @@ RUN npm run build && \
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS copy_paths
 USER root
-WORKDIR /homelab/www
+WORKDIR /workdir
 ARG HOMELAB_COPY_PATH_1_SRC="./docker-images/file-server/placeholder.txt" \
     HOMELAB_COPY_PATH_1_DEST="" \
     HOMELAB_COPY_PATH_2_SRC="./docker-images/file-server/placeholder.txt" \
@@ -119,16 +119,19 @@ ARG HOMELAB_COPY_PATH_1_SRC="./docker-images/file-server/placeholder.txt" \
     HOMELAB_COPY_PATH_8_DEST="" \
     HOMELAB_COPY_PATH_9_SRC="./docker-images/file-server/placeholder.txt" \
     HOMELAB_COPY_PATH_9_DEST=""
-COPY "${HOMELAB_COPY_PATH_1_SRC}" "/homelab/www/${HOMELAB_COPY_PATH_1_DEST}"
-COPY "${HOMELAB_COPY_PATH_2_SRC}" "/homelab/www/${HOMELAB_COPY_PATH_2_DEST}"
-COPY "${HOMELAB_COPY_PATH_3_SRC}" "/homelab/www/${HOMELAB_COPY_PATH_3_DEST}"
-COPY "${HOMELAB_COPY_PATH_4_SRC}" "/homelab/www/${HOMELAB_COPY_PATH_4_DEST}"
-COPY "${HOMELAB_COPY_PATH_5_SRC}" "/homelab/www/${HOMELAB_COPY_PATH_5_DEST}"
-COPY "${HOMELAB_COPY_PATH_6_SRC}" "/homelab/www/${HOMELAB_COPY_PATH_6_DEST}"
-COPY "${HOMELAB_COPY_PATH_7_SRC}" "/homelab/www/${HOMELAB_COPY_PATH_7_DEST}"
-COPY "${HOMELAB_COPY_PATH_8_SRC}" "/homelab/www/${HOMELAB_COPY_PATH_8_DEST}"
-COPY "${HOMELAB_COPY_PATH_9_SRC}" "/homelab/www/${HOMELAB_COPY_PATH_9_DEST}"
-RUN rm -f '/homelab/www/placeholder.txt'
+RUN mkdir -p '/workdir/www'
+COPY "${HOMELAB_COPY_PATH_1_SRC}" "/workdir/www/${HOMELAB_COPY_PATH_1_DEST}"
+COPY "${HOMELAB_COPY_PATH_2_SRC}" "/workdir/www/${HOMELAB_COPY_PATH_2_DEST}"
+COPY "${HOMELAB_COPY_PATH_3_SRC}" "/workdir/www/${HOMELAB_COPY_PATH_3_DEST}"
+COPY "${HOMELAB_COPY_PATH_4_SRC}" "/workdir/www/${HOMELAB_COPY_PATH_4_DEST}"
+COPY "${HOMELAB_COPY_PATH_5_SRC}" "/workdir/www/${HOMELAB_COPY_PATH_5_DEST}"
+COPY "${HOMELAB_COPY_PATH_6_SRC}" "/workdir/www/${HOMELAB_COPY_PATH_6_DEST}"
+COPY "${HOMELAB_COPY_PATH_7_SRC}" "/workdir/www/${HOMELAB_COPY_PATH_7_DEST}"
+COPY "${HOMELAB_COPY_PATH_8_SRC}" "/workdir/www/${HOMELAB_COPY_PATH_8_DEST}"
+COPY "${HOMELAB_COPY_PATH_9_SRC}" "/workdir/www/${HOMELAB_COPY_PATH_9_DEST}"
+RUN rm -f '/workdir/www/placeholder.txt' && \
+    mkdir -p '/output/www' && \
+    cp -a '/workdir/www' '/output/'
 
 ### Prefinal ###
 
@@ -144,7 +147,7 @@ COPY --from=nodejs_build --chown=homelab:homelab /output/node_modules/ /homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/dist/
 COPY --from=nodejs_build --chown=homelab:homelab /output/dist/ /homelab/dist/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/www/
-COPY --from=copy_paths --chown=homelab:homelab /homelab/www/ /homelab/www/
+COPY --from=copy_paths --chown=homelab:homelab /output/www/ /homelab/www/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/bin/
 COPY --from=healthcheck_build --chown=homelab:homelab --chmod=0555 /output/healthcheck /homelab/bin/
 

@@ -21,6 +21,7 @@ RUN sh '/workdir/create-user.sh' && \
 
 FROM busybox:1.38.0-uclibc@sha256:b2e35951f72501f6a99f1bf45bcfe6d4795be08c518c2f97d0ed2fe776958a3b AS busybox
 USER root
+WORKDIR /workdir
 RUN mkdir -p '/fsroot/bin' && \
     cp -a '/bin/busybox' '/bin/date' '/bin/sh' '/bin/mktemp' '/bin/rm' '/fsroot/bin/' && \
     find '/fsroot/bin' -type f -exec chmod 0555 {} \;
@@ -101,6 +102,7 @@ RUN mkdir -p '/workdir/config' && \
 
 FROM codeswhat/sockguard:2.4.10@sha256:af66f6dcab2d6c04c4a45823ea9b72549985bf1957dea3bb4382c1515ab9461e AS sockguard_app
 USER root
+WORKDIR /workdir
 RUN --mount=type=bind,from=busybox,source=/bin/busybox,target=/busybox,readonly \
     ["/busybox", "sh", "-c", "/busybox mkdir -p '/output' && /busybox cp -a '/sockguard' '/output/sockguard'"]
 

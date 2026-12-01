@@ -21,6 +21,7 @@ RUN sh '/workdir/create-user.sh' && \
 
 FROM busybox:1.38.0-uclibc@sha256:b2e35951f72501f6a99f1bf45bcfe6d4795be08c518c2f97d0ed2fe776958a3b AS busybox
 USER root
+WORKDIR /workdir
 RUN mkdir -p '/fsroot/bin' && \
     cp -a '/bin/busybox' '/bin/date' '/bin/sh' '/bin/mktemp' '/bin/rm' '/fsroot/bin/' && \
     find '/fsroot/bin' -type f -exec chmod 0555 {} \;
@@ -87,6 +88,7 @@ RUN apk add --no-cache tzdata && \
 
 FROM registry:3.1.2@sha256:82f6ff4a7f982960c8aa51617fea3aabc485df6e55cce80d22deb1de36f1bc3c AS docker_registry_app
 USER root
+WORKDIR /workdir
 RUN mkdir -p '/output' && \
     cp -a '/bin/registry' '/output/registry'
 

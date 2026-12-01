@@ -122,6 +122,7 @@ RUN apk add --no-cache tzdata && \
 
 FROM linuxserver/socket-proxy:3.4.9@sha256:0d164a964d46a6981b97fd82809175f7348720f43db7b54856aebbfbfb3c35f2 AS app
 USER root
+WORKDIR /workdir
 RUN mkdir -p '/approot/bin' '/approot/lib' '/approot/usr/bin' '/approot/usr/lib' '/approot/usr/sbin' && \
     cp -a '/bin/busybox' '/bin/cat' '/bin/mkdir' '/bin/mktemp' '/bin/rm' '/bin/sed' '/bin/sh' '/bin/sleep' '/approot/bin/' && \
     cp -a /lib/ld-musl-*.so.* /lib/libc.musl-*.so.* '/approot/lib/' && \
@@ -131,27 +132,32 @@ RUN mkdir -p '/approot/bin' '/approot/lib' '/approot/usr/bin' '/approot/usr/lib'
     cp -a /usr/lib/libcrypto.so.* /usr/lib/libpcre2-8.so.* /usr/lib/libssl.so.* /usr/lib/libz.so.* '/approot/usr/lib/' && \
     cp -L /usr/lib/liblua-*.so.* '/approot/usr/lib/' && \
     find '/approot/bin' -type f -exec chmod 0555 {} \; && \
-    chmod 0555 '/approot/usr/bin/haproxy'
+    chmod 0555 '/approot/usr/bin/haproxy' && \
+    mkdir -p '/output' && \
+    cp -a '/docker-entrypoint.sh' '/output/docker-entrypoint.sh'
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS app_entrypoint
 USER root
+WORKDIR /workdir
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_jinja_aptcache \
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_jinja_aptlibcache \
     apt-get update -qq && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
         git >'/dev/null' && \
     rm -rf /var/lib/apt/lists/*
-COPY ./docker-images/docker-socket-proxy/docker-entrypoint.sh.patch /
-COPY --from=app --chmod=0555 /docker-entrypoint.sh /
-RUN git apply --check '/docker-entrypoint.sh.patch' && \
-    git apply '/docker-entrypoint.sh.patch' && \
-    chmod 0555 '/docker-entrypoint.sh'
+COPY ./docker-images/docker-socket-proxy/docker-entrypoint.sh.patch /workdir/
+COPY --from=app --chmod=0555 /output/docker-entrypoint.sh /workdir/
+RUN git apply --check '/workdir/docker-entrypoint.sh.patch' && \
+    git apply '/workdir/docker-entrypoint.sh.patch' && \
+    chmod 0555 '/workdir/docker-entrypoint.sh' && \
+    mkdir -p '/output' && \
+    mv '/workdir/docker-entrypoint.sh' '/output/docker-entrypoint.sh'
 
 FROM scratch AS app_final
 USER root
 WORKDIR /workdir
 COPY --from=app /approot/ /output/approot/
-COPY --from=app_entrypoint --chmod=0555 /docker-entrypoint.sh /output/approot/
+COPY --from=app_entrypoint --chmod=0555 /output/docker-entrypoint.sh /output/approot/
 
 ### Prefinal ###
 
