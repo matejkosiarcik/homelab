@@ -36,7 +36,12 @@ jobs:
       - name: Run AZLint
         uses: Wandalen/wretry.action@v3.8.0
         with:
-          command: azlint # --only-changed # TODO: Fix
+          command: |
+            if [ "$GITHUB_REF_NAME" = main ]; then
+              azlint
+            else
+              azlint # --only-changed # TODO: Fix
+            fi
           attempt_limit: >-
             ${{ (
               startsWith(github.head_ref || github.ref_name, 'renovate/')
