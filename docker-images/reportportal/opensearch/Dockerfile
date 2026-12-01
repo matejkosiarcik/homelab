@@ -105,19 +105,6 @@ COPY --from=entrypoint --chown=homelab:homelab --chmod=0500 /homelab/entrypoint-
 ### Final ###
 
 FROM opensearchproject/opensearch:3.10.1@sha256:02358b2be62b268a404a54581184d027ac0dfa8f875be15fe4c4fa3f8884f464 AS final
-ARG HOMELAB_APP_FULLNAME="placeholder" \
-    HOMELAB_APP_SHORTNAME="placeholder" \
-    LABEL_REVISION="unknown"
-LABEL dev.dozzle.icon="none" \
-    org.opencontainers.image.authors="Matej Kosiarcik" \
-    org.opencontainers.image.description="${HOMELAB_APP_FULLNAME}" \
-    org.opencontainers.image.documentation="https://github.com/matejkosiarcik/homelab/blob/main/docker-compose/${HOMELAB_APP_SHORTNAME}/README.md" \
-    org.opencontainers.image.licenses="MIT" \
-    org.opencontainers.image.revision="${LABEL_REVISION}" \
-    org.opencontainers.image.source="https://github.com/matejkosiarcik/homelab" \
-    org.opencontainers.image.title="${HOMELAB_APP_SHORTNAME}" \
-    org.opencontainers.image.vendor="Matej Kosiarcik" \
-    org.opencontainers.image.version="1.0.0"
 USER root
 RUN rm -rf '/usr/share/zoneinfo'
 COPY --from=prefinal /output/ /
@@ -139,5 +126,18 @@ ENV bootstrap.memory_lock="true" \
 # Port 9600 - OpenSearch Performance Analyzer
 EXPOSE 9200 9600
 
+ARG HOMELAB_APP_FULLNAME="placeholder" \
+    HOMELAB_APP_SHORTNAME="placeholder" \
+    LABEL_REVISION="unknown"
+LABEL dev.dozzle.icon="none" \
+    org.opencontainers.image.authors="Matej Kosiarcik" \
+    org.opencontainers.image.description="${HOMELAB_APP_FULLNAME}" \
+    org.opencontainers.image.documentation="https://github.com/matejkosiarcik/homelab/blob/main/docker-compose/${HOMELAB_APP_SHORTNAME}/README.md" \
+    org.opencontainers.image.licenses="MIT" \
+    org.opencontainers.image.revision="${LABEL_REVISION}" \
+    org.opencontainers.image.source="https://github.com/matejkosiarcik/homelab" \
+    org.opencontainers.image.title="${HOMELAB_APP_SHORTNAME}" \
+    org.opencontainers.image.vendor="Matej Kosiarcik" \
+    org.opencontainers.image.version="1.0.0"
 # hadolint ignore=DL3025
 HEALTHCHECK --interval=10s --start-period=2m --timeout=10s --retries=3 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:9200/_cluster/health\",\"bodyJSON\":\".status == \\\"green\\\" or .status == \\\"yellow\\\"\"}" ]

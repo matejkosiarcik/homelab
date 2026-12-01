@@ -95,6 +95,18 @@ COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 ### Final ###
 
 FROM gcr.io/distroless/nodejs24-debian13:latest@sha256:235cae47d37e0ba4ab70a723ed0bfd4f619c04d16d4226371d5d0c71a52f9211 AS final
+USER root
+RUN --mount=type=bind,from=busybox,source=/bin/busybox,target=/tmp/busybox,readonly \
+    ["/tmp/busybox", "rm", "-rf", "/usr/share/zoneinfo"]
+COPY --from=prefinal /output/ /
+ENV ERR_ERL_UNEXPECTED_X_FORWARDED_FOR="false" \
+    HOME="/home/homelab" \
+    HOMELAB_CONTAINER_NAME="actualbudget" \
+    HOMELAB_CONTAINER_VARIANT="default" \
+    PATH="/homelab/bin:/nodejs/bin:/usr/bin:/bin:${PATH}" \
+    TZ="UTC"
+WORKDIR /homelab/app
+USER homelab
 ARG HOMELAB_APP_FULLNAME="placeholder" \
     HOMELAB_APP_SHORTNAME="placeholder" \
     LABEL_REVISION="unknown"
@@ -108,18 +120,6 @@ LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.title="${HOMELAB_APP_SHORTNAME}" \
     org.opencontainers.image.vendor="Matej Kosiarcik" \
     org.opencontainers.image.version="1.0.0"
-USER root
-RUN --mount=type=bind,from=busybox,source=/bin/busybox,target=/tmp/busybox,readonly \
-    ["/tmp/busybox", "rm", "-rf", "/usr/share/zoneinfo"]
-COPY --from=prefinal /output/ /
-ENV ERR_ERL_UNEXPECTED_X_FORWARDED_FOR="false" \
-    HOME="/home/homelab" \
-    HOMELAB_CONTAINER_NAME="actualbudget" \
-    HOMELAB_CONTAINER_VARIANT="default" \
-    PATH="/homelab/bin:/nodejs/bin:/usr/bin:/bin:${PATH}" \
-    TZ="UTC"
-WORKDIR /homelab/app
-USER homelab
 HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:5006\"}" ]
 ENTRYPOINT [ "node", "/homelab/app/app.js" ]
 CMD []

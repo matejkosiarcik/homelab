@@ -162,6 +162,18 @@ COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 ### Final ###
 
 FROM gcr.io/distroless/nodejs26-debian13:latest@sha256:13e3ac17e2911d238622fea7808a7a161ba6b33a41e542ded6e399387e1dbc84 AS final
+USER root
+RUN --mount=type=bind,from=busybox,source=/bin/busybox,target=/tmp/busybox,readonly \
+    ["/tmp/busybox", "rm", "-rf", "/usr/share/zoneinfo"]
+COPY --from=prefinal /output/ /
+WORKDIR /homelab
+ENV HOME="/home/homelab" \
+    HOMELAB_CONTAINER_NAME="file-server" \
+    HOMELAB_CONTAINER_VARIANT="default" \
+    NODE_OPTIONS="--dns-result-order=ipv4first" \
+    PATH="/homelab/bin:/nodejs/bin:/usr/bin:/bin:${PATH}" \
+    TZ="UTC"
+USER homelab
 ARG HOMELAB_APP_FULLNAME="placeholder" \
     HOMELAB_APP_SHORTNAME="placeholder" \
     LABEL_REVISION="unknown"
@@ -175,17 +187,5 @@ LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.title="${HOMELAB_APP_SHORTNAME}" \
     org.opencontainers.image.vendor="Matej Kosiarcik" \
     org.opencontainers.image.version="1.0.0"
-USER root
-RUN --mount=type=bind,from=busybox,source=/bin/busybox,target=/tmp/busybox,readonly \
-    ["/tmp/busybox", "rm", "-rf", "/usr/share/zoneinfo"]
-COPY --from=prefinal /output/ /
-WORKDIR /homelab
-ENV HOME="/home/homelab" \
-    HOMELAB_CONTAINER_NAME="file-server" \
-    HOMELAB_CONTAINER_VARIANT="default" \
-    NODE_OPTIONS="--dns-result-order=ipv4first" \
-    PATH="/homelab/bin:/nodejs/bin:/usr/bin:/bin:${PATH}" \
-    TZ="UTC"
-USER homelab
 HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:8080/.health\"}" ]
 ENTRYPOINT [ "node", "/homelab/dist/main.js" ]

@@ -181,6 +181,17 @@ COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 ### Final ###
 
 FROM prom/prometheus:v3.16.0@sha256:e04987641b57704f408e31f6373ba4138ecf27cb4a165d24aabb6c38fddd0f06 AS final
+USER root
+RUN rm -rf '/usr/share/zoneinfo'
+ARG GID=1000 \
+    UID=1000
+COPY --from=prefinal /output/ /
+ENV HOME="/home/homelab" \
+    HOMELAB_CONTAINER_NAME="prometheus" \
+    HOMELAB_CONTAINER_VARIANT="default" \
+    PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
+    TZ="UTC"
+USER homelab
 ARG HOMELAB_APP_FULLNAME="placeholder" \
     HOMELAB_APP_SHORTNAME="placeholder" \
     LABEL_REVISION="unknown"
@@ -194,17 +205,6 @@ LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.title="${HOMELAB_APP_SHORTNAME}" \
     org.opencontainers.image.vendor="Matej Kosiarcik" \
     org.opencontainers.image.version="1.0.0"
-USER root
-RUN rm -rf '/usr/share/zoneinfo'
-ARG GID=1000 \
-    UID=1000
-COPY --from=prefinal /output/ /
-ENV HOME="/home/homelab" \
-    HOMELAB_CONTAINER_NAME="prometheus" \
-    HOMELAB_CONTAINER_VARIANT="default" \
-    PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
-    TZ="UTC"
-USER homelab
 HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:9090\",\"basicAuthUsername\":\"homelab-viewer\",\"basicAuthPasswordEnv\":\"PROMETHEUS__HOMELAB_VIEWER_PASSWORD\"}" ]
 ENTRYPOINT [ "/bin/sh", "/homelab/entrypoint.sh" ]
 CMD []

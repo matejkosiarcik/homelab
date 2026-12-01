@@ -98,19 +98,6 @@ COPY --from=entrypoint --chown=homelab:homelab --chmod=0500 /homelab/entrypoint-
 ### Final ###
 
 FROM reportportal/migrations:6.0.0@sha256:d21404ffefac0260fff86ededcf8fd81c73e4262b89ffd9c8964c3a82e76ba2a AS final
-ARG HOMELAB_APP_FULLNAME="placeholder" \
-    HOMELAB_APP_SHORTNAME="placeholder" \
-    LABEL_REVISION="unknown"
-LABEL dev.dozzle.icon="none" \
-    org.opencontainers.image.authors="Matej Kosiarcik" \
-    org.opencontainers.image.description="${HOMELAB_APP_FULLNAME}" \
-    org.opencontainers.image.documentation="https://github.com/matejkosiarcik/homelab/blob/main/docker-compose/${HOMELAB_APP_SHORTNAME}/README.md" \
-    org.opencontainers.image.licenses="MIT" \
-    org.opencontainers.image.revision="${LABEL_REVISION}" \
-    org.opencontainers.image.source="https://github.com/matejkosiarcik/homelab" \
-    org.opencontainers.image.title="${HOMELAB_APP_SHORTNAME}" \
-    org.opencontainers.image.vendor="Matej Kosiarcik" \
-    org.opencontainers.image.version="1.0.0"
 USER 0
 RUN --mount=type=bind,from=busybox,source=/bin/busybox,target=/tmp/busybox,readonly \
     ["/tmp/busybox", "rm", "-rf", "/usr/share/zoneinfo"]
@@ -129,4 +116,17 @@ ENV HOME="/home/homelab" \
     POSTGRES_USER="postgres" \
     TZ="UTC"
 
+ARG HOMELAB_APP_FULLNAME="placeholder" \
+    HOMELAB_APP_SHORTNAME="placeholder" \
+    LABEL_REVISION="unknown"
+LABEL dev.dozzle.icon="none" \
+    org.opencontainers.image.authors="Matej Kosiarcik" \
+    org.opencontainers.image.description="${HOMELAB_APP_FULLNAME}" \
+    org.opencontainers.image.documentation="https://github.com/matejkosiarcik/homelab/blob/main/docker-compose/${HOMELAB_APP_SHORTNAME}/README.md" \
+    org.opencontainers.image.licenses="MIT" \
+    org.opencontainers.image.revision="${LABEL_REVISION}" \
+    org.opencontainers.image.source="https://github.com/matejkosiarcik/homelab" \
+    org.opencontainers.image.title="${HOMELAB_APP_SHORTNAME}" \
+    org.opencontainers.image.vendor="Matej Kosiarcik" \
+    org.opencontainers.image.version="1.0.0"
 HEALTHCHECK --interval=10s --start-period=10m --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"file:///homelab/tmpfs/status.txt\",\"body\":\"started\\n\"}" ]

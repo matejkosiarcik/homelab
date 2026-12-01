@@ -242,19 +242,6 @@ COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 ### Final ###
 
 FROM scratch AS final
-ARG HOMELAB_APP_FULLNAME="placeholder" \
-    HOMELAB_APP_SHORTNAME="placeholder" \
-    LABEL_REVISION="unknown"
-LABEL dev.dozzle.icon="none" \
-    org.opencontainers.image.authors="Matej Kosiarcik" \
-    org.opencontainers.image.description="${HOMELAB_APP_FULLNAME}" \
-    org.opencontainers.image.documentation="https://github.com/matejkosiarcik/homelab/blob/main/docker-compose/${HOMELAB_APP_SHORTNAME}/README.md" \
-    org.opencontainers.image.licenses="MIT" \
-    org.opencontainers.image.revision="${LABEL_REVISION}" \
-    org.opencontainers.image.source="https://github.com/matejkosiarcik/homelab" \
-    org.opencontainers.image.title="${HOMELAB_APP_SHORTNAME}" \
-    org.opencontainers.image.vendor="Matej Kosiarcik" \
-    org.opencontainers.image.version="1.0.0"
 USER root
 COPY --from=prefinal /output/ /
 WORKDIR /homelab
@@ -275,5 +262,18 @@ ENV DOCKER_HOST="tcp://docker-sockguard:2375" \
     RUNWISP_VIEWER_PASSWORD="" \
     TZ="UTC"
 USER homelab
+ARG HOMELAB_APP_FULLNAME="placeholder" \
+    HOMELAB_APP_SHORTNAME="placeholder" \
+    LABEL_REVISION="unknown"
+LABEL dev.dozzle.icon="none" \
+    org.opencontainers.image.authors="Matej Kosiarcik" \
+    org.opencontainers.image.description="${HOMELAB_APP_FULLNAME}" \
+    org.opencontainers.image.documentation="https://github.com/matejkosiarcik/homelab/blob/main/docker-compose/${HOMELAB_APP_SHORTNAME}/README.md" \
+    org.opencontainers.image.licenses="MIT" \
+    org.opencontainers.image.revision="${LABEL_REVISION}" \
+    org.opencontainers.image.source="https://github.com/matejkosiarcik/homelab" \
+    org.opencontainers.image.title="${HOMELAB_APP_SHORTNAME}" \
+    org.opencontainers.image.vendor="Matej Kosiarcik" \
+    org.opencontainers.image.version="1.0.0"
 HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "runwisp", "status" ]
 ENTRYPOINT [ "/bin/sh", "/homelab/entrypoint.sh" ]

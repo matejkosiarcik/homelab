@@ -172,19 +172,6 @@ COPY --from=adventurelog_backend --chown=homelab:homelab /etc/supervisor/conf.d/
 ### Final ###
 
 FROM ghcr.io/seanmorley15/adventurelog-backend:v0.14.0@sha256:741a11ab16f53de555149f9750178873dd75b5ff1cb189fc6d55b577f26fbdc6 AS final
-ARG HOMELAB_APP_FULLNAME="placeholder" \
-    HOMELAB_APP_SHORTNAME="placeholder" \
-    LABEL_REVISION="unknown"
-LABEL dev.dozzle.icon="none" \
-    org.opencontainers.image.authors="Matej Kosiarcik" \
-    org.opencontainers.image.description="${HOMELAB_APP_FULLNAME}" \
-    org.opencontainers.image.documentation="https://github.com/matejkosiarcik/homelab/blob/main/docker-compose/${HOMELAB_APP_SHORTNAME}/README.md" \
-    org.opencontainers.image.licenses="MIT" \
-    org.opencontainers.image.revision="${LABEL_REVISION}" \
-    org.opencontainers.image.source="https://github.com/matejkosiarcik/homelab" \
-    org.opencontainers.image.title="${HOMELAB_APP_SHORTNAME}" \
-    org.opencontainers.image.vendor="Matej Kosiarcik" \
-    org.opencontainers.image.version="1.0.0"
 USER root
 RUN --mount=type=bind,from=prefinal,source=/etc/passwd,target=/etc/passwd,readonly \
     --mount=type=bind,from=prefinal,source=/etc/group,target=/etc/group,readonly \
@@ -214,5 +201,18 @@ ENV DEBUG="False" \
     SECRET_KEY="" \
     TZ="UTC"
 USER homelab
+ARG HOMELAB_APP_FULLNAME="placeholder" \
+    HOMELAB_APP_SHORTNAME="placeholder" \
+    LABEL_REVISION="unknown"
+LABEL dev.dozzle.icon="none" \
+    org.opencontainers.image.authors="Matej Kosiarcik" \
+    org.opencontainers.image.description="${HOMELAB_APP_FULLNAME}" \
+    org.opencontainers.image.documentation="https://github.com/matejkosiarcik/homelab/blob/main/docker-compose/${HOMELAB_APP_SHORTNAME}/README.md" \
+    org.opencontainers.image.licenses="MIT" \
+    org.opencontainers.image.revision="${LABEL_REVISION}" \
+    org.opencontainers.image.source="https://github.com/matejkosiarcik/homelab" \
+    org.opencontainers.image.title="${HOMELAB_APP_SHORTNAME}" \
+    org.opencontainers.image.vendor="Matej Kosiarcik" \
+    org.opencontainers.image.version="1.0.0"
 # Startup period a bit longer for initial migration - downloads stuff from github and sets up locations database
 HEALTHCHECK --interval=10s --start-period=3m --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:8000\"}" ]

@@ -200,6 +200,18 @@ COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 ### Final ###
 
 FROM gcr.io/distroless/base-debian13:latest@sha256:1eb7e763df3f75a0d0eab87368f04e1bc61ce268caf3f2cbae765fa8fd4fd3e8 AS final
+USER root
+RUN --mount=type=bind,from=busybox,source=/bin/busybox,target=/tmp/busybox,readonly \
+    ["/tmp/busybox", "rm", "-rf", "/usr/share/zoneinfo"]
+COPY --from=prefinal /output/ /
+WORKDIR /homelab
+ENV HOME="/home/homelab" \
+    HOMELAB_CONTAINER_NAME="script-setup" \
+    HOMELAB_CONTAINER_VARIANT="default" \
+    PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
+    SPEEDTEST_RUN_TOKEN="" \
+    TZ="UTC"
+USER homelab
 ARG HOMELAB_APP_FULLNAME="placeholder" \
     HOMELAB_APP_SHORTNAME="placeholder" \
     LABEL_REVISION="unknown"
@@ -213,17 +225,5 @@ LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.title="${HOMELAB_APP_SHORTNAME}" \
     org.opencontainers.image.vendor="Matej Kosiarcik" \
     org.opencontainers.image.version="1.0.0"
-USER root
-RUN --mount=type=bind,from=busybox,source=/bin/busybox,target=/tmp/busybox,readonly \
-    ["/tmp/busybox", "rm", "-rf", "/usr/share/zoneinfo"]
-COPY --from=prefinal /output/ /
-WORKDIR /homelab
-ENV HOME="/home/homelab" \
-    HOMELAB_CONTAINER_NAME="script-setup" \
-    HOMELAB_CONTAINER_VARIANT="default" \
-    PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
-    SPEEDTEST_RUN_TOKEN="" \
-    TZ="UTC"
-USER homelab
 HEALTHCHECK --interval=10s --start-period=2m --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"file:///homelab/tmpfs/status.txt\",\"body\":\"started\\n\"}" ]
 ENTRYPOINT [ "/usr/bin/sh", "/homelab/entrypoint.sh" ]

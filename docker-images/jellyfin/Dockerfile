@@ -105,6 +105,17 @@ COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 ### Final ###
 
 FROM jellyfin/jellyfin:12.4.20261026-211555@sha256:fea863d0cd9ec445985d9c75fc6ed64e38a1d2766cf0c250a33d553f4fc1b771 AS final
+USER root
+RUN rm -rf '/usr/share/zoneinfo'
+COPY --from=prefinal /output/ /
+ENV HOME="/home/homelab" \
+    HOMELAB_CONTAINER_NAME="jellyfin" \
+    HOMELAB_CONTAINER_VARIANT="default" \
+    JELLYFIN_CACHE_DIR="/cache" \
+    JELLYFIN_LOG_DIR="/logs" \
+    PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
+    TZ="UTC"
+USER homelab
 ARG HOMELAB_APP_FULLNAME="placeholder" \
     HOMELAB_APP_SHORTNAME="placeholder" \
     LABEL_REVISION="unknown"
@@ -118,15 +129,4 @@ LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.title="${HOMELAB_APP_SHORTNAME}" \
     org.opencontainers.image.vendor="Matej Kosiarcik" \
     org.opencontainers.image.version="1.0.0"
-USER root
-RUN rm -rf '/usr/share/zoneinfo'
-COPY --from=prefinal /output/ /
-ENV HOME="/home/homelab" \
-    HOMELAB_CONTAINER_NAME="jellyfin" \
-    HOMELAB_CONTAINER_VARIANT="default" \
-    JELLYFIN_CACHE_DIR="/cache" \
-    JELLYFIN_LOG_DIR="/logs" \
-    PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
-    TZ="UTC"
-USER homelab
 HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:8096\"}", "--endpoint", "{\"url\":\"udpl://:7359\"}" ]

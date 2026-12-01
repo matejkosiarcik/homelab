@@ -88,6 +88,16 @@ COPY --chown=homelab:homelab ./docker-images/gotify/app/gotify-server.env /outpu
 ### Final ###
 
 FROM gotify/server:3.1.1@sha256:44fc5bbd1c0618878e33073d38c2c13126b48f245c3fe12236b1da48eb203b86 AS final
+USER root
+RUN rm -rf '/usr/share/zoneinfo'
+COPY --from=prefinal /output/ /
+ENV GOTIFY_DEFAULTUSER_PASS="" \
+    HOME="/home/homelab" \
+    HOMELAB_CONTAINER_NAME="gotify" \
+    HOMELAB_CONTAINER_VARIANT="default" \
+    PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
+    TZ="UTC"
+USER homelab
 ARG HOMELAB_APP_FULLNAME="placeholder" \
     HOMELAB_APP_SHORTNAME="placeholder" \
     LABEL_REVISION="unknown"
@@ -101,15 +111,5 @@ LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.title="${HOMELAB_APP_SHORTNAME}" \
     org.opencontainers.image.vendor="Matej Kosiarcik" \
     org.opencontainers.image.version="1.0.0"
-USER root
-RUN rm -rf '/usr/share/zoneinfo'
-COPY --from=prefinal /output/ /
-ENV GOTIFY_DEFAULTUSER_PASS="" \
-    HOME="/home/homelab" \
-    HOMELAB_CONTAINER_NAME="gotify" \
-    HOMELAB_CONTAINER_VARIANT="default" \
-    PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
-    TZ="UTC"
-USER homelab
 # hadolint ignore=DL3025
 HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:${GOTIFY_SERVER_PORT}/health\",\"status\":\"200\",\"bodyJSON\":\".health == \\\"green\\\" and .database == \\\"green\\\"\"}" ]

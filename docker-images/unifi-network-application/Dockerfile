@@ -118,19 +118,6 @@ COPY --from=entrypoint --chown=homelab:homelab --chmod=0550 /homelab/entrypoint-
 ### Final ###
 
 FROM linuxserver/unifi-network-application:10.6.109@sha256:31d2bc6f7df15fd737d7995e3907bf24e106e8b55deae22ad7bdea183c9b2e8b AS final
-ARG HOMELAB_APP_FULLNAME="placeholder" \
-    HOMELAB_APP_SHORTNAME="placeholder" \
-    LABEL_REVISION="unknown"
-LABEL dev.dozzle.icon="none" \
-    org.opencontainers.image.authors="Matej Kosiarcik" \
-    org.opencontainers.image.description="${HOMELAB_APP_FULLNAME}" \
-    org.opencontainers.image.documentation="https://github.com/matejkosiarcik/homelab/blob/main/docker-compose/${HOMELAB_APP_SHORTNAME}/README.md" \
-    org.opencontainers.image.licenses="MIT" \
-    org.opencontainers.image.revision="${LABEL_REVISION}" \
-    org.opencontainers.image.source="https://github.com/matejkosiarcik/homelab" \
-    org.opencontainers.image.title="${HOMELAB_APP_SHORTNAME}" \
-    org.opencontainers.image.vendor="Matej Kosiarcik" \
-    org.opencontainers.image.version="1.0.0"
 USER root
 RUN --mount=type=bind,from=prefinal,source=/etc/passwd,target=/etc/passwd,readonly \
     --mount=type=bind,from=prefinal,source=/etc/group,target=/etc/group,readonly \
@@ -164,4 +151,17 @@ ENV FILE__MONGO_PASS="/homelab/mongodb-password.txt" \
     PGID="${GID}" \
     PUID="${UID}" \
     TZ="UTC"
+ARG HOMELAB_APP_FULLNAME="placeholder" \
+    HOMELAB_APP_SHORTNAME="placeholder" \
+    LABEL_REVISION="unknown"
+LABEL dev.dozzle.icon="none" \
+    org.opencontainers.image.authors="Matej Kosiarcik" \
+    org.opencontainers.image.description="${HOMELAB_APP_FULLNAME}" \
+    org.opencontainers.image.documentation="https://github.com/matejkosiarcik/homelab/blob/main/docker-compose/${HOMELAB_APP_SHORTNAME}/README.md" \
+    org.opencontainers.image.licenses="MIT" \
+    org.opencontainers.image.revision="${LABEL_REVISION}" \
+    org.opencontainers.image.source="https://github.com/matejkosiarcik/homelab" \
+    org.opencontainers.image.title="${HOMELAB_APP_SHORTNAME}" \
+    org.opencontainers.image.vendor="Matej Kosiarcik" \
+    org.opencontainers.image.version="1.0.0"
 HEALTHCHECK --interval=10s --start-period=6m --timeout=5s --retries=2 CMD [ "/bin/sh", "-c", "portal_http_port=\"$(grep 'portal.http.port' </defaults/system.properties | sed -E 's~^.+=~~')\" && portal_https_port=\"$(grep 'portal.https.port' </defaults/system.properties | sed -E 's~^.+=~~')\" && http_port=\"$(grep 'unifi.http.port' </defaults/system.properties | sed -E 's~^.+=~~')\" && https_port=\"$(grep 'unifi.https.port' </defaults/system.properties | sed -E 's~^.+=~~')\" && throughput_port=\"$(grep 'unifi.throughput.port' </defaults/system.properties | sed -E 's~^.+=~~')\" && stun_port=\"$(grep 'unifi.stun.port' </defaults/system.properties | sed -E 's~^.+=~~')\" && export portal_http_port portal_https_port http_port https_port throughput_port stun_port && exec healthcheck --endpoint '{\"url\":\"http://localhost:${http_port}/\",\"noRedirect\":true}' --endpoint '{\"url\":\"https://localhost:${https_port}/status\",\"insecure\":true,\"bodyJSON\":\".meta.up == true\"}' --endpoint '{\"url\":\"https://localhost:${portal_https_port}/\",\"status\":\"200-399,400\",\"noRedirect\":true,\"insecure\":true}' --endpoint '{\"url\":\"http://localhost:${portal_http_port}/\",\"status\":\"200-399,400\",\"noRedirect\":true}' --endpoint '{\"url\":\"tcpl://:${throughput_port}\"}' --endpoint '{\"url\":\"udpl://:${stun_port}\"}' --endpoint '{\"url\":\"udpl://:5514\"}' --endpoint '{\"url\":\"udpl://:10001\"}'" ]

@@ -107,6 +107,17 @@ COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 ### Final ###
 
 FROM scratch AS final
+USER root
+COPY --from=prefinal /output/ /
+WORKDIR /homelab
+ENV DOCKER_TLS_VERIFY="" \
+    HOME="/home/homelab" \
+    HOMELAB_CONTAINER_NAME="docker-setup" \
+    HOMELAB_CONTAINER_VARIANT="default" \
+    HOMELAB_SETUP_TARGET_USER="homelab" \
+    PATH="/homelab/bin:/usr/bin:/bin" \
+    TZ="UTC"
+USER homelab
 ARG HOMELAB_APP_FULLNAME="placeholder" \
     HOMELAB_APP_SHORTNAME="placeholder" \
     LABEL_REVISION="unknown"
@@ -120,16 +131,5 @@ LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.title="${HOMELAB_APP_SHORTNAME}" \
     org.opencontainers.image.vendor="Matej Kosiarcik" \
     org.opencontainers.image.version="1.0.0"
-USER root
-COPY --from=prefinal /output/ /
-WORKDIR /homelab
-ENV DOCKER_TLS_VERIFY="" \
-    HOME="/home/homelab" \
-    HOMELAB_CONTAINER_NAME="docker-setup" \
-    HOMELAB_CONTAINER_VARIANT="default" \
-    HOMELAB_SETUP_TARGET_USER="homelab" \
-    PATH="/homelab/bin:/usr/bin:/bin" \
-    TZ="UTC"
-USER homelab
 HEALTHCHECK --interval=10s --start-period=2m --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"file:///homelab/tmpfs/status.txt\",\"body\":\"started\\n\"}" ]
 ENTRYPOINT [ "/bin/sh", "/homelab/entrypoint.sh" ]

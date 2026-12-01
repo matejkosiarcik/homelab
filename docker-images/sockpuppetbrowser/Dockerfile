@@ -70,6 +70,17 @@ COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 ### Final ###
 
 FROM dgtlmoon/sockpuppetbrowser:0.0.5@sha256:71fed9b1de8de865a8f30c61e6d8d129de183bf34f8cc545dc7ae499198ec935 AS final
+USER root
+RUN rm -rf '/usr/share/zoneinfo'
+COPY --from=prefinal /output/ /
+ENV ALLOW_CDP_LOG="no" \
+    CHROME_USER_DATA_DIR="/homelab/chrome-user-data" \
+    HOME="/home/homelab" \
+    HOMELAB_CONTAINER_NAME="sockpuppetbrowser" \
+    HOMELAB_CONTAINER_VARIANT="default" \
+    PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
+    TZ="UTC"
+USER homelab
 ARG HOMELAB_APP_FULLNAME="placeholder" \
     HOMELAB_APP_SHORTNAME="placeholder" \
     LABEL_REVISION="unknown"
@@ -83,15 +94,4 @@ LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.title="${HOMELAB_APP_SHORTNAME}" \
     org.opencontainers.image.vendor="Matej Kosiarcik" \
     org.opencontainers.image.version="1.0.0"
-USER root
-RUN rm -rf '/usr/share/zoneinfo'
-COPY --from=prefinal /output/ /
-ENV ALLOW_CDP_LOG="no" \
-    CHROME_USER_DATA_DIR="/homelab/chrome-user-data" \
-    HOME="/home/homelab" \
-    HOMELAB_CONTAINER_NAME="sockpuppetbrowser" \
-    HOMELAB_CONTAINER_VARIANT="default" \
-    PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
-    TZ="UTC"
-USER homelab
 HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "/bin/sh", "-c", "python3 /usr/src/app/docker-health-check.py --host 'http://localhost' || exit 1" ]

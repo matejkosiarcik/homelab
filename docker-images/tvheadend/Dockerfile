@@ -102,6 +102,17 @@ COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 ### Final ###
 
 FROM linuxserver/tvheadend:latest@sha256:989fd717b2b143b8861ab60c31053c1d3542368532af1d429e996fa61e4fc04b AS final
+USER root
+RUN rm -rf '/usr/share/zoneinfo'
+COPY --from=prefinal /output/ /
+ARG GID=1000 \
+    UID=1000
+ENV HOMELAB_CONTAINER_NAME="tvheadend" \
+    HOMELAB_CONTAINER_VARIANT="default" \
+    PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
+    PGID="${GID}" \
+    PUID="${UID}" \
+    TZ="UTC"
 ARG HOMELAB_APP_FULLNAME="placeholder" \
     HOMELAB_APP_SHORTNAME="placeholder" \
     LABEL_REVISION="unknown"
@@ -115,15 +126,4 @@ LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.title="${HOMELAB_APP_SHORTNAME}" \
     org.opencontainers.image.vendor="Matej Kosiarcik" \
     org.opencontainers.image.version="1.0.0"
-USER root
-RUN rm -rf '/usr/share/zoneinfo'
-COPY --from=prefinal /output/ /
-ARG GID=1000 \
-    UID=1000
-ENV HOMELAB_CONTAINER_NAME="tvheadend" \
-    HOMELAB_CONTAINER_VARIANT="default" \
-    PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
-    PGID="${GID}" \
-    PUID="${UID}" \
-    TZ="UTC"
 HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:9981\"}", "--endpoint", "{\"url\":\"tcp://localhost:9982\"}" ]

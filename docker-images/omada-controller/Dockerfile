@@ -99,19 +99,6 @@ COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 ### Final ###
 
 FROM mbentley/omada-controller:6.3.0.112@sha256:8e55c5593971704c3c30e6b3528de9e98cf97dde8554073dd1b1519ff348a715 AS final
-ARG HOMELAB_APP_FULLNAME="placeholder" \
-    HOMELAB_APP_SHORTNAME="placeholder" \
-    LABEL_REVISION="unknown"
-LABEL dev.dozzle.icon="none" \
-    org.opencontainers.image.authors="Matej Kosiarcik" \
-    org.opencontainers.image.description="${HOMELAB_APP_FULLNAME}" \
-    org.opencontainers.image.documentation="https://github.com/matejkosiarcik/homelab/blob/main/docker-compose/${HOMELAB_APP_SHORTNAME}/README.md" \
-    org.opencontainers.image.licenses="MIT" \
-    org.opencontainers.image.revision="${LABEL_REVISION}" \
-    org.opencontainers.image.source="https://github.com/matejkosiarcik/homelab" \
-    org.opencontainers.image.title="${HOMELAB_APP_SHORTNAME}" \
-    org.opencontainers.image.vendor="Matej Kosiarcik" \
-    org.opencontainers.image.version="1.0.0"
 USER root
 RUN rm -rf '/usr/share/zoneinfo'
 ARG GID=1000 \
@@ -136,4 +123,17 @@ ENV HOMELAB_CONTAINER_NAME="omadacontroller" \
     SSL_CERT_NAME="" \
     SSL_KEY_NAME="" \
     TZ="UTC"
+ARG HOMELAB_APP_FULLNAME="placeholder" \
+    HOMELAB_APP_SHORTNAME="placeholder" \
+    LABEL_REVISION="unknown"
+LABEL dev.dozzle.icon="none" \
+    org.opencontainers.image.authors="Matej Kosiarcik" \
+    org.opencontainers.image.description="${HOMELAB_APP_FULLNAME}" \
+    org.opencontainers.image.documentation="https://github.com/matejkosiarcik/homelab/blob/main/docker-compose/${HOMELAB_APP_SHORTNAME}/README.md" \
+    org.opencontainers.image.licenses="MIT" \
+    org.opencontainers.image.revision="${LABEL_REVISION}" \
+    org.opencontainers.image.source="https://github.com/matejkosiarcik/homelab" \
+    org.opencontainers.image.title="${HOMELAB_APP_SHORTNAME}" \
+    org.opencontainers.image.vendor="Matej Kosiarcik" \
+    org.opencontainers.image.version="1.0.0"
 HEALTHCHECK --interval=10s --start-period=5m --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"https://127.0.0.1:${MANAGE_HTTPS_PORT:-8043}/login\",\"insecure\":true,\"status\":\"200\"}", "--endpoint", "{\"url\":\"https://127.0.0.1:${UPGRADE_HTTPS_PORT:-8043}/\",\"noRedirect\":true,\"insecure\":true}", "--endpoint", "{\"url\":\"http://127.0.0.1:${MANAGE_HTTP_PORT:-8088}/\",\"noRedirect\":true}", "--endpoint", "{\"url\":\"http://127.0.0.1:${PORTAL_HTTP_PORT:-8088}/\",\"noRedirect\":true}", "--endpoint", "{\"url\":\"https://127.0.0.1:${PORTAL_HTTPS_PORT:-8843}/\",\"noRedirect\":true,\"insecure\":true}", "--endpoint", "{\"url\":\"tcp://127.0.0.1:27217\"}", "--endpoint", "{\"url\":\"tcpl://:${PORT_MANAGER_V1:-29811}\"}", "--endpoint", "{\"url\":\"tcpl://:${PORT_ADOPT_V1:-29812}\"}", "--endpoint", "{\"url\":\"tcpl://:${PORT_UPGRADE_V1:-29813}\"}", "--endpoint", "{\"url\":\"tcpl://:${PORT_MANAGER_V2:-29814}\"}", "--endpoint", "{\"url\":\"tcpl://:${PORT_TRANSFER_V2:-29815}\"}", "--endpoint", "{\"url\":\"tcpl://:${PORT_RTTY:-29816}\"}", "--endpoint", "{\"url\":\"tcpl://:${PORT_DEVICE_MONITOR:-29817}\"}", "--endpoint", "{\"url\":\"udpl://:19810\"}", "--endpoint", "{\"url\":\"udpl://:${PORT_APP_DISCOVERY:-27001}\"}", "--endpoint", "{\"url\":\"udpl://:${PORT_DISCOVERY:-29810}\"}" ]

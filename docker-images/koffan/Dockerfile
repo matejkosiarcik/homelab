@@ -86,6 +86,18 @@ COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 ### Final ###
 
 FROM ghcr.io/pansalut/koffan:v2.17.0@sha256:a566e1efcdf1a7ca92e045d81a152e607dfe5db7df4f44c26cfe2ea59cc4b6c4 AS final
+USER root
+RUN rm -rf '/usr/share/zoneinfo'
+COPY --from=prefinal /output/ /
+ENV APP_ENV="production" \
+    APP_PASSWORD="" \
+    HOME="/home/homelab" \
+    HOMELAB_CONTAINER_NAME="koffan" \
+    HOMELAB_CONTAINER_VARIANT="default" \
+    PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
+    PORT="8080" \
+    TZ="UTC"
+USER homelab
 ARG HOMELAB_APP_FULLNAME="placeholder" \
     HOMELAB_APP_SHORTNAME="placeholder" \
     LABEL_REVISION="unknown"
@@ -99,16 +111,4 @@ LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.title="${HOMELAB_APP_SHORTNAME}" \
     org.opencontainers.image.vendor="Matej Kosiarcik" \
     org.opencontainers.image.version="1.0.0"
-USER root
-RUN rm -rf '/usr/share/zoneinfo'
-COPY --from=prefinal /output/ /
-ENV APP_ENV="production" \
-    APP_PASSWORD="" \
-    HOME="/home/homelab" \
-    HOMELAB_CONTAINER_NAME="koffan" \
-    HOMELAB_CONTAINER_VARIANT="default" \
-    PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
-    PORT="8080" \
-    TZ="UTC"
-USER homelab
 HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:${PORT}\",\"status\":\"200\"}" ]

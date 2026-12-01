@@ -86,6 +86,18 @@ COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 ### Final ###
 
 FROM dgtlmoon/changedetection.io:0.71.1@sha256:abac7e59b7dd891e25b4f9aba264335fc382c4bfd0fea57c33b0aca336784351 AS final
+USER root
+RUN rm -rf '/usr/share/zoneinfo'
+COPY --from=prefinal /output/ /
+ENV FETCH_WORKERS="4" \
+    HOME="/home/homelab" \
+    HOMELAB_CONTAINER_NAME="changedetection" \
+    HOMELAB_CONTAINER_VARIANT="default" \
+    LOGGER_LEVEL="WARNING" \
+    PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
+    PLAYWRIGHT_DRIVER_URL="ws://sockpuppetbrowser:3000" \
+    TZ="UTC"
+USER homelab
 ARG HOMELAB_APP_FULLNAME="placeholder" \
     HOMELAB_APP_SHORTNAME="placeholder" \
     LABEL_REVISION="unknown"
@@ -99,16 +111,4 @@ LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.title="${HOMELAB_APP_SHORTNAME}" \
     org.opencontainers.image.vendor="Matej Kosiarcik" \
     org.opencontainers.image.version="1.0.0"
-USER root
-RUN rm -rf '/usr/share/zoneinfo'
-COPY --from=prefinal /output/ /
-ENV FETCH_WORKERS="4" \
-    HOME="/home/homelab" \
-    HOMELAB_CONTAINER_NAME="changedetection" \
-    HOMELAB_CONTAINER_VARIANT="default" \
-    LOGGER_LEVEL="WARNING" \
-    PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
-    PLAYWRIGHT_DRIVER_URL="ws://sockpuppetbrowser:3000" \
-    TZ="UTC"
-USER homelab
 HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:5000\"}" ]

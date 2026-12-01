@@ -187,6 +187,18 @@ COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 ### Final ###
 
 FROM node:26.14.0-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 AS final
+USER root
+RUN rm -rf '/usr/share/zoneinfo'
+COPY --from=prefinal /output/ /
+WORKDIR /homelab
+ENV HOME="/home/homelab" \
+    HOMELAB_CONTAINER_NAME="prebudget" \
+    HOMELAB_CONTAINER_VARIANT="default" \
+    HOMELAB_CRON_SKIP_INITIAL="1" \
+    PASSWORD_ENCRYPTED="" \
+    PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
+    TZ="UTC"
+USER homelab
 ARG HOMELAB_APP_FULLNAME="placeholder" \
     HOMELAB_APP_SHORTNAME="placeholder" \
     LABEL_REVISION="unknown"
@@ -200,17 +212,5 @@ LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.title="${HOMELAB_APP_SHORTNAME}" \
     org.opencontainers.image.vendor="Matej Kosiarcik" \
     org.opencontainers.image.version="1.0.0"
-USER root
-RUN rm -rf '/usr/share/zoneinfo'
-COPY --from=prefinal /output/ /
-WORKDIR /homelab
-ENV HOME="/home/homelab" \
-    HOMELAB_CONTAINER_NAME="prebudget" \
-    HOMELAB_CONTAINER_VARIANT="default" \
-    HOMELAB_CRON_SKIP_INITIAL="1" \
-    PASSWORD_ENCRYPTED="" \
-    PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
-    TZ="UTC"
-USER homelab
 HEALTHCHECK --interval=10s --start-period=5m --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:8080/.health\"}" ]
 ENTRYPOINT [ "/bin/sh", "/homelab/main.sh" ]

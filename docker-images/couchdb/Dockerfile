@@ -130,6 +130,16 @@ COPY --from=entrypoint --chown=homelab:homelab --chmod=0500 /homelab/entrypoint-
 ### Final ###
 
 FROM couchdb:3.5.3@sha256:0ba6b4b8dd823232185fa2c7de04634b925be62f97c9b7cbece7dd9119470e17 AS final
+USER root
+RUN rm -rf '/usr/share/zoneinfo' '/opt/couchdb/etc/local.d'
+COPY --from=prefinal /output/ /
+ENV COUCHDB_USER="admin" \
+    HOME="/home/homelab" \
+    HOMELAB_CONTAINER_NAME="couchdb" \
+    HOMELAB_CONTAINER_VARIANT="default" \
+    PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
+    TZ="UTC"
+USER homelab
 ARG HOMELAB_APP_FULLNAME="placeholder" \
     HOMELAB_APP_SHORTNAME="placeholder" \
     LABEL_REVISION="unknown"
@@ -143,14 +153,4 @@ LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.title="${HOMELAB_APP_SHORTNAME}" \
     org.opencontainers.image.vendor="Matej Kosiarcik" \
     org.opencontainers.image.version="1.0.0"
-USER root
-RUN rm -rf '/usr/share/zoneinfo' '/opt/couchdb/etc/local.d'
-COPY --from=prefinal /output/ /
-ENV COUCHDB_USER="admin" \
-    HOME="/home/homelab" \
-    HOMELAB_CONTAINER_NAME="couchdb" \
-    HOMELAB_CONTAINER_VARIANT="default" \
-    PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
-    TZ="UTC"
-USER homelab
 HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:5984/_up\"}" ]
