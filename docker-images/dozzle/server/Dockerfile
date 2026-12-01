@@ -1,0 +1,146 @@
+# syntax=docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
+
+### User setup ###
+
+FROM gcr.io/distroless/static-debian13:latest@sha256:4c2cd1dee442c9a99924a378c7c126fac8fef14771579ef567c3f2bdd7a5122a AS user_setup_base
+USER root
+WORKDIR /workdir
+
+FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS user_setup
+USER root
+WORKDIR /workdir
+COPY --from=user_setup_base /etc/group /etc/passwd /etc/
+ARG GID=1000 \
+    UID=1000
+COPY ./docker-images/.shared/build-utils/create-user.sh /workdir/
+RUN sh '/workdir/create-user.sh' && \
+    pwconv && \
+    passwd --lock homelab
+
+### BusyBox, empty directory, and empty file ###
+
+FROM busybox:1.38.0-uclibc@sha256:b2e35951f72501f6a99f1bf45bcfe6d4795be08c518c2f97d0ed2fe776958a3b AS busybox
+USER root
+WORKDIR /workdir
+
+FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_dir
+USER root
+WORKDIR /workdir
+RUN mkdir -p '/output/empty.d'
+
+FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_file
+USER root
+WORKDIR /workdir
+RUN mkdir -p '/output' && \
+    touch '/output/empty.txt'
+
+### Dependencies ###
+
+FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS healthcheck_build
+USER root
+WORKDIR /workdir
+RUN apk add --no-cache binutils file
+COPY ./docker-images/.shared/healthcheck/main.go ./docker-images/.shared/healthcheck/go.mod ./docker-images/.shared/healthcheck/go.sum /workdir/
+RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
+    --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
+    mkdir -p '/output' && \
+    CGO_ENABLED='0' GOOS='linux' go build -ldflags='-s -w -buildid=' -installsuffix cgo -o '/output/healthcheck' -buildvcs=false -trimpath . && \
+    strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/output/healthcheck' && \
+    chmod 0111 '/output/healthcheck'
+COPY ./docker-images/.shared/build-utils/validate-executable.sh '/workdir/'
+RUN sh './validate-executable.sh' '/output/healthcheck'
+
+FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS package_ca_certificates
+USER root
+WORKDIR /workdir
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_package_ca_certificates_aptcache \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_package_ca_certificates_aptlibcache \
+    apt-get update -qq && \
+    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
+        ca-certificates >'/dev/null' && \
+    rm -rf /var/lib/apt/lists/*
+
+FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS package_tzdata
+USER root
+WORKDIR /workdir
+RUN apk add --no-cache tzdata && \
+    mkdir -p '/output/usr/share/zoneinfo/Etc' '/output/usr/share/zoneinfo/Europe' && \
+    cp -L '/usr/share/zoneinfo/UTC' '/usr/share/zoneinfo/GMT' '/usr/share/zoneinfo/CET' '/output/usr/share/zoneinfo/' && \
+    cp -L '/usr/share/zoneinfo/Etc/UTC' '/usr/share/zoneinfo/Etc/GMT' '/output/usr/share/zoneinfo/Etc/' && \
+    cp -L '/usr/share/zoneinfo/Europe/Bratislava' '/usr/share/zoneinfo/Europe/Prague' '/output/usr/share/zoneinfo/Europe/'
+
+### App ###
+
+FROM amir20/dozzle:v11.6.0@sha256:1c9b6b9f6b020482ad79059733b78105dd4e66e349fe451e00e140e20462fc8c AS dozzle_app
+USER 0
+WORKDIR /workdir
+RUN --mount=type=bind,from=user_setup,source=/etc/passwd,target=/etc/passwd,readonly \
+    --mount=type=bind,from=busybox,source=/bin/busybox,target=/busybox,readonly \
+    ["/busybox", "sh", "-c", "/busybox mkdir -p '/output/data' && /busybox cp -a '/dozzle' '/output/dozzle' && /busybox cp -a '/data/.' '/output/data/'"]
+
+### Prefinal ###
+
+FROM scratch AS homelab_dir
+USER root
+WORKDIR /workdir
+COPY --from=empty_dir --chown=0:0 /output/empty.d/ /etc/
+COPY --from=user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /etc/
+COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
+COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/
+
+FROM scratch AS prefinal
+USER root
+WORKDIR /workdir
+COPY --from=empty_dir --chown=0:0 /output/empty.d/ /etc/
+COPY --from=user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /etc/
+COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
+COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/etc/
+COPY --from=user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /output/etc/
+COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /output/etc/
+COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/home/
+COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/usr/share/zoneinfo/
+COPY --from=package_tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr/share/zoneinfo/
+COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/etc/ssl/certs/
+COPY --from=package_ca_certificates --chown=0:0 --chmod=0444 /etc/ssl/certs/ca-certificates.crt /output/etc/ssl/certs/
+COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/usr/bin/
+COPY --from=healthcheck_build --chown=0:0 --chmod=0111 /output/healthcheck /output/usr/bin/
+COPY --from=dozzle_app --chown=0:0 --chmod=0111 /output/dozzle /output/usr/bin/
+COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/home/homelab/
+COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/homelab/
+COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
+COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/data/
+COPY --from=dozzle_app --chown=homelab:homelab /output/data/ /output/data/
+
+### Final ###
+
+FROM scratch AS final
+USER root
+COPY --from=prefinal /output/ /
+ENV DOCKER_TLS_VERIFY="" \
+    DOZZLE_AUTH_PROVIDER="simple" \
+    DOZZLE_CERT="/certs/dozzle-cert.pem" \
+    DOZZLE_ENABLE_ACTIONS="false" \
+    DOZZLE_HOSTNAME="Placeholder" \
+    DOZZLE_KEY="/certs/dozzle-key.pem" \
+    DOZZLE_REMOTE_AGENT="dozzleagent-odroid-h3.matejhome.com:7007,dozzleagent-odroid-h4-ultra.matejhome.com:7007,dozzleagent-raspberry-pi-4b-2g.matejhome.com:7007,dozzleagent-raspberry-pi-4b-4g.matejhome.com:7007" \
+    HOME="/home/homelab" \
+    HOMELAB_CONTAINER_NAME="dozzle" \
+    HOMELAB_CONTAINER_VARIANT="default" \
+    PATH="/usr/bin:/bin:${PATH}" \
+    TZ="UTC"
+ARG HOMELAB_APP_FULLNAME="placeholder" \
+    HOMELAB_APP_SHORTNAME="placeholder" \
+    LABEL_REVISION="unknown"
+LABEL dev.dozzle.icon="none" \
+    org.opencontainers.image.authors="Matej Kosiarcik" \
+    org.opencontainers.image.description="${HOMELAB_APP_FULLNAME}" \
+    org.opencontainers.image.documentation="https://github.com/matejkosiarcik/homelab/blob/main/docker-compose/${HOMELAB_APP_SHORTNAME}/README.md" \
+    org.opencontainers.image.licenses="MIT" \
+    org.opencontainers.image.revision="${LABEL_REVISION}" \
+    org.opencontainers.image.source="https://github.com/matejkosiarcik/homelab" \
+    org.opencontainers.image.title="${HOMELAB_APP_SHORTNAME}" \
+    org.opencontainers.image.vendor="Matej Kosiarcik" \
+    org.opencontainers.image.version="1.0.0"
+USER homelab
+HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{url: 'cmd://dozzle healthcheck'}", "--endpoint", "{url: 'http://localhost:8080/healthcheck'}" ]
+ENTRYPOINT [ "dozzle" ]

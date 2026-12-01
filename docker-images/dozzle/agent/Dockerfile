@@ -120,9 +120,9 @@ ENV DOCKER_TLS_VERIFY="" \
     DOZZLE_AUTH_PROVIDER="simple" \
     DOZZLE_CERT="/certs/dozzle-cert.pem" \
     DOZZLE_ENABLE_ACTIONS="false" \
-    DOZZLE_HOSTNAME="Server" \
+    DOZZLE_HOSTNAME="Placeholder" \
     DOZZLE_KEY="/certs/dozzle-key.pem" \
-    DOZZLE_REMOTE_AGENT="dozzleagent-odroid-h3.matejhome.com:7007,dozzleagent-odroid-h4-ultra.matejhome.com:7007,dozzleagent-raspberry-pi-4b-2g.matejhome.com:7007,dozzleagent-raspberry-pi-4b-4g.matejhome.com:7007" \
+    DOZZLE_REMOTE_AGENT="" \
     HOME="/home/homelab" \
     HOMELAB_CONTAINER_NAME="dozzle" \
     HOMELAB_CONTAINER_VARIANT="default" \
@@ -142,5 +142,6 @@ LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.vendor="Matej Kosiarcik" \
     org.opencontainers.image.version="1.0.0"
 USER homelab
-HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{url: 'cmd://dozzle healthcheck'}" ]
+HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{url: 'cmd://dozzle healthcheck'}", "--endpoint", "{url: 'tcpl://:7007'}" ]
 ENTRYPOINT [ "dozzle" ]
+CMD [ "agent" ]

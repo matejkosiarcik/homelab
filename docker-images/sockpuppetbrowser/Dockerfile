@@ -114,4 +114,4 @@ LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.vendor="Matej Kosiarcik" \
     org.opencontainers.image.version="1.0.0"
 USER homelab
-HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{url: 'cmd://python3 /usr/src/app/docker-health-check.py --host http://localhost'}" ]
+HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{url: 'cmd://python3 /usr/src/app/docker-health-check.py --host http://localhost'}", "--endpoint", "{url: 'tcpl://:3000'}", "--endpoint", "{url: 'http://localhost:8080/stats'}" ]

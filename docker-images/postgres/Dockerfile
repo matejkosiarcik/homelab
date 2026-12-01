@@ -129,6 +129,6 @@ LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.vendor="Matej Kosiarcik" \
     org.opencontainers.image.version="1.0.0"
 USER homelab
-HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{url: 'cmd://pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}'}" ]
+HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{url: 'cmd://pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}'}", "--endpoint", "{url: 'tcpl://:5432'}" ]
 # ENTRYPOINT stays original
 CMD [ "postgres", "-c", "config_file=/homelab/postgresql.conf", "-c", "hba_file=/homelab/pg_hba.conf" ]
