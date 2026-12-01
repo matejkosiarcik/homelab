@@ -87,7 +87,7 @@ RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcach
     strip --strip-all --remove-section='.comment' '/go/bin/envsubst' && \
     mkdir -p '/output' && \
     mv '/go/bin/envsubst' '/output/envsubst' && \
-    chmod 0555 '/output/envsubst'
+    chmod 0111 '/output/envsubst'
 COPY ./docker-images/.shared/build-utils/validate-executable.sh /workdir/
 RUN sh './validate-executable.sh' '/output/envsubst'
 
@@ -101,7 +101,7 @@ WORKDIR /workdir
 RUN apk add --no-cache binutils file
 COPY --from=docker_cli_source /usr/local/bin/docker /output/docker
 RUN strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/output/docker' && \
-    chmod 0555 '/output/docker'
+    chmod 0111 '/output/docker'
 COPY ./docker-images/.shared/build-utils/validate-executable.sh /workdir/
 RUN sh './validate-executable.sh' '/output/docker'
 
@@ -212,7 +212,7 @@ RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcach
     mkdir -p '/output' && \
     RELEASE=1 bash -o pipefail -c 'source "./scripts/metadata.sh" && CGO_ENABLED="0" GOOS="linux" go build -installsuffix cgo -ldflags "$(runner_ldflags) -buildid= -s -w" -buildvcs=false -trimpath -o "/output/runwisp" "./cmd/runwisp"' && \
     strip --strip-all --remove-section='.comment' '/output/runwisp' && \
-    chmod 0555 '/output/runwisp'
+    chmod 0111 '/output/runwisp'
 WORKDIR /workdir
 COPY ./docker-images/.shared/build-utils/validate-executable.sh /workdir/
 RUN sh './validate-executable.sh' '/output/runwisp'

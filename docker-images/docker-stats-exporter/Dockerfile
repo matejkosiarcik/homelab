@@ -114,7 +114,7 @@ RUN mkdir -p '/output' && \
     make -j"$(getconf _NPROCESSORS_ONLN)" && \
     gcc -static -no-pie -Wl,--build-id=none,-z,noexecstack -o '/output/stunnel' src/stunnel-*.o -lssl -lcrypto -lz && \
     strip --strip-all --remove-section='.comment' '/output/stunnel' && \
-    chmod 0555 '/output/stunnel'
+    chmod 0111 '/output/stunnel'
 COPY ./docker-images/.shared/build-utils/validate-executable.sh /workdir/
 RUN sh '/workdir/validate-executable.sh' '/output/stunnel'
 
@@ -171,7 +171,7 @@ RUN tag="$(cat '/workdir/curl-tag.txt')" && \
     tar -xJf "${tmpdir}/curl.tar.xz" -C "${tmpdir}/curl.d" && \
     mkdir -p '/output' && \
     mv "${tmpdir}/curl.d/curl" '/output/curl' && \
-    chmod 0555 '/output/curl' && \
+    chmod 0111 '/output/curl' && \
     rm -rf "${tmpdir}"
 
 FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS healthcheck_build
@@ -184,7 +184,7 @@ RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcach
     mkdir -p '/output' && \
     CGO_ENABLED='0' GOOS='linux' go build -ldflags='-s -w -buildid=' -installsuffix cgo -o '/output/healthcheck' -buildvcs=false -trimpath . && \
     strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/output/healthcheck' && \
-    chmod 0555 '/output/healthcheck'
+    chmod 0111 '/output/healthcheck'
 COPY ./docker-images/.shared/build-utils/validate-executable.sh '/workdir/'
 RUN sh './validate-executable.sh' '/output/healthcheck'
 

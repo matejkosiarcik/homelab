@@ -79,7 +79,7 @@ RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcach
     mkdir -p '/output' && \
     CGO_ENABLED='0' GOOS='linux' go build -ldflags='-s -w -buildid=' -installsuffix cgo -o '/output/healthcheck' -buildvcs=false -trimpath . && \
     strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/output/healthcheck' && \
-    chmod 0555 '/output/healthcheck'
+    chmod 0111 '/output/healthcheck'
 COPY ./docker-images/.shared/build-utils/validate-executable.sh '/workdir/'
 RUN sh './validate-executable.sh' '/output/healthcheck'
 
@@ -243,7 +243,7 @@ RUN mkdir -p '/output' && \
     make -j"$(nproc)" unbound unbound-checkconf unbound-control && \
     cp -a './unbound' './unbound-checkconf' './unbound-control' '/output/' && \
     strip --strip-all --remove-section='.comment' '/output/unbound' '/output/unbound-checkconf' '/output/unbound-control' && \
-    chmod 0555 '/output/unbound' '/output/unbound-checkconf' '/output/unbound-control'
+    chmod 0111 '/output/unbound' '/output/unbound-checkconf' '/output/unbound-control'
 WORKDIR /workdir
 COPY ./docker-images/.shared/build-utils/validate-executable.sh /workdir/
 RUN sh '/workdir/validate-executable.sh' '/output/unbound' && \

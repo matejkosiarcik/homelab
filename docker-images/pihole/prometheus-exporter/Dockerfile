@@ -122,7 +122,7 @@ RUN tag="$(cat '/workdir/curl-tag.txt')" && \
     tar -xJf "${tmpdir}/curl.tar.xz" -C "${tmpdir}/curl.d" && \
     mkdir -p '/output' && \
     mv "${tmpdir}/curl.d/curl" '/output/curl' && \
-    chmod 0555 '/output/curl' && \
+    chmod 0111 '/output/curl' && \
     rm -rf "${tmpdir}"
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS package_ca_certificates
@@ -145,7 +145,7 @@ RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcach
     mkdir -p '/output' && \
     CGO_ENABLED='0' GOOS='linux' go build -ldflags='-s -w -buildid=' -installsuffix cgo -o '/output/healthcheck' -buildvcs=false -trimpath . && \
     strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/output/healthcheck' && \
-    chmod 0555 '/output/healthcheck'
+    chmod 0111 '/output/healthcheck'
 COPY ./docker-images/.shared/build-utils/validate-executable.sh '/workdir/'
 RUN sh './validate-executable.sh' '/output/healthcheck'
 
@@ -205,7 +205,7 @@ RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcach
     mkdir -p '/output' && \
     CGO_ENABLED='0' GOOS='linux' go build -installsuffix cgo -ldflags="-s -w -buildid= -X main.version=${version}" -buildvcs=false -trimpath -o '/output/pihole-exporter' 'github.com/eko/pihole-exporter' && \
     strip --strip-all --remove-section='.comment' '/output/pihole-exporter' && \
-    chmod 0555 '/output/pihole-exporter'
+    chmod 0111 '/output/pihole-exporter'
 COPY ./docker-images/.shared/build-utils/validate-executable.sh /workdir/
 RUN sh './validate-executable.sh' '/output/pihole-exporter'
 
