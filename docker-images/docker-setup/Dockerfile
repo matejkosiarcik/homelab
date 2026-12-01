@@ -4,6 +4,7 @@
 
 FROM gcr.io/distroless/static-debian13:latest@sha256:4c2cd1dee442c9a99924a378c7c126fac8fef14771579ef567c3f2bdd7a5122a AS user_setup_base
 USER root
+WORKDIR /workdir
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS user_setup
 USER root
@@ -36,6 +37,7 @@ RUN mkdir -p '/output' && \
 
 FROM docker:29.10.1@sha256:788c403e819858c41171119a6fa32ac79431d3ea5b50596a9712a5a7db5a1679 AS docker_cli_source
 USER root
+WORKDIR /workdir
 
 FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS docker_cli
 USER root
@@ -73,6 +75,7 @@ RUN apk add --no-cache tzdata && \
 
 FROM scratch AS homelab_dir
 USER root
+WORKDIR /workdir
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /etc/
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/
@@ -82,6 +85,7 @@ COPY --chown=homelab:homelab ./docker-images/docker-setup/entrypoint.sh ./docker
 
 FROM scratch AS prefinal
 USER root
+WORKDIR /workdir
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /etc/
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/etc/
