@@ -215,7 +215,7 @@ func TestFindProcess(t *testing.T) {
 		strconv.Itoa(os.Getpid() + 1): "/usr/bin/inotifywait\x00--monitor\x00/path\x00",
 		strconv.Itoa(os.Getpid() + 2): "/usr/bin/samba_statusd\x00",
 		strconv.Itoa(os.Getpid() + 3): "",
-		"not-a-pid":                   "/homelab/bin/ignored\x00",
+		"not-a-pid":                   "/usr/bin/ignored\x00",
 	} {
 		dir := filepath.Join(procDir, pid)
 		if err := os.Mkdir(dir, 0o700); err != nil {
@@ -256,7 +256,7 @@ func TestFindProcessIgnoresSelf(t *testing.T) {
 		}
 	}
 
-	writeProcess(os.Getpid(), "/homelab/bin/healthcheck\x00self-argument\x00")
+	writeProcess(os.Getpid(), "/usr/bin/healthcheck\x00self-argument\x00")
 	if err := findProcess(procDir, "healthcheck", ""); err == nil {
 		t.Error("healthcheck must not match itself")
 	}
@@ -264,7 +264,7 @@ func TestFindProcessIgnoresSelf(t *testing.T) {
 		t.Error("healthcheck must not match itself by argument")
 	}
 
-	writeProcess(os.Getpid()+1, "/homelab/bin/healthcheck\x00other-argument\x00")
+	writeProcess(os.Getpid()+1, "/usr/bin/healthcheck\x00other-argument\x00")
 	if err := findProcess(procDir, "healthcheck", "other-argument"); err != nil {
 		t.Errorf("another matching process must be detected: %v", err)
 	}
