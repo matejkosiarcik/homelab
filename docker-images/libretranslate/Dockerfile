@@ -146,7 +146,7 @@ WORKDIR /homelab
 ENV HOME="/home/homelab" \
     HOMELAB_CONTAINER_NAME="libretranslate" \
     HOMELAB_CONTAINER_VARIANT="default" \
-    PATH="/homelab/bin:/usr/bin:/bin:/homelab/python-vendor/bin:${PATH}" \
+    PATH="/usr/bin:/bin:/homelab/python-vendor/bin:${PATH}" \
     PYTHONPATH="/homelab/python-vendor" \
     TZ="UTC"
 ARG HOMELAB_APP_FULLNAME="placeholder" \

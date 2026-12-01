@@ -108,7 +108,7 @@ ENV ERR_ERL_UNEXPECTED_X_FORWARDED_FOR="false" \
     HOME="/home/homelab" \
     HOMELAB_CONTAINER_NAME="actualbudget" \
     HOMELAB_CONTAINER_VARIANT="default" \
-    PATH="/homelab/bin:/nodejs/bin:/usr/bin:/bin:${PATH}" \
+    PATH="/nodejs/bin:/usr/bin:/bin:${PATH}" \
     TZ="UTC"
 WORKDIR /homelab/app
 ARG HOMELAB_APP_FULLNAME="placeholder" \

@@ -143,7 +143,7 @@ ENV HOME="/home/homelab" \
     HOMELAB_CONTAINER_NAME="gitcache" \
     HOMELAB_CONTAINER_VARIANT="default" \
     NODE_OPTIONS="--dns-result-order=ipv4first" \
-    PATH="/homelab/bin:/nodejs/bin:/usr/bin:/bin:${PATH}" \
+    PATH="/nodejs/bin:/usr/bin:/bin:${PATH}" \
     PGPASSWORD="" \
     REDIS_PASSWORD="" \
     TZ="UTC"

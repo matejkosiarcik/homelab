@@ -179,7 +179,7 @@ WORKDIR /homelab
 ENV HOME="/home/homelab" \
     HOMELAB_CONTAINER_NAME="unbound-prometheus-exporter" \
     HOMELAB_CONTAINER_VARIANT="default" \
-    PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
+    PATH="/usr/bin:/bin:${PATH}" \
     TZ="UTC"
 ARG HOMELAB_APP_FULLNAME="placeholder" \
     HOMELAB_APP_SHORTNAME="placeholder" \

@@ -105,7 +105,7 @@ ENV AMQP_EXCHANGE_NAME="app-analyzer-default" \
     HOMELAB_CONTAINER_NAME="reportportal-analyzer" \
     HOMELAB_CONTAINER_VARIANT="default" \
     LOGGING_LEVEL="info" \
-    PATH="/homelab/bin:/usr/bin:${PATH}" \
+    PATH="/usr/bin:${PATH}" \
     TZ="UTC"
 
 ARG HOMELAB_APP_FULLNAME="placeholder" \

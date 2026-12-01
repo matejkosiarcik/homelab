@@ -384,7 +384,7 @@ ENV FAVICON_PASSWORD="" \
     HOMELAB_CONTAINER_NAME="favicons" \
     HOMELAB_CONTAINER_VARIANT="default" \
     NODE_OPTIONS="--dns-result-order=ipv4first" \
-    PATH="/homelab/bin:/nodejs/bin:/usr/bin:/bin:/homelab/imagemagick/bin:${PATH}" \
+    PATH="/nodejs/bin:/usr/bin:/bin:/homelab/imagemagick/bin:${PATH}" \
     TZ="UTC"
 ARG HOMELAB_APP_FULLNAME="placeholder" \
     HOMELAB_APP_SHORTNAME="placeholder" \

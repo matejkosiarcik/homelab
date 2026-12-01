@@ -218,7 +218,7 @@ WORKDIR /homelab
 ENV HOME="/home/homelab" \
     HOMELAB_CONTAINER_NAME="script-setup" \
     HOMELAB_CONTAINER_VARIANT="default" \
-    PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
+    PATH="/usr/bin:/bin:${PATH}" \
     SPEEDTEST_RUN_TOKEN="" \
     TZ="UTC"
 ARG HOMELAB_APP_FULLNAME="placeholder" \

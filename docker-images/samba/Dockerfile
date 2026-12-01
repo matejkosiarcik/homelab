@@ -277,7 +277,7 @@ COPY --from=prefinal /output/ /
 WORKDIR /homelab
 ENV HOMELAB_CONTAINER_NAME="samba" \
     HOMELAB_CONTAINER_VARIANT="default" \
-    PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
+    PATH="/usr/bin:/bin:${PATH}" \
     SAMBA_GROUP="homelab" \
     SAMBA_PASSWORD="" \
     SAMBA_USERNAME="homelab" \

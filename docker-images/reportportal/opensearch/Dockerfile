@@ -125,7 +125,7 @@ ENV bootstrap.memory_lock="true" \
     OPENSEARCH_JAVA_OPTS="-Xms512m -Xmx512m" \
     OPENSEARCH_TMPDIR="/tmp/exec" \
     plugins.security.disabled="true" \
-    PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
+    PATH="/usr/bin:/bin:${PATH}" \
     TZ="UTC"
 
 # Port 9200 - OpenSearch HTTP API

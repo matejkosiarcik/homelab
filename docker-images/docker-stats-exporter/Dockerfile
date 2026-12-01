@@ -257,7 +257,7 @@ ENV DOCKER_HOST="tcp://docker-sockguard:2375" \
     HOMELAB_CONTAINER_NAME="docker-stats-exporter" \
     HOMELAB_CONTAINER_VARIANT="default" \
     NODE_OPTIONS="--dns-result-order=ipv4first" \
-    PATH="/homelab/bin:/nodejs/bin:/usr/bin:/bin:${PATH}" \
+    PATH="/nodejs/bin:/usr/bin:/bin:${PATH}" \
     TZ="UTC"
 ARG HOMELAB_APP_FULLNAME="placeholder" \
     HOMELAB_APP_SHORTNAME="placeholder" \

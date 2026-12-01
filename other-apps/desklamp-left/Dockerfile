@@ -57,7 +57,7 @@ COPY --chown=homelab:homelab --chmod=0444 ./desklamp-left.ino /output/homelab/de
 ### Final ###
 
 FROM arduinoci/ci-arduino-cli:v1.6.0@sha256:d4fdf0bc45ae10499084aaeb825e51db847bd068246a28b60a00a35a4c092593 AS final
-ENV PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
+ENV PATH="/usr/bin:/bin:${PATH}" \
     TZ="UTC"
 LABEL build.user="matejkosiarcik" \
     dev.dozzle.icon="none"
