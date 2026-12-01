@@ -155,7 +155,7 @@ COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/bin/
 COPY --from=healthcheck_build --chown=homelab:homelab --chmod=0555 /output/healthcheck /homelab/bin/
-COPY --chown=homelab:homelab ./docker-images/adventurelog/backend/crontab.cron /homelab/
+COPY --chown=homelab:homelab --chmod=0444 ./docker-images/adventurelog/backend/crontab.cron /homelab/
 
 FROM scratch AS prefinal
 USER root

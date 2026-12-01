@@ -210,7 +210,9 @@ COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/certs/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/logs/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/bin/
 COPY --from=healthcheck_build --chown=homelab:homelab --chmod=0555 /output/healthcheck /homelab/bin/
-COPY --chown=homelab:homelab ./docker-images/.shared/cron-utils/cron-wrapper.sh ./docker-images/.shared/cron-utils/entrypoint.sh ./docker-images/certbot/crontab.cron ./docker-images/certbot/main.sh ./docker-images/certbot/certbot-hook-after.sh ./docker-images/certbot/certbot-hook-before.sh /homelab/
+COPY --chown=homelab:homelab ./docker-images/.shared/cron-utils/cron-wrapper.sh ./docker-images/.shared/cron-utils/entrypoint.sh /homelab/
+COPY --chown=homelab:homelab --chmod=0444 ./docker-images/certbot/crontab.cron /homelab/
+COPY --chown=homelab:homelab ./docker-images/certbot/main.sh ./docker-images/certbot/certbot-hook-after.sh ./docker-images/certbot/certbot-hook-before.sh /homelab/
 
 FROM scratch AS prefinal
 USER root
@@ -225,7 +227,7 @@ COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/home/
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/usr/share/zoneinfo/
 COPY --from=package_tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr/share/zoneinfo/
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/etc/ssl/certs/
-COPY --from=package_ca_certificates --chown=0:0 /etc/ssl/certs/ca-certificates.crt /output/etc/ssl/certs/
+COPY --from=package_ca_certificates --chown=0:0 --chmod=0444 /etc/ssl/certs/ca-certificates.crt /output/etc/ssl/certs/
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/usr/bin/
 COPY --from=supercronic_build --chown=0:0 --chmod=0555 /output/supercronic /output/usr/bin/
 COPY --from=package_curl_final --chown=0:0 --chmod=0555 /output/curl /output/usr/bin/

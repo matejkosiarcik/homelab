@@ -87,7 +87,7 @@ COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/home/home
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/app/
-COPY --chown=homelab:homelab ./docker-images/gotify/app/gotify-server.env /output/app/
+COPY --chown=homelab:homelab --chmod=0444 ./docker-images/gotify/app/gotify-server.env /output/app/
 
 ### Final ###
 

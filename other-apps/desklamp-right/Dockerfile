@@ -49,8 +49,10 @@ COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/home/
 COPY --from=package_tzdata --chown=0:0 /homelab/zoneinfo/ /output/usr/share/zoneinfo/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/home/homelab/
-COPY --chown=homelab:homelab ./libraries.txt /output/homelab/
-COPY --chown=homelab:homelab ./desklamp-right.ino /output/homelab/desklamp-right/
+COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/homelab/
+COPY --chown=homelab:homelab --chmod=0444 ./libraries.txt /output/homelab/
+COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/homelab/desklamp-right/
+COPY --chown=homelab:homelab --chmod=0444 ./desklamp-right.ino /output/homelab/desklamp-right/
 
 ### Final ###
 

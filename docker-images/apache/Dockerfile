@@ -250,12 +250,13 @@ COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/certs/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/logs/
-COPY --from=empty_file --chown=homelab:homelab /output/empty.txt /homelab/users/empty.htpasswd
+COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/users/
+COPY --from=empty_file --chown=homelab:homelab --chmod=0444 /output/empty.txt /homelab/users/empty.htpasswd
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/bin/
 COPY --from=healthcheck_build --chown=homelab:homelab --chmod=0555 /output/healthcheck /homelab/bin/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/www/
 COPY --chown=homelab:homelab ./docker-images/apache/www/ /homelab/www/
-COPY --from=htaccess_config_3 --chown=homelab:homelab /output/.htaccess /homelab/www/
+COPY --from=htaccess_config_3 --chown=homelab:homelab --chmod=0444 /output/.htaccess /homelab/www/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/www/.apache/errors/
 COPY --from=errors_build --chown=homelab:homelab /output/dist/out/ /homelab/www/.apache/errors/
 COPY --chown=homelab:homelab ./docker-images/apache/entrypoint.sh ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
@@ -276,7 +277,7 @@ COPY --from=package_tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr/s
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/home/homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
-COPY --from=apache_config_3 --chown=homelab:homelab /output/apache.conf /output/etc/apache2/sites-enabled/
+COPY --from=apache_config_3 --chown=homelab:homelab --chmod=0444 /output/apache.conf /output/etc/apache2/sites-enabled/
 
 ### Final ###
 

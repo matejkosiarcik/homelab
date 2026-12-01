@@ -84,7 +84,7 @@ COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/bin/
 COPY --from=healthcheck_build --chown=homelab:homelab --chmod=0555 /output/healthcheck /homelab/bin/
 COPY --chown=homelab:homelab ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/config/
-COPY --chown=homelab:homelab ./docker-images/homeassistant/config/configuration.yaml /homelab/config/
+COPY --chown=homelab:homelab --chmod=0444 ./docker-images/homeassistant/config/configuration.yaml /homelab/config/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/config/custom/
 COPY --chown=homelab:homelab ./docker-images/homeassistant/config/custom/ /homelab/config/custom/
 

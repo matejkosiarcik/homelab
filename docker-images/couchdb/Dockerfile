@@ -112,7 +112,8 @@ COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/original
 COPY --from=runtime_dirs --chown=homelab:homelab /homelab/original/ /homelab/original/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/bin/
 COPY --from=healthcheck_build --chown=homelab:homelab --chmod=0555 /output/healthcheck /homelab/bin/
-COPY --chown=homelab:homelab ./docker-images/couchdb/jwt.ini /homelab/original/opt/couchdb/etc/local.d/
+COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/original/opt/couchdb/etc/local.d/
+COPY --chown=homelab:homelab --chmod=0444 ./docker-images/couchdb/jwt.ini /homelab/original/opt/couchdb/etc/local.d/
 
 FROM scratch AS prefinal
 USER root
