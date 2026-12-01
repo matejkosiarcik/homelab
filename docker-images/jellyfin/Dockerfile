@@ -31,10 +31,12 @@ WORKDIR /workdir
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_dir
 USER root
+WORKDIR /workdir
 RUN mkdir -p '/output/empty.d'
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_file
 USER root
+WORKDIR /workdir
 RUN mkdir -p '/output' && \
     touch '/output/empty.txt'
 
