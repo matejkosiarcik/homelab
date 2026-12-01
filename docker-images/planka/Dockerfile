@@ -100,7 +100,7 @@ COPY --from=healthcheck_build --chown=0:0 --chmod=0111 /output/healthcheck /outp
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/home/homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
-COPY --from=entrypoint --chown=homelab:homelab --chmod=0555 /output/entrypoint-final.sh /output/usr/local/bin/docker-entrypoint.sh
+COPY --from=entrypoint --chown=homelab:homelab --chmod=0500 /output/entrypoint-final.sh /output/usr/local/bin/docker-entrypoint.sh
 
 ### Final ###
 

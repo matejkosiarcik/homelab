@@ -169,7 +169,7 @@ COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/dist/
 COPY --from=nodejs_backend_build --chown=homelab:homelab /output/dist/ /homelab/dist/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/www/
 COPY --from=nodejs_frontend_build --chown=homelab:homelab /output/dist/ /homelab/www/
-COPY --chown=homelab:homelab --chmod=0555 ./docker-images/prebudget/main.sh /homelab/
+COPY --chown=homelab:homelab --chmod=0500 ./docker-images/prebudget/main.sh /homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/icons/
 COPY --chown=homelab:homelab ./docker-images/prebudget/icons/favicon.png ./docker-images/prebudget/icons/favicon.ico /homelab/icons/
 

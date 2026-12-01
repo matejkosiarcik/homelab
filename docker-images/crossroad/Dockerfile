@@ -227,7 +227,7 @@ COPY --from=healthcheck_build --chown=0:0 --chmod=0111 /output/healthcheck /outp
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/home/homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
-COPY --from=entrypoint --chown=homelab:homelab --chmod=0555 /output/entrypoint-final.sh /output/usr/local/bin/docker-entrypoint.sh
+COPY --from=entrypoint --chown=homelab:homelab --chmod=0500 /output/entrypoint-final.sh /output/usr/local/bin/docker-entrypoint.sh
 ARG CROSSROAD_TYPE="placeholder"
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/app/public/icons/
 COPY --chown=homelab:homelab ./docker-images/crossroad/icons/${CROSSROAD_TYPE}/ /output/app/public/icons/

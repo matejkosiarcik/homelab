@@ -151,7 +151,7 @@ COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/app/public/icons/
 COPY --chown=homelab:homelab ./docker-images/homepage/app/icons/ /output/app/public/icons/
-COPY --from=entrypoint --chown=homelab:homelab --chmod=0555 /output/entrypoint-final.sh /output/usr/local/bin/docker-entrypoint.sh
+COPY --from=entrypoint --chown=homelab:homelab --chmod=0500 /output/entrypoint-final.sh /output/usr/local/bin/docker-entrypoint.sh
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/app/config/logs/
 
 ### Final ###

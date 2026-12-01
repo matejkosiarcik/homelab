@@ -68,7 +68,8 @@ COPY --from=empty_dir --chown=0:0 /output/empty.d/ /etc/
 COPY --from=user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /etc/
 COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/
-COPY --chown=homelab:homelab --chmod=0555 ./docker-images/kiwix/entrypoint.sh ./docker-images/kiwix/main.sh /homelab/
+COPY --chown=homelab:homelab --chmod=0555 ./docker-images/kiwix/main.sh /homelab/
+COPY --chown=homelab:homelab --chmod=0500 ./docker-images/kiwix/entrypoint.sh /homelab/
 COPY --chown=homelab:homelab --chmod=0444 ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/default-data/
 COPY --chown=homelab:homelab ./docker-images/kiwix/empty.zim /homelab/default-data/
