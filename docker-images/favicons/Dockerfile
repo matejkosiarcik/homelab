@@ -165,12 +165,14 @@ RUN tag="$(cat '/workdir/imagemagick-tag.txt')" && \
     encoded_tag="$(printf '%s\n' "${tag}" | sed 's~@~%40~g')" && \
     asset="ImageMagick-${version}-anylinux-$(uname -m).AppImage" && \
     tmpdir="$(mktemp -d)" && \
-    curl --fail --silent --show-error --location --retry 3 --retry-connrefused --retry-max-time 60 \
+    curl --fail --silent --show-error --location --retry 5 --retry-connrefused --retry-max-time 60 \
         --output "${tmpdir}/release.html" \
         "https://github.com/pkgforge-dev/ImageMagick-AppImage/releases/expanded_assets/${encoded_tag}" && \
     expected_sha256="$(grep --fixed-strings "aria-label=\"Copy to clipboard digest for ${asset}\"" "${tmpdir}/release.html" | sed -nE 's/.*value="sha256:([0-9a-f]{64})".*/\1/p')" && \
     test "${#expected_sha256}" -eq 64 && \
-    curl --fail --silent --show-error --location --retry 3 --retry-connrefused --retry-max-time 60 --output "${tmpdir}/ImageMagick.AppImage" "https://github.com/pkgforge-dev/ImageMagick-AppImage/releases/download/${encoded_tag}/${asset}" && \
+    curl --fail --silent --show-error --location --retry 5 --retry-connrefused --retry-max-time 60 \
+        --output "${tmpdir}/ImageMagick.AppImage" \
+        "https://github.com/pkgforge-dev/ImageMagick-AppImage/releases/download/${encoded_tag}/${asset}" && \
     printf '%s  %s\n' "${expected_sha256}" "${tmpdir}/ImageMagick.AppImage" >"${tmpdir}/ImageMagick.AppImage.sha256" && \
     sha256sum --check --status "${tmpdir}/ImageMagick.AppImage.sha256" && \
     chmod a+x "${tmpdir}/ImageMagick.AppImage" && \

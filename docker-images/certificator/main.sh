@@ -75,7 +75,9 @@ get_prod_certificate() {
     tmpdir="$(mktemp -d)"
 
     # Download certificates
-    curl --fail --silent --show-error --output "${tmpdir}/certificate.tar.xz" --user "homelab-viewer:${CERTBOT_HOMELAB_VIEWER_PASSWORD}" 'https://certbot.matejhome.com/files/download/certificate.tar.xz'
+    curl --fail --silent --show-error --retry 2 --retry-connrefused --retry-max-time 10 --user "homelab-viewer:${CERTBOT_HOMELAB_VIEWER_PASSWORD}" \
+        --output "${tmpdir}/certificate.tar.xz" \
+        'https://certbot.matejhome.com/files/download/certificate.tar.xz'
 
     # Extract certificates
     mkdir -p "${tmpdir}/certs"
@@ -94,9 +96,11 @@ check_certbot_availability() {
     log INFO 'Checking certbot availability'
     export CERTBOT_HOMELAB_VIEWER_PASSWORD
     # shellcheck disable=SC2016
-    if timeout 45s sh -c '
+    if timeout 60s sh -c '
         set -euf
-        until curl --fail --silent --show-error --output "/dev/null" --user "homelab-viewer:${CERTBOT_HOMELAB_VIEWER_PASSWORD}" "https://certbot.matejhome.com/files/download/certificate.tar.xz"; do
+        until curl --fail --silent --show-error --retry 2 --retry-connrefused --retry-max-time 10 --user "homelab-viewer:${CERTBOT_HOMELAB_VIEWER_PASSWORD}" \
+            --output "/dev/null" \
+            "https://certbot.matejhome.com/files/download/certificate.tar.xz"; do
             sleep 5
         done
     '; then

@@ -222,7 +222,7 @@ WORKDIR /workdir
 RUN apk add --no-cache --no-progress build-base ca-certificates curl expat-dev expat-static file binutils libcap-utils libevent-dev libevent-static linux-headers openssl-dev openssl-libs-static
 COPY --from=unbound_gitman /output/unbound-version.txt /workdir/
 RUN unbound_version="$(cat '/workdir/unbound-version.txt')" && \
-    curl --fail --silent --show-error --location --retry 3 --retry-connrefused --retry-max-time 60 \
+    curl --fail --silent --show-error --location --retry 5 --retry-connrefused --retry-max-time 60 \
         --output '/workdir/unbound.tar.gz' "https://nlnetlabs.nl/downloads/unbound/unbound-${unbound_version}.tar.gz" && \
     mkdir -p '/workdir/unbound' && \
     tar -xzf '/workdir/unbound.tar.gz' --strip-components=1 -C '/workdir/unbound' && \

@@ -173,12 +173,14 @@ COPY --from=package_curl_version /output/curl-tag.txt /workdir/
 RUN tag="$(cat '/workdir/curl-tag.txt')" && \
     asset="curl-linux-$(uname -m)-glibc-${tag}.tar.xz" && \
     tmpdir="$(mktemp -d)" && \
-    curl --fail --silent --show-error --location --retry 3 --retry-connrefused --retry-max-time 60 \
+    curl --fail --silent --show-error --location --retry 5 --retry-connrefused --retry-max-time 60 \
         --output "${tmpdir}/release.html" \
         "https://github.com/stunnel/static-curl/releases/expanded_assets/${tag}" && \
     expected_sha256="$(grep --fixed-strings "aria-label=\"Copy to clipboard digest for ${asset}\"" "${tmpdir}/release.html" | sed -nE 's/.*value="sha256:([0-9a-f]{64})".*/\1/p')" && \
     test "${#expected_sha256}" -eq 64 && \
-    curl --fail --silent --show-error --location --retry 3 --retry-connrefused --retry-max-time 60 --output "${tmpdir}/curl.tar.xz" "https://github.com/stunnel/static-curl/releases/download/${tag}/${asset}" && \
+    curl --fail --silent --show-error --location --retry 5 --retry-connrefused --retry-max-time 60 \
+        --output "${tmpdir}/curl.tar.xz" \
+        "https://github.com/stunnel/static-curl/releases/download/${tag}/${asset}" && \
     printf '%s  %s\n' "${expected_sha256}" "${tmpdir}/curl.tar.xz" >"${tmpdir}/curl.tar.xz.sha256" && \
     sha256sum --check --status "${tmpdir}/curl.tar.xz.sha256" && \
     mkdir -p "${tmpdir}/curl.d" && \
