@@ -36,6 +36,20 @@ RUN mkdir -p '/output' && \
 
 ### Dependencies ###
 
+FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS healthcheck_build
+USER root
+WORKDIR /workdir
+RUN apk add --no-cache binutils file
+COPY ./docker-images/.shared/healthcheck/main.go ./docker-images/.shared/healthcheck/go.mod ./docker-images/.shared/healthcheck/go.sum /workdir/
+RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
+    --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
+    mkdir -p '/output' && \
+    CGO_ENABLED='0' GOOS='linux' go build -ldflags='-s -w -buildid=' -installsuffix cgo -o '/output/healthcheck' -buildvcs=false -trimpath . && \
+    strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/output/healthcheck' && \
+    chmod 0111 '/output/healthcheck'
+COPY ./docker-images/.shared/build-utils/validate-executable.sh '/workdir/'
+RUN sh './validate-executable.sh' '/output/healthcheck'
+
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS package_ca_certificates
 USER root
 WORKDIR /workdir
@@ -89,6 +103,7 @@ COPY --from=package_tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr/s
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/etc/ssl/certs/
 COPY --from=package_ca_certificates --chown=0:0 --chmod=0444 /etc/ssl/certs/ca-certificates.crt /output/etc/ssl/certs/
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/usr/bin/
+COPY --from=healthcheck_build --chown=0:0 --chmod=0111 /output/healthcheck /output/usr/bin/
 COPY --from=dozzle_app --chown=0:0 --chmod=0111 /output/dozzle /output/usr/bin/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/home/homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/homelab/
@@ -127,5 +142,5 @@ LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.vendor="Matej Kosiarcik" \
     org.opencontainers.image.version="1.0.0"
 USER homelab
-HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "dozzle", "healthcheck" ]
+HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{url: 'cmd://dozzle healthcheck'}" ]
 ENTRYPOINT [ "dozzle" ]
