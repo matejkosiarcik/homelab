@@ -60,7 +60,7 @@ COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 ### Final ###
 
 # hadolint ignore=DL3029
-FROM --platform=linux/amd64 postgis/postgis:19-3.7@sha256:fb3b0686833282d392a6af200c6c5234ed2d671ef372fa245106ec39b5c95945 AS final
+FROM --platform=linux/amd64 postgis/postgis:19-3.7@sha256:69f4cb18ec13509d1f0c6888c72000c6326bfd62e35bea636c93076f0c4b4156 AS final
 ARG HOMELAB_APP_FULLNAME="placeholder" \
     HOMELAB_APP_SHORTNAME="placeholder" \
     LABEL_REVISION="unknown"
