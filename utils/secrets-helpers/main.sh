@@ -1500,7 +1500,7 @@ planka)
     # Preload #
     matej_password="$(load_secret ".${app_full_name_key}.app.matej_user" dev=default)"
     if [ "${mode}" = 'dev' ]; then
-        matej_email='matej@localhost'
+        matej_email='matej@localhost.matejhome.com'
     else
         matej_email='matej@matejhome.com'
     fi
