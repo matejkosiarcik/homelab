@@ -63,7 +63,10 @@ const urlsConfig = JSON.parse(fs.readFileSync('urls.json', 'utf8')) as UrlsConfi
 const fileCache = new Map<string, Buffer>();
 
 function upstreamUrl(imagePath: string): string {
-    const app = urlsConfig.apps.find((app) => app.type == appType)!;
+    const app = urlsConfig.apps.find((app) => app.type == appType);
+    if (!app) {
+        throw new Error(`No favicon configuration for app type ${appType}`);
+    }
     const faviconPath = app.favicons.default || imagePath;
 
     if (faviconPath.startsWith('@')) {

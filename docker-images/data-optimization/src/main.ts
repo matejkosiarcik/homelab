@@ -38,7 +38,7 @@ function hashFile(filepath: string): Promise<string> {
         const stream = fs.createReadStream(filepath);
         stream.on('data', chunk => hash.update(chunk));
         stream.on('end', () => resolve(hash.digest('hex')));
-        stream.on('error', () => reject());
+        stream.on('error', (error) => reject(error));
     });
 }
 
@@ -516,7 +516,10 @@ async function processFile(relativeFilepath: string) {
 
 void (async () => {
     const snapshotDirectories = await fsx.readdir(snapshotsDirectory, { withFileTypes: false, recursive: false });
-    const lastSnapshotDirectory = snapshotDirectories.filter((el) => /^zfs-auto-snap_hourly-[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]+$/.test(el)).toSorted((lhs, rhs) => lhs.localeCompare(rhs)).at(-1)!;
+    const lastSnapshotDirectory = snapshotDirectories.filter((el) => /^zfs-auto-snap_hourly-[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]+$/.test(el)).toSorted((lhs, rhs) => lhs.localeCompare(rhs)).at(-1);
+    if (!lastSnapshotDirectory) {
+        throw new Error(`No hourly ZFS snapshot found under ${snapshotsDirectory}`);
+    }
 
     for (const dataDirectory of dataDirectories) {
         sourceDirectory = path.join(snapshotsDirectory, lastSnapshotDirectory, dataDirectory);

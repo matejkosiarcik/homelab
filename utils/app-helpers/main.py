@@ -196,7 +196,7 @@ def load_env_file(env_path):
     """
     with open(env_path, "r", encoding="utf-8") as file:
         for line in file:
-            line = re.sub(r"#.*$", "", line).strip()
+            line = re.sub(r"^(?:export )?(.+?)(?:#.*)?$", r"\1", line).strip()
             if line == "":
                 continue
             key, value = line.split("=", 1)
