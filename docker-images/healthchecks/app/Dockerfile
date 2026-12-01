@@ -89,7 +89,7 @@ COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/opt/healthchecks/static-collected/img/
 COPY --chown=homelab:homelab ./docker-images/healthchecks/app/icons/healthchecks.png /output/opt/healthchecks/static-collected/img/custom-healthchecks.png
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/usr/bin/
-COPY --from=healthcheck_build --chown=0:0 --chmod=0555 /output/healthcheck /output/usr/bin/
+COPY --from=healthcheck_build --chown=0:0 --chmod=0111 /output/healthcheck /output/usr/bin/
 
 ### Final ###
 

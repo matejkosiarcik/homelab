@@ -233,7 +233,7 @@ COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/app/publi
 COPY --chown=homelab:homelab ./docker-images/crossroad/favicon/ /output/app/public/icons/favicon/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/app/config/logs/
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/usr/bin/
-COPY --from=healthcheck_build --chown=0:0 --chmod=0555 /output/healthcheck /output/usr/bin/
+COPY --from=healthcheck_build --chown=0:0 --chmod=0111 /output/healthcheck /output/usr/bin/
 
 ### Final ###
 

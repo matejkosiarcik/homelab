@@ -62,7 +62,7 @@ USER 0
 WORKDIR /workdir
 RUN --mount=type=bind,from=user_setup,source=/etc/passwd,target=/etc/passwd,readonly \
     --mount=type=bind,from=busybox,source=/bin/busybox,target=/busybox,readonly \
-    ["/busybox", "sh", "-c", "/busybox mkdir -p '/output/app' && /busybox cp -a '/app/.' '/output/app/'"]
+    ["/busybox", "sh", "-c", "/busybox mkdir -p '/output/app' && /busybox cp -a '/app/.' '/output/app/' && /busybox chmod 0111 '/output/app/vikunja/vikunja'"]
 
 ### Prefinal ###
 

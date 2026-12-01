@@ -131,8 +131,8 @@ RUN mkdir -p '/approot/bin' '/approot/lib' '/approot/usr/bin' '/approot/usr/lib'
     ln -s '../bin/haproxy' '/approot/usr/sbin/haproxy' && \
     cp -a /usr/lib/libcrypto.so.* /usr/lib/libpcre2-8.so.* /usr/lib/libssl.so.* /usr/lib/libz.so.* '/approot/usr/lib/' && \
     cp -L /usr/lib/liblua-*.so.* '/approot/usr/lib/' && \
-    find '/approot/bin' -type f -exec chmod 0555 {} \; && \
-    chmod 0555 '/approot/usr/bin/haproxy' && \
+    find '/approot/bin' -type f -exec chmod 0111 {} \; && \
+    chmod 0111 '/approot/usr/bin/haproxy' && \
     mkdir -p '/output' && \
     cp -a '/docker-entrypoint.sh' '/output/docker-entrypoint.sh'
 
@@ -186,11 +186,11 @@ COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/usr/share/zoneinfo/
 COPY --from=package_tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr/share/zoneinfo/
 COPY --from=app_final --chown=0:0 /output/approot/ /output/
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/usr/bin/
-COPY --from=stunnel_build --chown=0:0 --chmod=0555 /output/stunnel /output/usr/bin/stunnel
+COPY --from=stunnel_build --chown=0:0 --chmod=0111 /output/stunnel /output/usr/bin/stunnel
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/home/homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
-COPY --from=healthcheck_build --chown=0:0 --chmod=0555 /output/healthcheck /output/usr/bin/
+COPY --from=healthcheck_build --chown=0:0 --chmod=0111 /output/healthcheck /output/usr/bin/
 
 ### Final ###
 
