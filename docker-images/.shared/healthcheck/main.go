@@ -14,6 +14,7 @@ import (
 	"net/netip"
 	"net/url"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -43,6 +44,7 @@ type healthcheckArgs struct {
 	Insecure             bool    `json:"insecure" yaml:"insecure"`
 	NoRedirect           bool    `json:"noRedirect" yaml:"noRedirect"`
 	MaxRedirects         *int    `json:"maxRedirects" yaml:"maxRedirects"`
+	Timeout              string  `json:"timeout" yaml:"timeout"`
 	ProcessArgument      string  `json:"processArgument" yaml:"processArgument"`
 	TLSServerCACert      string  `json:"tlsServerCACert" yaml:"tlsServerCACert"`
 	TLSClientCert        string  `json:"tlsClientCert" yaml:"tlsClientCert"`
@@ -59,7 +61,7 @@ type commandArgs struct {
 
 func (commandArgs) Epilogue() string {
 	return `Endpoint JSON or YAML fields:
-		url                    Required file, http, https, tcp, tcpl, udpl, or process URL; expands ${NAME} and ${NAME:-default}
+		url                    Required cmd, file, http, https, tcp, tcpl, udpl, or process URL; expands ${NAME} and ${NAME:-default}
 		method                 HTTP method (default: GET)
 		body                   Exact response or file body
 		bodyRegex              Regular expression for the response or file body
@@ -68,6 +70,7 @@ func (commandArgs) Epilogue() string {
 		insecure               Skip TLS certificate verification (default: false)
 		noRedirect             Check the response without following redirects (default: false; redirect targets are still validated)
 		maxRedirects           Maximum redirects to follow (default: 10; 0 rejects redirects unless noRedirect is true)
+		timeout                Endpoint timeout as a duration, e.g. "10s" (default: 5s)
 		processArgument        Require an exact argument in a process URL check
 		tlsServerCACert        PEM server CA certificate path
 		tlsClientCert          PEM client certificate path
@@ -77,6 +80,8 @@ func (commandArgs) Epilogue() string {
 		basicAuthUsernameEnv   Environment variable containing the username
 		basicAuthPasswordEnv   Environment variable containing the password
 	Remote hosts must be localhost, 127.0.0.1, ::1, an RFC 1918 IPv4 address, a single-label name resolving to one of those addresses, or a subdomain of matejhome.com.
+	A cmd:// URL runs the command directly, with whitespace-separated arguments and shell-style quotes and escapes; shell operators are not interpreted.
+	Command URL environment variables are expanded within each argument after splitting.
 	Use at most one of body, bodyRegex, and bodyJSON per endpoint.`
 }
 
@@ -107,20 +112,12 @@ func (args *healthcheckArgs) UnmarshalText(data []byte) error {
 	if endpoint.URL == "" {
 		return errors.New("endpoint url is required")
 	}
-	var missingVariable string
-	endpoint.URL = urlEnvironmentVariable.ReplaceAllStringFunc(endpoint.URL, func(placeholder string) string {
-		parts := urlEnvironmentVariable.FindStringSubmatch(placeholder)
-		value, exists := os.LookupEnv(parts[1])
-		if (!exists || value == "") && strings.Contains(placeholder, ":-") {
-			return parts[2]
+	if !strings.HasPrefix(strings.ToLower(endpoint.URL), "cmd://") {
+		expanded, err := expandURLVariables(endpoint.URL)
+		if err != nil {
+			return err
 		}
-		if !exists && missingVariable == "" {
-			missingVariable = parts[1]
-		}
-		return value
-	})
-	if missingVariable != "" {
-		return fmt.Errorf("endpoint URL environment variable is unset: %s", missingVariable)
+		endpoint.URL = expanded
 	}
 	if endpoint.URL == "" {
 		return errors.New("endpoint url is empty after environment expansion")
@@ -132,6 +129,25 @@ func (args *healthcheckArgs) UnmarshalText(data []byte) error {
 	return nil
 }
 
+func expandURLVariables(value string) (string, error) {
+	var missingVariable string
+	expanded := urlEnvironmentVariable.ReplaceAllStringFunc(value, func(placeholder string) string {
+		parts := urlEnvironmentVariable.FindStringSubmatch(placeholder)
+		value, exists := os.LookupEnv(parts[1])
+		if (!exists || value == "") && strings.Contains(placeholder, ":-") {
+			return parts[2]
+		}
+		if !exists && missingVariable == "" {
+			missingVariable = parts[1]
+		}
+		return value
+	})
+	if missingVariable != "" {
+		return "", fmt.Errorf("endpoint URL environment variable is unset: %s", missingVariable)
+	}
+	return expanded, nil
+}
+
 func isAllowedLocalAddress(address netip.Addr) bool {
 	return address == netip.AddrFrom4([4]byte{127, 0, 0, 1}) || address == netip.IPv6Loopback() || (address.Is4() && address.IsPrivate())
 }
@@ -141,7 +157,7 @@ func isSingleLabel(host string) bool {
 		return false
 	}
 	for _, char := range strings.ToLower(host) {
-		if !(char >= 'a' && char <= 'z') && !(char >= '0' && char <= '9') && char != '-' {
+		if (char < 'a' || char > 'z') && (char < '0' || char > '9') && char != '-' {
 			return false
 		}
 	}
@@ -171,7 +187,7 @@ func validateNetworkHost(host string) error {
 				break
 			}
 			for _, char := range label {
-				if !(char >= 'a' && char <= 'z') && !(char >= '0' && char <= '9') && char != '-' {
+				if (char < 'a' || char > 'z') && (char < '0' || char > '9') && char != '-' {
 					valid = false
 					break
 				}
@@ -242,7 +258,7 @@ func isIPLiteral(host string) bool {
 	return err == nil
 }
 
-func checkTCP(args healthcheckArgs) error {
+func checkTCP(ctx context.Context, args healthcheckArgs) error {
 	endpoint, err := url.Parse(args.URL)
 	if err != nil {
 		return fmt.Errorf("parsing TCP URL: %w", err)
@@ -261,9 +277,7 @@ func checkTCP(args healthcheckArgs) error {
 		return fmt.Errorf("configuring TLS: %w", err)
 	}
 
-	contextWithTimeout, cancel := context.WithTimeout(context.Background(), checkTimeout)
-	defer cancel()
-	connection, err := dialAllowedContext(contextWithTimeout, "tcp", address)
+	connection, err := dialAllowedContext(ctx, "tcp", address)
 	if err != nil {
 		return fmt.Errorf("connecting to TCP address %q: %w", address, err)
 	}
@@ -272,7 +286,7 @@ func checkTCP(args healthcheckArgs) error {
 			tlsConfig.ServerName = endpoint.Hostname()
 		}
 		tlsConnection := tls.Client(connection, tlsConfig)
-		if err := tlsConnection.HandshakeContext(contextWithTimeout); err != nil {
+		if err := tlsConnection.HandshakeContext(ctx); err != nil {
 			_ = connection.Close()
 			return fmt.Errorf("connecting to TCP address %q: %w", address, err)
 		}
@@ -624,7 +638,7 @@ func (validator bodyValidator) validate(body []byte) error {
 }
 
 // nolint:gocyclo
-func checkHTTP(args healthcheckArgs) error {
+func checkHTTP(ctx context.Context, args healthcheckArgs) error {
 	maxRedirects := 10
 	if args.MaxRedirects != nil {
 		if *args.MaxRedirects < 0 {
@@ -712,7 +726,7 @@ func checkHTTP(args healthcheckArgs) error {
 	// Perform HTTP request
 	transport := &http.Transport{TLSClientConfig: tlsConfig, DialContext: dialAllowedContext}
 	defer transport.CloseIdleConnections()
-	client := &http.Client{Timeout: checkTimeout, Transport: transport}
+	client := &http.Client{Transport: transport}
 	client.CheckRedirect = func(request *http.Request, via []*http.Request) error {
 		if request.URL.Scheme != "http" && request.URL.Scheme != "https" {
 			return fmt.Errorf("redirect scheme %q is not allowed", request.URL.Scheme)
@@ -734,7 +748,7 @@ func checkHTTP(args healthcheckArgs) error {
 		}
 		return nil
 	}
-	request, err := http.NewRequest(args.Method, args.URL, nil)
+	request, err := http.NewRequestWithContext(ctx, args.Method, args.URL, nil)
 	if err != nil {
 		return fmt.Errorf("creating request: %w", err)
 	}
@@ -771,7 +785,98 @@ func checkHTTP(args healthcheckArgs) error {
 	return nil
 }
 
+func splitCommand(command string) ([]string, error) {
+	var arguments []string
+	var argument strings.Builder
+	var quote rune
+	escaped, started := false, false
+	for _, char := range command {
+		switch {
+		case escaped:
+			argument.WriteRune(char)
+			escaped = false
+		case char == '\\' && quote != '\'':
+			escaped, started = true, true
+		case quote != 0 && char == quote:
+			quote = 0
+		case quote != 0:
+			argument.WriteRune(char)
+		case char == '\'' || char == '"':
+			quote, started = char, true
+		case char == ' ' || char == '\t' || char == '\n' || char == '\r':
+			if started {
+				arguments = append(arguments, argument.String())
+				argument.Reset()
+				started = false
+			}
+		default:
+			argument.WriteRune(char)
+			started = true
+		}
+	}
+	if escaped || quote != 0 {
+		return nil, errors.New("command has an unfinished escape or quote")
+	}
+	if started {
+		arguments = append(arguments, argument.String())
+	}
+	if len(arguments) == 0 || arguments[0] == "" {
+		return nil, errors.New("command must include an executable")
+	}
+	return arguments, nil
+}
+
+func checkCommand(ctx context.Context, command string) error {
+	arguments, err := splitCommand(command)
+	if err != nil {
+		return err
+	}
+	for i, argument := range arguments {
+		arguments[i], err = expandURLVariables(argument)
+		if err != nil {
+			return err
+		}
+	}
+	if arguments[0] == "" {
+		return errors.New("command must include an executable")
+	}
+	if err := exec.CommandContext(ctx, arguments[0], arguments[1:]...).Run(); err != nil {
+		if ctx.Err() != nil {
+			return fmt.Errorf("command timed out: %w", ctx.Err())
+		}
+		return fmt.Errorf("command failed: %w", err)
+	}
+	return nil
+}
+
 func checkEndpoint(args healthcheckArgs) error {
+	duration := checkTimeout
+	if args.Timeout != "" {
+		var err error
+		duration, err = time.ParseDuration(args.Timeout)
+		if err != nil || duration <= 0 {
+			return fmt.Errorf("invalid timeout %q: must be a positive duration", args.Timeout)
+		}
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), duration)
+	defer cancel()
+	result := make(chan error, 1)
+	go func() { result <- checkEndpointWithContext(ctx, args) }()
+	select {
+	case <-ctx.Done():
+		return fmt.Errorf("health check timed out: %w", ctx.Err())
+	case err := <-result:
+		if ctx.Err() != nil {
+			return fmt.Errorf("health check timed out: %w", ctx.Err())
+		}
+		return err
+	}
+}
+
+func checkEndpointWithContext(ctx context.Context, args healthcheckArgs) error {
+	if len(args.URL) >= len("cmd://") && strings.EqualFold(args.URL[:len("cmd://")], "cmd://") {
+		return checkCommand(ctx, args.URL[len("cmd://"):])
+	}
 	endpoint, err := url.Parse(args.URL)
 	if err != nil {
 		return fmt.Errorf("parsing URL: %w", err)
@@ -781,7 +886,7 @@ func checkEndpoint(args healthcheckArgs) error {
 	case "file":
 		return checkFile(args)
 	case "tcp":
-		return checkTCP(args)
+		return checkTCP(ctx, args)
 	case "tcpl":
 		return checkListener(args, "tcp")
 	case "udpl":
@@ -789,9 +894,9 @@ func checkEndpoint(args healthcheckArgs) error {
 	case "process":
 		return checkProcess(args)
 	case "http", "https":
-		return checkHTTP(args)
+		return checkHTTP(ctx, args)
 	default:
-		return fmt.Errorf("unsupported URL protocol %q; use file, http, https, tcp, tcpl, udpl, or process", endpoint.Scheme)
+		return fmt.Errorf("unsupported URL protocol %q; use cmd, file, http, https, tcp, tcpl, udpl, or process", endpoint.Scheme)
 	}
 }
 

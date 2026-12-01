@@ -10,6 +10,8 @@ import (
 	"crypto/x509"
 	"crypto/x509/pkix"
 	"encoding/pem"
+	"errors"
+	"fmt"
 	"math/big"
 	"net"
 	"net/http"
@@ -17,11 +19,13 @@ import (
 	"net/netip"
 	"net/url"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"reflect"
 	"regexp"
 	"strconv"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
@@ -166,6 +170,228 @@ func TestInvalidEndpointArguments(t *testing.T) {
 			t.Errorf("Parse(%q) succeeded, want error", argv)
 		}
 	}
+}
+
+func TestCommandEndpoint(t *testing.T) {
+	t.Setenv("HEALTHCHECK_COMMAND_ARG", `a value with 'quotes' and "double quotes"`)
+	t.Setenv("HEALTHCHECK_MISSING_782663", "")
+	if err := os.Unsetenv("HEALTHCHECK_MISSING_782663"); err != nil {
+		t.Fatal(err)
+	}
+	executable, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	base := strconv.Quote(executable) + " -test.run=^TestCommandHelper$ -- "
+	for _, test := range []struct {
+		name    string
+		command string
+		timeout string
+		wantErr string
+	}{
+		{name: "arguments and quoting", command: base + `success 'hello world' "" escaped\ value 'literal%#'`, wantErr: ""},
+		{name: "environment is one argument", command: base + `success-env ${HEALTHCHECK_COMMAND_ARG}`},
+		{name: "missing environment", command: base + `success-env ${HEALTHCHECK_MISSING_782663}`, wantErr: "HEALTHCHECK_MISSING_782663"},
+		{name: "nonzero exit", command: base + "failure", wantErr: "exit status"},
+		{name: "timeout", command: base + "sleep", timeout: "100ms", wantErr: "timed out"},
+		{name: "custom timeout", command: base + "success 'hello world' \"\" escaped\\ value 'literal%#'", timeout: "10s"},
+		{name: "invalid timeout", command: base + "failure", timeout: "invalid", wantErr: "invalid timeout"},
+		{name: "zero timeout", command: base + "failure", timeout: "0s", wantErr: "invalid timeout"},
+		{name: "missing executable", command: "/no/such/healthcheck-command", wantErr: "command failed"},
+		{name: "empty command", command: "  ", wantErr: "executable"},
+		{name: "unfinished quote", command: `echo 'unfinished`, wantErr: "unfinished"},
+		{name: "unfinished escape", command: `echo unfinished\`, wantErr: "unfinished"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			var endpoint healthcheckArgs
+			config := fmt.Sprintf(`{"url":%s,"timeout":%s}`, strconv.Quote("cmd://"+test.command), strconv.Quote(test.timeout))
+			if err := endpoint.UnmarshalText([]byte(config)); err != nil {
+				t.Fatal(err)
+			}
+			err := checkEndpoint(endpoint)
+			if test.wantErr == "" && err != nil {
+				t.Fatalf("checkEndpoint() error = %v", err)
+			}
+			if test.wantErr != "" && (err == nil || !strings.Contains(err.Error(), test.wantErr)) {
+				t.Fatalf("checkEndpoint() error = %v, want %q", err, test.wantErr)
+			}
+		})
+	}
+}
+
+func TestCommandPreservesShellArguments(t *testing.T) {
+	for _, test := range []struct {
+		command string
+		want    []string
+	}{
+		{
+			command: `/bin/sh -c 'pg_isready -U $POSTGRES_USER -d $POSTGRES_DB || exit 1'`,
+			want:    []string{"/bin/sh", "-c", "pg_isready -U $POSTGRES_USER -d $POSTGRES_DB || exit 1"},
+		},
+		{
+			command: `/bin/sh -c 'python3 /usr/src/app/docker-health-check.py --host http://localhost || exit 1'`,
+			want:    []string{"/bin/sh", "-c", "python3 /usr/src/app/docker-health-check.py --host http://localhost || exit 1"},
+		},
+	} {
+		got, err := splitCommand(test.command)
+		if err != nil || !reflect.DeepEqual(got, test.want) {
+			t.Errorf("splitCommand(%q) = %q, %v; want %q", test.command, got, err, test.want)
+		}
+	}
+}
+
+func TestEndpointTimeout(t *testing.T) {
+	for _, endpoint := range []string{"cmd://true", "file:///missing", "http://localhost", "tcp://localhost:80", "tcpl://:80", "udpl://:80", "process:///missing"} {
+		for _, timeout := range []string{"invalid", "0s", "-1s"} {
+			if err := checkEndpoint(healthcheckArgs{URL: endpoint, Timeout: timeout}); err == nil || !strings.Contains(err.Error(), "invalid timeout") {
+				t.Errorf("checkEndpoint(%q, %q) error = %v, want invalid timeout", endpoint, timeout, err)
+			}
+		}
+	}
+
+	t.Run("HTTP", func(t *testing.T) {
+		server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+			select {
+			case <-time.After(100 * time.Millisecond):
+				writer.WriteHeader(http.StatusNoContent)
+			case <-request.Context().Done():
+			}
+		}))
+		defer server.Close()
+		if err := checkEndpoint(healthcheckArgs{URL: server.URL, Timeout: "20ms"}); err == nil || !strings.Contains(err.Error(), "timed out") {
+			t.Fatalf("slow HTTP check error = %v, want timeout", err)
+		}
+		if err := checkEndpoint(healthcheckArgs{URL: server.URL, Timeout: "2s"}); err != nil {
+			t.Fatalf("HTTP check with longer timeout: %v", err)
+		}
+	})
+
+	t.Run("TCP TLS handshake", func(t *testing.T) {
+		listener, err := net.Listen("tcp4", "127.0.0.1:0")
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() { _ = listener.Close() }()
+		finished := make(chan struct{})
+		go func() {
+			defer close(finished)
+			connection, err := listener.Accept()
+			if err == nil {
+				defer func() { _ = connection.Close() }()
+				<-time.After(200 * time.Millisecond)
+			}
+		}()
+		err = checkEndpoint(healthcheckArgs{URL: "tcp://" + listener.Addr().String(), Insecure: true, Timeout: "20ms"})
+		if err == nil || !strings.Contains(err.Error(), "timed out") {
+			t.Errorf("slow TCP TLS check error = %v, want timeout", err)
+		}
+		<-finished
+	})
+
+	t.Run("file", func(t *testing.T) {
+		path := filepath.Join(t.TempDir(), "fifo")
+		if err := syscall.Mkfifo(path, 0o600); err != nil {
+			t.Fatal(err)
+		}
+		body := "ready"
+		err := checkEndpoint(healthcheckArgs{URL: "file://" + path, Body: &body, Timeout: "100ms"})
+		// Release the reader after the check times out.
+		fd, openErr := syscall.Open(path, syscall.O_WRONLY|syscall.O_NONBLOCK, 0)
+		if openErr == nil {
+			_ = syscall.Close(fd)
+		}
+		if err == nil || !strings.Contains(err.Error(), "timed out") {
+			t.Errorf("blocked file check error = %v, want timeout", err)
+		}
+	})
+}
+
+func TestCommandHelper(t *testing.T) {
+	for i, arg := range os.Args {
+		if arg != "--" {
+			continue
+		}
+		if reflect.DeepEqual(os.Args[i+1:], []string{"success", "hello world", "", "escaped value", "literal%#"}) {
+			os.Exit(0)
+		}
+		if reflect.DeepEqual(os.Args[i+1:], []string{"success-env", os.Getenv("HEALTHCHECK_COMMAND_ARG")}) {
+			os.Exit(0)
+		}
+		if reflect.DeepEqual(os.Args[i+1:], []string{"sleep"}) {
+			time.Sleep(3 * checkTimeout)
+			os.Exit(0)
+		}
+		os.Exit(1)
+	}
+}
+
+func TestHealthcheckExitCode(t *testing.T) {
+	executable, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	logFile := filepath.Join(t.TempDir(), "healthcheck.log")
+	for _, test := range []struct {
+		name     string
+		endpoint string
+		args     []string
+		logFile  string
+		want     int
+	}{
+		{name: "success", endpoint: `{url: "cmd://sh -c 'exit 0'"}`, want: 0},
+		{name: "exit 1", endpoint: `{url: "cmd://sh -c 'exit 1'"}`, want: 1},
+		{name: "exit 2", endpoint: `{url: "cmd://sh -c 'exit 2'"}`, want: 1},
+		{name: "exit 42", endpoint: `{url: "cmd://sh -c 'exit 42'"}`, want: 1},
+		{name: "exit 127", endpoint: `{url: "cmd://sh -c 'exit 127'"}`, want: 1},
+		{name: "signal", endpoint: `{url: "cmd://sh -c 'kill -TERM $$'"}`, want: 1},
+		{name: "missing command", endpoint: `{url: 'cmd:///no/such/healthcheck-command'}`, want: 1},
+		{name: "invalid endpoint", endpoint: `{url: 'unknown://endpoint'}`, want: 1},
+		{name: "invalid timeout", endpoint: `{url: 'cmd://true', timeout: 'invalid'}`, want: 1},
+		{name: "timeout", endpoint: `{url: "cmd://sh -c 'exec sleep 10'", timeout: '100ms'}`, want: 1},
+		{name: "invalid arguments", args: []string{"--unknown"}, want: 1},
+		{name: "mixed endpoints", args: []string{"--endpoint", `{url: 'cmd://true'}`, "--endpoint", `{url: 'cmd://false'}`}, want: 1},
+		{name: "log file unavailable", endpoint: `{url: 'cmd://true'}`, logFile: filepath.Join(t.TempDir(), "missing", "log"), want: 1},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			arguments := test.args
+			if arguments == nil {
+				arguments = []string{"--endpoint", test.endpoint}
+			}
+			processLog := logFile
+			if test.logFile != "" {
+				processLog = test.logFile
+			}
+			cmd := exec.Command(executable, append([]string{"-test.run=^TestHealthcheckProcessHelper$", "--"}, arguments...)...)
+			cmd.Env = append(os.Environ(), "HEALTHCHECK_PROCESS_TEST=1", "HEALTHCHECK_PROCESS_LOG="+processLog)
+			output, err := cmd.CombinedOutput()
+			status := 0
+			if err != nil {
+				var exitErr *exec.ExitError
+				if !errors.As(err, &exitErr) {
+					t.Fatalf("running healthcheck: %v", err)
+				}
+				status = exitErr.ExitCode()
+			}
+			if status != test.want {
+				t.Errorf("healthcheck exit code = %d, want %d; output: %s", status, test.want, output)
+			}
+		})
+	}
+}
+
+func TestHealthcheckProcessHelper(t *testing.T) {
+	if os.Getenv("HEALTHCHECK_PROCESS_TEST") != "1" {
+		return
+	}
+	for i, arg := range os.Args {
+		if arg == "--" {
+			healthcheckLogFile = os.Getenv("HEALTHCHECK_PROCESS_LOG")
+			os.Args = append([]string{"healthcheck"}, os.Args[i+1:]...)
+			main()
+			return
+		}
+	}
+	t.Fatal("missing healthcheck arguments")
 }
 
 func TestCheckEndpointsConcurrentAndIndependent(t *testing.T) {
@@ -383,7 +609,7 @@ func TestSingleLabelDialUsesOnlyResolvedLocalAddress(t *testing.T) {
 	if err != nil {
 		t.Skipf("loopback listener unavailable: %v", err)
 	}
-	defer listener.Close()
+	t.Cleanup(func() { _ = listener.Close() })
 	lookup := func(_ context.Context, _, _ string) ([]netip.Addr, error) {
 		return []netip.Addr{netip.MustParseAddr("8.8.8.8"), netip.MustParseAddr("127.0.0.1")}, nil
 	}
@@ -394,7 +620,7 @@ func TestSingleLabelDialUsesOnlyResolvedLocalAddress(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer connection.Close()
+	t.Cleanup(func() { _ = connection.Close() })
 	if got := connection.RemoteAddr().(*net.TCPAddr).IP.String(); got != "127.0.0.1" {
 		t.Fatalf("connected to %s, want 127.0.0.1", got)
 	}
@@ -434,7 +660,7 @@ func TestLocalhostConnectsToLoopback(t *testing.T) {
 			if err != nil {
 				t.Skipf("loopback listener unavailable: %v", err)
 			}
-			defer listener.Close()
+			t.Cleanup(func() { _ = listener.Close() })
 			accepted := make(chan error, 1)
 			go func() {
 				connection, err := listener.Accept()
@@ -444,7 +670,7 @@ func TestLocalhostConnectsToLoopback(t *testing.T) {
 				accepted <- err
 			}()
 			port := strconv.Itoa(listener.Addr().(*net.TCPAddr).Port)
-			if err := checkTCP(healthcheckArgs{URL: "tcp://localhost:" + port}); err != nil {
+			if err := checkTCP(context.Background(), healthcheckArgs{URL: "tcp://localhost:" + port}); err != nil {
 				t.Fatalf("connecting to %s through localhost: %v", test.address, err)
 			}
 			select {
@@ -474,11 +700,11 @@ func TestCheckHTTPRejectsDisallowedRedirect(t *testing.T) {
 	}
 	localURL := "http://localhost:" + port
 	for _, path := range []string{"/ip", "/domain"} {
-		if err := checkHTTP(healthcheckArgs{URL: localURL + path}); err == nil || !strings.Contains(err.Error(), "not allowed") {
+		if err := checkHTTP(context.Background(), healthcheckArgs{URL: localURL + path}); err == nil || !strings.Contains(err.Error(), "not allowed") {
 			t.Errorf("redirect from localhost to a disallowed host must fail, got %v", err)
 		}
 	}
-	if err := checkHTTP(healthcheckArgs{URL: localURL + "/domain", NoRedirect: true}); err == nil || !strings.Contains(err.Error(), "not allowed") {
+	if err := checkHTTP(context.Background(), healthcheckArgs{URL: localURL + "/domain", NoRedirect: true}); err == nil || !strings.Contains(err.Error(), "not allowed") {
 		t.Errorf("an external redirect must be rejected even when noRedirect is enabled, got %v", err)
 	}
 }
@@ -517,7 +743,7 @@ func TestCheckHTTPMaxRedirects(t *testing.T) {
 		{"negative limit rejected", 0, &negative, false, "maxRedirects must not be negative"},
 	} {
 		t.Run(test.name, func(t *testing.T) {
-			err := checkHTTP(healthcheckArgs{
+			err := checkHTTP(context.Background(), healthcheckArgs{
 				URL:          server.URL + "/?remaining=" + strconv.Itoa(test.redirects),
 				MaxRedirects: test.max,
 				NoRedirect:   test.noRedirect,
@@ -546,7 +772,7 @@ func TestCheckHTTP(t *testing.T) {
 	}))
 	t.Cleanup(server.Close)
 
-	err := checkHTTP(healthcheckArgs{
+	err := checkHTTP(context.Background(), healthcheckArgs{
 		URL:               server.URL,
 		BasicAuthUsername: "healthcheck",
 		BasicAuthPassword: "password",
@@ -567,13 +793,13 @@ func TestCheckHTTPRedirects(t *testing.T) {
 	}))
 	t.Cleanup(server.Close)
 
-	if err := checkHTTP(healthcheckArgs{URL: server.URL + "/redirect", Status: "204"}); err != nil {
+	if err := checkHTTP(context.Background(), healthcheckArgs{URL: server.URL + "/redirect", Status: "204"}); err != nil {
 		t.Errorf("default redirect handling: %v", err)
 	}
-	if err := checkHTTP(healthcheckArgs{URL: server.URL + "/redirect", Status: "302", NoRedirect: true}); err != nil {
+	if err := checkHTTP(context.Background(), healthcheckArgs{URL: server.URL + "/redirect", Status: "302", NoRedirect: true}); err != nil {
 		t.Errorf("checking redirect response: %v", err)
 	}
-	if err := checkHTTP(healthcheckArgs{URL: server.URL + "/redirect", Status: "204", NoRedirect: true}); err == nil {
+	if err := checkHTTP(context.Background(), healthcheckArgs{URL: server.URL + "/redirect", Status: "204", NoRedirect: true}); err == nil {
 		t.Error("expected redirect response to fail when status 204 is required")
 	}
 }
@@ -613,7 +839,7 @@ func TestCheckHTTPDefaultStatus(t *testing.T) {
 			NoRedirect: test.noRedirect,
 			Status:     test.status,
 		}
-		if err := checkHTTP(args); (err == nil) != test.wantOK {
+		if err := checkHTTP(context.Background(), args); (err == nil) != test.wantOK {
 			t.Errorf("status %d, noRedirect=%t, explicit status %q: error = %v, want success %t", test.statusCode, test.noRedirect, test.status, err, test.wantOK)
 		}
 	}
@@ -628,14 +854,14 @@ func TestCheckHTTPLiteralBody(t *testing.T) {
 	t.Cleanup(server.Close)
 
 	body := "healthy"
-	if err := checkHTTP(healthcheckArgs{URL: server.URL, Body: &body}); err != nil {
+	if err := checkHTTP(context.Background(), healthcheckArgs{URL: server.URL, Body: &body}); err != nil {
 		t.Errorf("checkHTTP() error = %v", err)
 	}
 }
 
 func TestCheckHTTPOnlyAllowsOneBodyValidation(t *testing.T) {
 	body := "healthy"
-	err := checkHTTP(healthcheckArgs{URL: "http://localhost", Body: &body, BodyRegex: "healthy"})
+	err := checkHTTP(context.Background(), healthcheckArgs{URL: "http://localhost", Body: &body, BodyRegex: "healthy"})
 	if err == nil || !strings.Contains(err.Error(), "use only one of body, bodyRegex, and bodyJSON") {
 		t.Errorf("checkHTTP() error = %v, want mutually-exclusive body-validation error", err)
 	}
@@ -702,7 +928,7 @@ func TestCheckTCP(t *testing.T) {
 		}
 	}()
 
-	err = checkTCP(healthcheckArgs{URL: "tcp://" + listener.Addr().String()})
+	err = checkTCP(context.Background(), healthcheckArgs{URL: "tcp://" + listener.Addr().String()})
 	if err != nil {
 		t.Errorf("checkTCP() error = %v", err)
 	}
@@ -727,7 +953,7 @@ func TestCheckHTTPMutualTLS(t *testing.T) {
 	server.StartTLS()
 	t.Cleanup(server.Close)
 
-	err := checkHTTP(healthcheckArgs{
+	err := checkHTTP(context.Background(), healthcheckArgs{
 		URL:             server.URL,
 		TLSServerCACert: credentials.caCertificatePath,
 		TLSClientCert:   credentials.clientCertificatePath,
@@ -763,7 +989,7 @@ func TestCheckTCPMutualTLS(t *testing.T) {
 		accepted <- connection.(*tls.Conn).Handshake()
 	}()
 
-	err = checkTCP(healthcheckArgs{
+	err = checkTCP(context.Background(), healthcheckArgs{
 		URL:             "tcp://" + strings.Replace(listener.Addr().String(), "127.0.0.1", "localhost", 1),
 		TLSServerCACert: credentials.caCertificatePath,
 		TLSClientCert:   credentials.clientCertificatePath,

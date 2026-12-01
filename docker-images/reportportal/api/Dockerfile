@@ -64,27 +64,27 @@ RUN apk add --no-cache tzdata && \
 FROM scratch AS homelab_dir
 USER root
 WORKDIR /workdir
-COPY --from=empty_dir --chown=0:0 /output/empty.d/ /etc/
+COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /etc/
 COPY --from=user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /etc/
 COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
-COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/
+COPY --from=empty_dir --chown=homelab:homelab --chmod=1755 /output/empty.d/ /homelab/
 
 FROM scratch AS prefinal
 USER root
 WORKDIR /workdir
-COPY --from=empty_dir --chown=0:0 /output/empty.d/ /etc/
+COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /etc/
 COPY --from=user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /etc/
 COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
-COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/etc/
+COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/etc/
 COPY --from=user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /output/etc/
 COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /output/etc/
-COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/home/
-COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/usr/share/zoneinfo/
+COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/home/
+COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/share/zoneinfo/
 COPY --from=package_tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr/share/zoneinfo/
-COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/usr/bin/
+COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/bin/
 COPY --from=healthcheck_build --chown=0:0 --chmod=0111 /output/healthcheck /output/usr/bin/
-COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/home/homelab/
-COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/homelab/
+COPY --from=empty_dir --chown=homelab:homelab --chmod=1755 /output/empty.d/ /output/home/homelab/
+COPY --from=empty_dir --chown=homelab:homelab --chmod=1755 /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 
 ### Final ###
@@ -106,7 +106,7 @@ ENV AUDIT_LOGGER="OFF" \
     JAVA_OPTS="-Djava.io.tmpdir=/tmp/exec -Xmx1g -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=/tmp -Dcom.sun.management.jmxremote.rmi.port=12349 -Dcom.sun.management.jmxremote -Dcom.sun.management.jmxremote.local.only=false -Dcom.sun.management.jmxremote.port=9010 -Dcom.sun.management.jmxremote.authenticate=false -Dcom.sun.management.jmxremote.ssl=false -Djava.rmi.server.hostname=0.0.0.0" \
     LOGGING_LEVEL_ORG_HIBERNATE_SQL="info" \
     MANAGEMENT_HEALTH_ELASTICSEARCH_ENABLED="false" \
-    PATH="/usr/bin:/bin:${PATH}" \
+    PATH="${PATH}:/usr/bin:/bin" \
     REPORTING_CONSUMER_PREFETCHCOUNT="10" \
     REPORTING_PARKINGLOT_TTL_DAYS="7" \
     REPORTING_QUEUES_COUNT="10" \

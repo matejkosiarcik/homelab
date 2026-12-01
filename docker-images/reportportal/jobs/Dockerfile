@@ -64,27 +64,27 @@ RUN apk add --no-cache tzdata && \
 FROM scratch AS homelab_dir
 USER root
 WORKDIR /workdir
-COPY --from=empty_dir --chown=0:0 /output/empty.d/ /etc/
+COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /etc/
 COPY --from=user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /etc/
 COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
-COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/
+COPY --from=empty_dir --chown=homelab:homelab --chmod=1755 /output/empty.d/ /homelab/
 
 FROM scratch AS prefinal
 USER root
 WORKDIR /workdir
-COPY --from=empty_dir --chown=0:0 /output/empty.d/ /etc/
+COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /etc/
 COPY --from=user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /etc/
 COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
-COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/etc/
+COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/etc/
 COPY --from=user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /output/etc/
 COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /output/etc/
-COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/home/
-COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/usr/share/zoneinfo/
+COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/home/
+COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/share/zoneinfo/
 COPY --from=package_tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr/share/zoneinfo/
-COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/usr/bin/
+COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/bin/
 COPY --from=healthcheck_build --chown=0:0 --chmod=0111 /output/healthcheck /output/usr/bin/
-COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/home/homelab/
-COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/homelab/
+COPY --from=empty_dir --chown=homelab:homelab --chmod=1755 /output/empty.d/ /output/home/homelab/
+COPY --from=empty_dir --chown=homelab:homelab --chmod=1755 /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 
 ### Final ###
@@ -113,7 +113,7 @@ ENV DATASTORE_PATH="/data/storage" \
     HOMELAB_CONTAINER_VARIANT="default" \
     JAVA_OPTS="-Djava.io.tmpdir=/tmp/exec -Djava.security.egd=file:/dev/./urandom -XX:+UseG1GC -XX:+UseStringDeduplication -XX:G1ReservePercent=20 -XX:InitiatingHeapOccupancyPercent=60 -XX:MaxRAMPercentage=70.0 -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=/tmp" \
     RP_AMQP_ANALYZER-VHOST="app-analyzer" \
-    PATH="/usr/bin:/bin:${PATH}" \
+    PATH="${PATH}:/usr/bin:/bin" \
     RP_AMQP_APIPASS="" \
     RP_AMQP_APIPORT="15672" \
     RP_AMQP_APIUSER="rabbitmq" \

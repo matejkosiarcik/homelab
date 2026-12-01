@@ -36,6 +36,20 @@ RUN mkdir -p '/output' && \
 
 ### Dependencies ###
 
+FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS healthcheck_build
+USER root
+WORKDIR /workdir
+RUN apk add --no-cache binutils file
+COPY ./docker-images/.shared/healthcheck/main.go ./docker-images/.shared/healthcheck/go.mod ./docker-images/.shared/healthcheck/go.sum /workdir/
+RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
+    --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
+    mkdir -p '/output' && \
+    CGO_ENABLED='0' GOOS='linux' go build -ldflags='-s -w -buildid=' -installsuffix cgo -o '/output/healthcheck' -buildvcs=false -trimpath . && \
+    strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/output/healthcheck' && \
+    chmod 0111 '/output/healthcheck'
+COPY ./docker-images/.shared/build-utils/validate-executable.sh '/workdir/'
+RUN sh './validate-executable.sh' '/output/healthcheck'
+
 FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS package_tzdata
 USER root
 WORKDIR /workdir
@@ -50,25 +64,27 @@ RUN apk add --no-cache tzdata && \
 FROM scratch AS homelab_dir
 USER root
 WORKDIR /workdir
-COPY --from=empty_dir --chown=0:0 /output/empty.d/ /etc/
+COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /etc/
 COPY --from=user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /etc/
 COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
-COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/
+COPY --from=empty_dir --chown=homelab:homelab --chmod=1755 /output/empty.d/ /homelab/
 
 FROM scratch AS prefinal
 USER root
 WORKDIR /workdir
-COPY --from=empty_dir --chown=0:0 /output/empty.d/ /etc/
+COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /etc/
 COPY --from=user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /etc/
 COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
-COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/etc/
+COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/etc/
 COPY --from=user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /output/etc/
 COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /output/etc/
-COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/home/
-COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/usr/share/zoneinfo/
+COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/home/
+COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/share/zoneinfo/
 COPY --from=package_tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr/share/zoneinfo/
-COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/home/homelab/
-COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/homelab/
+COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/bin/
+COPY --from=healthcheck_build --chown=0:0 --chmod=0111 /output/healthcheck /output/usr/bin/
+COPY --from=empty_dir --chown=homelab:homelab --chmod=1755 /output/empty.d/ /output/home/homelab/
+COPY --from=empty_dir --chown=homelab:homelab --chmod=1755 /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 
 ### Final ###
@@ -86,7 +102,7 @@ COPY --from=prefinal /output/ /
 ENV HOME="/home/homelab" \
     HOMELAB_CONTAINER_NAME="rabbitmq" \
     HOMELAB_CONTAINER_VARIANT="default" \
-    PATH="/usr/bin:/bin:${PATH}" \
+    PATH="${PATH}:/usr/bin:/bin" \
     RABBITMQ_DEFAULT_PASS="" \
     RABBITMQ_DEFAULT_USER="rabbitmq" \
     RABBITMQ_DISK_FREE_ABSOLUTE_LIMIT="100MB" \
@@ -112,4 +128,4 @@ LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.vendor="Matej Kosiarcik" \
     org.opencontainers.image.version="1.0.0"
 USER homelab
-HEALTHCHECK --interval=10s --start-period=2m --timeout=10s --retries=3 CMD [ "rabbitmq-diagnostics", "-q", "check_port_listener", "15672" ]
+HEALTHCHECK --interval=10s --start-period=2m --timeout=10s --retries=3 CMD [ "healthcheck", "--endpoint", "{url: 'cmd://rabbitmq-diagnostics -q check_port_listener 15672', timeout: '10s'}", "--endpoint", "{url: 'tcpl://:5672'}", "--endpoint", "{url: 'http://localhost:15672/'}" ]

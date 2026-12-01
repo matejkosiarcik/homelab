@@ -9,8 +9,7 @@ services:
       service: app
     # Override:
     build:
-      dockerfile: ./docker-images/dozzle/Dockerfile
-    command: agent
+      dockerfile: ./docker-images/dozzle/agent/Dockerfile
     depends_on:
       docker-sockguard:
         condition: service_healthy
