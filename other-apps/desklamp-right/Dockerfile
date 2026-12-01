@@ -43,7 +43,9 @@ RUN apk add --no-cache tzdata && \
 FROM scratch AS prefinal
 USER root
 WORKDIR /workdir
-COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
+COPY --from=empty_dir --chown=0:0 /output/empty.d/ /etc/
+COPY --from=user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /etc/
+COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/home/
 COPY --from=package_tzdata --chown=0:0 /homelab/zoneinfo/ /output/usr/share/zoneinfo/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/home/homelab/
