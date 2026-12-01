@@ -102,7 +102,7 @@ ENV AUTH_URL="../api" \
     HOME="/home/homelab" \
     HOMELAB_CONTAINER_NAME="reportportal-ui" \
     HOMELAB_CONTAINER_VARIANT="default" \
-    PATH="/usr/bin:/bin:${PATH}" \
+    PATH="${PATH}:/usr/bin:/bin" \
     RP_SERVER_PORT="8080" \
     TZ="UTC"
 
