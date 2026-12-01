@@ -14,6 +14,7 @@ import (
 	"net/netip"
 	"net/url"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -59,7 +60,7 @@ type commandArgs struct {
 
 func (commandArgs) Epilogue() string {
 	return `Endpoint JSON or YAML fields:
-		url                    Required file, http, https, tcp, tcpl, udpl, or process URL; expands ${NAME} and ${NAME:-default}
+		url                    Required cmd, file, http, https, tcp, tcpl, udpl, or process URL; expands ${NAME} and ${NAME:-default}
 		method                 HTTP method (default: GET)
 		body                   Exact response or file body
 		bodyRegex              Regular expression for the response or file body
@@ -77,6 +78,7 @@ func (commandArgs) Epilogue() string {
 		basicAuthUsernameEnv   Environment variable containing the username
 		basicAuthPasswordEnv   Environment variable containing the password
 	Remote hosts must be localhost, 127.0.0.1, ::1, an RFC 1918 IPv4 address, a single-label name resolving to one of those addresses, or a subdomain of matejhome.com.
+	A cmd:// URL runs the command directly, with whitespace-separated arguments and shell-style quotes and escapes; shell operators are not interpreted.
 	Use at most one of body, bodyRegex, and bodyJSON per endpoint.`
 }
 
@@ -771,7 +773,67 @@ func checkHTTP(args healthcheckArgs) error {
 	return nil
 }
 
+func splitCommand(command string) ([]string, error) {
+	var arguments []string
+	var argument strings.Builder
+	var quote rune
+	escaped, started := false, false
+	for _, char := range command {
+		switch {
+		case escaped:
+			argument.WriteRune(char)
+			escaped = false
+		case char == '\\' && quote != '\'':
+			escaped, started = true, true
+		case quote != 0 && char == quote:
+			quote = 0
+		case quote != 0:
+			argument.WriteRune(char)
+		case char == '\'' || char == '"':
+			quote, started = char, true
+		case char == ' ' || char == '\t' || char == '\n' || char == '\r':
+			if started {
+				arguments = append(arguments, argument.String())
+				argument.Reset()
+				started = false
+			}
+		default:
+			argument.WriteRune(char)
+			started = true
+		}
+	}
+	if escaped || quote != 0 {
+		return nil, errors.New("command has an unfinished escape or quote")
+	}
+	if started {
+		arguments = append(arguments, argument.String())
+	}
+	if len(arguments) == 0 || arguments[0] == "" {
+		return nil, errors.New("command must include an executable")
+	}
+	return arguments, nil
+}
+
+func checkCommand(command string) error {
+	arguments, err := splitCommand(command)
+	if err != nil {
+		return err
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), checkTimeout)
+	defer cancel()
+	if err := exec.CommandContext(ctx, arguments[0], arguments[1:]...).Run(); err != nil {
+		if ctx.Err() != nil {
+			return fmt.Errorf("command timed out: %w", ctx.Err())
+		}
+		return fmt.Errorf("command failed: %w", err)
+	}
+	return nil
+}
+
 func checkEndpoint(args healthcheckArgs) error {
+	if len(args.URL) >= len("cmd://") && strings.EqualFold(args.URL[:len("cmd://")], "cmd://") {
+		return checkCommand(args.URL[len("cmd://"):])
+	}
 	endpoint, err := url.Parse(args.URL)
 	if err != nil {
 		return fmt.Errorf("parsing URL: %w", err)
@@ -791,7 +853,7 @@ func checkEndpoint(args healthcheckArgs) error {
 	case "http", "https":
 		return checkHTTP(args)
 	default:
-		return fmt.Errorf("unsupported URL protocol %q; use file, http, https, tcp, tcpl, udpl, or process", endpoint.Scheme)
+		return fmt.Errorf("unsupported URL protocol %q; use cmd, file, http, https, tcp, tcpl, udpl, or process", endpoint.Scheme)
 	}
 }
 

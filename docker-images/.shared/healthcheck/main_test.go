@@ -10,6 +10,7 @@ import (
 	"crypto/x509"
 	"crypto/x509/pkix"
 	"encoding/pem"
+	"fmt"
 	"math/big"
 	"net"
 	"net/http"
@@ -165,6 +166,58 @@ func TestInvalidEndpointArguments(t *testing.T) {
 		if err := parser.Parse(argv); err == nil {
 			t.Errorf("Parse(%q) succeeded, want error", argv)
 		}
+	}
+}
+
+func TestCommandEndpoint(t *testing.T) {
+	executable, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	base := strconv.Quote(executable) + " -test.run=^TestCommandHelper$ -- "
+	for _, test := range []struct {
+		name    string
+		command string
+		wantErr string
+	}{
+		{name: "arguments and quoting", command: base + `success 'hello world' "" escaped\ value 'literal%#'`, wantErr: ""},
+		{name: "nonzero exit", command: base + "failure", wantErr: "exit status"},
+		{name: "timeout", command: base + "sleep", wantErr: "command timed out"},
+		{name: "missing executable", command: "/no/such/healthcheck-command", wantErr: "command failed"},
+		{name: "empty command", command: "  ", wantErr: "executable"},
+		{name: "unfinished quote", command: `echo 'unfinished`, wantErr: "unfinished"},
+		{name: "unfinished escape", command: `echo unfinished\`, wantErr: "unfinished"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			var endpoint healthcheckArgs
+			config := fmt.Sprintf(`{"url":%s}`, strconv.Quote("cmd://"+test.command))
+			if err := endpoint.UnmarshalText([]byte(config)); err != nil {
+				t.Fatal(err)
+			}
+			err := checkEndpoint(endpoint)
+			if test.wantErr == "" && err != nil {
+				t.Fatalf("checkEndpoint() error = %v", err)
+			}
+			if test.wantErr != "" && (err == nil || !strings.Contains(err.Error(), test.wantErr)) {
+				t.Fatalf("checkEndpoint() error = %v, want %q", err, test.wantErr)
+			}
+		})
+	}
+}
+
+func TestCommandHelper(t *testing.T) {
+	for i, arg := range os.Args {
+		if arg != "--" {
+			continue
+		}
+		if reflect.DeepEqual(os.Args[i+1:], []string{"success", "hello world", "", "escaped value", "literal%#"}) {
+			os.Exit(0)
+		}
+		if reflect.DeepEqual(os.Args[i+1:], []string{"sleep"}) {
+			time.Sleep(3 * checkTimeout)
+			os.Exit(0)
+		}
+		os.Exit(1)
 	}
 }
 
