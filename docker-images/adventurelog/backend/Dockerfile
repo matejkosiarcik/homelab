@@ -66,18 +66,18 @@ RUN --mount=type=cache,target=/root/.cache/pip,sharing=shared,id=homelab_python_
 
 FROM python:3.15.2-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e AS supercronic_gitman
 USER root
-WORKDIR /homelab
+WORKDIR /workdir
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_supercronic_gitman_aptcache \
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_supercronic_gitman_aptlibcache \
     apt-get update -qq && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
         git retry >'/dev/null' && \
     rm -rf /var/lib/apt/lists/*
-COPY --from=gitman /homelab/python-vendor/ /homelab/python-vendor/
+COPY --from=gitman /homelab/python-vendor/ /workdir/python-vendor/
 ENV GITMAN_CACHE="/root/.gitcache" \
-    PATH="/homelab/python-vendor/bin:${PATH}" \
-    PYTHONPATH="/homelab/python-vendor"
-COPY ./docker-images/.shared/dependencies/supercronic/gitman.yml /homelab/
+    PATH="/workdir/python-vendor/bin:${PATH}" \
+    PYTHONPATH="/workdir/python-vendor"
+COPY ./docker-images/.shared/dependencies/supercronic/gitman.yml /workdir/
 COPY --from=gitconfig /root/.gitconfig /root/
 RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_gitcache \
     retry --times=3 -- gitman install --quiet && \
@@ -85,37 +85,37 @@ RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_g
 
 FROM golang:1.27.4-trixie@sha256:0265811751813d84b20ece57dc7af6c2f9832595c5e8dc3d138f05aca9f9bf28 AS supercronic_build
 USER root
-WORKDIR /homelab
+WORKDIR /workdir
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_supercronic_build_aptcache \
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_supercronic_build_aptlibcache \
     apt-get update -qq && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
         binutils file >'/dev/null' && \
     rm -rf /var/lib/apt/lists/*
-COPY --from=supercronic_gitman /homelab/gitman-repositories/supercronic/ ./supercronic/
-WORKDIR /homelab/supercronic
+COPY --from=supercronic_gitman /workdir/gitman-repositories/supercronic/ ./supercronic/
+WORKDIR /workdir/supercronic
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     mkdir -p '/output' && \
     CGO_ENABLED='0' GOOS='linux' go build -installsuffix cgo -o '/output/supercronic' -ldflags='-s -w -buildid=' -buildvcs=false -trimpath && \
     strip --strip-all --remove-section='.comment' '/output/supercronic' && \
     chmod 0555 '/output/supercronic'
-WORKDIR /homelab
-COPY ./docker-images/.shared/build-utils/validate-executable.sh /homelab/
+WORKDIR /workdir
+COPY ./docker-images/.shared/build-utils/validate-executable.sh /workdir/
 RUN sh './validate-executable.sh' '/output/supercronic'
 
 FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS healthcheck_build
 USER root
-WORKDIR /homelab
+WORKDIR /workdir
 RUN apk add --no-cache binutils file
-COPY ./docker-images/.shared/healthchecks/http-healthcheck/main.go ./docker-images/.shared/healthchecks/http-healthcheck/go.mod ./docker-images/.shared/healthchecks/http-healthcheck/go.sum /homelab/
+COPY ./docker-images/.shared/healthchecks/http-healthcheck/main.go ./docker-images/.shared/healthchecks/http-healthcheck/go.mod ./docker-images/.shared/healthchecks/http-healthcheck/go.sum /workdir/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     mkdir -p '/output' && \
     CGO_ENABLED='0' GOOS='linux' go build -ldflags='-s -w -buildid=' -installsuffix cgo -o '/output/healthcheck' -buildvcs=false -trimpath . && \
     strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/output/healthcheck' && \
     chmod 0555 '/output/healthcheck'
-COPY ./docker-images/.shared/build-utils/validate-executable.sh '/homelab/'
+COPY ./docker-images/.shared/build-utils/validate-executable.sh '/workdir/'
 RUN sh './validate-executable.sh' '/output/healthcheck'
 
 FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS tzdata
