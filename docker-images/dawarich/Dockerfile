@@ -52,6 +52,7 @@ RUN sh './validate-executable.sh' '/output/healthcheck'
 
 FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS tzdata
 USER root
+WORKDIR /workdir
 # NOTE: Dawarich requires full timezones info
 RUN apk add --no-cache tzdata && \
     mkdir -p '/output/usr/share/zoneinfo' && \
