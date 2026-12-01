@@ -3,28 +3,34 @@
 ### User setup ###
 
 FROM gcr.io/distroless/static-debian13:latest@sha256:4c2cd1dee442c9a99924a378c7c126fac8fef14771579ef567c3f2bdd7a5122a AS user_setup_base
+USER root
+WORKDIR /workdir
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS user_setup
 USER root
-WORKDIR /homelab
+WORKDIR /workdir
 COPY --from=user_setup_base /etc/group /etc/passwd /etc/
 ARG GID=1000 \
     UID=1000
-COPY ./docker-images/.shared/build-utils/create-user.sh /homelab/
-RUN sh '/homelab/create-user.sh' && \
+COPY ./docker-images/.shared/build-utils/create-user.sh /workdir/
+RUN sh '/workdir/create-user.sh' && \
     pwconv && \
     passwd --lock homelab
 
 ### BusyBox, empty directory, and empty file ###
 
 FROM busybox:1.38.0-uclibc@sha256:b2e35951f72501f6a99f1bf45bcfe6d4795be08c518c2f97d0ed2fe776958a3b AS busybox
+USER root
+WORKDIR /workdir
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_dir
 USER root
+WORKDIR /workdir
 RUN mkdir -p '/output/empty.d'
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_file
 USER root
+WORKDIR /workdir
 RUN mkdir -p '/output' && \
     touch '/output/empty.txt'
 
@@ -32,7 +38,7 @@ RUN mkdir -p '/output' && \
 
 FROM node:26.14.0-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 AS npmconfig
 USER root
-WORKDIR /homelab
+WORKDIR /workdir
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_npmconfig_aptcache \
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_npmconfig_aptlibcache \
     apt-get update -qq && \
@@ -41,30 +47,33 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_npmconfig
     rm -rf /var/lib/apt/lists/* && \
     touch '/root/.npmrc'
 # TODO: Re-enable cache below:
-# COPY ./docker-images/.shared/anticache.txt /homelab/
+# COPY ./docker-images/.shared/anticache.txt /workdir/
 # RUN touch '/root/.npmrc' && \
 #     { curl --fail --silent https://npmcache.matejhome.com || exit 0; } && \
 #     npm config set proxy https://npmcache.matejhome.com && \
 #     npm config set https-proxy https://npmcache.matejhome.com
+RUN mkdir -p '/output' && \
+    cp -a '/root/.npmrc' '/output/.npmrc'
 
 ### Dependencies ###
 
 FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS healthcheck_build
 USER root
-WORKDIR /homelab
+WORKDIR /workdir
 RUN apk add --no-cache binutils file
-COPY ./docker-images/.shared/healthchecks/http-healthcheck/main.go ./docker-images/.shared/healthchecks/http-healthcheck/go.mod ./docker-images/.shared/healthchecks/http-healthcheck/go.sum /homelab/
+COPY ./docker-images/.shared/healthchecks/http-healthcheck/main.go ./docker-images/.shared/healthchecks/http-healthcheck/go.mod ./docker-images/.shared/healthchecks/http-healthcheck/go.sum /workdir/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     mkdir -p '/output' && \
     CGO_ENABLED='0' GOOS='linux' go build -ldflags='-s -w -buildid=' -installsuffix cgo -o '/output/healthcheck' -buildvcs=false -trimpath . && \
     strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/output/healthcheck' && \
-    chmod 0555 '/output/healthcheck'
-COPY ./docker-images/.shared/build-utils/validate-executable.sh '/homelab/'
+    chmod 0111 '/output/healthcheck'
+COPY ./docker-images/.shared/build-utils/validate-executable.sh '/workdir/'
 RUN sh './validate-executable.sh' '/output/healthcheck'
 
-FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS tzdata
+FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS package_tzdata
 USER root
+WORKDIR /workdir
 RUN apk add --no-cache tzdata && \
     mkdir -p '/output/usr/share/zoneinfo/Etc' '/output/usr/share/zoneinfo/Europe' && \
     cp -L '/usr/share/zoneinfo/UTC' '/usr/share/zoneinfo/GMT' '/usr/share/zoneinfo/CET' '/output/usr/share/zoneinfo/' && \
@@ -75,30 +84,33 @@ RUN apk add --no-cache tzdata && \
 
 FROM node:26.14.0-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 AS nodejs_build
 USER root
-WORKDIR /homelab
-COPY ./docker-images/.shared/homepage-helpers/package-lock.json ./docker-images/.shared/homepage-helpers/package.json /homelab/
-COPY --from=npmconfig /root/.npmrc /root/
+WORKDIR /workdir
+COPY ./docker-images/.shared/homepage-helpers/package-lock.json ./docker-images/.shared/homepage-helpers/package.json /workdir/
+COPY --from=npmconfig /output/.npmrc /root/
 RUN --mount=type=cache,target=/root/.npm,sharing=shared,id=homelab_nodejs_npmcache \
     NODE_OPTIONS=--dns-result-order=ipv4first npm ci --no-audit --no-fund --no-progress --no-save --loglevel=error --prefer-offline
-COPY ./docker-images/.shared/homepage-helpers/terser.json ./docker-images/.shared/homepage-helpers/tsconfig.json ./docker-images/.shared/homepage-helpers/vite.config.ts /homelab/
-COPY ./docker-images/.shared/homepage-helpers/src/ /homelab/src/
+COPY ./docker-images/.shared/homepage-helpers/terser.json ./docker-images/.shared/homepage-helpers/tsconfig.json ./docker-images/.shared/homepage-helpers/vite.config.ts /workdir/
+COPY ./docker-images/.shared/homepage-helpers/src/ /workdir/src/
 RUN npm run build && \
     npx modclean --patterns default:safe --run --error-halt && \
     npx node-prune && \
     npm prune --production && \
     mkdir -p '/output' && \
-    cp -a '/homelab/dist' '/output/'
+    cp -a '/workdir/dist' '/output/'
 
 FROM ghcr.io/gethomepage/homepage:v2.8.0@sha256:019d8f063a7299e7c1c51ee4a70b692291809af3244894fbec2c2ac7d1f71b18 AS entrypoint
 USER root
-COPY ./docker-images/homepage/app/entrypoint-extra.sh /homelab/
-RUN head -n 1 '/usr/local/bin/docker-entrypoint.sh' >'/homelab/entrypoint-upstream-shebang.sh' && \
-    tail -n +2 '/usr/local/bin/docker-entrypoint.sh' >'/homelab/entrypoint-upstream-rest.sh' && \
-    cat '/homelab/entrypoint-upstream-shebang.sh' '/homelab/entrypoint-extra.sh' '/homelab/entrypoint-upstream-rest.sh' >'/homelab/entrypoint-final.sh' && \
-    chmod u=rx,go= '/homelab/entrypoint-final.sh'
+WORKDIR /workdir
+COPY ./docker-images/homepage/app/entrypoint-extra.sh /workdir/
+RUN mkdir -p '/output' && \
+    head -n 1 '/usr/local/bin/docker-entrypoint.sh' >'/workdir/entrypoint-upstream-shebang.sh' && \
+    tail -n +2 '/usr/local/bin/docker-entrypoint.sh' >'/workdir/entrypoint-upstream-rest.sh' && \
+    cat '/workdir/entrypoint-upstream-shebang.sh' '/workdir/entrypoint-extra.sh' '/workdir/entrypoint-upstream-rest.sh' >'/output/entrypoint-final.sh' && \
+    chmod u=rx,go= '/output/entrypoint-final.sh'
 
 FROM ghcr.io/gethomepage/homepage:v2.8.0@sha256:019d8f063a7299e7c1c51ee4a70b692291809af3244894fbec2c2ac7d1f71b18 AS runtime_dirs
 USER root
+WORKDIR /workdir
 RUN mkdir -p '/homelab/original/app/.next/server/pages' && \
     cp -R '/app/.next/server/pages/.' '/homelab/original/app/.next/server/pages'
 
@@ -106,52 +118,45 @@ RUN mkdir -p '/homelab/original/app/.next/server/pages' && \
 
 FROM scratch AS homelab_dir
 USER root
+WORKDIR /workdir
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /etc/
-COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
+COPY --from=user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /etc/
+COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/
-COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/bin/
-COPY --from=healthcheck_build --chown=homelab:homelab --chmod=0555 /output/healthcheck /homelab/bin/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/original/
 COPY --from=runtime_dirs --chown=homelab:homelab /homelab/original/ /homelab/original/
-COPY --chown=homelab:homelab ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
+COPY --chown=homelab:homelab --chmod=0400 ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/config/
 COPY --chown=homelab:homelab ./docker-images/homepage/app/config/ /homelab/config/
-COPY --from=nodejs_build --chown=homelab:homelab /output/dist/main.js /homelab/config/custom.js
-COPY --from=nodejs_build --chown=homelab:homelab /output/dist/main.css /homelab/config/custom.css
+COPY --from=nodejs_build --chown=homelab:homelab --chmod=0444 /output/dist/main.js /homelab/config/custom.js
+COPY --from=nodejs_build --chown=homelab:homelab --chmod=0444 /output/dist/main.css /homelab/config/custom.css
 
 FROM scratch AS prefinal
+USER root
+WORKDIR /workdir
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /etc/
-COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
+COPY --from=user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /etc/
+COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/etc/
-COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /output/etc/
+COPY --from=user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /output/etc/
+COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /output/etc/
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/home/
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/usr/local/bin/
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/usr/share/zoneinfo/
-COPY --from=tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr/share/zoneinfo/
+COPY --from=package_tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr/share/zoneinfo/
+COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/usr/bin/
+COPY --from=healthcheck_build --chown=0:0 --chmod=0111 /output/healthcheck /output/usr/bin/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/home/homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/app/public/icons/
 COPY --chown=homelab:homelab ./docker-images/homepage/app/icons/ /output/app/public/icons/
-COPY --from=entrypoint --chown=homelab:homelab --chmod=0500 /homelab/entrypoint-final.sh /output/usr/local/bin/docker-entrypoint.sh
+COPY --from=entrypoint --chown=homelab:homelab --chmod=0500 /output/entrypoint-final.sh /output/usr/local/bin/docker-entrypoint.sh
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/app/config/logs/
 
 ### Final ###
 
 FROM ghcr.io/gethomepage/homepage:v2.8.0@sha256:019d8f063a7299e7c1c51ee4a70b692291809af3244894fbec2c2ac7d1f71b18 AS final
-ARG HOMELAB_APP_FULLNAME="placeholder" \
-    HOMELAB_APP_SHORTNAME="placeholder" \
-    LABEL_REVISION="unknown"
-LABEL dev.dozzle.icon="none" \
-    org.opencontainers.image.authors="Matej Kosiarcik" \
-    org.opencontainers.image.description="${HOMELAB_APP_FULLNAME}" \
-    org.opencontainers.image.documentation="https://github.com/matejkosiarcik/homelab/blob/main/docker-compose/${HOMELAB_APP_SHORTNAME}/README.md" \
-    org.opencontainers.image.licenses="MIT" \
-    org.opencontainers.image.revision="${LABEL_REVISION}" \
-    org.opencontainers.image.source="https://github.com/matejkosiarcik/homelab" \
-    org.opencontainers.image.title="${HOMELAB_APP_SHORTNAME}" \
-    org.opencontainers.image.vendor="Matej Kosiarcik" \
-    org.opencontainers.image.version="1.0.0"
 USER root
 RUN --mount=type=bind,from=prefinal,source=/etc/passwd,target=/etc/passwd,readonly \
     --mount=type=bind,from=prefinal,source=/etc/group,target=/etc/group,readonly \
@@ -165,7 +170,20 @@ ENV HOME="/home/homelab" \
     HOMEPAGE_AUTH_PASSWORD="" \
     HOMEPAGE_AUTH_SECRET="" \
     HOMEPAGE_MCP_ENABLED="false" \
-    PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
+    PATH="/usr/bin:/bin:${PATH}" \
     TZ="UTC"
+ARG HOMELAB_APP_FULLNAME="placeholder" \
+    HOMELAB_APP_SHORTNAME="placeholder" \
+    LABEL_REVISION="unknown"
+LABEL dev.dozzle.icon="none" \
+    org.opencontainers.image.authors="Matej Kosiarcik" \
+    org.opencontainers.image.description="${HOMELAB_APP_FULLNAME}" \
+    org.opencontainers.image.documentation="https://github.com/matejkosiarcik/homelab/blob/main/docker-compose/${HOMELAB_APP_SHORTNAME}/README.md" \
+    org.opencontainers.image.licenses="MIT" \
+    org.opencontainers.image.revision="${LABEL_REVISION}" \
+    org.opencontainers.image.source="https://github.com/matejkosiarcik/homelab" \
+    org.opencontainers.image.title="${HOMELAB_APP_SHORTNAME}" \
+    org.opencontainers.image.vendor="Matej Kosiarcik" \
+    org.opencontainers.image.version="1.0.0"
 USER homelab
 HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:${PORT}/api/healthcheck\",\"status\":\"200\",\"bodyRegex\":\"^up\"}" ]

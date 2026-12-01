@@ -29,9 +29,13 @@ type EncryptedPayload = {
 
 async function decryptPayload(input: string): Promise<string> {
     await sodium.ready;
-    const unsanitizedText = input.replaceAll('\\/', '\\');
-    const nonce = Uint8Array.from(Buffer.from(unsanitizedText, 'base64')).slice(0, sodium.crypto_secretbox_NONCEBYTES);
-    const cipher = Uint8Array.from(Buffer.from(unsanitizedText, 'base64')).slice(sodium.crypto_secretbox_NONCEBYTES);
+    const unsanitizedText = input.replaceAll('\\/', '/');
+    const payload = Buffer.from(unsanitizedText, 'base64');
+    if (payload.length < sodium.crypto_secretbox_NONCEBYTES) {
+        throw new Error('Encrypted payload is too short');
+    }
+    const nonce = new Uint8Array(payload.subarray(0, sodium.crypto_secretbox_NONCEBYTES));
+    const cipher = new Uint8Array(payload.subarray(sodium.crypto_secretbox_NONCEBYTES));
 
     // Private key - padded to 32 bytes
     const keyRawBuffer = Buffer.from(keyEnv, 'ascii');
@@ -42,10 +46,13 @@ async function decryptPayload(input: string): Promise<string> {
         cipher,
         nonce,
         key,
-        'base64'
+        'text'
     );
 
-    return Buffer.from(decryptedText, 'base64').toString('utf8');
+    if (decryptedText === null) {
+        throw new Error('Could not authenticate encrypted payload');
+    }
+    return decryptedText;
 }
 
 app.post(['/pub', '/api/v1/owntracks/points'], async (request: Request, response: Response) => {

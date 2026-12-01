@@ -35,7 +35,15 @@ def main(argv: list[str]) -> int:
     message["Subject"] = subject
     message.attach(MIMEText("Test body line 1<br>Test body line 2", "html"))
 
-    with SMTP(host) as smtp:
+    host_name, separator, host_port = host.rpartition(":")
+    if separator:
+        smtp_host = host_name
+        smtp_port = int(host_port)
+    else:
+        smtp_host = host
+        smtp_port = 25
+
+    with SMTP(smtp_host, smtp_port) as smtp:
         smtp.send_message(message)
 
     return 0

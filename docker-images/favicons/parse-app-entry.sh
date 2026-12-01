@@ -13,12 +13,12 @@ app_type="$(get_app_type "${app_dir_path}")"
 
 ## Get config values for this generic app-type ##
 
-proxy_urls_config="$(yq --raw-output --compact-output '.apache."upstream-url"' "/homelab/docker-compose/${app_type}/config.yml")"
+proxy_urls_config="$(yq --raw-output --compact-output '.apache."upstream-url"' "/workdir/docker-compose/${app_type}/config.yml")"
 if [ "${proxy_urls_config}" = '' ] || [ "${proxy_urls_config}" = 'null' ] || [ "${proxy_urls_config}" = 'undefined' ]; then
     proxy_urls_config='{}'
 fi
 
-favicons_config="$(yq --raw-output --compact-output '.favicons' "/homelab/docker-compose/${app_type}/config.yml")"
+favicons_config="$(yq --raw-output --compact-output '.favicons' "/workdir/docker-compose/${app_type}/config.yml")"
 if [ "${favicons_config}" = '' ] || [ "${favicons_config}" = 'null' ] || [ "${favicons_config}" = 'undefined' ]; then
     favicons_config='{}'
 fi

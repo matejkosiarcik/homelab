@@ -69,8 +69,8 @@ export class AxiosHarStore {
                         return [];
                     }
                     return [cookies[1]].flat().map((value) => ({
-                        name: value.split('=')[0],
-                        value: value.split('=')[1],
+                        name: value.split('=', 2)[0],
+                        value: value.slice(value.indexOf('=') + 1),
                     }));
                 })(),
                 headers:
@@ -127,7 +127,7 @@ export class AxiosHarStore {
                             .split(';')
                             .map((el) => el.trim())
                             .includes('HttpOnly'),
-                        name: value.split(';')[0].split('=')[0],
+                        name: value.split(';')[0].split('=', 2)[0],
                         path:
                             value
                                 .split(';')
@@ -144,7 +144,7 @@ export class AxiosHarStore {
                             .split(';')
                             .map((el) => el.trim())
                             .includes('Secure'),
-                        value: value.split(';')[0].split('=')[1],
+                        value: value.split(';')[0].includes('=') ? value.split(';')[0].slice(value.split(';')[0].indexOf('=') + 1) : '',
                     }));
                 })(),
                 headers:

@@ -3,14 +3,17 @@
 ### User setup ###
 
 FROM gcr.io/distroless/static-debian13:latest@sha256:4c2cd1dee442c9a99924a378c7c126fac8fef14771579ef567c3f2bdd7a5122a AS user_setup_base
+USER root
+WORKDIR /workdir
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS user_setup
 USER root
+WORKDIR /workdir
 COPY --from=user_setup_base /etc/group /etc/passwd /etc/
 ARG GID=1000 \
     UID=1000
-COPY ./docker-images/.shared/build-utils/create-user.sh /homelab/
-RUN sh '/homelab/create-user.sh' && \
+COPY ./docker-images/.shared/build-utils/create-user.sh /workdir/
+RUN sh '/workdir/create-user.sh' && \
     pwconv && \
     passwd --lock homelab
 
@@ -18,16 +21,19 @@ RUN sh '/homelab/create-user.sh' && \
 
 FROM busybox:1.38.0-uclibc@sha256:b2e35951f72501f6a99f1bf45bcfe6d4795be08c518c2f97d0ed2fe776958a3b AS busybox
 USER root
+WORKDIR /workdir
 RUN mkdir -p '/fsroot/bin' && \
     cp -a '/bin/busybox' '/bin/date' '/bin/sh' '/bin/mktemp' '/bin/rm' '/fsroot/bin/' && \
-    find '/fsroot/bin' -type f -exec chmod 0555 {} \;
+    find '/fsroot/bin' -type f -exec chmod 0111 {} \;
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_dir
 USER root
+WORKDIR /workdir
 RUN mkdir -p '/output/empty.d'
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_file
 USER root
+WORKDIR /workdir
 RUN mkdir -p '/output' && \
     touch '/output/empty.txt'
 
@@ -35,7 +41,7 @@ RUN mkdir -p '/output' && \
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS gitconfig
 USER root
-WORKDIR /homelab
+WORKDIR /workdir
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_gitconfig_aptcache \
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_gitconfig_aptlibcache \
     apt-get update -qq && \
@@ -44,59 +50,64 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_gitconfig
     rm -rf /var/lib/apt/lists/* && \
     printf '' >'/root/.gitconfig'
 # TODO: Re-enable cache below:
-# COPY ./docker-images/.shared/anticache.txt /homelab/
+# COPY ./docker-images/.shared/anticache.txt /workdir/
 # RUN printf '' >/root/.gitconfig && \
 #     { curl --fail --silent 'https://gitcache-github.matejhome.com' || exit 0; } && \
 #     git config --global 'url.https://gitcache-github.matejhome.com/.insteadOf' 'https://github.com/'
+RUN mkdir -p '/output' && \
+    cp -a '/root/.gitconfig' '/output/.gitconfig'
 
 ### Dependencies ###
 
 FROM python:3.15.2-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e AS gitman
 USER root
-WORKDIR /homelab
-COPY ./docker-images/.shared/dependencies/gitman/requirements.txt /homelab/
+WORKDIR /workdir
+COPY ./docker-images/.shared/dependencies/gitman/requirements.txt /workdir/
 ENV PIP_DISABLE_PIP_VERSION_CHECK="1" \
     PIP_ROOT_USER_ACTION="ignore" \
     PYTHONDONTWRITEBYTECODE="1"
 RUN --mount=type=cache,target=/root/.cache/pip,sharing=shared,id=homelab_python_pipcache \
-    python3 -m pip install --quiet --no-compile --require-hashes --requirement './requirements.txt' --target './python-vendor'
+    python3 -m pip install --quiet --no-compile --require-hashes --requirement './requirements.txt' --target '/output/python-vendor'
 
 FROM golang:1.27.4-trixie@sha256:0265811751813d84b20ece57dc7af6c2f9832595c5e8dc3d138f05aca9f9bf28 AS envsubst_build
 USER root
-WORKDIR /homelab
+WORKDIR /workdir
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_envsubst_build_aptcache \
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_envsubst_build_aptlibcache \
     apt-get update -qq && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
         binutils file >'/dev/null' && \
     rm -rf /var/lib/apt/lists/*
-COPY ./docker-images/.shared/dependencies/envsubst/go.mod /homelab/
+COPY ./docker-images/.shared/dependencies/envsubst/go.mod /workdir/
 # hadolint ignore=DL3062 # False positive - a specific version is used
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
-    envsubst_version="$(grep "github.com/a8m/envsubst" <'/homelab/go.mod' | cut -d ' ' -f 3)" && \
+    envsubst_version="$(grep "github.com/a8m/envsubst" <'/workdir/go.mod' | cut -d ' ' -f 3)" && \
     CGO_ENABLED='0' GOOS='linux' go install -installsuffix cgo -ldflags='-s -w -buildid=' -buildvcs=false -trimpath "github.com/a8m/envsubst/cmd/envsubst@${envsubst_version}" && \
     strip --strip-all --remove-section='.comment' '/go/bin/envsubst' && \
     mkdir -p '/output' && \
     mv '/go/bin/envsubst' '/output/envsubst' && \
-    chmod 0555 '/output/envsubst'
-COPY ./docker-images/.shared/build-utils/validate-executable.sh /homelab/
+    chmod 0111 '/output/envsubst'
+COPY ./docker-images/.shared/build-utils/validate-executable.sh /workdir/
 RUN sh './validate-executable.sh' '/output/envsubst'
 
 FROM docker:29.10.1@sha256:788c403e819858c41171119a6fa32ac79431d3ea5b50596a9712a5a7db5a1679 AS docker_cli_source
+USER root
+WORKDIR /workdir
 
 FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS docker_cli
 USER root
-WORKDIR /homelab
+WORKDIR /workdir
 RUN apk add --no-cache binutils file
 COPY --from=docker_cli_source /usr/local/bin/docker /output/docker
 RUN strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/output/docker' && \
-    chmod 0555 '/output/docker'
-COPY ./docker-images/.shared/build-utils/validate-executable.sh /homelab/
+    chmod 0111 '/output/docker'
+COPY ./docker-images/.shared/build-utils/validate-executable.sh /workdir/
 RUN sh './validate-executable.sh' '/output/docker'
 
-FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS tzdata
+FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS package_tzdata
 USER root
+WORKDIR /workdir
 RUN apk add --no-cache tzdata && \
     mkdir -p '/output/usr/share/zoneinfo/Etc' '/output/usr/share/zoneinfo/Europe' && \
     cp -L '/usr/share/zoneinfo/UTC' '/usr/share/zoneinfo/GMT' '/usr/share/zoneinfo/CET' '/output/usr/share/zoneinfo/' && \
@@ -107,124 +118,135 @@ RUN apk add --no-cache tzdata && \
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS config
 USER root
-WORKDIR /homelab
-COPY --from=envsubst_build --chmod=0555 /output/envsubst /usr/bin/
+WORKDIR /workdir
+COPY --from=envsubst_build --chmod=0111 /output/envsubst /usr/bin/
 ARG HOMELAB_APP_EXTERNAL_URL="https://placeholder.matejhome.com" \
     HOMELAB_APP_SHORTNAME="placeholder" \
     HOMELAB_APP_TYPE="placeholder"
-COPY ./docker-images/runwisp/config/${HOMELAB_APP_TYPE}.toml /homelab/input/runwisp.toml
-RUN mkdir -p '/homelab/config' && \
-    envsubst -no-digit -no-unset -no-empty -i '/homelab/input/runwisp.toml' -o '/homelab/config/runwisp.toml'
+COPY ./docker-images/runwisp/config/${HOMELAB_APP_TYPE}.toml /workdir/input/runwisp.toml
+RUN mkdir -p '/workdir/config' && \
+    envsubst -no-digit -no-unset -no-empty -i '/workdir/input/runwisp.toml' -o '/workdir/config/runwisp.toml' && \
+    mkdir -p '/output/config' && \
+    cp -a '/workdir/config/runwisp.toml' '/output/config/runwisp.toml'
 
 ### App ###
 
 FROM python:3.15.2-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e AS runwisp_gitman
 USER root
-WORKDIR /homelab
+WORKDIR /workdir
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_runwisp_gitman_aptcache \
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_runwisp_gitman_aptlibcache \
     apt-get update -qq && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
         git retry >'/dev/null' && \
     rm -rf /var/lib/apt/lists/*
-COPY --from=gitman /homelab/python-vendor/ /homelab/python-vendor/
+COPY --from=gitman /output/python-vendor/ /workdir/python-vendor/
 ENV GITMAN_CACHE="/root/.gitcache" \
-    PATH="/homelab/python-vendor/bin:${PATH}" \
-    PYTHONPATH="/homelab/python-vendor"
-COPY ./docker-images/runwisp/gitman.yml /homelab/
+    PATH="/workdir/python-vendor/bin:${PATH}" \
+    PYTHONPATH="/workdir/python-vendor"
+COPY ./docker-images/runwisp/gitman.yml /workdir/
 RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_gitcache \
     retry --times=3 -- gitman install --quiet && \
-    find '.' -type d -name '.git' -prune -exec rm -rf {} \;
+    find '.' -type d -name '.git' -prune -exec rm -rf {} \; && \
+    mkdir -p '/output' && \
+    mv '/workdir/gitman-repositories' '/output/gitman-repositories'
 
 FROM golang:1.27.4-trixie@sha256:0265811751813d84b20ece57dc7af6c2f9832595c5e8dc3d138f05aca9f9bf28 AS runwisp_build_tweak_paths
 USER root
-WORKDIR /homelab
+WORKDIR /workdir
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_runwisp_build_aptcache \
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_runwisp_build_aptlibcache \
     apt-get update -qq && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
         file libdigest-sha-perl moreutils >'/dev/null' && \
     rm -rf /var/lib/apt/lists/*
-COPY --from=runwisp_gitman /homelab/gitman-repositories/runwisp/ ./runwisp/
-COPY ./docker-images/runwisp/tweak-paths.sh /homelab/
-WORKDIR /homelab/runwisp
-RUN sh '/homelab/tweak-paths.sh'
+COPY --from=runwisp_gitman /output/gitman-repositories/runwisp/ ./runwisp/
+COPY ./docker-images/runwisp/tweak-paths.sh /workdir/
+WORKDIR /workdir/runwisp
+RUN sh '/workdir/tweak-paths.sh'
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS runwisp_frontend_install_inputs
 USER root
-WORKDIR /homelab
+WORKDIR /workdir
 SHELL [ "/bin/bash", "-eufo", "pipefail", "-c" ]
-COPY --from=runwisp_build_tweak_paths /homelab/runwisp/ /source/
+COPY --from=runwisp_build_tweak_paths /workdir/runwisp/ /source/
 RUN test -d '/source/apps' && \
     test -d '/source/packages' && \
     find -L '/source/apps' '/source/packages' -mindepth 2 -maxdepth 2 -type f -name 'package.json' | while IFS= read -r file; do \
-        target="/homelab/runwisp/${file#/source/}" && \
+        target="/workdir/runwisp/${file#/source/}" && \
         mkdir -p "$(dirname "${target}")" && \
         cp "${file}" "${target}" || exit 1 && \
     true; done && \
-    cp '/source/apps/ui/svelte.config.js' '/source/apps/ui/tsconfig.json' '/homelab/runwisp/apps/ui/'
-COPY --from=runwisp_build_tweak_paths /homelab/runwisp/package.json /homelab/runwisp/bun.lock /homelab/runwisp/bunfig.toml ./runwisp/
+    cp '/source/apps/ui/svelte.config.js' '/source/apps/ui/tsconfig.json' '/workdir/runwisp/apps/ui/'
+COPY --from=runwisp_build_tweak_paths /workdir/runwisp/package.json /workdir/runwisp/bun.lock /workdir/runwisp/bunfig.toml ./runwisp/
 
 FROM oven/bun:1.4.5-debian@sha256:3dddea58e1f8f2240eca906b023fedb944f9a8352515a35309fd0c879fe00aaa AS runwisp_build_frontend
 USER root
-WORKDIR /homelab
+WORKDIR /workdir
 ARG TARGETARCH
-COPY --from=runwisp_frontend_install_inputs /homelab/runwisp/ ./runwisp/
-WORKDIR /homelab/runwisp
+COPY --from=runwisp_frontend_install_inputs /workdir/runwisp/ ./runwisp/
+WORKDIR /workdir/runwisp
 RUN --mount=type=cache,target=/root/.bun/install/cache,sharing=shared,id=homelab_runwisp_buncache_${TARGETARCH} \
     bun install --frozen-lockfile
-COPY --from=runwisp_build_tweak_paths /homelab/runwisp/ ./
-WORKDIR /homelab/runwisp/apps/ui
+COPY --from=runwisp_build_tweak_paths /workdir/runwisp/ ./
+WORKDIR /workdir/runwisp/apps/ui
 RUN bunx --bun vite build && \
     mkdir -p '/output' && \
-    cp -a '/homelab/runwisp/apps/ui/build' '/output/'
+    cp -a '/workdir/runwisp/apps/ui/build' '/output/'
 
 FROM golang:1.27.4-trixie@sha256:0265811751813d84b20ece57dc7af6c2f9832595c5e8dc3d138f05aca9f9bf28 AS runwisp_build_backend
 USER root
-WORKDIR /homelab
+WORKDIR /workdir
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_runwisp_build_aptcache \
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_runwisp_build_aptlibcache \
     apt-get update -qq && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
         binutils file >'/dev/null' && \
     rm -rf /var/lib/apt/lists/*
-COPY --from=runwisp_build_tweak_paths /homelab/runwisp/ ./runwisp/
+COPY --from=runwisp_build_tweak_paths /workdir/runwisp/ ./runwisp/
 COPY --from=runwisp_build_frontend /output/build/ ./runwisp/apps/runwisp/internal/ui/dist/
 COPY --from=runwisp_build_frontend /output/build/ ./runwisp/apps/runwisp/internal/ui/dist/runwisp/
-WORKDIR /homelab/runwisp/apps/runwisp
+WORKDIR /workdir/runwisp/apps/runwisp
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     mkdir -p '/output' && \
     RELEASE=1 bash -o pipefail -c 'source "./scripts/metadata.sh" && CGO_ENABLED="0" GOOS="linux" go build -installsuffix cgo -ldflags "$(runner_ldflags) -buildid= -s -w" -buildvcs=false -trimpath -o "/output/runwisp" "./cmd/runwisp"' && \
     strip --strip-all --remove-section='.comment' '/output/runwisp' && \
-    chmod 0555 '/output/runwisp'
-WORKDIR /homelab
-COPY ./docker-images/.shared/build-utils/validate-executable.sh /homelab/
+    chmod 0111 '/output/runwisp'
+WORKDIR /workdir
+COPY ./docker-images/.shared/build-utils/validate-executable.sh /workdir/
 RUN sh './validate-executable.sh' '/output/runwisp'
 
 ### Prefinal ###
 
 FROM scratch AS homelab_dir
 USER root
+WORKDIR /workdir
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /etc/
-COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
+COPY --from=user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /etc/
+COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/
-COPY --from=config --chown=homelab:homelab /homelab/config/runwisp.toml /homelab/
-COPY --chown=homelab:homelab ./docker-images/runwisp/entrypoint.sh ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
+COPY --from=config --chown=homelab:homelab --chmod=0444 /output/config/runwisp.toml /homelab/
+COPY --chown=homelab:homelab --chmod=0500 ./docker-images/runwisp/entrypoint.sh /homelab/
+COPY --chown=homelab:homelab --chmod=0400 ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
 
 FROM scratch AS prefinal
+USER root
+WORKDIR /workdir
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /etc/
-COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
+COPY --from=user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /etc/
+COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/etc/
-COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /output/etc/
+COPY --from=user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /output/etc/
+COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /output/etc/
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/home/
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/usr/share/zoneinfo/
-COPY --from=tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr/share/zoneinfo/
+COPY --from=package_tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr/share/zoneinfo/
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/usr/bin/
-COPY --from=runwisp_build_backend --chown=0:0 --chmod=0555 /output/runwisp /output/usr/bin/
-COPY --from=docker_cli --chown=0:0 --chmod=0555 /output/docker /output/usr/bin/
+COPY --from=runwisp_build_backend --chown=0:0 --chmod=0111 /output/runwisp /output/usr/bin/
+COPY --from=docker_cli --chown=0:0 --chmod=0111 /output/docker /output/usr/bin/
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/bin/
-COPY --from=busybox --chown=0:0 --chmod=0555 /fsroot/bin/ /output/bin/
+COPY --from=busybox --chown=0:0 /fsroot/bin/ /output/bin/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/home/homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
@@ -232,6 +254,25 @@ COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 ### Final ###
 
 FROM scratch AS final
+USER root
+COPY --from=prefinal /output/ /
+WORKDIR /homelab
+ENV DOCKER_HOST="tcp://docker-sockguard:2375" \
+    DOCKER_TLS_VERIFY="" \
+    HOME="/home/homelab" \
+    HOMELAB_CONTAINER_NAME="runwisp" \
+    HOMELAB_CONTAINER_VARIANT="default" \
+    PATH="/usr/bin:/bin" \
+    RUNWISP_CONFIG="/homelab/runwisp.toml" \
+    RUNWISP_DATA="/data" \
+    RUNWISP_HOST="0.0.0.0" \
+    RUNWISP_LOG_FORMAT="text" \
+    RUNWISP_PASSWORD="" \
+    RUNWISP_PORT="8080" \
+    RUNWISP_SOCKET="/homelab/tmpfs/runwisp.sock" \
+    RUNWISP_TRUSTED_PROXIES="172.16.0.0/12" \
+    RUNWISP_VIEWER_PASSWORD="" \
+    TZ="UTC"
 ARG HOMELAB_APP_FULLNAME="placeholder" \
     HOMELAB_APP_SHORTNAME="placeholder" \
     LABEL_REVISION="unknown"
@@ -245,25 +286,6 @@ LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.title="${HOMELAB_APP_SHORTNAME}" \
     org.opencontainers.image.vendor="Matej Kosiarcik" \
     org.opencontainers.image.version="1.0.0"
-USER root
-COPY --from=prefinal /output/ /
-WORKDIR /homelab
-ENV DOCKER_HOST="tcp://docker-sockguard:2375" \
-    DOCKER_TLS_VERIFY="" \
-    HOME="/home/homelab" \
-    HOMELAB_CONTAINER_NAME="runwisp" \
-    HOMELAB_CONTAINER_VARIANT="default" \
-    PATH="/homelab/bin:/usr/bin:/bin" \
-    RUNWISP_CONFIG="/homelab/runwisp.toml" \
-    RUNWISP_DATA="/data" \
-    RUNWISP_HOST="0.0.0.0" \
-    RUNWISP_LOG_FORMAT="text" \
-    RUNWISP_PASSWORD="" \
-    RUNWISP_PORT="8080" \
-    RUNWISP_SOCKET="/homelab/tmpfs/runwisp.sock" \
-    RUNWISP_TRUSTED_PROXIES="172.16.0.0/12" \
-    RUNWISP_VIEWER_PASSWORD="" \
-    TZ="UTC"
 USER homelab
 HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "runwisp", "status" ]
 ENTRYPOINT [ "/bin/sh", "/homelab/entrypoint.sh" ]

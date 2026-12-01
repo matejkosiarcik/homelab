@@ -6,26 +6,32 @@
 
 FROM arduinoci/ci-arduino-cli:v1.6.0@sha256:d4fdf0bc45ae10499084aaeb825e51db847bd068246a28b60a00a35a4c092593 AS user_setup
 USER root
+WORKDIR /workdir
 RUN groupadd --system homelab && \
     useradd --system --gid homelab --no-create-home --shell /usr/sbin/nologin homelab
 
 ### BusyBox, empty directory, and empty file ###
 
 FROM busybox:1.38.0-uclibc@sha256:b2e35951f72501f6a99f1bf45bcfe6d4795be08c518c2f97d0ed2fe776958a3b AS busybox
+USER root
+WORKDIR /workdir
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_dir
 USER root
+WORKDIR /workdir
 RUN mkdir -p '/output/empty.d'
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_file
 USER root
+WORKDIR /workdir
 RUN mkdir -p '/output' && \
     touch '/output/empty.txt'
 
 ### Dependencies ###
 
-FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS tzdata
+FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS package_tzdata
 USER root
+WORKDIR /workdir
 RUN apk add --no-cache tzdata && \
     mkdir -p '/homelab/zoneinfo/Etc' '/homelab/zoneinfo/Europe' && \
     cp -L '/usr/share/zoneinfo/UTC' '/usr/share/zoneinfo/GMT' '/usr/share/zoneinfo/CET' '/homelab/zoneinfo/' && \
@@ -35,17 +41,23 @@ RUN apk add --no-cache tzdata && \
 ### Prefinal ###
 
 FROM scratch AS prefinal
-COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
+USER root
+WORKDIR /workdir
+COPY --from=empty_dir --chown=0:0 /output/empty.d/ /etc/
+COPY --from=user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /etc/
+COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/home/
-COPY --from=tzdata --chown=0:0 /homelab/zoneinfo/ /output/usr/share/zoneinfo/
+COPY --from=package_tzdata --chown=0:0 /homelab/zoneinfo/ /output/usr/share/zoneinfo/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/home/homelab/
-COPY --chown=homelab:homelab ./libraries.txt /output/homelab/
-COPY --chown=homelab:homelab ./desklamp-left.ino /output/homelab/desklamp-left/
+COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/homelab/
+COPY --chown=homelab:homelab --chmod=0444 ./libraries.txt /output/homelab/
+COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/homelab/desklamp-left/
+COPY --chown=homelab:homelab --chmod=0444 ./desklamp-left.ino /output/homelab/desklamp-left/
 
 ### Final ###
 
 FROM arduinoci/ci-arduino-cli:v1.6.0@sha256:d4fdf0bc45ae10499084aaeb825e51db847bd068246a28b60a00a35a4c092593 AS final
-ENV PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
+ENV PATH="/usr/bin:/bin:${PATH}" \
     TZ="UTC"
 LABEL build.user="matejkosiarcik" \
     dev.dozzle.icon="none"

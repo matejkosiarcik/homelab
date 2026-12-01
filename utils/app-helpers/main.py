@@ -196,10 +196,34 @@ def load_env_file(env_path):
     """
     with open(env_path, "r", encoding="utf-8") as file:
         for line in file:
-            line = re.sub(r"#.*$", "", line).strip()
+            line = line.strip()
             if line == "":
                 continue
+            if line.startswith("#"):
+                continue
+            if line.startswith("export") and (len(line) == 6 or line[6].isspace()):
+                line = line[6:].strip()
+            if "=" not in line:
+                raise ValueError(f"Invalid environment entry in {env_path}: {line!r}")
+
             key, value = line.split("=", 1)
+            quote = ""
+            for index, character in enumerate(value):
+                if character in {'"', "'"}:
+                    if quote == character:
+                        quote = ""
+                    elif quote == "":
+                        quote = character
+                elif character == "#" and quote == "" and (index == 0 or value[index - 1].isspace()):
+                    value = value[:index].rstrip()
+                    break
+
+            key = key.strip()
+            if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", key):
+                raise ValueError(f"Invalid environment variable name in {env_path}: {key!r}")
+            value = value.strip()
+            if len(value) >= 2 and value[0] == value[-1] and value[0] in {'"', "'"}:
+                value = value[1:-1]
             if os.environ.get(key) is not None:
                 continue
             os.environ[key] = value
