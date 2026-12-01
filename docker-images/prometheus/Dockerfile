@@ -166,7 +166,7 @@ COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/
 COPY --from=prometheus_config --chown=homelab:homelab --chmod=0444 /output/prometheus.yml /homelab/
 COPY --chown=homelab:homelab --chmod=0444 ./docker-images/prometheus/web.yml /homelab/
 COPY --chown=homelab:homelab --chmod=0500 ./docker-images/prometheus/entrypoint.sh /homelab/
-COPY --chown=homelab:homelab --chmod=0444 ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
+COPY --chown=homelab:homelab --chmod=0400 ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
 
 FROM scratch AS prefinal
 USER root

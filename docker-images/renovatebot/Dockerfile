@@ -189,7 +189,7 @@ COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/logs/
 COPY --chown=homelab:homelab --chmod=0555 ./docker-images/.shared/cron-utils/cron-wrapper.sh /homelab/
 COPY --chown=homelab:homelab --chmod=0500 ./docker-images/renovatebot/entrypoint.sh /homelab/
-COPY --chown=homelab:homelab --chmod=0444 ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
+COPY --chown=homelab:homelab --chmod=0400 ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
 COPY --chown=homelab:homelab --chmod=0555 ./docker-images/renovatebot/main.sh /homelab/
 
 FROM scratch AS prefinal

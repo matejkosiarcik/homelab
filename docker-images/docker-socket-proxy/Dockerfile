@@ -170,7 +170,7 @@ COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/
 COPY --chown=homelab:homelab --chmod=0444 ./docker-images/docker-socket-proxy/stunnel/stunnel.conf /homelab/
 COPY --chown=homelab:homelab --chmod=0500 ./docker-images/docker-socket-proxy/entrypoint.sh /homelab/
-COPY --chown=homelab:homelab --chmod=0444 ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
+COPY --chown=homelab:homelab --chmod=0400 ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
 
 FROM scratch AS prefinal
 USER root
