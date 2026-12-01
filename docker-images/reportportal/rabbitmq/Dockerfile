@@ -77,7 +77,6 @@ RUN --mount=type=bind,from=prefinal,source=/etc/passwd,target=/etc/passwd,readon
     rm -rf '/usr/share/zoneinfo' && \
     chown -R 'homelab:homelab' '/opt/bitnami/rabbitmq'
 COPY --from=prefinal /output/ /
-USER homelab
 
 # RABBITMQ_DISK_FREE_ABSOLUTE_LIMIT - Blocks all procedures when free disk space is less than 50MB, see: https://www.rabbitmq.com/docs/disk-alarms
 ENV HOME="/home/homelab" \
@@ -108,4 +107,5 @@ LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.title="${HOMELAB_APP_SHORTNAME}" \
     org.opencontainers.image.vendor="Matej Kosiarcik" \
     org.opencontainers.image.version="1.0.0"
+USER homelab
 HEALTHCHECK --interval=10s --start-period=2m --timeout=10s --retries=3 CMD [ "rabbitmq-diagnostics", "-q", "check_port_listener", "15672" ]

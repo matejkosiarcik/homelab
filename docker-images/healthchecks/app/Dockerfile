@@ -117,7 +117,6 @@ ENV DB="sqlite" \
 # EMAIL_HOST_USER=
 # EMAIL_USE_SSL=False
 # EMAIL_USE_TLS=True
-USER homelab
 ARG HOMELAB_APP_FULLNAME="placeholder" \
     HOMELAB_APP_SHORTNAME="placeholder" \
     LABEL_REVISION="unknown"
@@ -131,5 +130,6 @@ LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.title="${HOMELAB_APP_SHORTNAME}" \
     org.opencontainers.image.vendor="Matej Kosiarcik" \
     org.opencontainers.image.version="1.0.0"
+USER homelab
 # Multiple statuses are for dev and prod environments
 HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:8000\",\"status\":\"200,400\"}" ]

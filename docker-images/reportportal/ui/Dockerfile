@@ -93,7 +93,6 @@ RUN --mount=type=bind,from=prefinal,source=/etc/passwd,target=/etc/passwd,readon
     chown -R 'homelab:homelab' '/var/cache/nginx' && \
     ln -s '/tmp/reportportal-ui-config.json' '/usr/share/nginx/html/config.json'
 COPY --from=prefinal /output/ /
-USER homelab
 
 ENV AUTH_URL="../api" \
     HOME="/home/homelab" \
@@ -116,4 +115,5 @@ LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.title="${HOMELAB_APP_SHORTNAME}" \
     org.opencontainers.image.vendor="Matej Kosiarcik" \
     org.opencontainers.image.version="1.0.0"
+USER homelab
 HEALTHCHECK --interval=10s --start-period=2m --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:8080/health\"}" ]

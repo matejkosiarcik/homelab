@@ -108,7 +108,6 @@ FROM opensearchproject/opensearch:3.10.1@sha256:02358b2be62b268a404a54581184d027
 USER root
 RUN rm -rf '/usr/share/zoneinfo'
 COPY --from=prefinal /output/ /
-USER homelab
 
 ENV bootstrap.memory_lock="true" \
     DISABLE_INSTALL_DEMO_CONFIG="true" \
@@ -139,5 +138,6 @@ LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.title="${HOMELAB_APP_SHORTNAME}" \
     org.opencontainers.image.vendor="Matej Kosiarcik" \
     org.opencontainers.image.version="1.0.0"
+USER homelab
 # hadolint ignore=DL3025
 HEALTHCHECK --interval=10s --start-period=2m --timeout=10s --retries=3 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:9200/_cluster/health\",\"bodyJSON\":\".status == \\\"green\\\" or .status == \\\"yellow\\\"\"}" ]

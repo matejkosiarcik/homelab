@@ -217,7 +217,6 @@ ENV HEALTHCHECKS_API_KEY="" \
     NODE_OPTIONS="--dns-result-order=ipv4first" \
     PATH="/homelab/bin:/nodejs/bin:/usr/bin:/bin:${PATH}" \
     TZ="UTC"
-USER homelab
 ARG HOMELAB_APP_FULLNAME="placeholder" \
     HOMELAB_APP_SHORTNAME="placeholder" \
     LABEL_REVISION="unknown"
@@ -231,5 +230,6 @@ LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.title="${HOMELAB_APP_SHORTNAME}" \
     org.opencontainers.image.vendor="Matej Kosiarcik" \
     org.opencontainers.image.version="1.0.0"
+USER homelab
 HEALTHCHECK --interval=10s --start-period=2m --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"file:///homelab/tmpfs/status.txt\",\"body\":\"started\\n\"}" ]
 ENTRYPOINT [ "node", "/homelab/dist/main.js" ]

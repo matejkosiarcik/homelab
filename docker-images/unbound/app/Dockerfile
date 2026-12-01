@@ -283,7 +283,6 @@ ENV HOME="/home/homelab" \
     HOMELAB_CONTAINER_VARIANT="default" \
     PATH="/homelab/bin:/usr/bin:/bin:${PATH}" \
     TZ="UTC"
-USER homelab
 ARG HOMELAB_APP_FULLNAME="placeholder" \
     HOMELAB_APP_SHORTNAME="placeholder" \
     LABEL_REVISION="unknown"
@@ -297,5 +296,6 @@ LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.title="${HOMELAB_APP_SHORTNAME}" \
     org.opencontainers.image.vendor="Matej Kosiarcik" \
     org.opencontainers.image.version="1.0.0"
+USER homelab
 HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "/bin/sh", "-c", "unbound-control -q -c '/homelab/unbound.conf' status && exec healthcheck --endpoint '{\"url\":\"tcp://${HOMELAB_APP_EXTERNAL_IP}:53\"}' --endpoint '{\"url\":\"udpl://:53\"}'" ]
 ENTRYPOINT [ "/bin/sh", "/homelab/entrypoint.sh" ]

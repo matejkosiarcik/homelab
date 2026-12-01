@@ -89,7 +89,6 @@ FROM reportportal/service-jobs:6.0.0@sha256:0a5c1f83e23305db4d117118d7db3e4f5509
 USER root
 RUN rm -rf '/usr/share/zoneinfo'
 COPY --from=prefinal /output/ /
-USER homelab
 
 # RP_ENVIRONMENT_VARIABLE_CLEAN_ATTACHMENT_CRON - Cron expression for the clean attachments job from database
 # RP_ENVIRONMENT_VARIABLE_CLEAN_LOG_CRON - Cron expression for the clean logs job
@@ -153,4 +152,5 @@ LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.title="${HOMELAB_APP_SHORTNAME}" \
     org.opencontainers.image.vendor="Matej Kosiarcik" \
     org.opencontainers.image.version="1.0.0"
+USER homelab
 HEALTHCHECK --interval=10s --start-period=2m --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:8686/health\"}" ]
