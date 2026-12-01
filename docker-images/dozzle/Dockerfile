@@ -48,7 +48,7 @@ RUN apk add --no-cache tzdata && \
 
 ### App ###
 
-FROM amir20/dozzle:v11.5.0@sha256:74600d62dd73a72a5d36fbd0c98af649203df921d74310b7ed383ef63392358e AS dozzle_app
+FROM amir20/dozzle:v11.6.0@sha256:1c9b6b9f6b020482ad79059733b78105dd4e66e349fe451e00e140e20462fc8c AS dozzle_app
 USER 0
 RUN --mount=type=bind,from=user_setup,source=/etc/passwd,target=/etc/passwd,readonly \
     --mount=type=bind,from=busybox,source=/bin/busybox,target=/busybox,readonly \
