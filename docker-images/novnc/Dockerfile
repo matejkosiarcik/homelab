@@ -126,5 +126,5 @@ LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.vendor="Matej Kosiarcik" \
     org.opencontainers.image.version="1.0.0"
 USER homelab
-HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:6080/vnc_lite.html\",\"basicAuthUsernameEnv\":\"WEB_AUTH_USERNAME\",\"basicAuthPasswordEnv\":\"WEB_AUTH_PASSWORD\"}" ]
+HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{url: 'http://localhost:6080/vnc_lite.html', basicAuthUsernameEnv: 'WEB_AUTH_USERNAME', basicAuthPasswordEnv: 'WEB_AUTH_PASSWORD'}" ]
 ENTRYPOINT [ "/bin/sh", "/homelab/entrypoint.sh" ]

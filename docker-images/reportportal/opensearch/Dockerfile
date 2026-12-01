@@ -147,4 +147,4 @@ LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.version="1.0.0"
 USER homelab
 # hadolint ignore=DL3025
-HEALTHCHECK --interval=10s --start-period=2m --timeout=10s --retries=3 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:9200/_cluster/health\",\"bodyJSON\":\".status == \\\"green\\\" or .status == \\\"yellow\\\"\"}" ]
+HEALTHCHECK --interval=10s --start-period=2m --timeout=10s --retries=3 CMD [ "healthcheck", "--endpoint", "{url: 'http://localhost:9200/_cluster/health', bodyJSON: '.status == \"green\" or .status == \"yellow\"'}" ]

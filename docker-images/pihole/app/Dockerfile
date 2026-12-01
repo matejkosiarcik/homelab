@@ -223,4 +223,4 @@ LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.vendor="Matej Kosiarcik" \
     org.opencontainers.image.version="1.0.0"
 USER homelab
-HEALTHCHECK --interval=10s --start-period=1m --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{\"url\":\"http://localhost:80/admin\"}", "--endpoint", "{\"url\":\"https://localhost:443/admin\",\"insecure\":true,\"noRedirect\":true}", "--endpoint", "{\"url\":\"tcp://localhost:53\"}", "--endpoint", "{\"url\":\"udpl://:53\"}" ]
+HEALTHCHECK --interval=10s --start-period=1m --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{url: 'http://localhost:80/admin'}", "--endpoint", "{url: 'https://localhost:443/admin', insecure: true, noRedirect: true}", "--endpoint", "{url: 'tcp://localhost:53'}", "--endpoint", "{url: 'udpl://:53'}" ]
