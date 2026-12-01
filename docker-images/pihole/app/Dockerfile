@@ -142,8 +142,6 @@ COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/config/
 COPY --from=pihole_config_final --chown=homelab:homelab /output/config/ /homelab/config/
-COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/bin/
-COPY --from=healthcheck_build --chown=homelab:homelab --chmod=0555 /output/healthcheck /homelab/bin/
 COPY --chown=homelab:homelab --chmod=0555 ./docker-images/pihole/app/setup.sh /homelab/
 
 FROM scratch AS prefinal
@@ -164,6 +162,8 @@ COPY --chown=0:0 --chmod=0555 ./docker-images/pihole/app/setcap.sh /output/usr/s
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/home/homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
+COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/usr/bin/
+COPY --from=healthcheck_build --chown=0:0 --chmod=0555 /output/healthcheck /output/usr/bin/
 
 ### Final ###
 

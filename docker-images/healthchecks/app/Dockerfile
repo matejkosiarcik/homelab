@@ -69,8 +69,6 @@ COPY --from=user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /etc/
 COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/healthchecks/
-COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/bin/
-COPY --from=healthcheck_build --chown=homelab:homelab --chmod=0555 /output/healthcheck /homelab/bin/
 
 FROM scratch AS prefinal
 USER root
@@ -90,6 +88,8 @@ COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/opt/healthchecks/static-collected/img/
 COPY --chown=homelab:homelab ./docker-images/healthchecks/app/icons/healthchecks.png /output/opt/healthchecks/static-collected/img/custom-healthchecks.png
+COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/usr/bin/
+COPY --from=healthcheck_build --chown=0:0 --chmod=0555 /output/healthcheck /output/usr/bin/
 
 ### Final ###
 

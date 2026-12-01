@@ -162,8 +162,6 @@ COPY --from=user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /etc/
 COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/logs/
-COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/bin/
-COPY --from=healthcheck_build --chown=homelab:homelab --chmod=0555 /output/healthcheck /homelab/bin/
 COPY --from=nodejs_backend_build --chown=homelab:homelab --chmod=0444 /output/package.json /homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/node_modules/
 COPY --from=nodejs_backend_build --chown=homelab:homelab /output/node_modules/ /homelab/node_modules/
@@ -192,6 +190,8 @@ COPY --from=package_ca_certificates --chown=0:0 --chmod=0444 /etc/ssl/certs/ca-c
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/home/homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
+COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/usr/bin/
+COPY --from=healthcheck_build --chown=0:0 --chmod=0555 /output/healthcheck /output/usr/bin/
 
 ### Final ###
 

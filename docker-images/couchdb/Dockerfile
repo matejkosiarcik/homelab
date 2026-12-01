@@ -110,8 +110,6 @@ COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/original/
 COPY --from=runtime_dirs --chown=homelab:homelab /homelab/original/ /homelab/original/
-COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/bin/
-COPY --from=healthcheck_build --chown=homelab:homelab --chmod=0555 /output/healthcheck /homelab/bin/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/original/opt/couchdb/etc/local.d/
 COPY --chown=homelab:homelab --chmod=0444 ./docker-images/couchdb/jwt.ini /homelab/original/opt/couchdb/etc/local.d/
 
@@ -133,6 +131,7 @@ COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/home/home
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 COPY --from=entrypoint --chown=homelab:homelab --chmod=0555 /output/entrypoint-final.sh /output/docker-entrypoint.sh
+COPY --from=healthcheck_build --chown=0:0 --chmod=0555 /output/healthcheck /output/usr/bin/
 
 ### Final ###
 
