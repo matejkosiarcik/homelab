@@ -127,7 +127,7 @@ COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/bin/
 COPY --from=healthcheck_build --chown=homelab:homelab --chmod=0555 /output/healthcheck /homelab/bin/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/original/
 COPY --from=runtime_dirs --chown=homelab:homelab /homelab/original/ /homelab/original/
-COPY --chown=homelab:homelab ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
+COPY --chown=homelab:homelab --chmod=0444 ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/config/
 COPY --chown=homelab:homelab ./docker-images/homepage/app/config/ /homelab/config/
 COPY --from=nodejs_build --chown=homelab:homelab --chmod=0444 /output/dist/main.js /homelab/config/custom.js
@@ -151,7 +151,7 @@ COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/app/public/icons/
 COPY --chown=homelab:homelab ./docker-images/homepage/app/icons/ /output/app/public/icons/
-COPY --from=entrypoint --chown=homelab:homelab --chmod=0500 /output/entrypoint-final.sh /output/usr/local/bin/docker-entrypoint.sh
+COPY --from=entrypoint --chown=homelab:homelab --chmod=0555 /output/entrypoint-final.sh /output/usr/local/bin/docker-entrypoint.sh
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/app/config/logs/
 
 ### Final ###

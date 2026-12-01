@@ -259,7 +259,8 @@ COPY --chown=homelab:homelab ./docker-images/apache/www/ /homelab/www/
 COPY --from=htaccess_config_3 --chown=homelab:homelab --chmod=0444 /output/.htaccess /homelab/www/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/www/.apache/errors/
 COPY --from=errors_build --chown=homelab:homelab /output/dist/out/ /homelab/www/.apache/errors/
-COPY --chown=homelab:homelab ./docker-images/apache/entrypoint.sh ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
+COPY --chown=homelab:homelab --chmod=0555 ./docker-images/apache/entrypoint.sh /homelab/
+COPY --chown=homelab:homelab --chmod=0444 ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
 
 FROM scratch AS prefinal
 USER root

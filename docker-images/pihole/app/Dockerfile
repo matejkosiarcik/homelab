@@ -144,7 +144,7 @@ COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/config/
 COPY --from=pihole_config_final --chown=homelab:homelab /output/config/ /homelab/config/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/bin/
 COPY --from=healthcheck_build --chown=homelab:homelab --chmod=0555 /output/healthcheck /homelab/bin/
-COPY --chown=homelab:homelab ./docker-images/pihole/app/setup.sh /homelab/
+COPY --chown=homelab:homelab --chmod=0555 ./docker-images/pihole/app/setup.sh /homelab/
 
 FROM scratch AS prefinal
 USER root

@@ -167,7 +167,8 @@ COPY --from=prometheus_config --chown=homelab:homelab --chmod=0444 /output/prome
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/bin/
 COPY --from=healthcheck_build --chown=homelab:homelab --chmod=0555 /output/healthcheck /homelab/bin/
 COPY --chown=homelab:homelab --chmod=0444 ./docker-images/prometheus/web.yml /homelab/
-COPY --chown=homelab:homelab ./docker-images/prometheus/entrypoint.sh ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
+COPY --chown=homelab:homelab --chmod=0555 ./docker-images/prometheus/entrypoint.sh /homelab/
+COPY --chown=homelab:homelab --chmod=0444 ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
 
 FROM scratch AS prefinal
 USER root

@@ -90,7 +90,7 @@ COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/original
 COPY --from=runtime_dirs --chown=homelab:homelab /homelab/original/ /homelab/original/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/bin/
 COPY --from=healthcheck_build --chown=homelab:homelab --chmod=0555 /output/healthcheck /homelab/bin/
-COPY --chown=homelab:homelab ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
+COPY --chown=homelab:homelab --chmod=0444 ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
 
 FROM scratch AS prefinal
 USER root
@@ -108,7 +108,7 @@ COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/home/home
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/app/backend/
-COPY --from=entrypoint --chown=homelab:homelab --chmod=0500 /output/entrypoint-final.sh /output/app/backend/start.sh
+COPY --from=entrypoint --chown=homelab:homelab --chmod=0555 /output/entrypoint-final.sh /output/app/backend/start.sh
 
 ### Final ###
 

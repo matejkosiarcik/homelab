@@ -266,7 +266,8 @@ COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/bin/
 COPY --from=healthcheck_build --chown=homelab:homelab --chmod=0555 /output/healthcheck /homelab/bin/
 COPY --from=config_4 --chown=homelab:homelab --chmod=0444 /output/unbound.conf /homelab/
-COPY --chown=homelab:homelab ./docker-images/unbound/app/entrypoint.sh ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
+COPY --chown=homelab:homelab --chmod=0555 ./docker-images/unbound/app/entrypoint.sh /homelab/
+COPY --chown=homelab:homelab --chmod=0444 ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
 
 FROM scratch AS prefinal
 USER root

@@ -185,9 +185,9 @@ COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/node_mod
 COPY --from=nodejs_main_build --chown=homelab:homelab /output/node_modules/ /homelab/node_modules/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/dist/
 COPY --from=nodejs_main_build --chown=homelab:homelab /output/dist/ /homelab/dist/
-COPY --chown=homelab:homelab ./docker-images/.shared/cron-utils/cron-wrapper.sh ./docker-images/.shared/cron-utils/entrypoint.sh /homelab/
+COPY --chown=homelab:homelab --chmod=0555 ./docker-images/.shared/cron-utils/cron-wrapper.sh ./docker-images/.shared/cron-utils/entrypoint.sh /homelab/
 COPY --chown=homelab:homelab --chmod=0444 ./docker-images/data-optimization/crontab.cron /homelab/
-COPY --chown=homelab:homelab ./docker-images/data-optimization/main.sh /homelab/
+COPY --chown=homelab:homelab --chmod=0555 ./docker-images/data-optimization/main.sh /homelab/
 
 FROM scratch AS prefinal
 USER root
