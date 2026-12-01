@@ -32,8 +32,9 @@ if ! executable_mode="$(stat -c '%a' "${1}" 2>&1)"; then
     log ERROR "$(printf 'Could not inspect executable mode %s: %s' "${1}" "${executable_mode}")"
     exit 1
 fi
-if [ "${executable_mode}" != '555' ]; then
-    log ERROR "$(printf 'Executable mode is not 0555: %s (mode %s)' "${1}" "${executable_mode}")"
+executable_mode_value="$((0${executable_mode}))"
+if [ "$((executable_mode_value & 0222))" -ne 0 ] || [ "$((executable_mode_value & 0100))" -eq 0 ] || [ "$((executable_mode_value & 07000))" -ne 0 ]; then
+    log ERROR "$(printf 'Executable mode must have the user execute bit and no write or special bits: %s (mode %s)' "${1}" "${executable_mode}")"
     exit 1
 fi
 
