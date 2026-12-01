@@ -198,7 +198,7 @@ COPY --chown=homelab:homelab ./docker-images/renovatebot/config.js ./docker-imag
 
 ### Final ###
 
-FROM renovate/renovate:45.6.0-full@sha256:e6be9108b6fd625526b69621b492a1a6b9b9be08feeafe7e96df63ba86625fb8 AS final
+FROM renovate/renovate:45.6.5-full@sha256:e357b3fe21084a1238cded85d28de2b57d7e0bdd8fa3717b16e5ef174dd164de AS final
 ARG HOMELAB_APP_FULLNAME="placeholder" \
     HOMELAB_APP_SHORTNAME="placeholder" \
     LABEL_REVISION="unknown"
