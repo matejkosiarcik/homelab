@@ -143,7 +143,7 @@ func isSingleLabel(host string) bool {
 		return false
 	}
 	for _, char := range strings.ToLower(host) {
-		if !(char >= 'a' && char <= 'z') && !(char >= '0' && char <= '9') && char != '-' {
+		if (char < 'a' || char > 'z') && (char < '0' || char > '9') && char != '-' {
 			return false
 		}
 	}
@@ -173,7 +173,7 @@ func validateNetworkHost(host string) error {
 				break
 			}
 			for _, char := range label {
-				if !(char >= 'a' && char <= 'z') && !(char >= '0' && char <= '9') && char != '-' {
+				if (char < 'a' || char > 'z') && (char < '0' || char > '9') && char != '-' {
 					valid = false
 					break
 				}

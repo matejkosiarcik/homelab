@@ -436,7 +436,7 @@ func TestSingleLabelDialUsesOnlyResolvedLocalAddress(t *testing.T) {
 	if err != nil {
 		t.Skipf("loopback listener unavailable: %v", err)
 	}
-	defer listener.Close()
+	t.Cleanup(func() { _ = listener.Close() })
 	lookup := func(_ context.Context, _, _ string) ([]netip.Addr, error) {
 		return []netip.Addr{netip.MustParseAddr("8.8.8.8"), netip.MustParseAddr("127.0.0.1")}, nil
 	}
@@ -447,7 +447,7 @@ func TestSingleLabelDialUsesOnlyResolvedLocalAddress(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer connection.Close()
+	t.Cleanup(func() { _ = connection.Close() })
 	if got := connection.RemoteAddr().(*net.TCPAddr).IP.String(); got != "127.0.0.1" {
 		t.Fatalf("connected to %s, want 127.0.0.1", got)
 	}
@@ -487,7 +487,7 @@ func TestLocalhostConnectsToLoopback(t *testing.T) {
 			if err != nil {
 				t.Skipf("loopback listener unavailable: %v", err)
 			}
-			defer listener.Close()
+			t.Cleanup(func() { _ = listener.Close() })
 			accepted := make(chan error, 1)
 			go func() {
 				connection, err := listener.Accept()
