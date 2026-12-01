@@ -144,7 +144,7 @@ RUN git apply --check '/docker-entrypoint.sh.patch' && \
     chmod 0555 '/docker-entrypoint.sh'
 
 FROM scratch AS app_final
-USER 0
+USER root
 WORKDIR /workdir
 COPY --from=app /approot/ /output/approot/
 COPY --from=app_entrypoint --chmod=0555 /docker-entrypoint.sh /output/approot/

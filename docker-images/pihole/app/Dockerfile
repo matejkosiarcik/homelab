@@ -120,7 +120,7 @@ COPY --from=pihole_config_domains /homelab/config/custom-domains-all.txt /homela
 RUN python3 '/homelab/unfurl-clients-groups.py' '/homelab/clients-groups.csv' '/homelab/config/custom-domains-all.txt' '/homelab/custom-domains-apps.txt' '/homelab/clients-groups.txt'
 
 FROM scratch AS pihole_config_final
-USER 0
+USER root
 WORKDIR /workdir
 COPY --from=pihole_config_domains /homelab/config/ /homelab/config/
 COPY --from=pihole_config_devices /homelab/clients-groups.txt /homelab/config/
