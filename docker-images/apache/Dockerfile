@@ -8,6 +8,7 @@ WORKDIR /workdir
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS user_setup
 USER root
+WORKDIR /workdir
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_apache_user_setup_aptcache \
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_apache_user_setup_aptlibcache \
     apt-get update -qq && \
@@ -17,8 +18,8 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_apache_us
 COPY --from=user_setup_base /etc/group /etc/passwd /etc/
 ARG GID=1000 \
     UID=1000
-COPY ./docker-images/.shared/build-utils/create-user.sh /homelab/
-RUN sh '/homelab/create-user.sh' && \
+COPY ./docker-images/.shared/build-utils/create-user.sh /workdir/
+RUN sh '/workdir/create-user.sh' && \
     grep -E '^homelab:' <'/etc/group' | sed 's~^homelab~www-data~' | sponge --append '/etc/group' && \
     grep -E '^homelab:' <'/etc/passwd' | sed 's~^homelab~www-data~' | sponge --append '/etc/passwd' && \
     pwconv && \

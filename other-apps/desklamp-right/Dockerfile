@@ -6,6 +6,7 @@
 
 FROM arduinoci/ci-arduino-cli:v1.6.0@sha256:d4fdf0bc45ae10499084aaeb825e51db847bd068246a28b60a00a35a4c092593 AS user_setup
 USER root
+WORKDIR /workdir
 RUN groupadd --system homelab && \
     useradd --system --gid homelab --no-create-home --shell /usr/sbin/nologin homelab
 
