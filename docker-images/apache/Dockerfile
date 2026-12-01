@@ -244,18 +244,18 @@ RUN if [ "$(uname -m)" = 'x86_64' ] && ! grep --quiet --word-regexp 'avx2' '/pro
 FROM scratch AS homelab_dir
 USER root
 WORKDIR /workdir
-COPY --from=empty_dir --chown=0:0 /output/empty.d/ /etc/
+COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /etc/
 COPY --from=user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /etc/
 COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
-COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/
-COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/certs/
-COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/logs/
-COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/users/
+COPY --from=empty_dir --chown=homelab:homelab --chmod=1755 /output/empty.d/ /homelab/
+COPY --from=empty_dir --chown=homelab:homelab --chmod=1755 /output/empty.d/ /homelab/certs/
+COPY --from=empty_dir --chown=homelab:homelab --chmod=1755 /output/empty.d/ /homelab/logs/
+COPY --from=empty_dir --chown=homelab:homelab --chmod=1755 /output/empty.d/ /homelab/users/
 COPY --from=empty_file --chown=homelab:homelab --chmod=0444 /output/empty.txt /homelab/users/empty.htpasswd
-COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/www/
+COPY --from=empty_dir --chown=homelab:homelab --chmod=1755 /output/empty.d/ /homelab/www/
 COPY --chown=homelab:homelab ./docker-images/apache/www/ /homelab/www/
 COPY --from=htaccess_config_3 --chown=homelab:homelab --chmod=0444 /output/.htaccess /homelab/www/
-COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/www/.apache/errors/
+COPY --from=empty_dir --chown=homelab:homelab --chmod=1755 /output/empty.d/ /homelab/www/.apache/errors/
 COPY --from=errors_build --chown=homelab:homelab /output/dist/out/ /homelab/www/.apache/errors/
 COPY --chown=homelab:homelab --chmod=0500 ./docker-images/apache/entrypoint.sh /homelab/
 COPY --chown=homelab:homelab --chmod=0400 ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
@@ -263,20 +263,20 @@ COPY --chown=homelab:homelab --chmod=0400 ./docker-images/.shared/entrypoint-uti
 FROM scratch AS prefinal
 USER root
 WORKDIR /workdir
-COPY --from=empty_dir --chown=0:0 /output/empty.d/ /etc/
+COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /etc/
 COPY --from=user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /etc/
 COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
-COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/etc/
+COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/etc/
 COPY --from=user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /output/etc/
 COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /output/etc/
-COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/home/
-COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/etc/apache2/sites-enabled/
-COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/usr/share/zoneinfo/
+COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/home/
+COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/etc/apache2/sites-enabled/
+COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/share/zoneinfo/
 COPY --from=package_tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr/share/zoneinfo/
-COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/usr/bin/
+COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/bin/
 COPY --from=healthcheck_build --chown=0:0 --chmod=0111 /output/healthcheck /output/usr/bin/
-COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/home/homelab/
-COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/homelab/
+COPY --from=empty_dir --chown=homelab:homelab --chmod=1755 /output/empty.d/ /output/home/homelab/
+COPY --from=empty_dir --chown=homelab:homelab --chmod=1755 /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 COPY --from=apache_config_3 --chown=homelab:homelab --chmod=0444 /output/apache.conf /output/etc/apache2/sites-enabled/
 
