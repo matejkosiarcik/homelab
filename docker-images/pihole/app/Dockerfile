@@ -47,21 +47,21 @@ RUN mkdir -p '/output' && \
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS yq
 USER root
-WORKDIR /homelab
+WORKDIR /workdir
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_yq_aptcache \
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_yq_aptlibcache \
     apt-get update -qq && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
         jq python3 python3-pip >'/dev/null' && \
     rm -rf /var/lib/apt/lists/*
-COPY ./docker-images/.shared/dependencies/yq/requirements.txt /homelab/
+COPY ./docker-images/.shared/dependencies/yq/requirements.txt /workdir/
 ENV PIP_DISABLE_PIP_VERSION_CHECK="1" \
     PIP_ROOT_USER_ACTION="ignore" \
     PYTHONDONTWRITEBYTECODE="1"
 RUN --mount=type=cache,target=/root/.cache/pip,sharing=shared,id=homelab_python_pipcache \
-    python3 -m pip install --quiet --no-compile --require-hashes --requirement './requirements.txt' --target './python-vendor'
-ENV PATH="/homelab/python-vendor/bin:${PATH}" \
-    PYTHONPATH="/homelab/python-vendor"
+    python3 -m pip install --quiet --no-compile --require-hashes --requirement './requirements.txt' --target '/output/python-vendor'
+ENV PATH="/output/python-vendor/bin:${PATH}" \
+    PYTHONPATH="/output/python-vendor"
 
 FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS healthcheck_build
 USER root
@@ -90,43 +90,46 @@ RUN apk add --no-cache tzdata && \
 
 FROM python:3.15.2-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e AS homelab_repository_current_config
 USER root
-WORKDIR /homelab
-COPY ./docker-images/.shared/build-utils/prepare-monitoring-inputs.py /homelab/
+WORKDIR /workdir
+COPY ./docker-images/.shared/build-utils/prepare-monitoring-inputs.py /workdir/
 RUN --mount=type=bind,source=./sites/home/servers/,target=/input/sites/home/servers,readonly \
     --mount=type=bind,source=./docker-compose/,target=/input/docker-compose,readonly \
-    python3 '/homelab/prepare-monitoring-inputs.py' --input '/input' --output '/output'
+    python3 '/workdir/prepare-monitoring-inputs.py' --input '/input' --output '/output'
 
 FROM yq AS pihole_config_domains
 USER root
-WORKDIR /homelab
-COPY ./docker-images/.shared/build-utils/parse-app-entry-utils.sh ./docker-images/pihole/app/parse-app-entry.sh ./docker-images/pihole/app/extra-domains.txt /homelab/
-COPY --from=homelab_repository_current_config /output/sites/home/servers/ /homelab/sites/home/servers/
-COPY --from=homelab_repository_current_config /output/docker-compose/ /homelab/docker-compose/
-RUN mkdir -p '/homelab/config' '/homelab/config/FTL' && \
-    find '/homelab/sites/home/servers' -path '/homelab/sites/home/servers/*/docker-apps/*' -mindepth 3 -maxdepth 3 -type d -not -name '.*' -print0 | xargs -0 -I% sh '/homelab/parse-app-entry.sh' % '/homelab/app-domains.txt' && \
-    cat '/homelab/app-domains.txt' | sed -E 's~ *#.*$~~' | grep -Ev '^$' | sed -E 's~#.*$~~;s~  ~ ~g;s~^ +~~;s~ +$~~' | grep -vE '^ *$' | sort --version-sort >'/homelab/config/custom-domains-apps.txt' && \
-    cat '/homelab/extra-domains.txt' | sed -E 's~ *#.*$~~' | grep -Ev '^$' | sed -E 's~#.*$~~;s~  ~ ~g;s~^ +~~;s~ +$~~' | grep -vE '^ *$' | sort --version-sort >'/homelab/config/custom-domains-extra.txt' && \
-    cat '/homelab/config/custom-domains-apps.txt' '/homelab/config/custom-domains-extra.txt' | sort --version-sort >'/homelab/config/custom-domains-all.txt' && \
-    grep -E '^[0-9]' <'/homelab/config/custom-domains-all.txt' >'/homelab/config/custom-domains-type-a.txt' && \
-    printf '%s\n' "[ $(sed -E 's~^(.*)$~"\1"~' <'/homelab/config/custom-domains-type-a.txt' | tr '\n' ',' | sed -E 's~,$~~;s~,~, ~g') ]" >'/homelab/config/FTL/dns.hosts.txt' && \
-    grep -E '^[a-zA-Z]' <'/homelab/config/custom-domains-all.txt' >'/homelab/config/custom-domains-type-cname.txt' && \
-    printf '%s\n' "[ $(sed -E 's~^(.*) (.*)$~"\1,\2"~' <'/homelab/config/custom-domains-type-cname.txt' | tr '\n' ',' | sed -E 's~,$~~;s~","~", "~g') ]" >'/homelab/config/FTL/dns.cnameRecords.txt' && \
-    sed -E 's~\.matejhome\.com~~;s~^([0-9]+)\.([0-9]+)\.([0-9]+)\.([0-9]+) ~\4.\3.\2.\1.in-addr.arpa ~' <'/homelab/config/custom-domains-type-a.txt' >'/homelab/config/custom-domains-type-ptr.txt' && \
-    printf '%s\n' "[ \"local-ttl=600\", \"ptr-record=1.0.0.127,localhost\", $(sed -E 's~^(.*) (.*)$~"ptr-record=\1,\2"~' <'/homelab/config/custom-domains-type-ptr.txt' | tr '\n' ',' | sed -E 's~,$~~;s~","~", "~g') ]" >'/homelab/config/FTL/misc.dnsmasq_lines.txt'
+WORKDIR /workdir
+COPY ./docker-images/.shared/build-utils/parse-app-entry-utils.sh ./docker-images/pihole/app/parse-app-entry.sh ./docker-images/pihole/app/extra-domains.txt /workdir/
+COPY --from=homelab_repository_current_config /output/sites/home/servers/ /workdir/sites/home/servers/
+COPY --from=homelab_repository_current_config /output/docker-compose/ /workdir/docker-compose/
+RUN mkdir -p '/workdir/config' '/workdir/config/FTL' && \
+    find '/workdir/sites/home/servers' -path '/workdir/sites/home/servers/*/docker-apps/*' -mindepth 3 -maxdepth 3 -type d -not -name '.*' -print0 | xargs -0 -I% sh '/workdir/parse-app-entry.sh' % '/workdir/app-domains.txt' && \
+    cat '/workdir/app-domains.txt' | sed -E 's~ *#.*$~~' | grep -Ev '^$' | sed -E 's~#.*$~~;s~  ~ ~g;s~^ +~~;s~ +$~~' | grep -vE '^ *$' | sort --version-sort >'/workdir/config/custom-domains-apps.txt' && \
+    cat '/workdir/extra-domains.txt' | sed -E 's~ *#.*$~~' | grep -Ev '^$' | sed -E 's~#.*$~~;s~  ~ ~g;s~^ +~~;s~ +$~~' | grep -vE '^ *$' | sort --version-sort >'/workdir/config/custom-domains-extra.txt' && \
+    cat '/workdir/config/custom-domains-apps.txt' '/workdir/config/custom-domains-extra.txt' | sort --version-sort >'/workdir/config/custom-domains-all.txt' && \
+    grep -E '^[0-9]' <'/workdir/config/custom-domains-all.txt' >'/workdir/config/custom-domains-type-a.txt' && \
+    printf '%s\n' "[ $(sed -E 's~^(.*)$~"\1"~' <'/workdir/config/custom-domains-type-a.txt' | tr '\n' ',' | sed -E 's~,$~~;s~,~, ~g') ]" >'/workdir/config/FTL/dns.hosts.txt' && \
+    grep -E '^[a-zA-Z]' <'/workdir/config/custom-domains-all.txt' >'/workdir/config/custom-domains-type-cname.txt' && \
+    printf '%s\n' "[ $(sed -E 's~^(.*) (.*)$~"\1,\2"~' <'/workdir/config/custom-domains-type-cname.txt' | tr '\n' ',' | sed -E 's~,$~~;s~","~", "~g') ]" >'/workdir/config/FTL/dns.cnameRecords.txt' && \
+    sed -E 's~\.matejhome\.com~~;s~^([0-9]+)\.([0-9]+)\.([0-9]+)\.([0-9]+) ~\4.\3.\2.\1.in-addr.arpa ~' <'/workdir/config/custom-domains-type-a.txt' >'/workdir/config/custom-domains-type-ptr.txt' && \
+    printf '%s\n' "[ \"local-ttl=600\", \"ptr-record=1.0.0.127,localhost\", $(sed -E 's~^(.*) (.*)$~"ptr-record=\1,\2"~' <'/workdir/config/custom-domains-type-ptr.txt' | tr '\n' ',' | sed -E 's~,$~~;s~","~", "~g') ]" >'/workdir/config/FTL/misc.dnsmasq_lines.txt' && \
+    mkdir -p '/output/config/' && \
+    cp -a '/workdir/config/.' '/output/config/'
 
 FROM python:3.15.2-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e AS pihole_config_devices
 USER root
-WORKDIR /homelab
-COPY ./docker-images/pihole/app/clients-groups.csv ./docker-images/pihole/app/unfurl-clients-groups.py /homelab/
-COPY --from=pihole_config_domains /homelab/config/custom-domains-apps.txt /homelab/
-COPY --from=pihole_config_domains /homelab/config/custom-domains-all.txt /homelab/config/
-RUN python3 '/homelab/unfurl-clients-groups.py' '/homelab/clients-groups.csv' '/homelab/config/custom-domains-all.txt' '/homelab/custom-domains-apps.txt' '/homelab/clients-groups.txt'
+WORKDIR /workdir
+COPY ./docker-images/pihole/app/clients-groups.csv ./docker-images/pihole/app/unfurl-clients-groups.py /workdir/
+COPY --from=pihole_config_domains /output/config/custom-domains-apps.txt /workdir/
+COPY --from=pihole_config_domains /output/config/custom-domains-all.txt /workdir/config/
+RUN mkdir -p '/output' && \
+    python3 '/workdir/unfurl-clients-groups.py' '/workdir/clients-groups.csv' '/workdir/config/custom-domains-all.txt' '/workdir/custom-domains-apps.txt' '/output/clients-groups.txt'
 
 FROM scratch AS pihole_config_final
 USER root
 WORKDIR /workdir
-COPY --from=pihole_config_domains /homelab/config/ /homelab/config/
-COPY --from=pihole_config_devices /homelab/clients-groups.txt /homelab/config/
+COPY --from=pihole_config_domains /output/config/ /output/config/
+COPY --from=pihole_config_devices /output/clients-groups.txt /output/config/
 
 ### Prefinal ###
 
@@ -137,7 +140,7 @@ COPY --from=empty_dir --chown=0:0 /output/empty.d/ /etc/
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/config/
-COPY --from=pihole_config_final --chown=homelab:homelab /homelab/config/ /homelab/config/
+COPY --from=pihole_config_final --chown=homelab:homelab /output/config/ /homelab/config/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/bin/
 COPY --from=healthcheck_build --chown=homelab:homelab --chmod=0555 /output/healthcheck /homelab/bin/
 COPY --chown=homelab:homelab ./docker-images/pihole/app/setup.sh /homelab/

@@ -38,7 +38,7 @@ RUN mkdir -p '/output' && \
 
 FROM node:26.14.0-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 AS npmconfig
 USER root
-WORKDIR /homelab
+WORKDIR /workdir
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_npmconfig_aptcache \
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_npmconfig_aptlibcache \
     apt-get update -qq && \
@@ -47,11 +47,13 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_npmconfig
     rm -rf /var/lib/apt/lists/* && \
     touch '/root/.npmrc'
 # TODO: Re-enable cache below:
-COPY ./docker-images/.shared/anticache.txt /homelab/
+COPY ./docker-images/.shared/anticache.txt /workdir/
 # RUN touch '/root/.npmrc' && \
 #     { curl --fail --silent https://npmcache.matejhome.com || exit 0; } && \
 #     npm config set proxy https://npmcache.matejhome.com && \
 #     npm config set https-proxy https://npmcache.matejhome.com
+RUN mkdir -p '/output' && \
+    cp -a '/root/.npmrc' '/output/.npmrc'
 
 ### Dependencies ###
 
@@ -82,19 +84,19 @@ RUN apk add --no-cache tzdata && \
 
 FROM node:26.14.0-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 AS nodejs_build
 USER root
-WORKDIR /homelab
-COPY ./docker-images/file-server/package-lock.json ./docker-images/file-server/package.json /homelab/
-COPY --from=npmconfig /root/.npmrc /root/
+WORKDIR /workdir
+COPY ./docker-images/file-server/package-lock.json ./docker-images/file-server/package.json /workdir/
+COPY --from=npmconfig /output/.npmrc /root/
 RUN --mount=type=cache,target=/root/.npm,sharing=shared,id=homelab_nodejs_npmcache \
     NODE_OPTIONS=--dns-result-order=ipv4first npm ci --no-audit --no-fund --no-progress --no-save --loglevel=error --prefer-offline
-COPY ./docker-images/file-server/tsconfig.json /homelab/
-COPY ./docker-images/file-server/src/ /homelab/src/
+COPY ./docker-images/file-server/tsconfig.json /workdir/
+COPY ./docker-images/file-server/src/ /workdir/src/
 RUN npm run build && \
     npx modclean --patterns default:safe --run --error-halt && \
     npx node-prune && \
     npm prune --production && \
     mkdir -p '/output' && \
-    cp -a '/homelab/package.json' '/homelab/node_modules' '/homelab/dist' '/output/'
+    cp -a '/workdir/package.json' '/workdir/node_modules' '/workdir/dist' '/output/'
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS copy_paths
 USER root

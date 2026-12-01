@@ -38,7 +38,7 @@ RUN mkdir -p '/output' && \
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS gitconfig
 USER root
-WORKDIR /homelab
+WORKDIR /workdir
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_gitconfig_aptcache \
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_gitconfig_aptlibcache \
     apt-get update -qq && \
@@ -47,14 +47,16 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_gitconfig
     rm -rf /var/lib/apt/lists/* && \
     printf '' >'/root/.gitconfig'
 # TODO: Re-enable cache below:
-# COPY ./docker-images/.shared/anticache.txt /homelab/
+# COPY ./docker-images/.shared/anticache.txt /workdir/
 # RUN printf '' >/root/.gitconfig && \
 #     { curl --fail --silent 'https://gitcache-github.matejhome.com' || exit 0; } && \
 #     git config --global 'url.https://gitcache-github.matejhome.com/.insteadOf' 'https://github.com/'
+RUN mkdir -p '/output' && \
+    cp -a '/root/.gitconfig' '/output/.gitconfig'
 
 FROM node:26.14.0-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 AS npmconfig
 USER root
-WORKDIR /homelab
+WORKDIR /workdir
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_npmconfig_aptcache \
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_npmconfig_aptlibcache \
     apt-get update -qq && \
@@ -63,23 +65,25 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_npmconfig
     rm -rf /var/lib/apt/lists/* && \
     touch '/root/.npmrc'
 # TODO: Re-enable cache below:
-# COPY ./docker-images/.shared/anticache.txt /homelab/
+# COPY ./docker-images/.shared/anticache.txt /workdir/
 # RUN touch '/root/.npmrc' && \
 #     { curl --fail --silent https://npmcache.matejhome.com || exit 0; } && \
 #     npm config set proxy https://npmcache.matejhome.com && \
 #     npm config set https-proxy https://npmcache.matejhome.com
+RUN mkdir -p '/output' && \
+    cp -a '/root/.npmrc' '/output/.npmrc'
 
 ### Dependencies ###
 
 FROM python:3.15.2-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e AS gitman
 USER root
-WORKDIR /homelab
-COPY ./docker-images/.shared/dependencies/gitman/requirements.txt /homelab/
+WORKDIR /workdir
+COPY ./docker-images/.shared/dependencies/gitman/requirements.txt /workdir/
 ENV PIP_DISABLE_PIP_VERSION_CHECK="1" \
     PIP_ROOT_USER_ACTION="ignore" \
     PYTHONDONTWRITEBYTECODE="1"
 RUN --mount=type=cache,target=/root/.cache/pip,sharing=shared,id=homelab_python_pipcache \
-    python3 -m pip install --quiet --no-compile --require-hashes --requirement './requirements.txt' --target './python-vendor'
+    python3 -m pip install --quiet --no-compile --require-hashes --requirement './requirements.txt' --target '/output/python-vendor'
 
 FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS healthcheck_build
 USER root
@@ -118,35 +122,35 @@ RUN apk add --no-cache tzdata && \
 
 FROM node:26.14.0-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 AS nodejs_backend_build
 USER root
-WORKDIR /homelab
-COPY ./docker-images/prebudget/backend/package-lock.json ./docker-images/prebudget/backend/package.json /homelab/
-COPY --from=npmconfig /root/.npmrc /root/
+WORKDIR /workdir
+COPY ./docker-images/prebudget/backend/package-lock.json ./docker-images/prebudget/backend/package.json /workdir/
+COPY --from=npmconfig /output/.npmrc /root/
 RUN --mount=type=cache,target=/root/.npm,sharing=shared,id=homelab_nodejs_npmcache \
     NODE_OPTIONS=--dns-result-order=ipv4first npm ci --no-audit --no-fund --no-progress --no-save --loglevel=error --prefer-offline
-COPY ./docker-images/prebudget/backend/tsconfig.json /homelab/
-COPY ./docker-images/prebudget/backend/src/ /homelab/src/
+COPY ./docker-images/prebudget/backend/tsconfig.json /workdir/
+COPY ./docker-images/prebudget/backend/src/ /workdir/src/
 RUN npm run build && \
     npx modclean --patterns default:safe --run --error-halt && \
     npx node-prune && \
     npm prune --production && \
     mkdir -p '/output' && \
-    cp -a '/homelab/package.json' '/homelab/node_modules' '/homelab/dist' '/output/'
+    cp -a '/workdir/package.json' '/workdir/node_modules' '/workdir/dist' '/output/'
 
 FROM node:26.14.0-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 AS nodejs_frontend_build
 USER root
-WORKDIR /homelab
-COPY ./docker-images/prebudget/frontend/package-lock.json ./docker-images/prebudget/frontend/package.json /homelab/
-COPY --from=npmconfig /root/.npmrc /root/
+WORKDIR /workdir
+COPY ./docker-images/prebudget/frontend/package-lock.json ./docker-images/prebudget/frontend/package.json /workdir/
+COPY --from=npmconfig /output/.npmrc /root/
 RUN --mount=type=cache,target=/root/.npm,sharing=shared,id=homelab_nodejs_npmcache \
     NODE_OPTIONS=--dns-result-order=ipv4first npm ci --no-audit --no-fund --no-progress --no-save --loglevel=error --prefer-offline
-COPY ./docker-images/prebudget/frontend/index.html ./docker-images/prebudget/frontend/tsconfig.json ./docker-images/prebudget/frontend/vite.config.ts ./docker-images/prebudget/frontend/terser.json /homelab/
-COPY ./docker-images/prebudget/frontend/src/ /homelab/src/
+COPY ./docker-images/prebudget/frontend/index.html ./docker-images/prebudget/frontend/tsconfig.json ./docker-images/prebudget/frontend/vite.config.ts ./docker-images/prebudget/frontend/terser.json /workdir/
+COPY ./docker-images/prebudget/frontend/src/ /workdir/src/
 RUN npm run build && \
     npx modclean --patterns default:safe --run --error-halt && \
     npx node-prune && \
     npm prune --production && \
     mkdir -p '/output' && \
-    cp -a '/homelab/package.json' '/homelab/node_modules' '/homelab/dist' '/output/'
+    cp -a '/workdir/package.json' '/workdir/node_modules' '/workdir/dist' '/output/'
 
 ### Prefinal ###
 

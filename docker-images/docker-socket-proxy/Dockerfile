@@ -38,31 +38,31 @@ RUN mkdir -p '/output' && \
 
 FROM python:3.15.2-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e AS gitman
 USER root
-WORKDIR /homelab
-COPY ./docker-images/.shared/dependencies/gitman/requirements.txt /homelab/
+WORKDIR /workdir
+COPY ./docker-images/.shared/dependencies/gitman/requirements.txt /workdir/
 ENV PIP_DISABLE_PIP_VERSION_CHECK="1" \
     PIP_ROOT_USER_ACTION="ignore" \
     PYTHONDONTWRITEBYTECODE="1"
 RUN --mount=type=cache,target=/root/.cache/pip,sharing=shared,id=homelab_python_pipcache \
-    python3 -m pip install --quiet --no-compile --require-hashes --requirement './requirements.txt' --target './python-vendor'
+    python3 -m pip install --quiet --no-compile --require-hashes --requirement './requirements.txt' --target '/output/python-vendor'
 
 FROM python:3.15.2-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e AS stunnel_version
 USER root
-WORKDIR /homelab
+WORKDIR /workdir
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_stunnel_gitman_aptcache \
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_stunnel_gitman_aptlibcache \
     apt-get update -qq && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
         git retry >'/dev/null' && \
     rm -rf /var/lib/apt/lists/*
-COPY --from=gitman /homelab/python-vendor/ /homelab/python-vendor/
+COPY --from=gitman /output/python-vendor/ /workdir/python-vendor/
 ENV GITMAN_CACHE="/root/.gitcache" \
-    PATH="/homelab/python-vendor/bin:${PATH}" \
-    PYTHONPATH="/homelab/python-vendor"
-COPY ./docker-images/docker-socket-proxy/stunnel/gitman.yml /homelab/
+    PATH="/workdir/python-vendor/bin:${PATH}" \
+    PYTHONPATH="/workdir/python-vendor"
+COPY ./docker-images/docker-socket-proxy/stunnel/gitman.yml /workdir/
 RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_gitcache \
     retry --times=3 -- gitman install --quiet --fetch
-WORKDIR /homelab/gitman-repositories/stunnel
+WORKDIR /workdir/gitman-repositories/stunnel
 RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_gitcache \
     if [ "$(git rev-parse --is-shallow-repository)" = 'true' ]; then \
         retry --times=3 -- git fetch --unshallow origin; \
@@ -70,29 +70,30 @@ RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_g
     tag="$(git tag --merged HEAD --list 'stunnel-*' | grep -E '^stunnel-[0-9]+\.[0-9]+$' | sort -V | tail -n 1)" && \
     version="$(printf '%s\n' "${tag}" | sed -nE 's~^stunnel-([0-9]+\.[0-9]+)$~\1~p')" && \
     test -n "${version}" && \
-    printf '%s\n' "${version}" >'/homelab/stunnel-version.txt'
+    mkdir -p '/output' && \
+    printf '%s\n' "${version}" >'/output/stunnel-version.txt'
 
 FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS stunnel_build
 USER root
-WORKDIR /homelab
+WORKDIR /workdir
 RUN apk add --no-cache build-base ca-certificates curl file linux-headers openssl-dev openssl-libs-static zlib-static
-COPY --from=stunnel_version /homelab/stunnel-version.txt /homelab/
-RUN version="$(cat '/homelab/stunnel-version.txt')" && \
+COPY --from=stunnel_version /output/stunnel-version.txt /workdir/
+RUN version="$(cat '/workdir/stunnel-version.txt')" && \
     archive="stunnel-${version}.tar.gz" && \
     curl --fail --silent --show-error --location --retry 3 --retry-connrefused --retry-max-time 60 --output "${archive}" "https://www.stunnel.org/downloads/${archive}" && \
     curl --fail --silent --show-error --location --retry 3 --retry-connrefused --retry-max-time 60 --output "${archive}.sha256" "https://www.stunnel.org/downloads/${archive}.sha256" && \
     sha256sum -c "${archive}.sha256" && \
-    mkdir -p '/homelab/stunnel' && \
-    tar -xzf "${archive}" --strip-components=1 -C '/homelab/stunnel'
-WORKDIR /homelab/stunnel
+    mkdir -p '/workdir/stunnel' && \
+    tar -xzf "${archive}" --strip-components=1 -C '/workdir/stunnel'
+WORKDIR /workdir/stunnel
 RUN mkdir -p '/output' && \
     PATH=".:${PATH}" configure --prefix='/homelab' --with-ssl='/usr' --disable-shared --disable-systemd --disable-libwrap && \
     make -j"$(getconf _NPROCESSORS_ONLN)" && \
     gcc -static -no-pie -Wl,--build-id=none,-z,noexecstack -o '/output/stunnel' src/stunnel-*.o -lssl -lcrypto -lz && \
     strip --strip-all --remove-section='.comment' '/output/stunnel' && \
     chmod 0555 '/output/stunnel'
-COPY ./docker-images/.shared/build-utils/validate-executable.sh /homelab/
-RUN sh '/homelab/validate-executable.sh' '/output/stunnel'
+COPY ./docker-images/.shared/build-utils/validate-executable.sh /workdir/
+RUN sh '/workdir/validate-executable.sh' '/output/stunnel'
 
 FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS healthcheck_build
 USER root

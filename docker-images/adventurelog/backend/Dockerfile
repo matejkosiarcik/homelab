@@ -38,7 +38,7 @@ RUN mkdir -p '/output' && \
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS gitconfig
 USER root
-WORKDIR /homelab
+WORKDIR /workdir
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_gitconfig_aptcache \
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_gitconfig_aptlibcache \
     apt-get update -qq && \
@@ -47,22 +47,24 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_gitconfig
     rm -rf /var/lib/apt/lists/* && \
     printf '' >'/root/.gitconfig'
 # TODO: Re-enable cache below:
-# COPY ./docker-images/.shared/anticache.txt /homelab/
+# COPY ./docker-images/.shared/anticache.txt /workdir/
 # RUN printf '' >/root/.gitconfig && \
 #     { curl --fail --silent 'https://gitcache-github.matejhome.com' || exit 0; } && \
 #     git config --global 'url.https://gitcache-github.matejhome.com/.insteadOf' 'https://github.com/'
+RUN mkdir -p '/output' && \
+    cp -a '/root/.gitconfig' '/output/.gitconfig'
 
 ### Dependencies ###
 
 FROM python:3.15.2-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e AS gitman
 USER root
-WORKDIR /homelab
-COPY ./docker-images/.shared/dependencies/gitman/requirements.txt /homelab/
+WORKDIR /workdir
+COPY ./docker-images/.shared/dependencies/gitman/requirements.txt /workdir/
 ENV PIP_DISABLE_PIP_VERSION_CHECK="1" \
     PIP_ROOT_USER_ACTION="ignore" \
     PYTHONDONTWRITEBYTECODE="1"
 RUN --mount=type=cache,target=/root/.cache/pip,sharing=shared,id=homelab_python_pipcache \
-    python3 -m pip install --quiet --no-compile --require-hashes --requirement './requirements.txt' --target './python-vendor'
+    python3 -m pip install --quiet --no-compile --require-hashes --requirement './requirements.txt' --target '/output/python-vendor'
 
 FROM python:3.15.2-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e AS supercronic_gitman
 USER root
@@ -73,15 +75,17 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_supercron
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
         git retry >'/dev/null' && \
     rm -rf /var/lib/apt/lists/*
-COPY --from=gitman /homelab/python-vendor/ /workdir/python-vendor/
+COPY --from=gitman /output/python-vendor/ /workdir/python-vendor/
 ENV GITMAN_CACHE="/root/.gitcache" \
     PATH="/workdir/python-vendor/bin:${PATH}" \
     PYTHONPATH="/workdir/python-vendor"
 COPY ./docker-images/.shared/dependencies/supercronic/gitman.yml /workdir/
-COPY --from=gitconfig /root/.gitconfig /root/
+COPY --from=gitconfig /output/.gitconfig /root/
 RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_gitcache \
     retry --times=3 -- gitman install --quiet && \
-    find '.' -type d -name '.git' -prune -exec rm -rf {} \;
+    find '.' -type d -name '.git' -prune -exec rm -rf {} \; && \
+    mkdir -p '/output' && \
+    mv '/workdir/gitman-repositories' '/output/gitman-repositories'
 
 FROM golang:1.27.4-trixie@sha256:0265811751813d84b20ece57dc7af6c2f9832595c5e8dc3d138f05aca9f9bf28 AS supercronic_build
 USER root
@@ -92,7 +96,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_supercron
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
         binutils file >'/dev/null' && \
     rm -rf /var/lib/apt/lists/*
-COPY --from=supercronic_gitman /workdir/gitman-repositories/supercronic/ ./supercronic/
+COPY --from=supercronic_gitman /output/gitman-repositories/supercronic/ ./supercronic/
 WORKDIR /workdir/supercronic
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \

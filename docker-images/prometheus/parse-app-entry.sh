@@ -18,7 +18,7 @@ server_name="$(get_server_name_pretty "${app_dir_path}")"
 
 ## Get config values for this generic app-type ##
 
-prometheus_config="$(yq --raw-output --compact-output '.prometheus' "/homelab/docker-compose/${app_type}/config.yml")"
+prometheus_config="$(yq --raw-output --compact-output '.prometheus' "/workdir/docker-compose/${app_type}/config.yml")"
 if [ "${prometheus_config}" = '' ] || [ "${prometheus_config}" = 'null' ] || [ "${prometheus_config}" = 'undefined' ]; then
     prometheus_config='{}'
 fi

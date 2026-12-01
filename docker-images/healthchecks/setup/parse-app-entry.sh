@@ -18,7 +18,7 @@ server_name="$(get_server_name_pretty "${app_dir_path}")"
 
 ## Get config values for this generic app-type ##
 
-healthchecks_config="$(yq --raw-output --compact-output '.healthchecks' "/homelab/docker-compose/${app_type}/config.yml")"
+healthchecks_config="$(yq --raw-output --compact-output '.healthchecks' "/workdir/docker-compose/${app_type}/config.yml")"
 if [ "${healthchecks_config}" = '' ] || [ "${healthchecks_config}" = 'null' ] || [ "${healthchecks_config}" = 'undefined' ]; then
     healthchecks_config='[]'
 fi

@@ -40,7 +40,7 @@ RUN mkdir -p '/output' && \
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS gitconfig
 USER root
-WORKDIR /homelab
+WORKDIR /workdir
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_gitconfig_aptcache \
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_gitconfig_aptlibcache \
     apt-get update -qq && \
@@ -49,22 +49,24 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_gitconfig
     rm -rf /var/lib/apt/lists/* && \
     printf '' >'/root/.gitconfig'
 # TODO: Re-enable cache below:
-# COPY ./docker-images/.shared/anticache.txt /homelab/
+# COPY ./docker-images/.shared/anticache.txt /workdir/
 # RUN printf '' >/root/.gitconfig && \
 #     { curl --fail --silent 'https://gitcache-github.matejhome.com' || exit 0; } && \
 #     git config --global 'url.https://gitcache-github.matejhome.com/.insteadOf' 'https://github.com/'
+RUN mkdir -p '/output' && \
+    cp -a '/root/.gitconfig' '/output/.gitconfig'
 
 ### Dependencies ###
 
 FROM python:3.15.2-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e AS gitman
 USER root
-WORKDIR /homelab
-COPY ./docker-images/.shared/dependencies/gitman/requirements.txt /homelab/
+WORKDIR /workdir
+COPY ./docker-images/.shared/dependencies/gitman/requirements.txt /workdir/
 ENV PIP_DISABLE_PIP_VERSION_CHECK="1" \
     PIP_ROOT_USER_ACTION="ignore" \
     PYTHONDONTWRITEBYTECODE="1"
 RUN --mount=type=cache,target=/root/.cache/pip,sharing=shared,id=homelab_python_pipcache \
-    python3 -m pip install --quiet --no-compile --require-hashes --requirement './requirements.txt' --target './python-vendor'
+    python3 -m pip install --quiet --no-compile --require-hashes --requirement './requirements.txt' --target '/output/python-vendor'
 
 FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS healthcheck_build
 USER root
@@ -82,39 +84,39 @@ RUN sh './validate-executable.sh' '/output/healthcheck'
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS yq
 USER root
-WORKDIR /homelab
+WORKDIR /workdir
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_yq_aptcache \
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_yq_aptlibcache \
     apt-get update -qq && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
         jq python3 python3-pip >'/dev/null' && \
     rm -rf /var/lib/apt/lists/*
-COPY ./docker-images/.shared/dependencies/yq/requirements.txt /homelab/
+COPY ./docker-images/.shared/dependencies/yq/requirements.txt /workdir/
 ENV PIP_DISABLE_PIP_VERSION_CHECK="1" \
     PIP_ROOT_USER_ACTION="ignore" \
     PYTHONDONTWRITEBYTECODE="1"
 RUN --mount=type=cache,target=/root/.cache/pip,sharing=shared,id=homelab_python_pipcache \
-    python3 -m pip install --quiet --no-compile --require-hashes --requirement './requirements.txt' --target './python-vendor'
-ENV PATH="/homelab/python-vendor/bin:${PATH}" \
-    PYTHONPATH="/homelab/python-vendor"
+    python3 -m pip install --quiet --no-compile --require-hashes --requirement './requirements.txt' --target '/output/python-vendor'
+ENV PATH="/output/python-vendor/bin:${PATH}" \
+    PYTHONPATH="/output/python-vendor"
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS jinja
 USER root
-WORKDIR /homelab
+WORKDIR /workdir
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_jinja_aptcache \
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_jinja_aptlibcache \
     apt-get update -qq && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
         jq python3 python3-pip >'/dev/null' && \
     rm -rf /var/lib/apt/lists/*
-COPY ./docker-images/.shared/dependencies/jinja/requirements.txt /homelab/
+COPY ./docker-images/.shared/dependencies/jinja/requirements.txt /workdir/
 ENV PIP_DISABLE_PIP_VERSION_CHECK="1" \
     PIP_ROOT_USER_ACTION="ignore" \
     PYTHONDONTWRITEBYTECODE="1"
 RUN --mount=type=cache,target=/root/.cache/pip,sharing=shared,id=homelab_python_pipcache \
-    python3 -m pip install --quiet --no-compile --require-hashes --requirement './requirements.txt' --target './python-vendor'
-ENV PATH="/homelab/python-vendor/bin:${PATH}" \
-    PYTHONPATH="/homelab/python-vendor"
+    python3 -m pip install --quiet --no-compile --require-hashes --requirement './requirements.txt' --target '/output/python-vendor'
+ENV PATH="/output/python-vendor/bin:${PATH}" \
+    PYTHONPATH="/output/python-vendor"
 
 FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS package_tzdata
 USER root
@@ -129,7 +131,7 @@ RUN apk add --no-cache tzdata && \
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS config_1
 USER root
-WORKDIR /homelab
+WORKDIR /workdir
 ARG HOMELAB_APP_EXTERNAL_DOMAIN=placeholder.example.com \
     HOMELAB_APP_EXTERNAL_IP=127.0.0.1 \
     HOMELAB_APP_EXTERNAL_URL=https://placeholder.example.com \
@@ -144,78 +146,87 @@ RUN printf 'env:\n' >>'./config-data.yml' && \
     printf '  HOMELAB_APP_FULLNAME: %s\n' "${HOMELAB_APP_FULLNAME}" >>'./config-data.yml' && \
     printf '  HOMELAB_APP_SHORTNAME: %s\n' "${HOMELAB_APP_SHORTNAME}" >>'./config-data.yml' && \
     printf '  HOMELAB_APP_TYPE: %s\n' "${HOMELAB_APP_TYPE}" >>'./config-data.yml' && \
-    printf '  HOMELAB_ENV: %s\n' "${HOMELAB_ENV}" >>'./config-data.yml'
+    printf '  HOMELAB_ENV: %s\n' "${HOMELAB_ENV}" >>'./config-data.yml' && \
+    mkdir -p '/output' && \
+    cp -a '/workdir/config-data.yml' '/output/config-data.yml'
 
 FROM yq AS config_2
 USER root
-WORKDIR /homelab
-COPY --from=config_1 /homelab/config-data.yml /homelab/
-RUN yq . './config-data.yml' >'./config-data.json'
+WORKDIR /workdir
+COPY --from=config_1 /output/config-data.yml /workdir/
+RUN yq . './config-data.yml' >'./config-data.json' && \
+    mkdir -p '/output' && \
+    cp -a '/workdir/config-data.json' '/output/config-data.json'
 
 FROM jinja AS config_3
 USER root
-WORKDIR /homelab
-COPY --from=config_2 /homelab/config-data.json /homelab/
+WORKDIR /workdir
+COPY --from=config_2 /output/config-data.json /workdir/
 ARG CONFIG=default
-COPY ./docker-images/unbound/app/${CONFIG}.conf.j2 /homelab/unbound.conf.j2
+COPY ./docker-images/unbound/app/${CONFIG}.conf.j2 /workdir/unbound.conf.j2
 RUN jinja2 --strict './unbound.conf.j2' './config-data.json' --format json -o './unbound.conf' && \
     if grep --quiet --fixed-strings 'ERROR:' './unbound.conf' >'/dev/null' 2>&1; then \
         printf 'Unbound config is not valid:\n' >&2 && \
         cat './unbound.conf' >&2 && \
         exit 1; \
-    fi
+    fi && \
+    mkdir -p '/output' && \
+    cp -a '/workdir/unbound.conf' '/output/unbound.conf'
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS config_4
 USER root
-WORKDIR /homelab
+WORKDIR /workdir
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_unbound_config_aptcache \
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_unbound_config_aptlibcache \
     apt-get update -qq && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
         moreutils >'/dev/null' && \
     rm -rf /var/lib/apt/lists/*
-COPY --from=config_3 /homelab/unbound.conf /homelab/
-RUN cat -s './unbound.conf' | sponge './unbound.conf'
+COPY --from=config_3 /output/unbound.conf /workdir/
+RUN cat -s './unbound.conf' | sponge './unbound.conf' && \
+    mkdir -p '/output' && \
+    cp -a '/workdir/unbound.conf' '/output/unbound.conf'
 
 ### App ###
 
 FROM python:3.15.2-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e AS unbound_gitman
 USER root
-WORKDIR /homelab
+WORKDIR /workdir
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_unbound_gitman_aptcache \
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_unbound_gitman_aptlibcache \
     apt-get update -qq && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
         git retry >'/dev/null' && \
     rm -rf /var/lib/apt/lists/*
-COPY --from=gitman /homelab/python-vendor/ /homelab/python-vendor/
+COPY --from=gitman /output/python-vendor/ /workdir/python-vendor/
 ENV GITMAN_CACHE="/root/.gitcache" \
-    PATH="/homelab/python-vendor/bin:${PATH}" \
-    PYTHONPATH="/homelab/python-vendor"
-COPY ./docker-images/unbound/app/gitman.yml /homelab/
-COPY --from=gitconfig /root/.gitconfig /root/
+    PATH="/workdir/python-vendor/bin:${PATH}" \
+    PYTHONPATH="/workdir/python-vendor"
+COPY ./docker-images/unbound/app/gitman.yml /workdir/
+COPY --from=gitconfig /output/.gitconfig /root/
 RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_gitcache \
     retry --times=3 -- gitman install --quiet --fetch && \
-    if [ "$(git -C '/homelab/gitman-repositories/unbound' rev-parse --is-shallow-repository)" = 'true' ]; then \
-        retry --times=3 -- git -C '/homelab/gitman-repositories/unbound' fetch --unshallow origin; \
+    if [ "$(git -C '/workdir/gitman-repositories/unbound' rev-parse --is-shallow-repository)" = 'true' ]; then \
+        retry --times=3 -- git -C '/workdir/gitman-repositories/unbound' fetch --unshallow origin; \
     fi && \
-    tag="$(git -C '/homelab/gitman-repositories/unbound' tag --merged HEAD --list 'release-*' | grep -E '^release-[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)" && \
+    tag="$(git -C '/workdir/gitman-repositories/unbound' tag --merged HEAD --list 'release-*' | grep -E '^release-[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)" && \
     version="$(printf '%s\n' "${tag}" | sed -nE 's~^release-([0-9]+\.[0-9]+\.[0-9]+)$~\1~p')" && \
     test -n "${version}" && \
-    printf '%s\n' "${version}" >'/homelab/unbound-version.txt'
+    mkdir -p '/output' && \
+    printf '%s\n' "${version}" >'/output/unbound-version.txt'
 
 FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS unbound_build
 USER root
-WORKDIR /homelab
+WORKDIR /workdir
 RUN apk add --no-cache --no-progress build-base ca-certificates curl expat-dev expat-static file binutils libcap-utils libevent-dev libevent-static linux-headers openssl-dev openssl-libs-static
-COPY --from=unbound_gitman /homelab/unbound-version.txt /homelab/
-RUN unbound_version="$(cat '/homelab/unbound-version.txt')" && \
+COPY --from=unbound_gitman /output/unbound-version.txt /workdir/
+RUN unbound_version="$(cat '/workdir/unbound-version.txt')" && \
     curl --fail --silent --show-error --location --retry 3 --retry-connrefused --retry-max-time 60 \
-        --output '/homelab/unbound.tar.gz' "https://nlnetlabs.nl/downloads/unbound/unbound-${unbound_version}.tar.gz" && \
-    mkdir -p '/homelab/unbound' && \
-    tar -xzf '/homelab/unbound.tar.gz' --strip-components=1 -C '/homelab/unbound' && \
-    rm '/homelab/unbound.tar.gz'
-WORKDIR /homelab/unbound
+        --output '/workdir/unbound.tar.gz' "https://nlnetlabs.nl/downloads/unbound/unbound-${unbound_version}.tar.gz" && \
+    mkdir -p '/workdir/unbound' && \
+    tar -xzf '/workdir/unbound.tar.gz' --strip-components=1 -C '/workdir/unbound' && \
+    rm '/workdir/unbound.tar.gz'
+WORKDIR /workdir/unbound
 RUN mkdir -p '/output' && \
     CFLAGS='-Os -flto=auto' LDFLAGS='-Os -flto=auto -Wl,-O1,--build-id=none' './configure' \
         --prefix='/homelab' \
@@ -232,11 +243,11 @@ RUN mkdir -p '/output' && \
     cp -a './unbound' './unbound-checkconf' './unbound-control' '/output/' && \
     strip --strip-all --remove-section='.comment' '/output/unbound' '/output/unbound-checkconf' '/output/unbound-control' && \
     chmod 0555 '/output/unbound' '/output/unbound-checkconf' '/output/unbound-control'
-WORKDIR /homelab
-COPY ./docker-images/.shared/build-utils/validate-executable.sh /homelab/
-RUN sh '/homelab/validate-executable.sh' '/output/unbound' && \
-    sh '/homelab/validate-executable.sh' '/output/unbound-checkconf' && \
-    sh '/homelab/validate-executable.sh' '/output/unbound-control'
+WORKDIR /workdir
+COPY ./docker-images/.shared/build-utils/validate-executable.sh /workdir/
+RUN sh '/workdir/validate-executable.sh' '/output/unbound' && \
+    sh '/workdir/validate-executable.sh' '/output/unbound-checkconf' && \
+    sh '/workdir/validate-executable.sh' '/output/unbound-control'
 ARG CONFIG=default
 RUN if [ "${CONFIG}" != 'blackhole' ]; then \
         setcap 'cap_net_bind_service=+ep' '/output/unbound'; \
@@ -252,7 +263,7 @@ COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/bin/
 COPY --from=healthcheck_build --chown=homelab:homelab --chmod=0555 /output/healthcheck /homelab/bin/
-COPY --from=config_4 --chown=homelab:homelab /homelab/unbound.conf /homelab/
+COPY --from=config_4 --chown=homelab:homelab /output/unbound.conf /homelab/
 COPY --chown=homelab:homelab ./docker-images/unbound/app/entrypoint.sh ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
 
 FROM scratch AS prefinal

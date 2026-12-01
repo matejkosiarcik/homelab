@@ -38,7 +38,7 @@ RUN mkdir -p '/output' && \
 
 FROM node:26.14.0-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 AS npmconfig
 USER root
-WORKDIR /homelab
+WORKDIR /workdir
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_npmconfig_aptcache \
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_npmconfig_aptlibcache \
     apt-get update -qq && \
@@ -47,49 +47,51 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_npmconfig
     rm -rf /var/lib/apt/lists/* && \
     touch '/root/.npmrc'
 # TODO: Re-enable cache below:
-# COPY ./docker-images/.shared/anticache.txt /homelab/
+# COPY ./docker-images/.shared/anticache.txt /workdir/
 # RUN touch '/root/.npmrc' && \
 #     { curl --fail --silent https://npmcache.matejhome.com || exit 0; } && \
 #     npm config set proxy https://npmcache.matejhome.com && \
 #     npm config set https-proxy https://npmcache.matejhome.com
+RUN mkdir -p '/output' && \
+    cp -a '/root/.npmrc' '/output/.npmrc'
 
 ### Dependencies ###
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS yq
 USER root
-WORKDIR /homelab
+WORKDIR /workdir
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_yq_aptcache \
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_yq_aptlibcache \
     apt-get update -qq && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
         jq python3 python3-pip >'/dev/null' && \
     rm -rf /var/lib/apt/lists/*
-COPY ./docker-images/.shared/dependencies/yq/requirements.txt /homelab/
+COPY ./docker-images/.shared/dependencies/yq/requirements.txt /workdir/
 ENV PIP_DISABLE_PIP_VERSION_CHECK="1" \
     PIP_ROOT_USER_ACTION="ignore" \
     PYTHONDONTWRITEBYTECODE="1"
 RUN --mount=type=cache,target=/root/.cache/pip,sharing=shared,id=homelab_python_pipcache \
-    python3 -m pip install --quiet --no-compile --require-hashes --requirement './requirements.txt' --target './python-vendor'
-ENV PATH="/homelab/python-vendor/bin:${PATH}" \
-    PYTHONPATH="/homelab/python-vendor"
+    python3 -m pip install --quiet --no-compile --require-hashes --requirement './requirements.txt' --target '/output/python-vendor'
+ENV PATH="/output/python-vendor/bin:${PATH}" \
+    PYTHONPATH="/output/python-vendor"
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS jinja
 USER root
-WORKDIR /homelab
+WORKDIR /workdir
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_jinja_aptcache \
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_jinja_aptlibcache \
     apt-get update -qq && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
         jq python3 python3-pip >'/dev/null' && \
     rm -rf /var/lib/apt/lists/*
-COPY ./docker-images/.shared/dependencies/jinja/requirements.txt /homelab/
+COPY ./docker-images/.shared/dependencies/jinja/requirements.txt /workdir/
 ENV PIP_DISABLE_PIP_VERSION_CHECK="1" \
     PIP_ROOT_USER_ACTION="ignore" \
     PYTHONDONTWRITEBYTECODE="1"
 RUN --mount=type=cache,target=/root/.cache/pip,sharing=shared,id=homelab_python_pipcache \
-    python3 -m pip install --quiet --no-compile --require-hashes --requirement './requirements.txt' --target './python-vendor'
-ENV PATH="/homelab/python-vendor/bin:${PATH}" \
-    PYTHONPATH="/homelab/python-vendor"
+    python3 -m pip install --quiet --no-compile --require-hashes --requirement './requirements.txt' --target '/output/python-vendor'
+ENV PATH="/output/python-vendor/bin:${PATH}" \
+    PYTHONPATH="/output/python-vendor"
 
 FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS healthcheck_build
 USER root
@@ -118,59 +120,65 @@ RUN apk add --no-cache tzdata && \
 
 FROM python:3.15.2-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e AS homelab_repository_current_config
 USER root
-WORKDIR /homelab
-COPY ./docker-images/.shared/build-utils/prepare-monitoring-inputs.py /homelab/
+WORKDIR /workdir
+COPY ./docker-images/.shared/build-utils/prepare-monitoring-inputs.py /workdir/
 RUN --mount=type=bind,source=./sites/home/servers/,target=/input/sites/home/servers,readonly \
     --mount=type=bind,source=./docker-compose/,target=/input/docker-compose,readonly \
-    python3 '/homelab/prepare-monitoring-inputs.py' --input '/input' --output '/output'
+    python3 '/workdir/prepare-monitoring-inputs.py' --input '/input' --output '/output'
 
 FROM yq AS config_1
 USER root
-WORKDIR /homelab
-COPY ./docker-images/.shared/build-utils/parse-app-entry-utils.sh ./docker-images/healthchecks/setup/extra-entries.yml ./docker-images/healthchecks/setup/parse-app-entry.sh /homelab/
-COPY --from=homelab_repository_current_config /output/sites/home/servers/ /homelab/sites/home/servers/
-COPY --from=homelab_repository_current_config /output/docker-compose/ /homelab/docker-compose/
-RUN printf 'apps:\n' >'/homelab/app-entries.yml' && \
-    find '/homelab/sites/home/servers' -path '/homelab/sites/home/servers/*/docker-apps/*' -mindepth 3 -maxdepth 3 -type d -not -name '.*' -print0 | xargs -0 -I% sh '/homelab/parse-app-entry.sh' % '/homelab/app-entries.yml' && \
-    yq --in-place --yaml-output '.apps |= sort_by(.app, .short_name, .full_name, .domain)' '/homelab/app-entries.yml' && \
+WORKDIR /workdir
+COPY ./docker-images/.shared/build-utils/parse-app-entry-utils.sh ./docker-images/healthchecks/setup/extra-entries.yml ./docker-images/healthchecks/setup/parse-app-entry.sh /workdir/
+COPY --from=homelab_repository_current_config /output/sites/home/servers/ /workdir/sites/home/servers/
+COPY --from=homelab_repository_current_config /output/docker-compose/ /workdir/docker-compose/
+RUN printf 'apps:\n' >'/workdir/app-entries.yml' && \
+    find '/workdir/sites/home/servers' -path '/workdir/sites/home/servers/*/docker-apps/*' -mindepth 3 -maxdepth 3 -type d -not -name '.*' -print0 | xargs -0 -I% sh '/workdir/parse-app-entry.sh' % '/workdir/app-entries.yml' && \
+    yq --in-place --yaml-output '.apps |= sort_by(.app, .short_name, .full_name, .domain)' '/workdir/app-entries.yml' && \
     cat './app-entries.yml' './extra-entries.yml' >'./all-entries.yml' && \
-    yq '.' './all-entries.yml' >'./apps.json'
+    yq '.' './all-entries.yml' >'./apps.json' && \
+    mkdir -p '/output' && \
+    cp -a '/workdir/apps.json' '/output/apps.json'
 
 FROM jinja AS config_2
 USER root
-WORKDIR /homelab
-COPY --from=config_1 /homelab/apps.json /homelab/
-COPY ./docker-images/healthchecks/setup/config.yml.j2 /homelab/
+WORKDIR /workdir
+COPY --from=config_1 /output/apps.json /workdir/
+COPY ./docker-images/healthchecks/setup/config.yml.j2 /workdir/
 RUN jinja2 --strict './config.yml.j2' './apps.json' --format json -o './healthchecks.yml' && \
     if grep --quiet --fixed-strings 'ERROR:' './healthchecks.yml' >'/dev/null' 2>&1; then \
         printf 'Healthchecks config is not valid:\n' >&2 && \
         cat './healthchecks.yml' >&2 && \
         exit 1; \
-    fi
+    fi && \
+    mkdir -p '/output' && \
+    cp -a '/workdir/healthchecks.yml' '/output/healthchecks.yml'
 
 FROM yq AS config_3
 USER root
-WORKDIR /homelab
-COPY --from=config_2 /homelab/healthchecks.yml /homelab/
-RUN yq '.' './healthchecks.yml' >'./healthchecks.json'
+WORKDIR /workdir
+COPY --from=config_2 /output/healthchecks.yml /workdir/
+RUN yq '.' './healthchecks.yml' >'./healthchecks.json' && \
+    mkdir -p '/output' && \
+    cp -a '/workdir/healthchecks.json' '/output/healthchecks.json'
 
 ### App ###
 
 FROM node:26.14.0-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 AS app_build
 USER root
-WORKDIR /homelab
-COPY --from=npmconfig /root/.npmrc /root/
-COPY ./docker-images/healthchecks/setup/package-lock.json ./docker-images/healthchecks/setup/package.json /homelab/
+WORKDIR /workdir
+COPY --from=npmconfig /output/.npmrc /root/
+COPY ./docker-images/healthchecks/setup/package-lock.json ./docker-images/healthchecks/setup/package.json /workdir/
 RUN --mount=type=cache,target=/root/.npm,sharing=shared,id=homelab_nodejs_npmcache \
     NODE_OPTIONS=--dns-result-order=ipv4first npm ci --no-audit --no-fund --no-progress --no-save --loglevel=error --prefer-offline
-COPY ./docker-images/healthchecks/setup/tsconfig.json /homelab/
-COPY ./docker-images/healthchecks/setup/src/ /homelab/src/
+COPY ./docker-images/healthchecks/setup/tsconfig.json /workdir/
+COPY ./docker-images/healthchecks/setup/src/ /workdir/src/
 RUN npm run build && \
     npx modclean --patterns default:safe --run --error-halt && \
     npx node-prune && \
     npm prune --production && \
     mkdir -p '/output' && \
-    cp -a '/homelab/package.json' '/homelab/node_modules' '/homelab/dist' '/output/'
+    cp -a '/workdir/package.json' '/workdir/node_modules' '/workdir/dist' '/output/'
 
 ### Prefinal ###
 
@@ -182,7 +190,7 @@ COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/bin/
 COPY --from=healthcheck_build --chown=homelab:homelab --chmod=0555 /output/healthcheck /homelab/bin/
-COPY --from=config_3 --chown=homelab:homelab /homelab/healthchecks.json /homelab/
+COPY --from=config_3 --chown=homelab:homelab /output/healthchecks.json /homelab/
 COPY --from=app_build --chown=homelab:homelab /output/package.json /homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/dist/
 COPY --from=app_build --chown=homelab:homelab /output/dist/ /homelab/dist/

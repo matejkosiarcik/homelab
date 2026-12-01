@@ -87,13 +87,15 @@ RUN apk add --no-cache tzdata && \
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS config
 USER root
-WORKDIR /homelab
+WORKDIR /workdir
 COPY --from=envsubst_build --chmod=0555 /output/envsubst /usr/bin/
 ARG HOMELAB_APP_TYPE="placeholder" \
     HOMELAB_APP_SHORTNAME="placeholder"
-COPY ./docker-images/docker-sockguard/config/${HOMELAB_APP_TYPE}.yaml /homelab/input/sockguard.yaml
-RUN mkdir -p '/homelab/config' && \
-    envsubst -no-digit -no-unset -no-empty -i '/homelab/input/sockguard.yaml' -o '/homelab/config/sockguard.yaml'
+COPY ./docker-images/docker-sockguard/config/${HOMELAB_APP_TYPE}.yaml /workdir/input/sockguard.yaml
+RUN mkdir -p '/workdir/config' && \
+    envsubst -no-digit -no-unset -no-empty -i '/workdir/input/sockguard.yaml' -o '/workdir/config/sockguard.yaml' && \
+    mkdir -p '/output/config' && \
+    cp -a '/workdir/config/sockguard.yaml' '/output/config/sockguard.yaml'
 
 ### App ###
 
@@ -112,7 +114,7 @@ COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/bin/
 COPY --from=healthcheck_build --chown=homelab:homelab --chmod=0555 /output/healthcheck /homelab/bin/
-COPY --from=config --chown=homelab:homelab /homelab/config/sockguard.yaml /homelab/
+COPY --from=config --chown=homelab:homelab /output/config/sockguard.yaml /homelab/
 COPY --chown=homelab:homelab ./docker-images/docker-sockguard/entrypoint.sh ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
 
 FROM scratch AS prefinal

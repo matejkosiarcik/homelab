@@ -65,7 +65,7 @@ RUN apk add --no-cache tzdata && \
 # hadolint ignore=DL3029
 FROM --platform=linux/amd64 debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS libretranslate_build
 USER root
-WORKDIR /homelab
+WORKDIR /workdir
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_libretranslate_build_aptcache \
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_libretranslate_build_aptlibcache \
     apt-get update -qq && \
@@ -77,9 +77,9 @@ ENV PIP_DISABLE_PIP_VERSION_CHECK="1" \
     PIP_ROOT_USER_ACTION="ignore" \
     PYTHONDONTWRITEBYTECODE="1"
 RUN --mount=type=cache,target=/root/.cache/pip,sharing=shared,id=homelab_libretranslate_build_pipcache \
-    python3 -m pip install --quiet --no-compile --require-hashes --requirement './requirements.txt' --target './python-vendor'
-ENV PATH="/homelab/python-vendor/bin:${PATH}" \
-    PYTHONPATH="/homelab/python-vendor"
+    python3 -m pip install --quiet --no-compile --require-hashes --requirement './requirements.txt' --target '/output/python-vendor'
+ENV PATH="/output/python-vendor/bin:${PATH}" \
+    PYTHONPATH="/output/python-vendor"
 # hadolint ignore=DL3001
 RUN --mount=type=cache,target=/root/.local,sharing=locked,id=homelab_libretranslate_build_language_models \
     libretranslate_pid="$(libretranslate --debug --update-models >'./status.txt' 2>&1 & printf '%s' "${!}")" && \
@@ -94,7 +94,6 @@ RUN --mount=type=cache,target=/root/.local,sharing=locked,id=homelab_libretransl
     pkill -f libretranslate && \
     rm -f './status.txt' && \
     mkdir -p '/output' && \
-    cp -a '/homelab/python-vendor' '/output/' && \
     cp -R '/root/.local' '/output/.local'
 
 ### Prefinal ###

@@ -18,12 +18,12 @@ server_name="$(get_server_name_pretty "${app_dir_path}")"
 
 ## Get config values for this generic app-type ##
 
-gatus_config="$(yq --raw-output --compact-output '.gatus' "/homelab/docker-compose/${app_type}/config.yml")"
+gatus_config="$(yq --raw-output --compact-output '.gatus' "/workdir/docker-compose/${app_type}/config.yml")"
 if [ "${gatus_config}" = '' ] || [ "${gatus_config}" = 'null' ] || [ "${gatus_config}" = 'undefined' ]; then
     gatus_config='{}'
 fi
 
-prometheus_config="$(yq --raw-output --compact-output '.prometheus' "/homelab/docker-compose/${app_type}/config.yml")"
+prometheus_config="$(yq --raw-output --compact-output '.prometheus' "/workdir/docker-compose/${app_type}/config.yml")"
 if [ "${prometheus_config}" = '' ] || [ "${prometheus_config}" = 'null' ] || [ "${prometheus_config}" = 'undefined' ]; then
     prometheus_config='{}'
 fi

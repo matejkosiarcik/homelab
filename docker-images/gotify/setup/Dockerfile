@@ -38,7 +38,7 @@ RUN mkdir -p '/output' && \
 
 FROM node:26.14.0-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 AS npmconfig
 USER root
-WORKDIR /homelab
+WORKDIR /workdir
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_npmconfig_aptcache \
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_npmconfig_aptlibcache \
     apt-get update -qq && \
@@ -47,31 +47,33 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_npmconfig
     rm -rf /var/lib/apt/lists/* && \
     touch '/root/.npmrc'
 # TODO: Re-enable cache below:
-# COPY ./docker-images/.shared/anticache.txt /homelab/
+# COPY ./docker-images/.shared/anticache.txt /workdir/
 # RUN touch '/root/.npmrc' && \
 #     { curl --fail --silent https://npmcache.matejhome.com || exit 0; } && \
 #     npm config set proxy https://npmcache.matejhome.com && \
 #     npm config set https-proxy https://npmcache.matejhome.com
+RUN mkdir -p '/output' && \
+    cp -a '/root/.npmrc' '/output/.npmrc'
 
 ### Dependencies ###
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS yq
 USER root
-WORKDIR /homelab
+WORKDIR /workdir
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_yq_aptcache \
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_yq_aptlibcache \
     apt-get update -qq && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
         jq python3 python3-pip >'/dev/null' && \
     rm -rf /var/lib/apt/lists/*
-COPY ./docker-images/.shared/dependencies/yq/requirements.txt /homelab/
+COPY ./docker-images/.shared/dependencies/yq/requirements.txt /workdir/
 ENV PIP_DISABLE_PIP_VERSION_CHECK="1" \
     PIP_ROOT_USER_ACTION="ignore" \
     PYTHONDONTWRITEBYTECODE="1"
 RUN --mount=type=cache,target=/root/.cache/pip,sharing=shared,id=homelab_python_pipcache \
-    python3 -m pip install --quiet --no-compile --require-hashes --requirement './requirements.txt' --target './python-vendor'
-ENV PATH="/homelab/python-vendor/bin:${PATH}" \
-    PYTHONPATH="/homelab/python-vendor"
+    python3 -m pip install --quiet --no-compile --require-hashes --requirement './requirements.txt' --target '/output/python-vendor'
+ENV PATH="/output/python-vendor/bin:${PATH}" \
+    PYTHONPATH="/output/python-vendor"
 
 FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS healthcheck_build
 USER root
@@ -100,28 +102,32 @@ RUN apk add --no-cache tzdata && \
 
 FROM yq AS config_1
 USER root
-WORKDIR /homelab
-COPY ./docker-images/gotify/setup/apps.yml ./docker-images/gotify/setup/users.yml /homelab/
-RUN yq '.' '/homelab/apps.yml' >'/homelab/apps.json' && \
-    yq '.' '/homelab/users.yml' >'/homelab/users.json'
+WORKDIR /workdir
+COPY ./docker-images/gotify/setup/apps.yml ./docker-images/gotify/setup/users.yml /workdir/
+RUN yq '.' '/workdir/apps.yml' >'/workdir/apps.json' && \
+    yq '.' '/workdir/users.yml' >'/workdir/users.json' && \
+    mkdir -p '/output' && \
+    cp -a '/workdir/apps.json' '/output/apps.json' && \
+    mkdir -p '/output' && \
+    cp -a '/workdir/users.json' '/output/users.json'
 
 ### App ###
 
 FROM node:26.14.0-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 AS app_build
 USER root
-WORKDIR /homelab
-COPY --from=npmconfig /root/.npmrc /root/
-COPY ./docker-images/gotify/setup/package-lock.json ./docker-images/gotify/setup/package.json /homelab/
+WORKDIR /workdir
+COPY --from=npmconfig /output/.npmrc /root/
+COPY ./docker-images/gotify/setup/package-lock.json ./docker-images/gotify/setup/package.json /workdir/
 RUN --mount=type=cache,target=/root/.npm,sharing=shared,id=homelab_nodejs_npmcache \
     NODE_OPTIONS=--dns-result-order=ipv4first npm ci --no-audit --no-fund --no-progress --no-save --loglevel=error --prefer-offline
-COPY ./docker-images/gotify/setup/tsconfig.json /homelab/
-COPY ./docker-images/gotify/setup/src/ /homelab/src/
+COPY ./docker-images/gotify/setup/tsconfig.json /workdir/
+COPY ./docker-images/gotify/setup/src/ /workdir/src/
 RUN npm run build && \
     npx modclean --patterns default:safe --run --error-halt && \
     npx node-prune && \
     npm prune --production && \
     mkdir -p '/output' && \
-    cp -a '/homelab/package.json' '/homelab/node_modules' '/homelab/dist' '/output/'
+    cp -a '/workdir/package.json' '/workdir/node_modules' '/workdir/dist' '/output/'
 
 ### Prefinal ###
 
@@ -138,7 +144,7 @@ COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/dist/
 COPY --from=app_build --chown=homelab:homelab /output/dist/ /homelab/dist/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/node_modules/
 COPY --from=app_build --chown=homelab:homelab /output/node_modules/ /homelab/node_modules/
-COPY --from=config_1 --chown=homelab:homelab /homelab/apps.json /homelab/users.json /homelab/
+COPY --from=config_1 --chown=homelab:homelab /output/apps.json /output/users.json /homelab/
 
 FROM scratch AS prefinal
 USER root

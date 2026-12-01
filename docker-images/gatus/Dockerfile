@@ -38,39 +38,39 @@ RUN mkdir -p '/output' && \
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS yq
 USER root
-WORKDIR /homelab
+WORKDIR /workdir
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_yq_aptcache \
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_yq_aptlibcache \
     apt-get update -qq && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
         jq python3 python3-pip >'/dev/null' && \
     rm -rf /var/lib/apt/lists/*
-COPY ./docker-images/.shared/dependencies/yq/requirements.txt /homelab/
+COPY ./docker-images/.shared/dependencies/yq/requirements.txt /workdir/
 ENV PIP_DISABLE_PIP_VERSION_CHECK="1" \
     PIP_ROOT_USER_ACTION="ignore" \
     PYTHONDONTWRITEBYTECODE="1"
 RUN --mount=type=cache,target=/root/.cache/pip,sharing=shared,id=homelab_python_pipcache \
-    python3 -m pip install --quiet --no-compile --require-hashes --requirement './requirements.txt' --target './python-vendor'
-ENV PATH="/homelab/python-vendor/bin:${PATH}" \
-    PYTHONPATH="/homelab/python-vendor"
+    python3 -m pip install --quiet --no-compile --require-hashes --requirement './requirements.txt' --target '/output/python-vendor'
+ENV PATH="/output/python-vendor/bin:${PATH}" \
+    PYTHONPATH="/output/python-vendor"
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS jinja
 USER root
-WORKDIR /homelab
+WORKDIR /workdir
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_jinja_aptcache \
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_jinja_aptlibcache \
     apt-get update -qq && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
         jq python3 python3-pip >'/dev/null' && \
     rm -rf /var/lib/apt/lists/*
-COPY ./docker-images/.shared/dependencies/jinja/requirements.txt /homelab/
+COPY ./docker-images/.shared/dependencies/jinja/requirements.txt /workdir/
 ENV PIP_DISABLE_PIP_VERSION_CHECK="1" \
     PIP_ROOT_USER_ACTION="ignore" \
     PYTHONDONTWRITEBYTECODE="1"
 RUN --mount=type=cache,target=/root/.cache/pip,sharing=shared,id=homelab_python_pipcache \
-    python3 -m pip install --quiet --no-compile --require-hashes --requirement './requirements.txt' --target './python-vendor'
-ENV PATH="/homelab/python-vendor/bin:${PATH}" \
-    PYTHONPATH="/homelab/python-vendor"
+    python3 -m pip install --quiet --no-compile --require-hashes --requirement './requirements.txt' --target '/output/python-vendor'
+ENV PATH="/output/python-vendor/bin:${PATH}" \
+    PYTHONPATH="/output/python-vendor"
 
 FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS healthcheck_build
 USER root
@@ -109,38 +109,42 @@ RUN apk add --no-cache tzdata && \
 
 FROM python:3.15.2-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e AS homelab_repository_current_config
 USER root
-WORKDIR /homelab
-COPY ./docker-images/.shared/build-utils/prepare-monitoring-inputs.py /homelab/
+WORKDIR /workdir
+COPY ./docker-images/.shared/build-utils/prepare-monitoring-inputs.py /workdir/
 RUN --mount=type=bind,source=./sites/home/servers/,target=/input/sites/home/servers,readonly \
     --mount=type=bind,source=./docker-compose/,target=/input/docker-compose,readonly \
-    python3 '/homelab/prepare-monitoring-inputs.py' --input '/input' --output '/output'
+    python3 '/workdir/prepare-monitoring-inputs.py' --input '/input' --output '/output'
 
 FROM yq AS monitoring_entries
 USER root
-WORKDIR /homelab
-COPY ./docker-images/.shared/build-utils/parse-app-entry-utils.sh ./docker-images/gatus/extra-entries.yml ./docker-images/gatus/parse-app-entry.sh ./docker-images/gatus/parse-server-entry.sh /homelab/
-COPY --from=homelab_repository_current_config /output/sites/home/servers/ /homelab/sites/home/servers/
-COPY --from=homelab_repository_current_config /output/docker-compose/ /homelab/docker-compose/
-RUN printf 'servers:\n' >'/homelab/server-entries.yml' && \
-    find '/homelab/sites/home/servers' -mindepth 1 -maxdepth 1 -type d -not -name '.*' -print0 | xargs -0 -I% sh '/homelab/parse-server-entry.sh' % '/homelab/server-entries.yml' && \
-    yq --in-place --yaml-output '.servers |= sort_by(.name, .domain)' '/homelab/server-entries.yml' && \
-    printf 'apps:\n' >'/homelab/app-entries.yml' && \
-    find '/homelab/sites/home/servers' -path '/homelab/sites/home/servers/*/docker-apps/*' -mindepth 3 -maxdepth 3 -type d -not -name '.*' -print0 | xargs -0 -I% sh '/homelab/parse-app-entry.sh' % '/homelab/app-entries.yml' && \
-    yq --in-place --yaml-output '.apps |= sort_by(.app, .short_name, .full_name, .domain)' '/homelab/app-entries.yml' && \
-    cat '/homelab/extra-entries.yml' '/homelab/server-entries.yml' '/homelab/app-entries.yml' >'/homelab/all-entries.yml' && \
-    yq '.' '/homelab/all-entries.yml' >'/homelab/apps.json'
+WORKDIR /workdir
+COPY ./docker-images/.shared/build-utils/parse-app-entry-utils.sh ./docker-images/gatus/extra-entries.yml ./docker-images/gatus/parse-app-entry.sh ./docker-images/gatus/parse-server-entry.sh /workdir/
+COPY --from=homelab_repository_current_config /output/sites/home/servers/ /workdir/sites/home/servers/
+COPY --from=homelab_repository_current_config /output/docker-compose/ /workdir/docker-compose/
+RUN printf 'servers:\n' >'/workdir/server-entries.yml' && \
+    find '/workdir/sites/home/servers' -mindepth 1 -maxdepth 1 -type d -not -name '.*' -print0 | xargs -0 -I% sh '/workdir/parse-server-entry.sh' % '/workdir/server-entries.yml' && \
+    yq --in-place --yaml-output '.servers |= sort_by(.name, .domain)' '/workdir/server-entries.yml' && \
+    printf 'apps:\n' >'/workdir/app-entries.yml' && \
+    find '/workdir/sites/home/servers' -path '/workdir/sites/home/servers/*/docker-apps/*' -mindepth 3 -maxdepth 3 -type d -not -name '.*' -print0 | xargs -0 -I% sh '/workdir/parse-app-entry.sh' % '/workdir/app-entries.yml' && \
+    yq --in-place --yaml-output '.apps |= sort_by(.app, .short_name, .full_name, .domain)' '/workdir/app-entries.yml' && \
+    cat '/workdir/extra-entries.yml' '/workdir/server-entries.yml' '/workdir/app-entries.yml' >'/workdir/all-entries.yml' && \
+    yq '.' '/workdir/all-entries.yml' >'/workdir/apps.json' && \
+    mkdir -p '/output' && \
+    cp -a '/workdir/apps.json' '/output/apps.json'
 
 FROM jinja AS config_2
 USER root
-WORKDIR /homelab
-COPY --from=monitoring_entries /homelab/apps.json /homelab/
-COPY ./docker-images/gatus/config.yml.j2 /homelab/
+WORKDIR /workdir
+COPY --from=monitoring_entries /output/apps.json /workdir/
+COPY ./docker-images/gatus/config.yml.j2 /workdir/
 RUN jinja2 --strict './config.yml.j2' './apps.json' --format json -o './config.yml' && \
     if grep --quiet --fixed-strings 'ERROR:' './config.yml' >'/dev/null' 2>&1; then \
         printf 'Gatus config is not valid:\n' >&2 && \
         cat './config.yml' >&2 && \
         exit 1; \
-    fi
+    fi && \
+    mkdir -p '/output' && \
+    cp -a '/workdir/config.yml' '/output/config.yml'
 
 ### App ###
 
@@ -158,7 +162,7 @@ WORKDIR /workdir
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /etc/
 COPY --from=user_setup --chown=0:0 /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/
-COPY --from=config_2 --chown=homelab:homelab /homelab/config.yml /homelab/
+COPY --from=config_2 --chown=homelab:homelab /output/config.yml /homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/bin/
 COPY --from=healthcheck_build --chown=homelab:homelab --chmod=0555 /output/healthcheck /homelab/bin/
 
