@@ -8,14 +8,27 @@ FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672
 USER root
 WORKDIR /homelab
 COPY --from=user_setup_base /etc/group /etc/passwd /etc/
-ARG GID=1000
-ARG UID=1000
+ARG GID=1000 \
+    UID=1000
 COPY ./docker-images/.shared/build-utils/create-user.sh /homelab/
 RUN sh '/homelab/create-user.sh' && \
     pwconv && \
     passwd --lock homelab
 
-### Timezone data ###
+### BusyBox, empty directory, and empty file ###
+
+FROM busybox:1.38.0-uclibc@sha256:b2e35951f72501f6a99f1bf45bcfe6d4795be08c518c2f97d0ed2fe776958a3b AS busybox
+
+FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_dir
+USER root
+RUN mkdir -p '/output/empty.d'
+
+FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_file
+USER root
+RUN mkdir -p '/output' && \
+    touch '/output/empty.txt'
+
+### Dependencies ###
 
 FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS tzdata
 USER root
@@ -24,13 +37,6 @@ RUN apk add --no-cache tzdata && \
     cp -L '/usr/share/zoneinfo/UTC' '/usr/share/zoneinfo/GMT' '/usr/share/zoneinfo/CET' '/output/usr/share/zoneinfo/' && \
     cp -L '/usr/share/zoneinfo/Etc/UTC' '/usr/share/zoneinfo/Etc/GMT' '/output/usr/share/zoneinfo/Etc/' && \
     cp -L '/usr/share/zoneinfo/Europe/Bratislava' '/usr/share/zoneinfo/Europe/Prague' '/output/usr/share/zoneinfo/Europe/'
-
-### Empty directory ###
-
-FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_dir
-USER root
-RUN mkdir -p '/output/empty.d' && \
-    touch '/output/empty.txt'
 
 ### Prefinal ###
 
@@ -57,9 +63,9 @@ COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 
 # hadolint ignore=DL3029
 FROM postgres:19.0@sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e AS final
-ARG HOMELAB_APP_FULLNAME="placeholder"
-ARG HOMELAB_APP_SHORTNAME="placeholder"
-ARG LABEL_REVISION="unknown"
+ARG HOMELAB_APP_FULLNAME="placeholder" \
+    HOMELAB_APP_SHORTNAME="placeholder" \
+    LABEL_REVISION="unknown"
 LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.authors="Matej Kosiarcik" \
     org.opencontainers.image.description="${HOMELAB_APP_FULLNAME}" \

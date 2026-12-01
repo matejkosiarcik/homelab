@@ -1,5 +1,55 @@
 # syntax=docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
 
+### User setup ###
+
+FROM gcr.io/distroless/static-debian13:latest@sha256:4c2cd1dee442c9a99924a378c7c126fac8fef14771579ef567c3f2bdd7a5122a AS user_setup_base
+
+FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS user_setup
+USER root
+COPY --from=user_setup_base /etc/group /etc/passwd /etc/
+ARG GID=1000 \
+    UID=1000
+COPY ./docker-images/.shared/build-utils/create-user.sh /homelab/
+RUN sh '/homelab/create-user.sh' && \
+    pwconv && \
+    passwd --lock homelab
+
+### BusyBox, empty directory, and empty file ###
+
+FROM busybox:1.38.0-uclibc@sha256:b2e35951f72501f6a99f1bf45bcfe6d4795be08c518c2f97d0ed2fe776958a3b AS busybox
+
+FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_dir
+USER root
+RUN mkdir -p '/output/empty.d'
+
+FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_file
+USER root
+RUN mkdir -p '/output' && \
+    touch '/output/empty.txt'
+
+### Dependencies ###
+
+FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS healthcheck_build
+USER root
+WORKDIR /homelab
+RUN apk add --no-cache binutils file
+COPY ./docker-images/.shared/healthchecks/http-healthcheck/main.go ./docker-images/.shared/healthchecks/http-healthcheck/go.mod ./docker-images/.shared/healthchecks/http-healthcheck/go.sum /homelab/
+RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
+    --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
+    mkdir -p '/output' && \
+    CGO_ENABLED='0' GOOS='linux' go build -ldflags='-s -w -buildid=' -installsuffix cgo -o '/output/healthcheck' -buildvcs=false -trimpath . && \
+    strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/output/healthcheck' && \
+    chmod 0555 '/output/healthcheck'
+COPY ./docker-images/.shared/build-utils/validate-executable.sh '/homelab/'
+RUN sh './validate-executable.sh' '/output/healthcheck'
+
+FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS tzdata
+USER root
+# NOTE: Dawarich requires full timezones info
+RUN apk add --no-cache tzdata && \
+    mkdir -p '/output/usr/share/zoneinfo' && \
+    cp -a '/usr/share/zoneinfo/.' '/output/usr/share/zoneinfo/'
+
 ### App ###
 
 FROM freikin/dawarich:1.24.0@sha256:5634307e9c9a50abf86112dbda896ea20fc4116c51cf90e391b9c8633b563cf1 AS app
@@ -20,53 +70,9 @@ RUN mkdir -p '/homelab/original/var/app/db' && \
     bundle exec 'foreman' --version && \
     bundle exec 'prometheus_exporter' --help >'/dev/null' && \
     find './vendor/bundle/ruby' -path '*.*.*/cache/*.gem' -prune -exec rm -rf {} \; && \
-    rm -rf './tmp/cache'
-
-### Healthcheck ###
-
-FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS healthcheck_build
-USER root
-WORKDIR /homelab
-RUN apk add --no-cache binutils file
-COPY ./docker-images/.shared/healthchecks/http-healthcheck/main.go ./docker-images/.shared/healthchecks/http-healthcheck/go.mod ./docker-images/.shared/healthchecks/http-healthcheck/go.sum /homelab/
-RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
-    --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
-    mkdir -p '/output' && \
-    CGO_ENABLED='0' GOOS='linux' go build -ldflags='-s -w -buildid=' -installsuffix cgo -o '/output/healthcheck' -buildvcs=false -trimpath . && \
-    strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/output/healthcheck' && \
-    chmod 0555 '/output/healthcheck'
-COPY ./docker-images/.shared/build-utils/validate-executable.sh '/homelab/'
-RUN sh './validate-executable.sh' '/output/healthcheck'
-
-### Users ###
-
-FROM gcr.io/distroless/static-debian13:latest@sha256:4c2cd1dee442c9a99924a378c7c126fac8fef14771579ef567c3f2bdd7a5122a AS user_setup_base
-
-FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS user_setup
-USER root
-COPY --from=user_setup_base /etc/group /etc/passwd /etc/
-ARG GID=1000
-ARG UID=1000
-COPY ./docker-images/.shared/build-utils/create-user.sh /homelab/
-RUN sh '/homelab/create-user.sh' && \
-    pwconv && \
-    passwd --lock homelab
-
-### Timezone data ###
-
-FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS tzdata
-USER root
-# NOTE: Dawarich requires full timezones info
-RUN apk add --no-cache tzdata && \
-    mkdir -p '/output/usr/share/zoneinfo' && \
-    cp -a '/usr/share/zoneinfo/.' '/output/usr/share/zoneinfo/'
-
-### Empty directory ###
-
-FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_dir
-USER root
-RUN mkdir -p '/output/empty.d' && \
-    touch '/output/empty.txt'
+    rm -rf './tmp/cache' && \
+    mkdir -p '/output/var' && \
+    cp -a '/var/app' '/output/var/'
 
 ### Prefinal ###
 
@@ -93,14 +99,14 @@ COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/home/home
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/var/app/
-COPY --from=app --chown=homelab:homelab /var/app/ /output/var/app/
+COPY --from=app --chown=homelab:homelab /output/var/app/ /output/var/app/
 
 ### Final ###
 
 FROM freikin/dawarich:1.24.0@sha256:5634307e9c9a50abf86112dbda896ea20fc4116c51cf90e391b9c8633b563cf1 AS final
-ARG HOMELAB_APP_FULLNAME="placeholder"
-ARG HOMELAB_APP_SHORTNAME="placeholder"
-ARG LABEL_REVISION="unknown"
+ARG HOMELAB_APP_FULLNAME="placeholder" \
+    HOMELAB_APP_SHORTNAME="placeholder" \
+    LABEL_REVISION="unknown"
 LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.authors="Matej Kosiarcik" \
     org.opencontainers.image.description="${HOMELAB_APP_FULLNAME}" \

@@ -1,7 +1,47 @@
 # syntax=docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
 # checkov:skip=CKV_DOCKER_8: Must run as root initially, and the linuxserver.io image switches to nonroot after it starts
 
-### Healthcheck ###
+### User setup ###
+
+FROM gcr.io/distroless/static-debian13:latest@sha256:4c2cd1dee442c9a99924a378c7c126fac8fef14771579ef567c3f2bdd7a5122a AS user_setup_base
+
+FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS user_setup
+USER root
+WORKDIR /homelab
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_unifi_network_application_user_setup_aptcache \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_unifi_network_application_user_setup_aptlibcache \
+    apt-get update -qq && \
+    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
+        moreutils && \
+    rm -rf /var/lib/apt/lists/*
+COPY --from=user_setup_base /etc/group /etc/passwd /etc/
+ARG GID=1000 \
+    UID=1000
+COPY ./docker-images/.shared/build-utils/create-user.sh /homelab/
+RUN sh '/homelab/create-user.sh' && \
+    grep -E '^homelab:' <'/etc/group' | sed 's~^homelab~abc~' | sponge --append '/etc/group' && \
+    grep -E '^homelab:' <'/etc/passwd' | sed 's~^homelab~abc~' | sponge --append '/etc/passwd' && \
+    grep -E '^homelab:' <'/etc/group' | sed 's~^homelab~unifi~' | sponge --append '/etc/group' && \
+    grep -E '^homelab:' <'/etc/passwd' | sed 's~^homelab~unifi~' | sponge --append '/etc/passwd' && \
+    pwconv && \
+    passwd --lock homelab && \
+    passwd --lock abc && \
+    passwd --lock unifi
+
+### BusyBox, empty directory, and empty file ###
+
+FROM busybox:1.38.0-uclibc@sha256:b2e35951f72501f6a99f1bf45bcfe6d4795be08c518c2f97d0ed2fe776958a3b AS busybox
+
+FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_dir
+USER root
+RUN mkdir -p '/output/empty.d'
+
+FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_file
+USER root
+RUN mkdir -p '/output' && \
+    touch '/output/empty.txt'
+
+### Dependencies ###
 
 FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS healthcheck_build
 USER root
@@ -17,7 +57,15 @@ RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcach
 COPY ./docker-images/.shared/build-utils/validate-executable.sh '/homelab/'
 RUN sh './validate-executable.sh' '/output/healthcheck'
 
-### Other ###
+FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS tzdata
+USER root
+RUN apk add --no-cache tzdata && \
+    mkdir -p '/output/usr/share/zoneinfo/Etc' '/output/usr/share/zoneinfo/Europe' && \
+    cp -L '/usr/share/zoneinfo/UTC' '/usr/share/zoneinfo/GMT' '/usr/share/zoneinfo/CET' '/output/usr/share/zoneinfo/' && \
+    cp -L '/usr/share/zoneinfo/Etc/UTC' '/usr/share/zoneinfo/Etc/GMT' '/output/usr/share/zoneinfo/Etc/' && \
+    cp -L '/usr/share/zoneinfo/Europe/Bratislava' '/usr/share/zoneinfo/Europe/Prague' '/output/usr/share/zoneinfo/Europe/'
+
+### App ###
 
 FROM linuxserver/unifi-network-application:10.6.109@sha256:31d2bc6f7df15fd737d7995e3907bf24e106e8b55deae22ad7bdea183c9b2e8b AS entrypoint
 USER root
@@ -32,50 +80,6 @@ USER root
 WORKDIR /homelab
 RUN mkdir -p '/homelab/original/defaults' && \
     cp -R '/defaults/.' '/homelab/original/defaults'
-
-### User setup ###
-
-FROM gcr.io/distroless/static-debian13:latest@sha256:4c2cd1dee442c9a99924a378c7c126fac8fef14771579ef567c3f2bdd7a5122a AS user_setup_base
-
-FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS user_setup
-USER root
-WORKDIR /homelab
-RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_unifi_network_application_user_setup_aptcache \
-    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_unifi_network_application_user_setup_aptlibcache \
-    apt-get update -qq && \
-    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
-        moreutils && \
-    rm -rf /var/lib/apt/lists/*
-COPY --from=user_setup_base /etc/group /etc/passwd /etc/
-ARG GID=1000
-ARG UID=1000
-COPY ./docker-images/.shared/build-utils/create-user.sh /homelab/
-RUN sh '/homelab/create-user.sh' && \
-    grep -E '^homelab:' <'/etc/group' | sed 's~^homelab~abc~' | sponge --append '/etc/group' && \
-    grep -E '^homelab:' <'/etc/passwd' | sed 's~^homelab~abc~' | sponge --append '/etc/passwd' && \
-    grep -E '^homelab:' <'/etc/group' | sed 's~^homelab~unifi~' | sponge --append '/etc/group' && \
-    grep -E '^homelab:' <'/etc/passwd' | sed 's~^homelab~unifi~' | sponge --append '/etc/passwd' && \
-    pwconv && \
-    passwd --lock homelab && \
-    passwd --lock abc && \
-    passwd --lock unifi
-
-### Timezone data ###
-
-FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS tzdata
-USER root
-RUN apk add --no-cache tzdata && \
-    mkdir -p '/output/usr/share/zoneinfo/Etc' '/output/usr/share/zoneinfo/Europe' && \
-    cp -L '/usr/share/zoneinfo/UTC' '/usr/share/zoneinfo/GMT' '/usr/share/zoneinfo/CET' '/output/usr/share/zoneinfo/' && \
-    cp -L '/usr/share/zoneinfo/Etc/UTC' '/usr/share/zoneinfo/Etc/GMT' '/output/usr/share/zoneinfo/Etc/' && \
-    cp -L '/usr/share/zoneinfo/Europe/Bratislava' '/usr/share/zoneinfo/Europe/Prague' '/output/usr/share/zoneinfo/Europe/'
-
-### Empty directory ###
-
-FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_dir
-USER root
-RUN mkdir -p '/output/empty.d' && \
-    touch '/output/empty.txt'
 
 ### Prefinal ###
 
@@ -104,9 +108,9 @@ COPY --from=entrypoint --chown=homelab:homelab --chmod=0550 /homelab/entrypoint-
 ### Final ###
 
 FROM linuxserver/unifi-network-application:10.6.109@sha256:31d2bc6f7df15fd737d7995e3907bf24e106e8b55deae22ad7bdea183c9b2e8b AS final
-ARG HOMELAB_APP_FULLNAME="placeholder"
-ARG HOMELAB_APP_SHORTNAME="placeholder"
-ARG LABEL_REVISION="unknown"
+ARG HOMELAB_APP_FULLNAME="placeholder" \
+    HOMELAB_APP_SHORTNAME="placeholder" \
+    LABEL_REVISION="unknown"
 LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.authors="Matej Kosiarcik" \
     org.opencontainers.image.description="${HOMELAB_APP_FULLNAME}" \
@@ -132,8 +136,8 @@ RUN --mount=type=bind,from=prefinal,source=/etc/passwd,target=/etc/passwd,readon
     rm -rf '/defaults' && \
     chown -R homelab:homelab '/usr/lib/unifi'
 COPY --from=prefinal /output/ /
-ARG GID=1000
-ARG UID=1000
+ARG GID=1000 \
+    UID=1000
 # checkov:skip=CKV_SECRET_6: false positive in timezone
 ENV FILE__MONGO_PASS="/homelab/mongodb-password.txt" \
     HOMELAB_CONTAINER_NAME="unificontroller" \

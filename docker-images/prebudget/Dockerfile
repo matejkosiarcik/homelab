@@ -1,5 +1,32 @@
 # syntax=docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
 
+### User setup ###
+
+FROM gcr.io/distroless/static-debian13:latest@sha256:4c2cd1dee442c9a99924a378c7c126fac8fef14771579ef567c3f2bdd7a5122a AS user_setup_base
+
+FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS user_setup
+USER root
+COPY --from=user_setup_base /etc/group /etc/passwd /etc/
+ARG GID=1000 \
+    UID=1000
+COPY ./docker-images/.shared/build-utils/create-user.sh /homelab/
+RUN sh '/homelab/create-user.sh' && \
+    pwconv && \
+    passwd --lock homelab
+
+### BusyBox, empty directory, and empty file ###
+
+FROM busybox:1.38.0-uclibc@sha256:b2e35951f72501f6a99f1bf45bcfe6d4795be08c518c2f97d0ed2fe776958a3b AS busybox
+
+FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_dir
+USER root
+RUN mkdir -p '/output/empty.d'
+
+FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_file
+USER root
+RUN mkdir -p '/output' && \
+    touch '/output/empty.txt'
+
 ### Build config ###
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS gitconfig
@@ -47,38 +74,6 @@ ENV PIP_DISABLE_PIP_VERSION_CHECK="1" \
 RUN --mount=type=cache,target=/root/.cache/pip,sharing=shared,id=homelab_python_pipcache \
     python3 -m pip install --quiet --no-compile --require-hashes --requirement './requirements.txt' --target './python-vendor'
 
-### App ###
-
-FROM node:26.13.1-slim@sha256:abe7e5a82b61a8ef67b315b85497c9e65173387ccf2f4a029248184b8e020be5 AS nodejs_backend_build
-USER root
-WORKDIR /homelab
-COPY ./docker-images/prebudget/backend/package-lock.json ./docker-images/prebudget/backend/package.json /homelab/
-COPY --from=npmconfig /root/.npmrc /root/
-RUN --mount=type=cache,target=/root/.npm,sharing=shared,id=homelab_nodejs_npmcache \
-    NODE_OPTIONS=--dns-result-order=ipv4first npm ci --no-audit --no-fund --no-progress --no-save --loglevel=error --prefer-offline
-COPY ./docker-images/prebudget/backend/tsconfig.json /homelab/
-COPY ./docker-images/prebudget/backend/src/ /homelab/src/
-RUN npm run build && \
-    npx modclean --patterns default:safe --run --error-halt && \
-    npx node-prune && \
-    npm prune --production
-
-FROM node:26.13.1-slim@sha256:abe7e5a82b61a8ef67b315b85497c9e65173387ccf2f4a029248184b8e020be5 AS nodejs_frontend_build
-USER root
-WORKDIR /homelab
-COPY ./docker-images/prebudget/frontend/package-lock.json ./docker-images/prebudget/frontend/package.json /homelab/
-COPY --from=npmconfig /root/.npmrc /root/
-RUN --mount=type=cache,target=/root/.npm,sharing=shared,id=homelab_nodejs_npmcache \
-    NODE_OPTIONS=--dns-result-order=ipv4first npm ci --no-audit --no-fund --no-progress --no-save --loglevel=error --prefer-offline
-COPY ./docker-images/prebudget/frontend/index.html ./docker-images/prebudget/frontend/tsconfig.json ./docker-images/prebudget/frontend/vite.config.ts ./docker-images/prebudget/frontend/terser.json /homelab/
-COPY ./docker-images/prebudget/frontend/src/ /homelab/src/
-RUN npm run build && \
-    npx modclean --patterns default:safe --run --error-halt && \
-    npx node-prune && \
-    npm prune --production
-
-### Healthcheck ###
-
 FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS healthcheck_build
 USER root
 WORKDIR /homelab
@@ -93,29 +88,6 @@ RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcach
 COPY ./docker-images/.shared/build-utils/validate-executable.sh '/homelab/'
 RUN sh './validate-executable.sh' '/output/healthcheck'
 
-### Other ###
-
-FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_dir
-USER root
-RUN mkdir -p '/output/empty.d' && \
-    touch '/output/empty.txt'
-
-### Users ###
-
-FROM gcr.io/distroless/static-debian13:latest@sha256:4c2cd1dee442c9a99924a378c7c126fac8fef14771579ef567c3f2bdd7a5122a AS user_setup_base
-
-FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS user_setup
-USER root
-COPY --from=user_setup_base /etc/group /etc/passwd /etc/
-ARG GID=1000
-ARG UID=1000
-COPY ./docker-images/.shared/build-utils/create-user.sh /homelab/
-RUN sh '/homelab/create-user.sh' && \
-    pwconv && \
-    passwd --lock homelab
-
-### Other ###
-
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS package_ca_certificates
 USER root
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_package_ca_certificates_aptcache \
@@ -125,8 +97,6 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_package_c
         ca-certificates >'/dev/null' && \
     rm -rf /var/lib/apt/lists/*
 
-### Timezone data ###
-
 FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS tzdata
 USER root
 RUN apk add --no-cache tzdata && \
@@ -134,6 +104,40 @@ RUN apk add --no-cache tzdata && \
     cp -L '/usr/share/zoneinfo/UTC' '/usr/share/zoneinfo/GMT' '/usr/share/zoneinfo/CET' '/output/usr/share/zoneinfo/' && \
     cp -L '/usr/share/zoneinfo/Etc/UTC' '/usr/share/zoneinfo/Etc/GMT' '/output/usr/share/zoneinfo/Etc/' && \
     cp -L '/usr/share/zoneinfo/Europe/Bratislava' '/usr/share/zoneinfo/Europe/Prague' '/output/usr/share/zoneinfo/Europe/'
+
+### App ###
+
+FROM node:26.13.1-slim@sha256:abe7e5a82b61a8ef67b315b85497c9e65173387ccf2f4a029248184b8e020be5 AS nodejs_backend_build
+USER root
+WORKDIR /homelab
+COPY ./docker-images/prebudget/backend/package-lock.json ./docker-images/prebudget/backend/package.json /homelab/
+COPY --from=npmconfig /root/.npmrc /root/
+RUN --mount=type=cache,target=/root/.npm,sharing=shared,id=homelab_nodejs_npmcache \
+    NODE_OPTIONS=--dns-result-order=ipv4first npm ci --no-audit --no-fund --no-progress --no-save --loglevel=error --prefer-offline
+COPY ./docker-images/prebudget/backend/tsconfig.json /homelab/
+COPY ./docker-images/prebudget/backend/src/ /homelab/src/
+RUN npm run build && \
+    npx modclean --patterns default:safe --run --error-halt && \
+    npx node-prune && \
+    npm prune --production && \
+    mkdir -p '/output' && \
+    cp -a '/homelab/package.json' '/homelab/node_modules' '/homelab/dist' '/output/'
+
+FROM node:26.13.1-slim@sha256:abe7e5a82b61a8ef67b315b85497c9e65173387ccf2f4a029248184b8e020be5 AS nodejs_frontend_build
+USER root
+WORKDIR /homelab
+COPY ./docker-images/prebudget/frontend/package-lock.json ./docker-images/prebudget/frontend/package.json /homelab/
+COPY --from=npmconfig /root/.npmrc /root/
+RUN --mount=type=cache,target=/root/.npm,sharing=shared,id=homelab_nodejs_npmcache \
+    NODE_OPTIONS=--dns-result-order=ipv4first npm ci --no-audit --no-fund --no-progress --no-save --loglevel=error --prefer-offline
+COPY ./docker-images/prebudget/frontend/index.html ./docker-images/prebudget/frontend/tsconfig.json ./docker-images/prebudget/frontend/vite.config.ts ./docker-images/prebudget/frontend/terser.json /homelab/
+COPY ./docker-images/prebudget/frontend/src/ /homelab/src/
+RUN npm run build && \
+    npx modclean --patterns default:safe --run --error-halt && \
+    npx node-prune && \
+    npm prune --production && \
+    mkdir -p '/output' && \
+    cp -a '/homelab/package.json' '/homelab/node_modules' '/homelab/dist' '/output/'
 
 ### Prefinal ###
 
@@ -145,13 +149,13 @@ COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/logs/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/bin/
 COPY --from=healthcheck_build --chown=homelab:homelab --chmod=0555 /output/healthcheck /homelab/bin/
-COPY --from=nodejs_backend_build --chown=homelab:homelab /homelab/package.json /homelab/
+COPY --from=nodejs_backend_build --chown=homelab:homelab /output/package.json /homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/node_modules/
-COPY --from=nodejs_backend_build --chown=homelab:homelab /homelab/node_modules/ /homelab/node_modules/
+COPY --from=nodejs_backend_build --chown=homelab:homelab /output/node_modules/ /homelab/node_modules/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/dist/
-COPY --from=nodejs_backend_build --chown=homelab:homelab /homelab/dist/ /homelab/dist/
+COPY --from=nodejs_backend_build --chown=homelab:homelab /output/dist/ /homelab/dist/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/www/
-COPY --from=nodejs_frontend_build --chown=homelab:homelab /homelab/dist/ /homelab/www/
+COPY --from=nodejs_frontend_build --chown=homelab:homelab /output/dist/ /homelab/www/
 COPY --chown=homelab:homelab ./docker-images/prebudget/main.sh /homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /homelab/icons/
 COPY --chown=homelab:homelab ./docker-images/prebudget/icons/favicon.png ./docker-images/prebudget/icons/favicon.ico /homelab/icons/
@@ -173,9 +177,9 @@ COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 ### Final ###
 
 FROM node:26.13.1-slim@sha256:abe7e5a82b61a8ef67b315b85497c9e65173387ccf2f4a029248184b8e020be5 AS final
-ARG HOMELAB_APP_FULLNAME="placeholder"
-ARG HOMELAB_APP_SHORTNAME="placeholder"
-ARG LABEL_REVISION="unknown"
+ARG HOMELAB_APP_FULLNAME="placeholder" \
+    HOMELAB_APP_SHORTNAME="placeholder" \
+    LABEL_REVISION="unknown"
 LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.authors="Matej Kosiarcik" \
     org.opencontainers.image.description="${HOMELAB_APP_FULLNAME}" \

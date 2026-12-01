@@ -1,5 +1,36 @@
 # syntax=docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
 
+### User setup ###
+
+FROM gcr.io/distroless/static-debian13:latest@sha256:4c2cd1dee442c9a99924a378c7c126fac8fef14771579ef567c3f2bdd7a5122a AS user_setup_base
+
+FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS user_setup
+USER root
+COPY --from=user_setup_base /etc/group /etc/passwd /etc/
+ARG GID=1000 \
+    UID=1000
+COPY ./docker-images/.shared/build-utils/create-user.sh /homelab/
+RUN sh '/homelab/create-user.sh' && \
+    pwconv && \
+    passwd --lock homelab
+
+### BusyBox, empty directory, and empty file ###
+
+FROM busybox:1.38.0-uclibc@sha256:b2e35951f72501f6a99f1bf45bcfe6d4795be08c518c2f97d0ed2fe776958a3b AS busybox
+USER root
+RUN mkdir -p '/fsroot/bin' && \
+    cp -a '/bin/busybox' '/bin/date' '/bin/sh' '/bin/mktemp' '/bin/rm' '/fsroot/bin/' && \
+    find '/fsroot/bin' -type f -exec chmod 0555 {} \;
+
+FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_dir
+USER root
+RUN mkdir -p '/output/empty.d'
+
+FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_file
+USER root
+RUN mkdir -p '/output' && \
+    touch '/output/empty.txt'
+
 ### Build config ###
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS gitconfig
@@ -18,7 +49,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_gitconfig
 #     { curl --fail --silent 'https://gitcache-github.matejhome.com' || exit 0; } && \
 #     git config --global 'url.https://gitcache-github.matejhome.com/.insteadOf' 'https://github.com/'
 
-### Build dependencies ###
+### Dependencies ###
 
 FROM python:3.15.2-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e AS gitman
 USER root
@@ -52,7 +83,40 @@ RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcach
 COPY ./docker-images/.shared/build-utils/validate-executable.sh /homelab/
 RUN sh './validate-executable.sh' '/output/envsubst'
 
-### RunWisp ###
+FROM docker:29.10.1@sha256:788c403e819858c41171119a6fa32ac79431d3ea5b50596a9712a5a7db5a1679 AS docker_cli_source
+
+FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS docker_cli
+USER root
+WORKDIR /homelab
+RUN apk add --no-cache binutils file
+COPY --from=docker_cli_source /usr/local/bin/docker /output/docker
+RUN strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/output/docker' && \
+    chmod 0555 '/output/docker'
+COPY ./docker-images/.shared/build-utils/validate-executable.sh /homelab/
+RUN sh './validate-executable.sh' '/output/docker'
+
+FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS tzdata
+USER root
+RUN apk add --no-cache tzdata && \
+    mkdir -p '/output/usr/share/zoneinfo/Etc' '/output/usr/share/zoneinfo/Europe' && \
+    cp -L '/usr/share/zoneinfo/UTC' '/usr/share/zoneinfo/GMT' '/usr/share/zoneinfo/CET' '/output/usr/share/zoneinfo/' && \
+    cp -L '/usr/share/zoneinfo/Etc/UTC' '/usr/share/zoneinfo/Etc/GMT' '/output/usr/share/zoneinfo/Etc/' && \
+    cp -L '/usr/share/zoneinfo/Europe/Bratislava' '/usr/share/zoneinfo/Europe/Prague' '/output/usr/share/zoneinfo/Europe/'
+
+### App config ###
+
+FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS config
+USER root
+WORKDIR /homelab
+COPY --from=envsubst_build --chmod=0555 /output/envsubst /usr/bin/
+ARG HOMELAB_APP_EXTERNAL_URL="https://placeholder.matejhome.com" \
+    HOMELAB_APP_SHORTNAME="placeholder" \
+    HOMELAB_APP_TYPE="placeholder"
+COPY ./docker-images/runwisp/config/${HOMELAB_APP_TYPE}.toml /homelab/input/runwisp.toml
+RUN mkdir -p '/homelab/config' && \
+    envsubst -no-digit -no-unset -no-empty -i '/homelab/input/runwisp.toml' -o '/homelab/config/runwisp.toml'
+
+### App ###
 
 FROM python:3.15.2-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e AS runwisp_gitman
 USER root
@@ -111,25 +175,9 @@ RUN --mount=type=cache,target=/root/.bun/install/cache,sharing=shared,id=homelab
     bun install --frozen-lockfile
 COPY --from=runwisp_build_tweak_paths /homelab/runwisp/ ./
 WORKDIR /homelab/runwisp/apps/ui
-RUN bunx --bun vite build
-
-FROM docker:29.10.1@sha256:788c403e819858c41171119a6fa32ac79431d3ea5b50596a9712a5a7db5a1679 AS docker_cli_source
-
-FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS docker_cli
-USER root
-WORKDIR /homelab
-RUN apk add --no-cache binutils file
-COPY --from=docker_cli_source /usr/local/bin/docker /homelab/docker
-COPY ./docker-images/.shared/build-utils/validate-executable.sh /homelab/
-RUN strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/homelab/docker' && \
-    chmod 0555 './docker' && \
-    sh './validate-executable.sh' './docker'
-
-FROM busybox:1.38.0-uclibc@sha256:b2e35951f72501f6a99f1bf45bcfe6d4795be08c518c2f97d0ed2fe776958a3b AS busybox
-USER root
-RUN mkdir -p '/fsroot/bin' && \
-    cp -a '/bin/busybox' '/bin/date' '/bin/sh' '/bin/mktemp' '/bin/rm' '/fsroot/bin/' && \
-    find '/fsroot/bin' -type f -exec chmod 0555 {} \;
+RUN bunx --bun vite build && \
+    mkdir -p '/output' && \
+    cp -a '/homelab/runwisp/apps/ui/build' '/output/'
 
 FROM golang:1.27.4-trixie@sha256:430985542100b871e108ccc00e8dcc5eef08ca14ee5825e98ebf563d8ffec4ee AS runwisp_build_backend
 USER root
@@ -141,61 +189,18 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_runwisp_b
         binutils file >'/dev/null' && \
     rm -rf /var/lib/apt/lists/*
 COPY --from=runwisp_build_tweak_paths /homelab/runwisp/ ./runwisp/
-COPY --from=runwisp_build_frontend /homelab/runwisp/apps/ui/build/ ./runwisp/apps/runwisp/internal/ui/dist/
-COPY --from=runwisp_build_frontend /homelab/runwisp/apps/ui/build/ ./runwisp/apps/runwisp/internal/ui/dist/runwisp/
+COPY --from=runwisp_build_frontend /output/build/ ./runwisp/apps/runwisp/internal/ui/dist/
+COPY --from=runwisp_build_frontend /output/build/ ./runwisp/apps/runwisp/internal/ui/dist/runwisp/
 WORKDIR /homelab/runwisp/apps/runwisp
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
-    RELEASE=1 bash -o pipefail -c 'source "./scripts/metadata.sh" && CGO_ENABLED="0" GOOS="linux" go build -installsuffix cgo -ldflags "$(runner_ldflags) -buildid= -s -w" -buildvcs=false -trimpath -o "./runwisp" "./cmd/runwisp"' && \
-    strip --strip-all --remove-section='.comment' './runwisp' && \
-    chmod 0555 '/homelab/runwisp/apps/runwisp/runwisp'
+    mkdir -p '/output' && \
+    RELEASE=1 bash -o pipefail -c 'source "./scripts/metadata.sh" && CGO_ENABLED="0" GOOS="linux" go build -installsuffix cgo -ldflags "$(runner_ldflags) -buildid= -s -w" -buildvcs=false -trimpath -o "/output/runwisp" "./cmd/runwisp"' && \
+    strip --strip-all --remove-section='.comment' '/output/runwisp' && \
+    chmod 0555 '/output/runwisp'
 WORKDIR /homelab
 COPY ./docker-images/.shared/build-utils/validate-executable.sh /homelab/
-RUN sh './validate-executable.sh' './runwisp/apps/runwisp/runwisp'
-
-### Config ###
-
-FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS config
-USER root
-WORKDIR /homelab
-COPY --from=envsubst_build --chmod=0555 /output/envsubst /usr/bin/
-ARG HOMELAB_APP_EXTERNAL_URL="https://placeholder.matejhome.com" \
-    HOMELAB_APP_SHORTNAME="placeholder" \
-    HOMELAB_APP_TYPE="placeholder"
-COPY ./docker-images/runwisp/config/${HOMELAB_APP_TYPE}.toml /homelab/input/runwisp.toml
-RUN mkdir -p '/homelab/config' && \
-    envsubst -no-digit -no-unset -no-empty -i '/homelab/input/runwisp.toml' -o '/homelab/config/runwisp.toml'
-
-### Other ###
-
-FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_dir
-USER root
-RUN mkdir -p '/output/empty.d' && \
-    touch '/output/empty.txt'
-
-### Users ###
-
-FROM gcr.io/distroless/static-debian13:latest@sha256:4c2cd1dee442c9a99924a378c7c126fac8fef14771579ef567c3f2bdd7a5122a AS user_setup_base
-
-FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS user_setup
-USER root
-COPY --from=user_setup_base /etc/group /etc/passwd /etc/
-ARG GID=1000
-ARG UID=1000
-COPY ./docker-images/.shared/build-utils/create-user.sh /homelab/
-RUN sh '/homelab/create-user.sh' && \
-    pwconv && \
-    passwd --lock homelab
-
-### Timezone data ###
-
-FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS tzdata
-USER root
-RUN apk add --no-cache tzdata && \
-    mkdir -p '/output/usr/share/zoneinfo/Etc' '/output/usr/share/zoneinfo/Europe' && \
-    cp -L '/usr/share/zoneinfo/UTC' '/usr/share/zoneinfo/GMT' '/usr/share/zoneinfo/CET' '/output/usr/share/zoneinfo/' && \
-    cp -L '/usr/share/zoneinfo/Etc/UTC' '/usr/share/zoneinfo/Etc/GMT' '/output/usr/share/zoneinfo/Etc/' && \
-    cp -L '/usr/share/zoneinfo/Europe/Bratislava' '/usr/share/zoneinfo/Europe/Prague' '/output/usr/share/zoneinfo/Europe/'
+RUN sh './validate-executable.sh' '/output/runwisp'
 
 ### Prefinal ###
 
@@ -216,8 +221,8 @@ COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/home/
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/usr/share/zoneinfo/
 COPY --from=tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr/share/zoneinfo/
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/usr/bin/
-COPY --from=runwisp_build_backend --chown=0:0 --chmod=0555 /homelab/runwisp/apps/runwisp/runwisp /output/usr/bin/
-COPY --from=docker_cli --chown=0:0 --chmod=0555 /homelab/docker /output/usr/bin/
+COPY --from=runwisp_build_backend --chown=0:0 --chmod=0555 /output/runwisp /output/usr/bin/
+COPY --from=docker_cli --chown=0:0 --chmod=0555 /output/docker /output/usr/bin/
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/bin/
 COPY --from=busybox --chown=0:0 --chmod=0555 /fsroot/bin/ /output/bin/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/home/homelab/
@@ -227,9 +232,9 @@ COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 ### Final ###
 
 FROM scratch AS final
-ARG HOMELAB_APP_FULLNAME="placeholder"
-ARG HOMELAB_APP_SHORTNAME="placeholder"
-ARG LABEL_REVISION="unknown"
+ARG HOMELAB_APP_FULLNAME="placeholder" \
+    HOMELAB_APP_SHORTNAME="placeholder" \
+    LABEL_REVISION="unknown"
 LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.authors="Matej Kosiarcik" \
     org.opencontainers.image.description="${HOMELAB_APP_FULLNAME}" \

@@ -1,5 +1,37 @@
 # syntax=docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
 
+### User setup ###
+
+FROM gcr.io/distroless/static-debian13:latest@sha256:4c2cd1dee442c9a99924a378c7c126fac8fef14771579ef567c3f2bdd7a5122a AS user_setup_base
+
+FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS user_setup
+USER root
+WORKDIR /homelab
+COPY --from=user_setup_base /etc/group /etc/passwd /etc/
+ARG GID=1000 \
+    UID=1000
+COPY ./docker-images/.shared/build-utils/create-user.sh /homelab/
+RUN sh '/homelab/create-user.sh' && \
+    pwconv && \
+    passwd --lock homelab
+
+### BusyBox, empty directory, and empty file ###
+
+FROM busybox:1.38.0-musl@sha256:80e38f9a1b39188b8bdb28879178edb322a4402b081a9aedda1924609decd6f6 AS busybox
+USER root
+RUN mkdir -p '/fsroot/bin' && \
+    cp -a '/bin/busybox' '/bin/chmod' '/bin/date' '/bin/ls' '/bin/mktemp' '/bin/rm' '/bin/sh' '/bin/touch' '/fsroot/bin/' && \
+    find '/fsroot/bin' -type f -exec chmod 0555 {} \;
+
+FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_dir
+USER root
+RUN mkdir -p '/output/empty.d'
+
+FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_file
+USER root
+RUN mkdir -p '/output' && \
+    touch '/output/empty.txt'
+
 ### Build config ###
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS gitconfig
@@ -30,79 +62,6 @@ ENV PIP_DISABLE_PIP_VERSION_CHECK="1" \
 RUN --mount=type=cache,target=/root/.cache/pip,sharing=shared,id=homelab_python_pipcache \
     python3 -m pip install --quiet --no-compile --require-hashes --requirement './requirements.txt' --target './python-vendor'
 
-FROM python:3.15.2-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e AS unbound_gitman
-USER root
-WORKDIR /homelab
-RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_unbound_gitman_aptcache \
-    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_unbound_gitman_aptlibcache \
-    apt-get update -qq && \
-    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
-        git retry >'/dev/null' && \
-    rm -rf /var/lib/apt/lists/*
-COPY --from=gitman /homelab/python-vendor/ /homelab/python-vendor/
-ENV GITMAN_CACHE="/root/.gitcache" \
-    PATH="/homelab/python-vendor/bin:${PATH}" \
-    PYTHONPATH="/homelab/python-vendor"
-COPY ./docker-images/unbound/app/gitman.yml /homelab/
-COPY --from=gitconfig /root/.gitconfig /root/
-RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_gitcache \
-    retry --times=3 -- gitman install --quiet --fetch && \
-    if [ "$(git -C '/homelab/gitman-repositories/unbound' rev-parse --is-shallow-repository)" = 'true' ]; then \
-        retry --times=3 -- git -C '/homelab/gitman-repositories/unbound' fetch --unshallow origin; \
-    fi && \
-    tag="$(git -C '/homelab/gitman-repositories/unbound' tag --merged HEAD --list 'release-*' | grep -E '^release-[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)" && \
-    version="$(printf '%s\n' "${tag}" | sed -nE 's~^release-([0-9]+\.[0-9]+\.[0-9]+)$~\1~p')" && \
-    test -n "${version}" && \
-    printf '%s\n' "${version}" >'/homelab/unbound-version.txt'
-
-### App ###
-
-FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS unbound_build
-USER root
-WORKDIR /homelab
-RUN apk add --no-cache --no-progress build-base ca-certificates curl expat-dev expat-static file binutils libcap-utils libevent-dev libevent-static linux-headers openssl-dev openssl-libs-static
-COPY --from=unbound_gitman /homelab/unbound-version.txt /homelab/
-RUN unbound_version="$(cat '/homelab/unbound-version.txt')" && \
-    curl --fail --silent --show-error --location --retry 3 --retry-connrefused --retry-max-time 60 \
-        --output '/homelab/unbound.tar.gz' "https://nlnetlabs.nl/downloads/unbound/unbound-${unbound_version}.tar.gz" && \
-    mkdir -p '/homelab/unbound' && \
-    tar -xzf '/homelab/unbound.tar.gz' --strip-components=1 -C '/homelab/unbound' && \
-    rm '/homelab/unbound.tar.gz'
-WORKDIR /homelab/unbound
-RUN CFLAGS='-Os -flto=auto' LDFLAGS='-Os -flto=auto -Wl,-O1,--build-id=none' './configure' \
-        --prefix='/homelab' \
-        --sysconfdir='/homelab' \
-        --with-conf-file='/homelab/unbound.conf' \
-        --with-pidfile='/run/unbound.pid' \
-        --with-username= \
-        --with-chroot-dir= \
-        --with-libevent \
-        --enable-subnet \
-        --enable-fully-static \
-        --disable-shared && \
-    make -j"$(nproc)" unbound unbound-checkconf unbound-control && \
-    strip --strip-all --remove-section='.comment' './unbound' './unbound-checkconf' './unbound-control' && \
-    chmod 0555 '/homelab/unbound/unbound' '/homelab/unbound/unbound-checkconf' '/homelab/unbound/unbound-control'
-WORKDIR /homelab
-COPY ./docker-images/.shared/build-utils/validate-executable.sh /homelab/
-RUN sh '/homelab/validate-executable.sh' '/homelab/unbound/unbound' && \
-    sh '/homelab/validate-executable.sh' '/homelab/unbound/unbound-checkconf' && \
-    sh '/homelab/validate-executable.sh' '/homelab/unbound/unbound-control'
-ARG CONFIG=default
-RUN if [ "${CONFIG}" != 'blackhole' ]; then \
-        setcap 'cap_net_bind_service=+ep' '/homelab/unbound/unbound'; \
-    fi
-
-### Other ###
-
-FROM busybox:1.38.0-musl@sha256:80e38f9a1b39188b8bdb28879178edb322a4402b081a9aedda1924609decd6f6 AS busybox
-USER root
-RUN mkdir -p '/fsroot/bin' && \
-    cp -a '/bin/busybox' '/bin/chmod' '/bin/date' '/bin/ls' '/bin/mktemp' '/bin/rm' '/bin/sh' '/bin/touch' '/fsroot/bin/' && \
-    find '/fsroot/bin' -type f -exec chmod 0555 {} \;
-
-### Healthcheck ###
-
 FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS healthcheck_build
 USER root
 WORKDIR /homelab
@@ -116,8 +75,6 @@ RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcach
     chmod 0555 '/output/healthcheck'
 COPY ./docker-images/.shared/build-utils/validate-executable.sh '/homelab/'
 RUN sh './validate-executable.sh' '/output/healthcheck'
-
-### Dependencies ###
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS yq
 USER root
@@ -155,18 +112,26 @@ RUN --mount=type=cache,target=/root/.cache/pip,sharing=shared,id=homelab_python_
 ENV PATH="/homelab/python-vendor/bin:${PATH}" \
     PYTHONPATH="/homelab/python-vendor"
 
+FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS tzdata
+USER root
+RUN apk add --no-cache tzdata && \
+    mkdir -p '/output/usr/share/zoneinfo/Etc' '/output/usr/share/zoneinfo/Europe' && \
+    cp -L '/usr/share/zoneinfo/UTC' '/usr/share/zoneinfo/GMT' '/usr/share/zoneinfo/CET' '/output/usr/share/zoneinfo/' && \
+    cp -L '/usr/share/zoneinfo/Etc/UTC' '/usr/share/zoneinfo/Etc/GMT' '/output/usr/share/zoneinfo/Etc/' && \
+    cp -L '/usr/share/zoneinfo/Europe/Bratislava' '/usr/share/zoneinfo/Europe/Prague' '/output/usr/share/zoneinfo/Europe/'
+
 ### App config ###
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS config_1
 USER root
 WORKDIR /homelab
-ARG HOMELAB_APP_EXTERNAL_DOMAIN=placeholder.example.com
-ARG HOMELAB_APP_EXTERNAL_IP=127.0.0.1
-ARG HOMELAB_APP_EXTERNAL_URL=https://placeholder.example.com
-ARG HOMELAB_APP_FULLNAME=placeholder
-ARG HOMELAB_APP_SHORTNAME=placeholder
-ARG HOMELAB_APP_TYPE=placeholder
-ARG HOMELAB_ENV=dev
+ARG HOMELAB_APP_EXTERNAL_DOMAIN=placeholder.example.com \
+    HOMELAB_APP_EXTERNAL_IP=127.0.0.1 \
+    HOMELAB_APP_EXTERNAL_URL=https://placeholder.example.com \
+    HOMELAB_APP_FULLNAME=placeholder \
+    HOMELAB_APP_SHORTNAME=placeholder \
+    HOMELAB_APP_TYPE=placeholder \
+    HOMELAB_ENV=dev
 RUN printf 'env:\n' >>'./config-data.yml' && \
     printf '  HOMELAB_APP_EXTERNAL_DOMAIN: %s\n' "${HOMELAB_APP_EXTERNAL_DOMAIN}" >>'./config-data.yml' && \
     printf '  HOMELAB_APP_EXTERNAL_IP: %s\n' "${HOMELAB_APP_EXTERNAL_IP}" >>'./config-data.yml' && \
@@ -207,37 +172,70 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_unbound_c
 COPY --from=config_3 /homelab/unbound.conf /homelab/
 RUN cat -s './unbound.conf' | sponge './unbound.conf'
 
-### User setup ###
+### App ###
 
-FROM gcr.io/distroless/static-debian13:latest@sha256:4c2cd1dee442c9a99924a378c7c126fac8fef14771579ef567c3f2bdd7a5122a AS user_setup_base
-
-FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS user_setup
+FROM python:3.15.2-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e AS unbound_gitman
 USER root
 WORKDIR /homelab
-COPY --from=user_setup_base /etc/group /etc/passwd /etc/
-ARG GID=1000
-ARG UID=1000
-COPY ./docker-images/.shared/build-utils/create-user.sh /homelab/
-RUN sh '/homelab/create-user.sh' && \
-    pwconv && \
-    passwd --lock homelab
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_unbound_gitman_aptcache \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_unbound_gitman_aptlibcache \
+    apt-get update -qq && \
+    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
+        git retry >'/dev/null' && \
+    rm -rf /var/lib/apt/lists/*
+COPY --from=gitman /homelab/python-vendor/ /homelab/python-vendor/
+ENV GITMAN_CACHE="/root/.gitcache" \
+    PATH="/homelab/python-vendor/bin:${PATH}" \
+    PYTHONPATH="/homelab/python-vendor"
+COPY ./docker-images/unbound/app/gitman.yml /homelab/
+COPY --from=gitconfig /root/.gitconfig /root/
+RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_gitcache \
+    retry --times=3 -- gitman install --quiet --fetch && \
+    if [ "$(git -C '/homelab/gitman-repositories/unbound' rev-parse --is-shallow-repository)" = 'true' ]; then \
+        retry --times=3 -- git -C '/homelab/gitman-repositories/unbound' fetch --unshallow origin; \
+    fi && \
+    tag="$(git -C '/homelab/gitman-repositories/unbound' tag --merged HEAD --list 'release-*' | grep -E '^release-[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)" && \
+    version="$(printf '%s\n' "${tag}" | sed -nE 's~^release-([0-9]+\.[0-9]+\.[0-9]+)$~\1~p')" && \
+    test -n "${version}" && \
+    printf '%s\n' "${version}" >'/homelab/unbound-version.txt'
 
-### Timezone data ###
-
-FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS tzdata
+FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS unbound_build
 USER root
-RUN apk add --no-cache tzdata && \
-    mkdir -p '/output/usr/share/zoneinfo/Etc' '/output/usr/share/zoneinfo/Europe' && \
-    cp -L '/usr/share/zoneinfo/UTC' '/usr/share/zoneinfo/GMT' '/usr/share/zoneinfo/CET' '/output/usr/share/zoneinfo/' && \
-    cp -L '/usr/share/zoneinfo/Etc/UTC' '/usr/share/zoneinfo/Etc/GMT' '/output/usr/share/zoneinfo/Etc/' && \
-    cp -L '/usr/share/zoneinfo/Europe/Bratislava' '/usr/share/zoneinfo/Europe/Prague' '/output/usr/share/zoneinfo/Europe/'
-
-### Empty directory ###
-
-FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_dir
-USER root
-RUN mkdir -p '/output/empty.d' && \
-    touch '/output/empty.txt'
+WORKDIR /homelab
+RUN apk add --no-cache --no-progress build-base ca-certificates curl expat-dev expat-static file binutils libcap-utils libevent-dev libevent-static linux-headers openssl-dev openssl-libs-static
+COPY --from=unbound_gitman /homelab/unbound-version.txt /homelab/
+RUN unbound_version="$(cat '/homelab/unbound-version.txt')" && \
+    curl --fail --silent --show-error --location --retry 3 --retry-connrefused --retry-max-time 60 \
+        --output '/homelab/unbound.tar.gz' "https://nlnetlabs.nl/downloads/unbound/unbound-${unbound_version}.tar.gz" && \
+    mkdir -p '/homelab/unbound' && \
+    tar -xzf '/homelab/unbound.tar.gz' --strip-components=1 -C '/homelab/unbound' && \
+    rm '/homelab/unbound.tar.gz'
+WORKDIR /homelab/unbound
+RUN mkdir -p '/output' && \
+    CFLAGS='-Os -flto=auto' LDFLAGS='-Os -flto=auto -Wl,-O1,--build-id=none' './configure' \
+        --prefix='/homelab' \
+        --sysconfdir='/homelab' \
+        --with-conf-file='/homelab/unbound.conf' \
+        --with-pidfile='/run/unbound.pid' \
+        --with-username= \
+        --with-chroot-dir= \
+        --with-libevent \
+        --enable-subnet \
+        --enable-fully-static \
+        --disable-shared && \
+    make -j"$(nproc)" unbound unbound-checkconf unbound-control && \
+    cp -a './unbound' './unbound-checkconf' './unbound-control' '/output/' && \
+    strip --strip-all --remove-section='.comment' '/output/unbound' '/output/unbound-checkconf' '/output/unbound-control' && \
+    chmod 0555 '/output/unbound' '/output/unbound-checkconf' '/output/unbound-control'
+WORKDIR /homelab
+COPY ./docker-images/.shared/build-utils/validate-executable.sh /homelab/
+RUN sh '/homelab/validate-executable.sh' '/output/unbound' && \
+    sh '/homelab/validate-executable.sh' '/output/unbound-checkconf' && \
+    sh '/homelab/validate-executable.sh' '/output/unbound-control'
+ARG CONFIG=default
+RUN if [ "${CONFIG}" != 'blackhole' ]; then \
+        setcap 'cap_net_bind_service=+ep' '/output/unbound'; \
+    fi
 
 ### Prefinal ###
 
@@ -261,7 +259,7 @@ COPY --from=tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr/share/zon
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/bin/
 COPY --from=busybox --chown=0:0 --chmod=0555 /fsroot/bin/ /output/bin/
 COPY --from=empty_dir --chown=0:0 /output/empty.d/ /output/usr/bin/
-COPY --from=unbound_build --chown=0:0 --chmod=0555 /homelab/unbound/unbound /homelab/unbound/unbound-checkconf /homelab/unbound/unbound-control /output/usr/bin/
+COPY --from=unbound_build --chown=0:0 --chmod=0555 /output/unbound /output/unbound-checkconf /output/unbound-control /output/usr/bin/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/home/homelab/
 COPY --from=empty_dir --chown=homelab:homelab /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
@@ -269,9 +267,9 @@ COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 ### Final ###
 
 FROM scratch AS final
-ARG HOMELAB_APP_FULLNAME="placeholder"
-ARG HOMELAB_APP_SHORTNAME="placeholder"
-ARG LABEL_REVISION="unknown"
+ARG HOMELAB_APP_FULLNAME="placeholder" \
+    HOMELAB_APP_SHORTNAME="placeholder" \
+    LABEL_REVISION="unknown"
 LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.authors="Matej Kosiarcik" \
     org.opencontainers.image.description="${HOMELAB_APP_FULLNAME}" \
