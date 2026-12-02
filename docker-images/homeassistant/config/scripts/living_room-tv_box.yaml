@@ -626,4 +626,3 @@ livingroom_tv_box_button_power:
         entity_id: remote.living_room_tv_box
       data:
         command: POWER
-
