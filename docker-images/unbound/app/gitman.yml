@@ -16,7 +16,7 @@ sources:
 sources_locked:
   - repo: https://github.com/NLnetLabs/unbound.git
     name: unbound
-    rev: 60318004414986accb7dada4e9077c5e10bf5071
+    rev: fb0e07fa9a401e33fdc732eebebe229f9ea8f2d6
     type: git
     params:
     sparse_paths:

@@ -16,12 +16,12 @@
   "dependencies": {
     "modern-normalize": "^3.0.1",
     "vue": "^3.5.46",
-    "vue-router": "^5.5.3"
+    "vue-router": "^5.6.0"
   },
   "devDependencies": {
     "@tsconfig/strictest": "^2.0.9",
     "@types/node": "^26.6.11",
-    "@vitejs/plugin-vue": "^6.0.11",
+    "@vitejs/plugin-vue": "^6.1.0",
     "modclean": "^3.0.0-beta.1",
     "node-prune": "^1.0.2",
     "npm-run-all2": "^9.1.0",

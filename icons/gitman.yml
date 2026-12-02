@@ -107,7 +107,7 @@ sources_locked:
       -
   - repo: https://github.com/walkxcode/dashboard-icons.git
     name: dashboard-icons
-    rev: 26617a58c6989101429e7035d0aa40f537cf5d16
+    rev: 527ed65bfe15b7a7f762c55740714dd14e0625c1
     type: git
     params:
     sparse_paths:
@@ -133,7 +133,7 @@ sources_locked:
       -
   - repo: https://github.com/NX211/homer-icons.git
     name: homer-icons
-    rev: 5b761f0bc34aa49325084332b0fd3dbcd9eb4195
+    rev: de36d0febe35dac6e3626d897cb73eaff0a041d3
     type: git
     params:
     sparse_paths:
@@ -146,7 +146,7 @@ sources_locked:
       -
   - repo: https://github.com/kubernetes/community.git
     name: kubernetes-community
-    rev: f9a2228599b006184b1ae879c5a11f8ce73c1e7e
+    rev: 3fee69ad263e629006d328e6635eaa1f99fc6bd7
     type: git
     params:
     sparse_paths:
