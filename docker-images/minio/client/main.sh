@@ -31,6 +31,11 @@ else
     minio_url='https://localhost:8443'
 fi
 
+MC_QUIET='1'
+export MC_QUIET
+MC_INSECURE='1'
+export MC_INSECURE
+
 # Wait for minio to start
 log INFO 'Waiting for minio deployment'
 # shellcheck disable=SC2016
@@ -48,11 +53,6 @@ else
     exit "${timeout_status}"
 fi
 log INFO 'MinIO deployment available'
-
-MC_QUIET='1'
-export MC_QUIET
-MC_INSECURE='1'
-export MC_INSECURE
 
 mc alias set minio "${minio_url}" 'matej' "${MINIO_MATEJ_PASSWORD}"
 mc ping minio --exit
