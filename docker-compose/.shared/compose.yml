@@ -126,17 +126,16 @@ services:
     build:
       dockerfile: ./docker-images/docker-sockguard/Dockerfile
     container_name: ${DOCKER_COMPOSE_APP_SHORTNAME}-docker-sockguard
-    depends_on:
-      docker-socket-proxy:
-        condition: service_healthy
     image: ${DOCKER_COMPOSE_APP_SHORTNAME}-docker-sockguard:latest
     tmpfs:
       - /homelab/tmpfs:rw,async,noatime,nodiratime,nodev,noexec,nosuid,mode=1700,uid=${DOCKER_COMPOSE_UID},gid=${DOCKER_COMPOSE_GID}
     volumes:
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/docker-sockguard/healthcheck:/homelab/logs/healthcheck:rw
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/mtls/docker-sockguard/server/server.crt:/homelab/tls-certs/server/docker-sockguard/server.crt:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/mtls/docker-sockguard/server/server.key:/homelab/tls-certs/server/docker-sockguard/server.key:ro
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/mtls/docker-socket-proxy/server/ca.crt:/homelab/tls-certs/client/docker-socket-proxy/ca.pem:ro
-      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/mtls/sockguard/client/docker-socket-proxy/client.crt:/homelab/tls-certs/client/docker-socket-proxy/cert.pem:ro
-      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/mtls/sockguard/client/docker-socket-proxy/client.key:/homelab/tls-certs/client/docker-socket-proxy/key.pem:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/mtls/docker-sockguard/client/docker-socket-proxy/client.crt:/homelab/tls-certs/client/docker-socket-proxy/cert.pem:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/mtls/docker-sockguard/client/docker-socket-proxy/client.key:/homelab/tls-certs/client/docker-socket-proxy/key.pem:ro
 
   docker-socket-proxy:
     extends:
@@ -154,7 +153,7 @@ services:
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/docker-socket-proxy/healthcheck:/homelab/logs/healthcheck:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/mtls/docker-socket-proxy/server/server.crt:/homelab/tls-certs/server/server.crt:ro
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/mtls/docker-socket-proxy/server/server.key:/homelab/tls-certs/server/server.key:ro
-      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/mtls/sockguard/client/docker-socket-proxy/ca.crt:/homelab/tls-certs/server/client-ca.crt:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/mtls/docker-sockguard/client/docker-socket-proxy/ca.crt:/homelab/tls-certs/server/client-ca.crt:ro
       - /var/run/docker.sock:/var/run/docker.sock:ro
 
   docker-app-setup:
@@ -165,13 +164,15 @@ services:
       dockerfile: ./docker-images/docker-setup/Dockerfile
     container_name: ${DOCKER_COMPOSE_APP_SHORTNAME}-app-setup
     environment:
-      DOCKER_HOST: tcp://docker-sockguard:2375
       HOMELAB_SETUP_TARGET_CONTAINER: ${DOCKER_COMPOSE_APP_SHORTNAME}-app
     image: ${DOCKER_COMPOSE_APP_SHORTNAME}-app-setup:latest
     tmpfs:
       - /homelab/tmpfs:rw,async,noatime,nodiratime,nodev,noexec,nosuid,mode=1700,uid=${DOCKER_COMPOSE_UID},gid=${DOCKER_COMPOSE_GID}
     volumes:
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/docker-app-setup/healthcheck:/homelab/logs/healthcheck:rw
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/mtls/docker-sockguard/server/ca.crt:/homelab/tls-certs/client/docker-sockguard/ca.pem:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/mtls/app-setup/client/docker-sockguard/client.crt:/homelab/tls-certs/client/docker-sockguard/cert.pem:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/mtls/app-setup/client/docker-sockguard/client.key:/homelab/tls-certs/client/docker-sockguard/key.pem:ro
 
   favicons:
     extends:

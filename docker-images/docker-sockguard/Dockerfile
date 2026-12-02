@@ -186,9 +186,6 @@ ENV AUTH="0" \
     DOCKER_CERT_PATH="/homelab/tls-certs/client/docker-socket-proxy" \
     DOCKER_HOST="tcp://docker-socket-proxy:2375" \
     DOCKER_TLS_VERIFY="1" \
-    SOCKGUARD_LISTEN_ADDRESS="0.0.0.0:2375" \
-    SOCKGUARD_LISTEN_INSECURE_ALLOW_PLAIN_TCP="true" \
-    SOCKGUARD_LISTEN_INSECURE_ALLOW_UNAUTHENTICATED_CLIENTS="true" \
     SOCKGUARD_HEALTH_ENABLED="true" \
     SOCKGUARD_HEALTH_PATH="/health" \
     SOCKGUARD_METRICS_ENABLED="true" \
@@ -214,5 +211,5 @@ LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.vendor="Matej Kosiarcik" \
     org.opencontainers.image.version="1.0.0"
 USER homelab
-HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{url: 'http://localhost:2375/health'}" ]
+HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{url: 'http://localhost:8080/health'}" ]
 ENTRYPOINT ["/bin/sh", "/homelab/entrypoint.sh"]

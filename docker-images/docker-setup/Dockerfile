@@ -115,7 +115,9 @@ FROM scratch AS final
 USER root
 COPY --from=prefinal /output/ /
 WORKDIR /homelab
-ENV DOCKER_TLS_VERIFY="" \
+ENV DOCKER_CERT_PATH="/homelab/tls-certs/client/docker-sockguard" \
+    DOCKER_HOST="tcp://docker-sockguard:2375" \
+    DOCKER_TLS_VERIFY="1" \
     HOME="/home/homelab" \
     HOMELAB_CONTAINER_NAME="docker-setup" \
     HOMELAB_CONTAINER_VARIANT="default" \
