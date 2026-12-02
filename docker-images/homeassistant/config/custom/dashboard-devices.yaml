@@ -9,6 +9,12 @@ views:
         square: false
         cards:
           - type: button
+            name: TCL TV
+            icon: mdi:television
+            tap_action:
+              action: navigate
+              navigation_path: /dashboard-living-room-tcl-tv/home
+          - type: button
             name: Xiaomi TV Box
             icon: mdi:remote-tv
             tap_action:

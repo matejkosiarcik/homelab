@@ -18,6 +18,33 @@ views:
         entities:
           - entity: media_player.living_room_tv_box
 
+      - type: entities
+        title: Text input
+        entities:
+          - entity: input_text.livingroom_tv_box_text
+      - type: grid
+        columns: 3
+        square: false
+        cards:
+          - type: button
+            name: Send Text
+            icon: mdi:keyboard
+            tap_action:
+              action: perform-action
+              perform_action: script.livingroom_tv_box_send_text
+          - type: button
+            name: Delete
+            icon: mdi:backspace-outline
+            tap_action:
+              action: perform-action
+              perform_action: script.livingroom_tv_box_button_del
+          - type: button
+            name: Enter
+            icon: mdi:keyboard-return
+            tap_action:
+              action: perform-action
+              perform_action: script.livingroom_tv_box_button_enter
+
       - type: markdown
         content: "## Remote"
       - type: grid
