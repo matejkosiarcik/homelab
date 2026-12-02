@@ -4,7 +4,7 @@ views:
   - title: TV
     path: home
     subview: true
-    back_path: /dashboard-devices/home
+    back_path: /dashboard-main/home
     cards:
       - type: markdown
         content: "## TV Box navigation"

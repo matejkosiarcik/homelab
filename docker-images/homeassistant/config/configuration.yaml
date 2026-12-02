@@ -95,12 +95,12 @@ http:
 lovelace:
   mode: storage
   dashboards:
-    dashboard-devices:
+    dashboard-main:
       mode: yaml
-      title: Devices
+      title: Main
       icon: mdi:television
       show_in_sidebar: true
-      filename: dashboards/dashboard-devices.yaml
+      filename: dashboards/dashboard-main.yaml
     dashboard-lights:
       mode: yaml
       title: Lights

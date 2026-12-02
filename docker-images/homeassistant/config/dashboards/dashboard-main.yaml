@@ -1,7 +1,7 @@
-title: Devices
+title: Main
 
 views:
-  - title: Devices
+  - title: Main
     path: home
     type: sections
     max_columns: 2
