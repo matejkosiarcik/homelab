@@ -107,8 +107,64 @@ lovelace:
       icon: mdi:television
       show_in_sidebar: false
       filename: custom/dashboard-living_room-tv_box.yaml
+    dashboard-living-room-tcl-tv:
+      mode: yaml
+      title: TCL TV
+      icon: mdi:television
+      show_in_sidebar: false
+      filename: custom/dashboard-living_room-tv.yaml
+
+input_text:
+  livingroom_tv_text:
+    name: TCL TV Text
+    icon: mdi:keyboard
+    initial: ""
+    max: 255
+  livingroom_tv_box_text:
+    name: Xiaomi TV Box Text
+    icon: mdi:keyboard
+    initial: ""
+    max: 255
+
+recorder:
+  exclude:
+    entities:
+      - input_text.livingroom_tv_text
+      - input_text.livingroom_tv_box_text
 
 script:
+  livingroom_tv_send_text:
+    alias: TCL TV - Send Text
+    icon: mdi:keyboard
+    sequence:
+      - condition: template
+        value_template: "{{ has_value('input_text.livingroom_tv_text') and states('input_text.livingroom_tv_text') != '' }}"
+      - action: remote.send_command
+        target:
+          entity_id: remote.living_room_tv
+        data:
+          command: "{{ 'text:' ~ states('input_text.livingroom_tv_text') }}"
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.livingroom_tv_text
+        data:
+          value: ""
+  livingroom_tv_box_send_text:
+    alias: Xiaomi TV Box - Send Text
+    icon: mdi:keyboard
+    sequence:
+      - condition: template
+        value_template: "{{ has_value('input_text.livingroom_tv_box_text') and states('input_text.livingroom_tv_box_text') != '' }}"
+      - action: remote.send_command
+        target:
+          entity_id: remote.living_room_tv_box
+        data:
+          command: "{{ 'text:' ~ states('input_text.livingroom_tv_box_text') }}"
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.livingroom_tv_box_text
+        data:
+          value: ""
   # Android TV Remote's documented key-command catalog. Some TV-specific keys
   # depend on the active app and Xiaomi firmware, but are exposed individually
   # so they can also be used in automations.
@@ -722,5 +778,618 @@ script:
       - action: remote.send_command
         target:
           entity_id: remote.living_room_tv_box
+        data:
+          command: POWER
+
+  livingroom_tv_button_dpad_up:
+    alias: TCL TV - Button Up
+    icon: mdi:arrow-up-bold
+    sequence:
+      - action: remote.send_command
+        target:
+          entity_id: remote.living_room_tv
+        data:
+          command: DPAD_UP
+  livingroom_tv_button_dpad_down:
+    alias: TCL TV - Button Down
+    icon: mdi:arrow-down-bold
+    sequence:
+      - action: remote.send_command
+        target:
+          entity_id: remote.living_room_tv
+        data:
+          command: DPAD_DOWN
+  livingroom_tv_button_dpad_left:
+    alias: TCL TV - Button Left
+    icon: mdi:arrow-left-bold
+    sequence:
+      - action: remote.send_command
+        target:
+          entity_id: remote.living_room_tv
+        data:
+          command: DPAD_LEFT
+  livingroom_tv_button_dpad_right:
+    alias: TCL TV - Button Right
+    icon: mdi:arrow-right-bold
+    sequence:
+      - action: remote.send_command
+        target:
+          entity_id: remote.living_room_tv
+        data:
+          command: DPAD_RIGHT
+  livingroom_tv_button_dpad_center:
+    alias: TCL TV - Button Select
+    icon: mdi:circle
+    sequence:
+      - action: remote.send_command
+        target:
+          entity_id: remote.living_room_tv
+        data:
+          command: DPAD_CENTER
+  livingroom_tv_button_a:
+    alias: TCL TV - Button A
+    icon: mdi:alpha-a-circle
+    sequence:
+      - action: remote.send_command
+        target:
+          entity_id: remote.living_room_tv
+        data:
+          command: BUTTON_A
+  livingroom_tv_button_b:
+    alias: TCL TV - Button B
+    icon: mdi:alpha-b-circle
+    sequence:
+      - action: remote.send_command
+        target:
+          entity_id: remote.living_room_tv
+        data:
+          command: BUTTON_B
+  livingroom_tv_button_x:
+    alias: TCL TV - Button X
+    icon: mdi:alpha-x-circle
+    sequence:
+      - action: remote.send_command
+        target:
+          entity_id: remote.living_room_tv
+        data:
+          command: BUTTON_X
+  livingroom_tv_button_y:
+    alias: TCL TV - Button Y
+    icon: mdi:alpha-y-circle
+    sequence:
+      - action: remote.send_command
+        target:
+          entity_id: remote.living_room_tv
+        data:
+          command: BUTTON_Y
+  livingroom_tv_button_back:
+    alias: TCL TV - Button Back
+    icon: mdi:arrow-left
+    sequence:
+      - action: remote.send_command
+        target:
+          entity_id: remote.living_room_tv
+        data:
+          command: BACK
+  livingroom_tv_button_home:
+    alias: TCL TV - Button Home
+    icon: mdi:home
+    sequence:
+      - action: remote.send_command
+        target:
+          entity_id: remote.living_room_tv
+        data:
+          command: HOME
+  livingroom_tv_button_volume_down:
+    alias: TCL TV - Button Volume Down
+    icon: mdi:volume-minus
+    sequence:
+      - action: remote.send_command
+        target:
+          entity_id: remote.living_room_tv
+        data:
+          command: VOLUME_DOWN
+  livingroom_tv_button_volume_up:
+    alias: TCL TV - Button Volume Up
+    icon: mdi:volume-plus
+    sequence:
+      - action: remote.send_command
+        target:
+          entity_id: remote.living_room_tv
+        data:
+          command: VOLUME_UP
+  livingroom_tv_button_volume_mute:
+    alias: TCL TV - Button Volume Mute
+    icon: mdi:volume-mute
+    sequence:
+      - action: remote.send_command
+        target:
+          entity_id: remote.living_room_tv
+        data:
+          command: VOLUME_MUTE
+  livingroom_tv_button_mute:
+    alias: TCL TV - Button Mute
+    icon: mdi:volume-off
+    sequence:
+      - action: remote.send_command
+        target:
+          entity_id: remote.living_room_tv
+        data:
+          command: MUTE
+  livingroom_tv_button_media_play_pause:
+    alias: TCL TV - Button Play Pause
+    icon: mdi:play-pause
+    sequence:
+      - action: remote.send_command
+        target:
+          entity_id: remote.living_room_tv
+        data:
+          command: MEDIA_PLAY_PAUSE
+  livingroom_tv_button_media_play:
+    alias: TCL TV - Button Play
+    icon: mdi:play
+    sequence:
+      - action: remote.send_command
+        target:
+          entity_id: remote.living_room_tv
+        data:
+          command: MEDIA_PLAY
+  livingroom_tv_button_media_pause:
+    alias: TCL TV - Button Pause
+    icon: mdi:pause
+    sequence:
+      - action: remote.send_command
+        target:
+          entity_id: remote.living_room_tv
+        data:
+          command: MEDIA_PAUSE
+  livingroom_tv_button_media_next:
+    alias: TCL TV - Button Next
+    icon: mdi:skip-next
+    sequence:
+      - action: remote.send_command
+        target:
+          entity_id: remote.living_room_tv
+        data:
+          command: MEDIA_NEXT
+  livingroom_tv_button_media_previous:
+    alias: TCL TV - Button Previous
+    icon: mdi:skip-previous
+    sequence:
+      - action: remote.send_command
+        target:
+          entity_id: remote.living_room_tv
+        data:
+          command: MEDIA_PREVIOUS
+  livingroom_tv_button_media_stop:
+    alias: TCL TV - Button Stop
+    icon: mdi:stop
+    sequence:
+      - action: remote.send_command
+        target:
+          entity_id: remote.living_room_tv
+        data:
+          command: MEDIA_STOP
+  livingroom_tv_button_media_record:
+    alias: TCL TV - Button Record
+    icon: mdi:record-rec
+    sequence:
+      - action: remote.send_command
+        target:
+          entity_id: remote.living_room_tv
+        data:
+          command: MEDIA_RECORD
+  livingroom_tv_button_media_rewind:
+    alias: TCL TV - Button Rewind
+    icon: mdi:rewind
+    sequence:
+      - action: remote.send_command
+        target:
+          entity_id: remote.living_room_tv
+        data:
+          command: MEDIA_REWIND
+  livingroom_tv_button_media_fast_forward:
+    alias: TCL TV - Button Fast Forward
+    icon: mdi:fast-forward
+    sequence:
+      - action: remote.send_command
+        target:
+          entity_id: remote.living_room_tv
+        data:
+          command: MEDIA_FAST_FORWARD
+  livingroom_tv_button_0:
+    alias: TCL TV - Button 0
+    icon: mdi:numeric-0-circle
+    sequence:
+      - action: remote.send_command
+        target:
+          entity_id: remote.living_room_tv
+        data:
+          command: "0"
+  livingroom_tv_button_1:
+    alias: TCL TV - Button 1
+    icon: mdi:numeric-1-circle
+    sequence:
+      - action: remote.send_command
+        target:
+          entity_id: remote.living_room_tv
+        data:
+          command: "1"
+  livingroom_tv_button_2:
+    alias: TCL TV - Button 2
+    icon: mdi:numeric-2-circle
+    sequence:
+      - action: remote.send_command
+        target:
+          entity_id: remote.living_room_tv
+        data:
+          command: "2"
+  livingroom_tv_button_3:
+    alias: TCL TV - Button 3
+    icon: mdi:numeric-3-circle
+    sequence:
+      - action: remote.send_command
+        target:
+          entity_id: remote.living_room_tv
+        data:
+          command: "3"
+  livingroom_tv_button_4:
+    alias: TCL TV - Button 4
+    icon: mdi:numeric-4-circle
+    sequence:
+      - action: remote.send_command
+        target:
+          entity_id: remote.living_room_tv
+        data:
+          command: "4"
+  livingroom_tv_button_5:
+    alias: TCL TV - Button 5
+    icon: mdi:numeric-5-circle
+    sequence:
+      - action: remote.send_command
+        target:
+          entity_id: remote.living_room_tv
+        data:
+          command: "5"
+  livingroom_tv_button_6:
+    alias: TCL TV - Button 6
+    icon: mdi:numeric-6-circle
+    sequence:
+      - action: remote.send_command
+        target:
+          entity_id: remote.living_room_tv
+        data:
+          command: "6"
+  livingroom_tv_button_7:
+    alias: TCL TV - Button 7
+    icon: mdi:numeric-7-circle
+    sequence:
+      - action: remote.send_command
+        target:
+          entity_id: remote.living_room_tv
+        data:
+          command: "7"
+  livingroom_tv_button_8:
+    alias: TCL TV - Button 8
+    icon: mdi:numeric-8-circle
+    sequence:
+      - action: remote.send_command
+        target:
+          entity_id: remote.living_room_tv
+        data:
+          command: "8"
+  livingroom_tv_button_9:
+    alias: TCL TV - Button 9
+    icon: mdi:numeric-9-circle
+    sequence:
+      - action: remote.send_command
+        target:
+          entity_id: remote.living_room_tv
+        data:
+          command: "9"
+  livingroom_tv_button_del:
+    alias: TCL TV - Button Delete
+    icon: mdi:backspace-outline
+    sequence:
+      - action: remote.send_command
+        target:
+          entity_id: remote.living_room_tv
+        data:
+          command: DEL
+  livingroom_tv_button_enter:
+    alias: TCL TV - Button Enter
+    icon: mdi:keyboard-return
+    sequence:
+      - action: remote.send_command
+        target:
+          entity_id: remote.living_room_tv
+        data:
+          command: ENTER
+  livingroom_tv_button_channel_up:
+    alias: TCL TV - Button Channel Up
+    icon: mdi:chevron-up-box
+    sequence:
+      - action: remote.send_command
+        target:
+          entity_id: remote.living_room_tv
+        data:
+          command: CHANNEL_UP
+  livingroom_tv_button_channel_down:
+    alias: TCL TV - Button Channel Down
+    icon: mdi:chevron-down-box
+    sequence:
+      - action: remote.send_command
+        target:
+          entity_id: remote.living_room_tv
+        data:
+          command: CHANNEL_DOWN
+  livingroom_tv_button_f1:
+    alias: TCL TV - Button F1
+    icon: mdi:alpha-f-box
+    sequence:
+      - action: remote.send_command
+        target:
+          entity_id: remote.living_room_tv
+        data:
+          command: F1
+  livingroom_tv_button_f2:
+    alias: TCL TV - Button F2
+    icon: mdi:alpha-f-box-outline
+    sequence:
+      - action: remote.send_command
+        target:
+          entity_id: remote.living_room_tv
+        data:
+          command: F2
+  livingroom_tv_button_f3:
+    alias: TCL TV - Button F3
+    icon: mdi:alpha-f-box-outline
+    sequence:
+      - action: remote.send_command
+        target:
+          entity_id: remote.living_room_tv
+        data:
+          command: F3
+  livingroom_tv_button_f4:
+    alias: TCL TV - Button F4
+    icon: mdi:alpha-f-box-outline
+    sequence:
+      - action: remote.send_command
+        target:
+          entity_id: remote.living_room_tv
+        data:
+          command: F4
+  livingroom_tv_button_f5:
+    alias: TCL TV - Button F5
+    icon: mdi:alpha-f-box-outline
+    sequence:
+      - action: remote.send_command
+        target:
+          entity_id: remote.living_room_tv
+        data:
+          command: F5
+  livingroom_tv_button_f6:
+    alias: TCL TV - Button F6
+    icon: mdi:alpha-f-box-outline
+    sequence:
+      - action: remote.send_command
+        target:
+          entity_id: remote.living_room_tv
+        data:
+          command: F6
+  livingroom_tv_button_f7:
+    alias: TCL TV - Button F7
+    icon: mdi:alpha-f-box-outline
+    sequence:
+      - action: remote.send_command
+        target:
+          entity_id: remote.living_room_tv
+        data:
+          command: F7
+  livingroom_tv_button_f8:
+    alias: TCL TV - Button F8
+    icon: mdi:alpha-f-box-outline
+    sequence:
+      - action: remote.send_command
+        target:
+          entity_id: remote.living_room_tv
+        data:
+          command: F8
+  livingroom_tv_button_f9:
+    alias: TCL TV - Button F9
+    icon: mdi:alpha-f-box-outline
+    sequence:
+      - action: remote.send_command
+        target:
+          entity_id: remote.living_room_tv
+        data:
+          command: F9
+  livingroom_tv_button_f10:
+    alias: TCL TV - Button F10
+    icon: mdi:alpha-f-box-outline
+    sequence:
+      - action: remote.send_command
+        target:
+          entity_id: remote.living_room_tv
+        data:
+          command: F10
+  livingroom_tv_button_f11:
+    alias: TCL TV - Button F11
+    icon: mdi:alpha-f-box-outline
+    sequence:
+      - action: remote.send_command
+        target:
+          entity_id: remote.living_room_tv
+        data:
+          command: F11
+  livingroom_tv_button_f12:
+    alias: TCL TV - Button F12
+    icon: mdi:alpha-f-box-outline
+    sequence:
+      - action: remote.send_command
+        target:
+          entity_id: remote.living_room_tv
+        data:
+          command: F12
+  livingroom_tv_button_tv:
+    alias: TCL TV - Button TV
+    icon: mdi:television
+    sequence:
+      - action: remote.send_command
+        target:
+          entity_id: remote.living_room_tv
+        data:
+          command: TV
+  livingroom_tv_button_prog_red:
+    alias: TCL TV - Button Red
+    icon: mdi:circle
+    sequence:
+      - action: remote.send_command
+        target:
+          entity_id: remote.living_room_tv
+        data:
+          command: PROG_RED
+  livingroom_tv_button_prog_green:
+    alias: TCL TV - Button Green
+    icon: mdi:circle
+    sequence:
+      - action: remote.send_command
+        target:
+          entity_id: remote.living_room_tv
+        data:
+          command: PROG_GREEN
+  livingroom_tv_button_prog_yellow:
+    alias: TCL TV - Button Yellow
+    icon: mdi:circle
+    sequence:
+      - action: remote.send_command
+        target:
+          entity_id: remote.living_room_tv
+        data:
+          command: PROG_YELLOW
+  livingroom_tv_button_prog_blue:
+    alias: TCL TV - Button Blue
+    icon: mdi:circle
+    sequence:
+      - action: remote.send_command
+        target:
+          entity_id: remote.living_room_tv
+        data:
+          command: PROG_BLUE
+  livingroom_tv_button_mode:
+    alias: TCL TV - Button Mode
+    icon: mdi:remote
+    sequence:
+      - action: remote.send_command
+        target:
+          entity_id: remote.living_room_tv
+        data:
+          command: BUTTON_MODE
+  livingroom_tv_button_explorer:
+    alias: TCL TV - Button Explorer
+    icon: mdi:compass-outline
+    sequence:
+      - action: remote.send_command
+        target:
+          entity_id: remote.living_room_tv
+        data:
+          command: EXPLORER
+  livingroom_tv_button_menu:
+    alias: TCL TV - Button Menu
+    icon: mdi:menu
+    sequence:
+      - action: remote.send_command
+        target:
+          entity_id: remote.living_room_tv
+        data:
+          command: MENU
+  livingroom_tv_button_info:
+    alias: TCL TV - Button Info
+    icon: mdi:information-outline
+    sequence:
+      - action: remote.send_command
+        target:
+          entity_id: remote.living_room_tv
+        data:
+          command: INFO
+  livingroom_tv_button_guide:
+    alias: TCL TV - Button Guide
+    icon: mdi:book-open-page-variant-outline
+    sequence:
+      - action: remote.send_command
+        target:
+          entity_id: remote.living_room_tv
+        data:
+          command: GUIDE
+  livingroom_tv_button_teletext:
+    alias: TCL TV - Button Teletext
+    icon: mdi:text-box-outline
+    sequence:
+      - action: remote.send_command
+        target:
+          entity_id: remote.living_room_tv
+        data:
+          command: TV_TELETEXT
+  livingroom_tv_button_captions:
+    alias: TCL TV - Button Captions
+    icon: mdi:closed-caption-outline
+    sequence:
+      - action: remote.send_command
+        target:
+          entity_id: remote.living_room_tv
+        data:
+          command: CAPTIONS
+  livingroom_tv_button_dvr:
+    alias: TCL TV - Button DVR
+    icon: mdi:record-player
+    sequence:
+      - action: remote.send_command
+        target:
+          entity_id: remote.living_room_tv
+        data:
+          command: DVR
+  livingroom_tv_button_media_audio_track:
+    alias: TCL TV - Button Audio Track
+    icon: mdi:audio
+    sequence:
+      - action: remote.send_command
+        target:
+          entity_id: remote.living_room_tv
+        data:
+          command: MEDIA_AUDIO_TRACK
+  livingroom_tv_button_settings:
+    alias: TCL TV - Button Settings
+    icon: mdi:cog-outline
+    sequence:
+      - action: remote.send_command
+        target:
+          entity_id: remote.living_room_tv
+        data:
+          command: SETTINGS
+  livingroom_tv_button_search:
+    alias: TCL TV - Button Search
+    icon: mdi:magnify
+    sequence:
+      - action: remote.send_command
+        target:
+          entity_id: remote.living_room_tv
+        data:
+          command: SEARCH
+  livingroom_tv_button_assist:
+    alias: TCL TV - Button Assistant
+    icon: mdi:microphone
+    sequence:
+      - action: remote.send_command
+        target:
+          entity_id: remote.living_room_tv
+        data:
+          command: ASSIST
+  livingroom_tv_button_power:
+    alias: TCL TV - Button Power
+    icon: mdi:power
+    sequence:
+      - action: remote.send_command
+        target:
+          entity_id: remote.living_room_tv
         data:
           command: POWER
