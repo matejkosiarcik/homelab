@@ -21,6 +21,11 @@ log() {
     done >&2
 }
 
+if [ "${SPEEDTEST_RUN_TOKEN-}" = '' ]; then
+    log ERROR 'SPEEDTEST_RUN_TOKEN unset'
+    exit 1
+fi
+
 if timeout 30s sh -c '
     set -euf
     until curl --silent --fail --insecure --max-time 2 "https://app:443/api/healthcheck" >'/dev/null'; do
@@ -32,11 +37,6 @@ else
     timeout_status="${?}"
     log ERROR 'Timeout error: Speedtest Tracker did not become available'
     exit "${timeout_status}"
-fi
-
-if [ "${SPEEDTEST_RUN_TOKEN-}" = '' ]; then
-    log ERROR 'SPEEDTEST_RUN_TOKEN unset'
-    exit 1
 fi
 
 sleep 1
