@@ -103,6 +103,7 @@ COPY --from=package_tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr/s
 COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/etc/ssl/certs/
 COPY --from=package_ca_certificates --chown=0:0 --chmod=0444 /etc/ssl/certs/ca-certificates.crt /output/etc/ssl/certs/
 COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/bin/
+COPY --from=busybox --chown=0:0 --chmod=0111 /bin/busybox /output/usr/bin/
 COPY --from=healthcheck_build --chown=0:0 --chmod=0111 /output/healthcheck /output/usr/bin/
 COPY --from=dozzle_app --chown=0:0 --chmod=0111 /output/dozzle /output/usr/bin/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1755 /output/empty.d/ /output/home/homelab/
