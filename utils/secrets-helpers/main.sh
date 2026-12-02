@@ -2110,9 +2110,19 @@ dockerstats | dozzleagent | ntfy | pihole | renovatebot)
     write_mtls_cert_for_client sockguard "${initial_output}/${mtls_client_dir}"
 
     case "${app_type}" in
-    dockerstats | dozzleagent) sockguard_client='app' ;;
-    ntfy | pihole) sockguard_client='app-setup' ;;
-    renovatebot) sockguard_client='runwisp' ;;
+    dockerstats | dozzleagent)
+        sockguard_client='app'
+        ;;
+    ntfy | pihole)
+        sockguard_client='app-setup'
+        ;;
+    renovatebot)
+        sockguard_client='runwisp'
+        ;;
+    *)
+        log ERROR "$(printf 'Unknown SockGuard client for app "%s"' "${app_type}")"
+        exit 1
+        ;;
     esac
     sockguard_server_dir='mtls/docker-sockguard/server'
     sockguard_client_dir="mtls/${sockguard_client}/client/docker-sockguard"
