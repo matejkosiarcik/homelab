@@ -74,7 +74,7 @@ RUN apk add --no-cache tzdata && \
 
 ### App ###
 
-FROM linuxserver/unifi-network-application:10.6.109@sha256:31d2bc6f7df15fd737d7995e3907bf24e106e8b55deae22ad7bdea183c9b2e8b AS entrypoint
+FROM linuxserver/unifi-network-application:10.6.109@sha256:f513921ea25fc33a2a56f28a8d2111aeeba3dac1ab5e4eb72827b8d81351c988 AS entrypoint
 USER root
 WORKDIR /workdir
 COPY ./docker-images/unifi-network-application/entrypoint-extra.sh /workdir/
@@ -84,7 +84,7 @@ RUN mkdir -p '/output' && \
     cat '/workdir/entrypoint-upstream-shebang.sh' '/workdir/entrypoint-extra.sh' '/workdir/entrypoint-upstream-rest.sh' >'/output/entrypoint-final.sh' && \
     chmod 0550 '/output/entrypoint-final.sh'
 
-FROM linuxserver/unifi-network-application:10.6.109@sha256:31d2bc6f7df15fd737d7995e3907bf24e106e8b55deae22ad7bdea183c9b2e8b AS runtime_dirs
+FROM linuxserver/unifi-network-application:10.6.109@sha256:f513921ea25fc33a2a56f28a8d2111aeeba3dac1ab5e4eb72827b8d81351c988 AS runtime_dirs
 USER root
 WORKDIR /workdir
 RUN mkdir -p '/homelab/original/defaults' && \
@@ -123,7 +123,7 @@ COPY --from=entrypoint --chown=homelab:homelab --chmod=0550 /output/entrypoint-f
 
 ### Final ###
 
-FROM linuxserver/unifi-network-application:10.6.109@sha256:31d2bc6f7df15fd737d7995e3907bf24e106e8b55deae22ad7bdea183c9b2e8b AS final
+FROM linuxserver/unifi-network-application:10.6.109@sha256:f513921ea25fc33a2a56f28a8d2111aeeba3dac1ab5e4eb72827b8d81351c988 AS final
 USER root
 RUN --mount=type=bind,from=prefinal,source=/etc/passwd,target=/etc/passwd,readonly \
     --mount=type=bind,from=prefinal,source=/etc/group,target=/etc/group,readonly \
