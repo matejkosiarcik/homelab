@@ -1,5 +1,13 @@
 #!/bin/sh
 
+busybox_command() {
+    if command -v busybox >'/dev/null' 2>&1; then
+        busybox "${@}"
+    else
+        "${@}"
+    fi
+}
+
 check_volume_directory() {
     volume_access="${1}"
     volume_path="${2}"
@@ -12,16 +20,16 @@ check_volume_directory() {
     # Create a temporary directory inside the mounted volume
     case "${volume_access}" in
     rw)
-        if volume_probe="$(mktemp -d "${volume_path}/.homelab-write-check.XXXXXXXX" 2>'/dev/null')"; then
-            rm -rf "${volume_probe}" || return 1
+        if volume_probe="$(busybox_command mktemp -d "${volume_path}/.homelab-write-check.XXXXXXXX" 2>'/dev/null')"; then
+            busybox_command rm -rf "${volume_probe}" || return 1
         else
             printf 'Error: Volume directory must be writable: %s\n' "${volume_path}" >&2
             return 1
         fi
         ;;
     ro)
-        if volume_probe="$(mktemp -d "${volume_path}/.homelab-write-check.XXXXXXXX" 2>'/dev/null')"; then
-            rm -rf "${volume_probe}" || return 1
+        if volume_probe="$(busybox_command mktemp -d "${volume_path}/.homelab-write-check.XXXXXXXX" 2>'/dev/null')"; then
+            busybox_command rm -rf "${volume_probe}" || return 1
             printf 'Error: Volume directory must not be writable: %s\n' "${volume_path}" >&2
             return 1
         fi

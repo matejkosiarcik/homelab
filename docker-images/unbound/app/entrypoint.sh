@@ -2,7 +2,7 @@
 set -euf
 
 # Define portable datetime format
-date_supports_milliseconds="$(date '+%3N')"
+date_supports_milliseconds="$(busybox date '+%3N')"
 case "${date_supports_milliseconds}" in
 [0-9][0-9][0-9]) milliseconds_format="%3N" ;;
 *) milliseconds_format="000" ;;
@@ -15,7 +15,7 @@ log() {
 
     log_level="${1}"
     shift
-    log_timestamp="$(date -u "${datetime_format}")"
+    log_timestamp="$(busybox date -u "${datetime_format}")"
     printf '%s\n' "${*}" | while IFS= read -r log_message; do
         printf '%s [%s]: %s\n' "${log_timestamp}" "${log_level}" "${log_message}"
     done >&2
@@ -29,14 +29,14 @@ check_volume_directory 'rw' '/homelab/sock'
 check_volume_directory 'rw' '/homelab/logs/default'
 check_volume_directory 'rw' '/homelab/logs/healthcheck'
 
-ls -lah '/homelab/sock' >'/dev/null' # This command has to be here, it seem to help with issue `touch: cannot touch '<file>': Operation not supported`
+busybox ls -lah '/homelab/sock' >'/dev/null' # This command has to be here, it seem to help with issue `touch: cannot touch '<file>': Operation not supported`
 if [ ! -e '/homelab/sock/unbound.sock' ]; then
-    touch '/homelab/sock/unbound.sock'
+    busybox touch '/homelab/sock/unbound.sock'
 fi
 
 if [ ! -e '/homelab/logs/default/unbound.log' ]; then
-    touch '/homelab/logs/default/unbound.log'
-    chmod 0644 '/homelab/logs/default/unbound.log'
+    busybox touch '/homelab/logs/default/unbound.log'
+    busybox chmod 0644 '/homelab/logs/default/unbound.log'
 fi
 
 log INFO 'Checking config'

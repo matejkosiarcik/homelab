@@ -22,9 +22,9 @@ RUN sh '/workdir/create-user.sh' && \
 FROM busybox:1.38.0-musl@sha256:80e38f9a1b39188b8bdb28879178edb322a4402b081a9aedda1924609decd6f6 AS busybox
 USER root
 WORKDIR /workdir
-RUN mkdir -p '/fsroot/bin' && \
-    cp -a '/bin/busybox' '/bin/date' '/bin/sh' '/bin/mktemp' '/bin/rm' '/bin/sleep' '/bin/timeout' '/fsroot/bin/' && \
-    find '/fsroot/bin' -type f -exec chmod 0111 {} \;
+RUN mkdir -p '/output/bin' && \
+    cp -a '/bin/busybox' '/output/bin/' && \
+    find '/output/bin' -type f -exec chmod 0111 {} \;
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_dir
 USER root
@@ -238,7 +238,7 @@ COPY --from=package_ca_certificates --chown=0:0 --chmod=0444 /etc/ssl/certs/ca-c
 COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/share/zoneinfo/
 COPY --from=package_tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr/share/zoneinfo/
 COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/bin/
-COPY --from=busybox --chown=0:0 /fsroot/bin/ /output/bin/
+COPY --from=busybox --chown=0:0 --chmod=0111 /output/bin/busybox /output/bin/
 COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/bin/
 COPY --from=apache_prometheus_exporter_build --chown=0:0 --chmod=0111 /output/prometheus-apache-exporter /output/usr/bin/
 COPY --from=package_curl_final --chown=0:0 --chmod=0111 /output/curl /output/usr/bin/
@@ -259,7 +259,7 @@ ENV HOME="/home/homelab" \
     PATH="/usr/bin:/bin:${PATH}" \
     PROXY_STATUS_PASSWORD="" \
     TZ="UTC"
-ENTRYPOINT [ "/bin/sh", "/homelab/entrypoint.sh" ]
+ENTRYPOINT [ "busybox", "sh", "/homelab/entrypoint.sh" ]
 ARG HOMELAB_APP_FULLNAME="placeholder" \
     HOMELAB_APP_SHORTNAME="placeholder" \
     LABEL_REVISION="unknown"
