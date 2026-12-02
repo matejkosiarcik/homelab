@@ -1,6 +1,7 @@
 # Homelab repository instructions
 
 Follow the repository's established coding guidelines, standards, and conventions when making changes.
+Do not end comments with a period.
 
 ## Adding a service
 
