@@ -14,9 +14,9 @@ check_volume_directory 'rw' '/homelab/logs/healthcheck'
 find '/homelab/config' -type f -mindepth 1 -maxdepth 1 -exec sh -c 'ln -sf "/homelab/config/$(basename "${1}")" "/config/$(basename "${1}")"' - {} \;
 
 # Symlink custom config files (dashboards,scripts,includes,etc)
-rm -rf '/config/custom'
-mkdir -p '/config/custom'
-find '/homelab/config/custom' -type f -mindepth 1 -maxdepth 1 -exec sh -c 'ln -sf "/homelab/config/custom/$(basename "${1}")" "/config/custom/$(basename "${1}")"' - {} \;
+rm -rf '/config/dashboards'
+mkdir -p '/config/dashboards'
+find '/homelab/config/dashboards' -type f -mindepth 1 -maxdepth 1 -exec sh -c 'ln -sf "/homelab/config/dashboards/$(basename "${1}")" "/config/dashboards/$(basename "${1}")"' - {} \;
 
 # Restore the calling entrypoint's shell options
 case "${saved_shell_options}" in *e*) ;; *) set +e ;; esac

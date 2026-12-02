@@ -83,8 +83,8 @@ COPY --from=empty_dir --chown=homelab:homelab --chmod=1755 /output/empty.d/ /hom
 COPY --chown=homelab:homelab --chmod=0400 ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1755 /output/empty.d/ /homelab/config/
 COPY --chown=homelab:homelab --chmod=0444 ./docker-images/homeassistant/config/configuration.yaml /homelab/config/
-COPY --from=empty_dir --chown=homelab:homelab --chmod=1755 /output/empty.d/ /homelab/config/custom/
-COPY --chown=homelab:homelab ./docker-images/homeassistant/config/custom/ /homelab/config/custom/
+COPY --from=empty_dir --chown=homelab:homelab --chmod=1755 /output/empty.d/ /homelab/config/dashboards/
+COPY --chown=homelab:homelab ./docker-images/homeassistant/config/dashboards/ /homelab/config/dashboards/
 
 FROM scratch AS prefinal
 USER root
