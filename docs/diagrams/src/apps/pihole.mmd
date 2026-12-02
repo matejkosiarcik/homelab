@@ -33,7 +33,7 @@ flowchart LR
         apache_proxy -->|"/favicon.{ico,png}"| favicons -.->|"use"| app
         inbound_interface -->|":53"| app
         app ~~~ docker_sockguard ~~~ docker_socket_proxy ~~~ docker ~~~ app_setup
-        app_setup -.->|"Docker TCP (with planned mTLS)"| docker_sockguard -.->|"Docker TCP with mTLS"| docker_socket_proxy
+        app_setup -.->|"Docker TCP with mTLS"| docker_sockguard -.->|"Docker TCP with mTLS"| docker_socket_proxy
         apache_proxy -->|"/docker-sockguard/metrics"| docker_sockguard
         app_setup -.->|"use"| app
         docker_socket_proxy -.->|"docker sock"| docker
