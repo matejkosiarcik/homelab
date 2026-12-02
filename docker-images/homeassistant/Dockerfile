@@ -61,7 +61,7 @@ RUN apk add --no-cache tzdata && \
 
 ### App ###
 
-FROM homeassistant/home-assistant:2026.11.3@sha256:24e541ddae5818bf8eb27898b9ba00d0c344a655aa5097e9e9bd4b19356be847 AS entrypoint
+FROM homeassistant/home-assistant:2026.12.0@sha256:c9919da0a62f34530d1c640e15c4ec145e86360e22c30d6c55fb59304824f6b6 AS entrypoint
 USER root
 WORKDIR /workdir
 COPY ./docker-images/homeassistant/entrypoint-extra.sh /workdir/
@@ -107,7 +107,7 @@ COPY --from=entrypoint --chown=homelab:homelab --chmod=0500 /output/entrypoint-f
 
 ### Final ###
 
-FROM homeassistant/home-assistant:2026.11.3@sha256:24e541ddae5818bf8eb27898b9ba00d0c344a655aa5097e9e9bd4b19356be847 AS final
+FROM homeassistant/home-assistant:2026.12.0@sha256:c9919da0a62f34530d1c640e15c4ec145e86360e22c30d6c55fb59304824f6b6 AS final
 USER root
 RUN rm -rf '/usr/share/zoneinfo'
 COPY --from=prefinal /output/ /
