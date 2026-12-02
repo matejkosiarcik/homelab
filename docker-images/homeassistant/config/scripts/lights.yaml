@@ -1,0 +1,49 @@
+# Raise an error so the dashboard shows a toast until the device is configured
+livingroom_light_1_toggle:
+  alias: Living Room - Light 1 Toggle
+  icon: mdi:lightbulb
+  sequence:
+    - variables:
+        placeholder_error: "{{ 'Living Room light 1 is not configured' | int }}"
+
+livingroom_light_2_toggle:
+  alias: Living Room - Light 2 Toggle
+  icon: mdi:lightbulb
+  sequence:
+    - variables:
+        placeholder_error: "{{ 'Living Room light 2 is not configured' | int }}"
+
+bedroom_light_1_toggle:
+  alias: Bedroom - Light 1 Toggle
+  icon: mdi:lightbulb
+  sequence:
+    - variables:
+        placeholder_error: "{{ 'Bedroom light 1 is not configured' | int }}"
+
+bedroom_light_2_toggle:
+  alias: Bedroom - Light 2 Toggle
+  icon: mdi:lightbulb
+  sequence:
+    - variables:
+        placeholder_error: "{{ 'Bedroom light 2 is not configured' | int }}"
+
+entryroom_light_toggle:
+  alias: Entry Room - Light Toggle
+  icon: mdi:lightbulb
+  sequence:
+    - variables:
+        placeholder_error: "{{ 'Entry Room light is not configured' | int }}"
+
+bathroom_light_toggle:
+  alias: Bathroom - Light Toggle
+  icon: mdi:lightbulb
+  sequence:
+    - variables:
+        placeholder_error: "{{ 'Bathroom light is not configured' | int }}"
+
+bathroom_fan_toggle:
+  alias: Bathroom - Fan Toggle
+  icon: mdi:fan
+  sequence:
+    - variables:
+        placeholder_error: "{{ 'Bathroom fan is not configured' | int }}"

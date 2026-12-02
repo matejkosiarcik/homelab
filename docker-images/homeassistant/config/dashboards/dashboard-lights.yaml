@@ -1,0 +1,87 @@
+title: Lights
+
+views:
+  - title: Lights
+    path: home
+    subview: true
+    back_path: /dashboard-devices/home
+    type: sections
+    max_columns: 2
+    sections:
+      - type: grid
+        cards:
+          - type: markdown
+            content: "## Living Room"
+          - type: grid
+            columns: 2
+            square: false
+            cards:
+              - type: button
+                name: Light 1
+                icon: mdi:lightbulb
+                tap_action:
+                  action: perform-action
+                  perform_action: script.livingroom_light_1_toggle
+              - type: button
+                name: Light 2
+                icon: mdi:lightbulb
+                tap_action:
+                  action: perform-action
+                  perform_action: script.livingroom_light_2_toggle
+
+      - type: grid
+        cards:
+          - type: markdown
+            content: "## Bedroom"
+          - type: grid
+            columns: 2
+            square: false
+            cards:
+              - type: button
+                name: Light 1
+                icon: mdi:lightbulb
+                tap_action:
+                  action: perform-action
+                  perform_action: script.bedroom_light_1_toggle
+              - type: button
+                name: Light 2
+                icon: mdi:lightbulb
+                tap_action:
+                  action: perform-action
+                  perform_action: script.bedroom_light_2_toggle
+
+      - type: grid
+        cards:
+          - type: markdown
+            content: "## Entry Room"
+          - type: grid
+            columns: 2
+            square: false
+            cards:
+              - type: button
+                name: Light
+                icon: mdi:lightbulb
+                tap_action:
+                  action: perform-action
+                  perform_action: script.entryroom_light_toggle
+
+      - type: grid
+        cards:
+          - type: markdown
+            content: "## Bathroom"
+          - type: grid
+            columns: 2
+            square: false
+            cards:
+              - type: button
+                name: Light
+                icon: mdi:lightbulb
+                tap_action:
+                  action: perform-action
+                  perform_action: script.bathroom_light_toggle
+              - type: button
+                name: Fan
+                icon: mdi:fan
+                tap_action:
+                  action: perform-action
+                  perform_action: script.bathroom_fan_toggle

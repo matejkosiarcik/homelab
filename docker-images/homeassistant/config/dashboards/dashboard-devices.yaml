@@ -9,6 +9,12 @@ views:
         square: false
         cards:
           - type: button
+            name: Lights
+            icon: mdi:lightbulb-group
+            tap_action:
+              action: navigate
+              navigation_path: /dashboard-lights/home
+          - type: button
             name: TCL TV
             icon: mdi:television
             tap_action:
