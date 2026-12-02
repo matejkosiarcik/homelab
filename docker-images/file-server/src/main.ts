@@ -8,6 +8,7 @@ if (fs.existsSync('.env')) {
 }
 
 const filesRootDirectory = '/homelab/www';
+const notFoundPage = fs.readFileSync(new URL('./404.html', import.meta.url), 'utf8');
 
 const app = express();
 
@@ -31,19 +32,7 @@ app.use(express.static(filesRootDirectory, {
 
 const staticErrorHandler: ErrorRequestHandler = (error: unknown, _request, response, next) => {
     if (typeof error === 'object' && error !== null && 'code' in error && error.code === 'ENOENT') {
-        response.status(404).type('html').send(`<!doctype html>
-<html lang="en">
-    <head>
-        <meta charset="utf-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1">
-        <title>404 - File Not Found</title>
-    </head>
-    <body>
-        <main>
-            <h1>404 - File Not Found</h1>
-        </main>
-    </body>
-</html>`);
+        response.status(404).type('html').send(notFoundPage);
         return;
     }
 

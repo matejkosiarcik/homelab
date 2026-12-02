@@ -55,6 +55,60 @@ COPY ./docker-images/.shared/anticache.txt /workdir/
 RUN mkdir -p '/output' && \
     cp -a '/root/.npmrc' '/output/.npmrc'
 
+### Error page ###
+
+FROM node:26.14.0-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 AS errors_build
+USER root
+WORKDIR /workdir
+COPY --from=npmconfig /output/.npmrc /root/
+COPY ./docker-images/file-server/errors/package-lock.json ./docker-images/file-server/errors/package.json /workdir/
+# TODO: Remove the wasm workaround after decommisioning Odroid H3 server
+# hadolint ignore=DL3016 # The version is read from the locked rolldown dependency
+RUN --mount=type=cache,target=/root/.npm,sharing=shared,id=homelab_nodejs_npmcache \
+    NODE_OPTIONS=--dns-result-order=ipv4first npm ci --no-audit --no-fund --no-progress --no-save --loglevel=error --prefer-offline && \
+    if [ "$(uname -m)" = 'x86_64' ] && ! grep --quiet --word-regexp 'avx2' '/proc/cpuinfo'; then \
+        rolldown_version="$(node --print 'require("./node_modules/rolldown/package.json").version')" && \
+        printf '%s\n' "Detected an x86_64 CPU without AVX2; using Rolldown ${rolldown_version}'s WASM binding." && \
+        tmpdir="$(mktemp -d)" && \
+        npm install --prefix "${tmpdir}" --no-save --package-lock=false --ignore-scripts --no-audit --no-fund --loglevel=error --force "@rolldown/binding-wasm32-wasi@${rolldown_version}" && \
+        copy_missing() { \
+            source_dir="$1"; \
+            relative_dir="${source_dir#"${tmpdir}/node_modules/"}"; \
+            target_dir="./node_modules/${relative_dir}"; \
+            if [ ! -e "${target_dir}" ]; then \
+                mkdir --parents "$(dirname "${target_dir}")" && \
+                cp --recursive "${source_dir}" "${target_dir}" && \
+            true; fi; \
+        }; \
+        for source_dir in "${tmpdir}"/node_modules/*; do \
+            if [ ! -d "${source_dir}" ]; then \
+                continue && \
+            true; fi && \
+            case "$(basename "${source_dir}")" in \
+                @*) for scoped_dir in "${source_dir}"/*; do \
+                    if [ -d "${scoped_dir}" ]; then \
+                        copy_missing "${scoped_dir}" && \
+                    true; fi && \
+                true; done ;; \
+                *) copy_missing "${source_dir}" ;; \
+            esac && \
+        true; done && \
+        rm --recursive --force "${tmpdir}" && \
+    true; fi
+COPY ./docker-images/file-server/errors/eleventy.config.js ./docker-images/file-server/errors/postcss.config.js ./docker-images/file-server/errors/terser.json ./docker-images/file-server/errors/vite.config.ts ./docker-images/file-server/errors/tsconfig.json /workdir/
+COPY ./docker-images/file-server/errors/src/ /workdir/src/
+COPY ./docker-images/.shared/html-errors/_includes/ /workdir/src/_includes/
+RUN if [ "$(uname -m)" = 'x86_64' ] && ! grep --quiet --word-regexp 'avx2' '/proc/cpuinfo'; then \
+        NAPI_RS_FORCE_WASI=error npm run build && \
+    true; else \
+        npm run build && \
+    true; fi && \
+    npx modclean --patterns default:safe --run --error-halt && \
+    npx node-prune && \
+    npm prune --production && \
+    mkdir -p '/output/dist' && \
+    cp -a '/workdir/dist/out/.' '/output/'
+
 ### Dependencies ###
 
 FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS healthcheck_build
@@ -94,8 +148,9 @@ COPY ./docker-images/file-server/src/ /workdir/src/
 RUN npm run build && \
     npx modclean --patterns default:safe --run --error-halt && \
     npx node-prune && \
-    npm prune --production && \
-    mkdir -p '/output' && \
+    npm prune --production
+COPY --from=errors_build /output/404/index.html /workdir/dist/404.html
+RUN mkdir -p '/output' && \
     cp -a '/workdir/package.json' '/workdir/node_modules' '/workdir/dist' '/output/'
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS copy_paths

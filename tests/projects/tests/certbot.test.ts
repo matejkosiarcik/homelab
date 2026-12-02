@@ -116,7 +116,7 @@ test.describe(app.title, () => {
                         });
                         expect(response.status, 'Response Status').toStrictEqual(404);
                         expect(response.headers['content-type'], 'Response content type').toContain('text/html');
-                        expect(response.data, 'Response body').toContain('<title>404 - File Not Found</title>');
+                        expect(response.data, 'Response body').toContain('<title>Error 404 — Not Found</title>');
                     });
                 });
             }

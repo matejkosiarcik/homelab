@@ -1,0 +1,37 @@
+{
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#/*": "./*"
+  },
+  "scripts": {
+    "build": "run-s build:rm build:vite build:css build:11ty",
+    "build:rm": "rimraf dist",
+    "build:vite": "vite build .",
+    "build:css": "postcss ./src/_includes/css/main.css --output ./dist/css/main.css",
+    "build:11ty": "eleventy"
+  },
+  "devDependencies": {
+    "@11ty/eleventy": "^3.1.8",
+    "@rollup/plugin-typescript": "^12.3.1",
+    "@tsconfig/recommended": "^1.0.14",
+    "@types/node": "^26.6.11",
+    "css-declaration-sorter": "^7.4.0",
+    "cssnano": "^9.9.0",
+    "html-minifier-terser": "^7.2.0",
+    "js-yaml": "^4.3.2",
+    "modclean": "^3.0.0-beta.1",
+    "node-prune": "^1.0.2",
+    "npm-run-all2": "^9.1.0",
+    "postcss": "^8.5.34",
+    "postcss-cli": "^12.0.0",
+    "postcss-preset-env": "^11.6.3",
+    "prettier": "^3.10.1",
+    "rimraf": "^6.1.4",
+    "rollup": "^4.69.0",
+    "terser": "^5.51.4",
+    "tslib": "^2.9.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0"
+  }
+}
