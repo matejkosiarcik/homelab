@@ -61,7 +61,7 @@ RUN apk add --no-cache tzdata && \
 
 ### App ###
 
-FROM actualbudget/actual-server:26.11.0@sha256:06cf186569cf58d93e12659ff1a517b65b5b0ebee7050a3991d4bd8a1d398da6 AS actualbudget_app
+FROM actualbudget/actual-server:26.12.0@sha256:8d54b6672b0f006b24280899baa16feb84f68b4e79b14040aaaed4227ebe3316 AS actualbudget_app
 USER root
 WORKDIR /workdir
 RUN mkdir -p '/output/app' && \
