@@ -92,11 +92,9 @@ WORKDIR /workdir
 COPY --from=envsubst_build --chmod=0111 /output/envsubst /usr/bin/
 ARG HOMELAB_APP_TYPE="placeholder" \
     HOMELAB_APP_SHORTNAME="placeholder"
-COPY ./docker-images/docker-sockguard/config/${HOMELAB_APP_TYPE}.yaml /workdir/input/sockguard.yaml
-RUN mkdir -p '/workdir/config' && \
-    envsubst -no-digit -no-unset -no-empty -i '/workdir/input/sockguard.yaml' -o '/workdir/config/sockguard.yaml' && \
-    mkdir -p '/output/config' && \
-    cp -a '/workdir/config/sockguard.yaml' '/output/config/sockguard.yaml'
+COPY ./docker-images/docker-sockguard/config/${HOMELAB_APP_TYPE}.yaml /workdir/sockguard.yaml
+RUN mkdir -p '/output' && \
+    envsubst -no-digit -no-unset -no-empty -i '/workdir/sockguard.yaml' -o '/output/sockguard.yaml'
 
 ### App ###
 
@@ -115,7 +113,7 @@ COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /etc/
 COPY --from=user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /etc/
 COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1755 /output/empty.d/ /homelab/
-COPY --from=config --chown=homelab:homelab --chmod=0444 /output/config/sockguard.yaml /homelab/
+COPY --from=config --chown=homelab:homelab --chmod=0444 /output/sockguard.yaml /homelab/
 COPY --chown=homelab:homelab --chmod=0500 ./docker-images/docker-sockguard/entrypoint.sh /homelab/
 COPY --chown=homelab:homelab --chmod=0400 ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
 
@@ -128,12 +126,13 @@ COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
 COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/etc/
 COPY --from=user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /output/etc/
 COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /output/etc/
+COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/bin/
+COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/bin/
 COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/home/
 COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/share/zoneinfo/
 COPY --from=package_tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr/share/zoneinfo/
-COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/bin/
 COPY --from=sockguard_app --chown=0:0 --chmod=0111 /output/sockguard /output/usr/bin/
-COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/bin/
+COPY --from=envsubst_build --chown=0:0 --chmod=0111 /output/envsubst /output/usr/bin/
 COPY --from=busybox --chown=0:0 /fsroot/bin/ /output/bin/
 COPY --from=healthcheck_build --chown=0:0 --chmod=0111 /output/healthcheck /output/usr/bin/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1755 /output/empty.d/ /output/home/homelab/
