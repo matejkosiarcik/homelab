@@ -12,7 +12,7 @@ type MotioneyeError = {
     prompt: boolean,
 };
 
-// TODO: Fix failing tests.
+// TODO: Fix failing tests
 test.describe.skip(app.title, () => {
     for (const instance of app.instances) {
         if ('enabled' in instance && instance.enabled === false) {

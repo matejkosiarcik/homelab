@@ -7,7 +7,7 @@ import { getEnv } from '#/utils/utils.ts';
 
 const app = apps['vaultwarden'];
 
-// TODO: Fix failing tests.
+// TODO: Fix failing tests
 test.describe.skip(app.title, () => {
     for (const instance of app.instances) {
         if ('enabled' in instance && instance.enabled === false) {

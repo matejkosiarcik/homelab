@@ -26,6 +26,7 @@ log() {
 
 # Check mounted directories for correct mode
 check_volume_directory 'rw' '/homelab/logs/healthcheck'
+check_volume_directory 'rw' '/homelab/tmpfs'
 
 # Check mounted files for correct mode
 check_volume_file 'ro' '/homelab/tls-certs/client/docker-socket-proxy/ca.pem'

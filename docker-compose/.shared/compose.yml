@@ -130,6 +130,8 @@ services:
       docker-socket-proxy:
         condition: service_healthy
     image: ${DOCKER_COMPOSE_APP_SHORTNAME}-docker-sockguard:latest
+    tmpfs:
+      - /homelab/tmpfs:rw,async,noatime,nodiratime,nodev,noexec,nosuid,mode=1700,uid=${DOCKER_COMPOSE_UID},gid=${DOCKER_COMPOSE_GID}
     volumes:
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/docker-sockguard/healthcheck:/homelab/logs/healthcheck:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/mtls/docker-socket-proxy/server/ca.crt:/homelab/tls-certs/client/docker-socket-proxy/ca.pem:ro
