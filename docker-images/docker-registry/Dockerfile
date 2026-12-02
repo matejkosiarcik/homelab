@@ -19,12 +19,20 @@ RUN sh '/workdir/create-user.sh' && \
 
 ### BusyBox, empty directory, and empty file ###
 
-FROM busybox:1.38.0-uclibc@sha256:b2e35951f72501f6a99f1bf45bcfe6d4795be08c518c2f97d0ed2fe776958a3b AS busybox
+FROM busybox:1.38.0-uclibc@sha256:b2e35951f72501f6a99f1bf45bcfe6d4795be08c518c2f97d0ed2fe776958a3b AS busybox_source
 USER root
 WORKDIR /workdir
 RUN mkdir -p '/output/bin' && \
     cp -a '/bin/busybox' '/output/bin/' && \
     find '/output/bin' -type f -exec chmod 0111 {} \;
+
+FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS busybox
+USER root
+WORKDIR /workdir
+RUN apk add --no-cache --no-progress file binutils
+COPY --from=busybox_source /output/bin/busybox /output/bin/busybox
+COPY ./docker-images/.shared/build-utils/validate-executable.sh /workdir/
+RUN find '/output/bin' -type f \( -exec sh '/workdir/validate-executable.sh' {} \; -o -exec false {} + \)
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_dir
 USER root
@@ -130,7 +138,7 @@ COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 
 FROM gcr.io/distroless/static-debian13:latest@sha256:4c2cd1dee442c9a99924a378c7c126fac8fef14771579ef567c3f2bdd7a5122a AS final
 USER root
-RUN --mount=type=bind,from=busybox,source=/bin/busybox,target=/tmp/busybox,readonly \
+RUN --mount=type=bind,from=busybox,source=/output/bin/busybox,target=/tmp/busybox,readonly \
     ["/tmp/busybox", "rm", "-rf", "/usr/share/zoneinfo"]
 COPY --from=prefinal /output/ /
 WORKDIR /homelab
