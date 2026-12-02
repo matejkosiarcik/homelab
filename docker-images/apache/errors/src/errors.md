@@ -10,6 +10,6 @@ eleventyComputed:
   subtitle: "{{ error.subtitle | safe }}"
 ---
 
-# {{ title | escape }}
+# {{ title }}
 
-## {{ subtitle | escape }}
+## {{ subtitle }}

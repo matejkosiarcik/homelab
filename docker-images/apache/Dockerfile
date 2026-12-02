@@ -240,6 +240,7 @@ RUN --mount=type=cache,target=/root/.npm,sharing=shared,id=homelab_nodejs_npmcac
     true; fi
 COPY ./docker-images/apache/errors/eleventy.config.js ./docker-images/apache/errors/postcss.config.js ./docker-images/apache/errors/terser.json ./docker-images/apache/errors/vite.config.ts ./docker-images/apache/errors/tsconfig.json /workdir/
 COPY ./docker-images/apache/errors/src/ /workdir/src/
+COPY ./docker-images/.shared/html-errors/_includes/ /workdir/src/_includes/
 RUN if [ "$(uname -m)" = 'x86_64' ] && ! grep --quiet --word-regexp 'avx2' '/proc/cpuinfo'; then \
         NAPI_RS_FORCE_WASI=error npm run build && \
     true; else \
