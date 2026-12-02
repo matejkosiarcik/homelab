@@ -3,26 +3,40 @@ title: Devices
 views:
   - title: Devices
     path: home
-    cards:
+    type: sections
+    max_columns: 2
+    sections:
       - type: grid
-        columns: 3
-        square: false
         cards:
-          - type: button
-            name: Lights
-            icon: mdi:lightbulb-group
-            tap_action:
-              action: navigate
-              navigation_path: /dashboard-lights/home
-          - type: button
-            name: TCL TV
-            icon: mdi:television
-            tap_action:
-              action: navigate
-              navigation_path: /dashboard-living-room-tcl-tv/home
-          - type: button
-            name: Xiaomi TV Box
-            icon: mdi:remote-tv
-            tap_action:
-              action: navigate
-              navigation_path: /dashboard-living-room-xiaomi-tv-box/home
+          - type: markdown
+            content: "## Living Room"
+          - type: grid
+            columns: 2
+            square: false
+            cards:
+              - type: button
+                name: TCL TV
+                icon: mdi:television
+                tap_action:
+                  action: navigate
+                  navigation_path: /dashboard-living-room-tcl-tv/home
+              - type: button
+                name: Xiaomi TV Box
+                icon: mdi:remote-tv
+                tap_action:
+                  action: navigate
+                  navigation_path: /dashboard-living-room-xiaomi-tv-box/home
+      - type: grid
+        cards:
+          - type: markdown
+            content: "## Miscellaneous"
+          - type: grid
+            columns: 2
+            square: false
+            cards:
+              - type: button
+                name: Lights
+                icon: mdi:lightbulb-group
+                tap_action:
+                  action: navigate
+                  navigation_path: /dashboard-lights/home
