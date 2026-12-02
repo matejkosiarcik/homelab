@@ -255,9 +255,9 @@ RUN --mount=type=bind,from=busybox,source=/bin/busybox,target=/tmp/busybox,reado
     ["/tmp/busybox", "rm", "-rf", "/usr/share/zoneinfo"]
 COPY --from=prefinal /output/ /
 WORKDIR /homelab/app
-ENV DOCKER_HOST="tcp://docker-sockguard:2375" \
-    DOCKERSTATS_HOSTIP="docker-sockguard" \
-    DOCKERSTATS_HOSTPORT="2375" \
+ENV DOCKER_HOST="" \
+    DOCKERSTATS_HOSTIP="127.0.0.1" \
+    DOCKERSTATS_HOSTPORT="2376" \
     DOCKERSTATS_INTERVAL="60" \
     HOME="/home/homelab" \
     HOMELAB_CONTAINER_NAME="docker-stats-exporter" \
@@ -279,5 +279,5 @@ LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.vendor="Matej Kosiarcik" \
     org.opencontainers.image.version="1.0.0"
 USER homelab
-HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{url: 'http://localhost:9487'}" ]
+HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{url: 'http://localhost:9487'}", "--endpoint", "{url: 'tcpl://:2376'}" ]
 ENTRYPOINT [ "/usr/bin/sh", "/homelab/entrypoint.sh" ]

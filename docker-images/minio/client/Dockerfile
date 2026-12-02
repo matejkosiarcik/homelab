@@ -19,12 +19,20 @@ RUN sh '/workdir/create-user.sh' && \
 
 ### BusyBox, empty directory, and empty file ###
 
-FROM busybox:1.38.0-uclibc@sha256:b2e35951f72501f6a99f1bf45bcfe6d4795be08c518c2f97d0ed2fe776958a3b AS busybox
+FROM busybox:1.38.0-uclibc@sha256:b2e35951f72501f6a99f1bf45bcfe6d4795be08c518c2f97d0ed2fe776958a3b AS busybox_source
 USER root
 WORKDIR /workdir
-RUN mkdir -p '/fsroot/bin' && \
-    cp -a '/bin/busybox' '/bin/date' '/bin/dirname' '/bin/grep' '/bin/sh' '/bin/mktemp' '/bin/rm' '/bin/sleep' '/bin/timeout' '/fsroot/bin/' && \
-    find '/fsroot/bin' -type f -exec chmod 0111 {} \;
+RUN mkdir -p '/output/bin' && \
+    cp -a '/bin/busybox' '/output/bin/' && \
+    find '/output/bin' -type f -exec chmod 0111 {} \;
+
+FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS busybox
+USER root
+WORKDIR /workdir
+RUN apk add --no-cache --no-progress file binutils
+COPY --from=busybox_source /output/bin/busybox /output/bin/busybox
+COPY ./docker-images/.shared/build-utils/validate-executable.sh /workdir/
+RUN find '/output/bin' -type f \( -exec sh '/workdir/validate-executable.sh' {} \; -o -exec false {} + \)
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_dir
 USER root
@@ -235,7 +243,7 @@ COPY --from=package_ca_certificates --chown=0:0 --chmod=0444 /etc/ssl/certs/ca-c
 COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/bin/
 COPY --from=minio_mc_build --chown=0:0 --chmod=0111 /output/mc /output/usr/bin/
 COPY --from=package_curl_final --chown=0:0 --chmod=0111 /output/curl /output/usr/bin/
-COPY --from=busybox --chown=0:0 /fsroot/bin/ /output/usr/bin/
+COPY --from=busybox --chown=0:0 --chmod=0111 /output/bin/busybox /output/usr/bin/
 COPY --from=healthcheck_build --chown=0:0 --chmod=0111 /output/healthcheck /output/usr/bin/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1755 /output/empty.d/ /output/home/homelab/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1755 /output/empty.d/ /output/homelab/
@@ -245,7 +253,7 @@ COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 
 FROM gcr.io/distroless/base-debian13:latest@sha256:1eb7e763df3f75a0d0eab87368f04e1bc61ce268caf3f2cbae765fa8fd4fd3e8 AS final
 USER root
-RUN --mount=type=bind,from=busybox,source=/bin/busybox,target=/tmp/busybox,readonly \
+RUN --mount=type=bind,from=busybox,source=/output/bin/busybox,target=/tmp/busybox,readonly \
     ["/tmp/busybox", "rm", "-rf", "/usr/share/zoneinfo"]
 COPY --from=prefinal /output/ /
 WORKDIR /homelab
@@ -273,4 +281,4 @@ LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.version="1.0.0"
 USER homelab
 HEALTHCHECK --interval=10s --start-period=2m --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{url: 'file:///homelab/tmpfs/status.txt', body: \"started\\n\"}" ]
-ENTRYPOINT [ "/usr/bin/sh", "/homelab/entrypoint.sh" ]
+ENTRYPOINT [ "busybox", "sh", "/homelab/entrypoint.sh" ]

@@ -1493,7 +1493,6 @@ pihole)
 
     # Favicons #
     touch "${initial_output}/favicons.env"
-
     ;;
 
 planka)
@@ -2104,11 +2103,33 @@ esac
 case "${app_type}" in
 dockerstats | dozzleagent | ntfy | pihole | renovatebot)
     mtls_server_dir='mtls/docker-socket-proxy/server'
-    mtls_client_dir='mtls/sockguard/client/docker-socket-proxy'
+    mtls_client_dir='mtls/docker-sockguard/client/docker-socket-proxy'
     write_mtls_ca server docker-socket-proxy "${initial_output}/${mtls_server_dir}"
     write_mtls_cert_for_server docker-socket-proxy "${initial_output}/${mtls_server_dir}"
     write_mtls_ca client sockguard "${initial_output}/${mtls_client_dir}"
     write_mtls_cert_for_client sockguard "${initial_output}/${mtls_client_dir}"
+
+    case "${app_type}" in
+    dockerstats | dozzleagent)
+        sockguard_client='app'
+        ;;
+    ntfy | pihole)
+        sockguard_client='app-setup'
+        ;;
+    renovatebot)
+        sockguard_client='runwisp'
+        ;;
+    *)
+        log ERROR "$(printf 'Unknown SockGuard client for app "%s"' "${app_type}")"
+        exit 1
+        ;;
+    esac
+    sockguard_server_dir='mtls/docker-sockguard/server'
+    sockguard_client_dir="mtls/${sockguard_client}/client/docker-sockguard"
+    write_mtls_ca server docker-sockguard "${initial_output}/${sockguard_server_dir}"
+    write_mtls_cert_for_server docker-sockguard "${initial_output}/${sockguard_server_dir}"
+    write_mtls_ca client "${sockguard_client}" "${initial_output}/${sockguard_client_dir}"
+    write_mtls_cert_for_client "$(get_app_short_name_machine "${app_dir_path}")-${sockguard_client}" "${initial_output}/${sockguard_client_dir}"
     ;;
 
 *)

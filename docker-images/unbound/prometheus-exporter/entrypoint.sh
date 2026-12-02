@@ -2,7 +2,7 @@
 set -euf
 
 # Define portable datetime format
-date_supports_milliseconds="$(date '+%3N')"
+date_supports_milliseconds="$(busybox date '+%3N')"
 case "${date_supports_milliseconds}" in
 [0-9][0-9][0-9]) milliseconds_format="%3N" ;;
 *) milliseconds_format="000" ;;
@@ -15,7 +15,7 @@ log() {
 
     log_level="${1}"
     shift
-    log_timestamp="$(date -u "${datetime_format}")"
+    log_timestamp="$(busybox date -u "${datetime_format}")"
     printf '%s\n' "${*}" | while IFS= read -r log_message; do
         printf '%s [%s]: %s\n' "${log_timestamp}" "${log_level}" "${log_message}"
     done >&2
@@ -29,10 +29,10 @@ check_volume_directory 'rw' '/homelab/sock'
 check_volume_directory 'rw' '/homelab/logs/healthcheck'
 
 log INFO 'Checking Unbound socket availability'
-if timeout 30s sh -c '
+if busybox timeout 30s busybox sh -c '
     set -euf
     until [ -e "/homelab/sock/unbound.sock" ]; do
-        sleep 1
+        busybox sleep 1
     done
 '; then
     true

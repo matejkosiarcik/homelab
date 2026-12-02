@@ -1,0 +1,82 @@
+- code: 400
+  subtitle: "Bad Request"
+- code: 401
+  subtitle: "Unauthorized"
+- code: 402
+  subtitle: "Payment Required"
+- code: 403
+  subtitle: "Forbidden"
+- code: 404
+  subtitle: "Not Found"
+- code: 405
+  subtitle: "Method Not Allowed"
+- code: 406
+  subtitle: "Not Acceptable"
+- code: 407
+  subtitle: "Proxy Authentication Required"
+- code: 408
+  subtitle: "Request Timeout"
+- code: 409
+  subtitle: "Conflict"
+- code: 410
+  subtitle: "Gone"
+- code: 411
+  subtitle: "Length Required"
+- code: 412
+  subtitle: "Precondition Failed"
+- code: 413
+  subtitle: "Content Too Large"
+- code: 414
+  subtitle: "URI Too Long"
+- code: 415
+  subtitle: "Unsupported Media Type"
+- code: 416
+  subtitle: "Range Not Satisfiable"
+- code: 417
+  subtitle: "Expectation Failed"
+- code: 418
+  subtitle: "I'm a teapot"
+  enabled: false
+- code: 421
+  subtitle: "Misdirected Request"
+- code: 422
+  subtitle: "Unprocessable Content"
+- code: 423
+  subtitle: "Locked"
+- code: 424
+  subtitle: "Failed Dependency"
+- code: 425
+  subtitle: "Too Early"
+  enabled: false
+- code: 426
+  subtitle: "Upgrade Required"
+- code: 428
+  subtitle: "Precondition Required"
+- code: 429
+  subtitle: "Too Many Requests"
+- code: 431
+  subtitle: "Request Header Fields Too Large"
+- code: 451
+  subtitle: "Unavailable For Legal Reasons"
+- code: 500
+  subtitle: "Internal Server Error"
+- code: 501
+  subtitle: "Not Implemented"
+- code: 502
+  subtitle: "Bad Gateway"
+- code: 503
+  subtitle: "Service Unavailable"
+- code: 504
+  subtitle: "Gateway Timeout"
+- code: 505
+  subtitle: "HTTP Version Not Supported"
+- code: 506
+  subtitle: "Variant Also Negotiates"
+- code: 507
+  subtitle: "Insufficient Storage"
+- code: 508
+  subtitle: "Loop Detected"
+- code: 510
+  subtitle: "Not Extended"
+- code: 511
+  subtitle: "Network Authentication Required"

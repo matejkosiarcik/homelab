@@ -19,12 +19,20 @@ RUN sh '/workdir/create-user.sh' && \
 
 ### BusyBox, empty directory, and empty file ###
 
-FROM busybox:1.38.0-uclibc@sha256:b2e35951f72501f6a99f1bf45bcfe6d4795be08c518c2f97d0ed2fe776958a3b AS busybox
+FROM busybox:1.38.0-uclibc@sha256:b2e35951f72501f6a99f1bf45bcfe6d4795be08c518c2f97d0ed2fe776958a3b AS busybox_source
 USER root
 WORKDIR /workdir
-RUN mkdir -p '/fsroot/bin' && \
-    cp -a '/bin/busybox' '/bin/date' '/bin/sh' '/bin/mktemp' '/bin/rm' '/fsroot/bin/' && \
-    find '/fsroot/bin' -type f -exec chmod 0111 {} \;
+RUN mkdir -p '/output/bin' && \
+    cp -a '/bin/busybox' '/output/bin/' && \
+    find '/output/bin' -type f -exec chmod 0111 {} \;
+
+FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS busybox
+USER root
+WORKDIR /workdir
+RUN apk add --no-cache --no-progress file binutils
+COPY --from=busybox_source /output/bin/busybox /output/bin/busybox
+COPY ./docker-images/.shared/build-utils/validate-executable.sh /workdir/
+RUN find '/output/bin' -type f \( -exec sh '/workdir/validate-executable.sh' {} \; -o -exec false {} + \)
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_dir
 USER root
@@ -101,7 +109,7 @@ RUN mkdir -p '/output' && \
 FROM codeswhat/sockguard:2.4.10@sha256:af66f6dcab2d6c04c4a45823ea9b72549985bf1957dea3bb4382c1515ab9461e AS sockguard_app
 USER root
 WORKDIR /workdir
-RUN --mount=type=bind,from=busybox,source=/bin/busybox,target=/busybox,readonly \
+RUN --mount=type=bind,from=busybox,source=/output/bin/busybox,target=/busybox,readonly \
     ["/busybox", "sh", "-c", "/busybox mkdir -p '/output' && /busybox cp -a '/sockguard' '/output/sockguard'"]
 
 ### Prefinal ###
@@ -133,7 +141,7 @@ COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/shar
 COPY --from=package_tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr/share/zoneinfo/
 COPY --from=sockguard_app --chown=0:0 --chmod=0111 /output/sockguard /output/usr/bin/
 COPY --from=envsubst_build --chown=0:0 --chmod=0111 /output/envsubst /output/usr/bin/
-COPY --from=busybox --chown=0:0 /fsroot/bin/ /output/bin/
+COPY --from=busybox --chown=0:0 --chmod=0111 /output/bin/busybox /output/bin/
 COPY --from=healthcheck_build --chown=0:0 --chmod=0111 /output/healthcheck /output/usr/bin/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1755 /output/empty.d/ /output/home/homelab/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1755 /output/empty.d/ /output/homelab/
@@ -186,9 +194,6 @@ ENV AUTH="0" \
     DOCKER_CERT_PATH="/homelab/tls-certs/client/docker-socket-proxy" \
     DOCKER_HOST="tcp://docker-socket-proxy:2375" \
     DOCKER_TLS_VERIFY="1" \
-    SOCKGUARD_LISTEN_ADDRESS="0.0.0.0:2375" \
-    SOCKGUARD_LISTEN_INSECURE_ALLOW_PLAIN_TCP="true" \
-    SOCKGUARD_LISTEN_INSECURE_ALLOW_UNAUTHENTICATED_CLIENTS="true" \
     SOCKGUARD_HEALTH_ENABLED="true" \
     SOCKGUARD_HEALTH_PATH="/health" \
     SOCKGUARD_METRICS_ENABLED="true" \
@@ -214,5 +219,5 @@ LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.vendor="Matej Kosiarcik" \
     org.opencontainers.image.version="1.0.0"
 USER homelab
-HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{url: 'http://localhost:2375/health'}" ]
-ENTRYPOINT ["/bin/sh", "/homelab/entrypoint.sh"]
+HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{url: 'http://localhost:8080/health'}" ]
+ENTRYPOINT ["busybox", "sh", "/homelab/entrypoint.sh"]

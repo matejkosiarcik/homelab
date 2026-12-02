@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import dotevn from 'dotenv';
-import express, { type Request, type Response } from 'express';
+import express, { type ErrorRequestHandler, type Request, type Response } from 'express';
 import { Log } from './log.ts';
 
 if (fs.existsSync('.env')) {
@@ -8,6 +8,7 @@ if (fs.existsSync('.env')) {
 }
 
 const filesRootDirectory = '/homelab/www';
+const notFoundPage = fs.readFileSync(new URL('./404.html', import.meta.url), 'utf8');
 
 const app = express();
 
@@ -28,6 +29,17 @@ app.use(express.static(filesRootDirectory, {
     index: false,
     redirect: false,
 }));
+
+const staticErrorHandler: ErrorRequestHandler = (error: unknown, _request, response, next) => {
+    if (typeof error === 'object' && error !== null && 'code' in error && error.code === 'ENOENT') {
+        response.status(404).type('html').send(notFoundPage);
+        return;
+    }
+
+    next(error);
+};
+
+app.use(staticErrorHandler);
 
 app.listen(8080, () => {
     Log.info('Server started.');

@@ -79,9 +79,6 @@ services:
   #   build:
   #     dockerfile: ./docker-images/web-automation/Dockerfile
   #   container_name: ${DOCKER_COMPOSE_APP_SHORTNAME}-web-backup
-  #   depends_on:
-  #     app:
-  #       condition: service_healthy
   #   env_file:
   #     - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/web-backup.env
   #   environment:

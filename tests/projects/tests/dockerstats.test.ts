@@ -22,6 +22,13 @@ test.describe(app.title, () => {
             createFaviconTests(instance.url);
             createDockerSockguardTests(instance.url, [{ username: 'homelab-viewer', passwordEnv: 'HOMELAB_VIEWER_PASSWORD' }]);
 
+            test('API: Reject missing file-server path', async () => {
+                const response = await axios.get(`${instance.url}/${faker.string.alphanumeric(10)}`);
+                expect(response.status, 'Response status').toStrictEqual(404);
+                expect(response.headers['content-type'], 'Response content type').toContain('text/html');
+                expect(response.data, 'Response body').toContain('<title>Error 404 — Not Found</title>');
+            });
+
             const prometheusValidUsers = [
                 {
                     username: 'matej',

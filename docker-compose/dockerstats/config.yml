@@ -4,7 +4,7 @@ app:
 apache:
   upstream-url:
     - path: /docker-sockguard/metrics
-      target: http://docker-sockguard:2375/metrics
+      target: http://docker-sockguard:8080/metrics
     - path: /metrics
       target: http://app:9487
     - path: /

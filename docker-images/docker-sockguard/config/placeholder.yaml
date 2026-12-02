@@ -1,13 +1,45 @@
-request_body:
-  exec:
-    allow_root_user: false
-    allowed_commands: []
+listeners:
+  # This listener allows reduced access to Docker API
+  - name: docker
+    address: "0.0.0.0:2375"
+    tls:
+      cert_file: /homelab/tls-certs/server/docker-sockguard/server.crt
+      key_file: /homelab/tls-certs/server/docker-sockguard/server.key
+      client_ca_file: /homelab/tls-certs/server/docker-sockguard/client-ca.crt
+    allowed_profiles: ["docker"]
 
-response:
-  name_patterns: []
+  # This listener does NOT allow any access to Docker API
+  # It only allows access to /health and /metrics
+  - name: default
+    address: "0.0.0.0:8080"
+    insecure_allow_plain_tcp: true
+    insecure_allow_unauthenticated_clients: true
+    allowed_profiles: ["default"]
 
-rules:
-  - action: deny
-    match:
-      method: "*"
-      path: "/**"
+clients:
+  default_profile: default
+
+  client_certificate_profiles:
+    - profile: docker
+      common_names:
+        - "${HOMELAB_APP_SHORTNAME}-app"
+
+  profiles:
+    - name: docker
+      request_body:
+        exec:
+          allow_root_user: false
+          allowed_commands: []
+      response:
+        name_patterns: []
+      rules:
+        - action: deny
+          match:
+            method: "*"
+            path: "/**"
+    - name: default
+      rules:
+        - action: deny
+          match:
+            method: "*"
+            path: "/**"

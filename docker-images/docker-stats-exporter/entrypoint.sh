@@ -24,6 +24,9 @@ log() {
 # Check mounted directories for correct mode
 check_volume_directory 'rw' '/homelab/logs/healthcheck'
 
+# Start the local TLS tunnel used by the exporter
+stunnel '/homelab/stunnel.conf' &
+
 # Check the same Docker API route used by the exporter through SockGuard
 log INFO 'Checking Docker API availability'
 # shellcheck disable=SC2016

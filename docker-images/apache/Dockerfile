@@ -176,12 +176,24 @@ RUN jinja2 --strict './apache.conf-extra.j2' './config.json' --format json -o '.
     mkdir -p '/output' && \
     cp -a '/workdir/apache.conf-extra' '/output/apache.conf-extra'
 
+FROM yq AS apache_error_documents
+USER root
+WORKDIR /workdir
+COPY ./docker-images/apache/errors/src/_data/errors.yml /workdir/
+RUN yq -r '[.[] | select(.enabled != false) | "ErrorDocument " + (.code | tostring) + " /.apache/errors/" + (.code | tostring) + "/index.html"] | .[]' './errors.yml' >'./apache-error-documents.conf' && \
+    test -s './apache-error-documents.conf' && \
+    mkdir -p '/output' && \
+    cp -a '/workdir/apache-error-documents.conf' '/output/apache-error-documents.conf'
+
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS apache_config_3
 USER root
 WORKDIR /workdir
 COPY --from=apache_config_2 /output/apache.conf-extra /workdir/
+COPY --from=apache_error_documents /output/apache-error-documents.conf /workdir/
 COPY ./docker-images/apache/apache.conf /workdir/
-RUN sed -e '/# <<INSERT_EXTRA_REVERSE_PROXY>>/{' -e 'r /workdir/apache.conf-extra' -e 'd'  -e '}' <'/workdir/apache.conf' >'/workdir/apache.conf-final' && \
+RUN sed -e '/# <<INSERT_EXTRA_REVERSE_PROXY>>/{' -e 'r /workdir/apache.conf-extra' -e 'd' -e '}' \
+        -e '/# <<INSERT_CUSTOM_ERROR_DOCUMENTS>>/{' -e 'r /workdir/apache-error-documents.conf' -e 'd' -e '}' \
+        <'/workdir/apache.conf' >'/workdir/apache.conf-final' && \
     mv '/workdir/apache.conf-final' '/workdir/apache.conf' && \
     mkdir -p '/output' && \
     cp -a '/workdir/apache.conf' '/output/apache.conf'
@@ -228,6 +240,7 @@ RUN --mount=type=cache,target=/root/.npm,sharing=shared,id=homelab_nodejs_npmcac
     true; fi
 COPY ./docker-images/apache/errors/eleventy.config.js ./docker-images/apache/errors/postcss.config.js ./docker-images/apache/errors/terser.json ./docker-images/apache/errors/vite.config.ts ./docker-images/apache/errors/tsconfig.json /workdir/
 COPY ./docker-images/apache/errors/src/ /workdir/src/
+COPY ./docker-images/.shared/html-errors/_includes/ /workdir/src/_includes/
 RUN if [ "$(uname -m)" = 'x86_64' ] && ! grep --quiet --word-regexp 'avx2' '/proc/cpuinfo'; then \
         NAPI_RS_FORCE_WASI=error npm run build && \
     true; else \

@@ -6,7 +6,7 @@ apache:
     - path: /metrics
       target: http://app-prometheus-exporter:9617/metrics
     - path: /docker-sockguard/metrics
-      target: http://docker-sockguard:2375/metrics
+      target: http://docker-sockguard:8080/metrics
     - path: /
       target: http://app:80
 

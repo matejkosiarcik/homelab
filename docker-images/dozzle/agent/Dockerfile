@@ -87,6 +87,7 @@ COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /etc/
 COPY --from=user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /etc/
 COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1755 /output/empty.d/ /homelab/
+COPY --chown=homelab:homelab --chmod=0500 ./docker-images/dozzle/agent/entrypoint.sh /homelab/
 
 FROM scratch AS prefinal
 USER root
@@ -117,7 +118,9 @@ COPY --from=dozzle_app --chown=homelab:homelab /output/data/ /output/data/
 FROM scratch AS final
 USER root
 COPY --from=prefinal /output/ /
-ENV DOCKER_TLS_VERIFY="" \
+ENV DOCKER_CERT_PATH="/homelab/tls-certs/client/docker-sockguard" \
+    DOCKER_HOST="tcp://docker-sockguard:2375" \
+    DOCKER_TLS_VERIFY="1" \
     DOZZLE_AUTH_PROVIDER="simple" \
     DOZZLE_CERT="/certs/dozzle-cert.pem" \
     DOZZLE_ENABLE_ACTIONS="false" \
@@ -144,5 +147,5 @@ LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.version="1.0.0"
 USER homelab
 HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{url: 'cmd://dozzle healthcheck'}", "--endpoint", "{url: 'tcpl://:7007'}" ]
-ENTRYPOINT [ "dozzle" ]
+ENTRYPOINT [ "busybox", "sh", "/homelab/entrypoint.sh" ]
 CMD [ "agent" ]

@@ -102,6 +102,13 @@ test.describe(agentApp.title, () => {
                 token: getEnv(url, 'DOCKER_SOCKGUARD_PROMETHEUS_PASSWORD'),
             });
             createDockerSockguardTests(url, [{ username: 'status', passwordEnv: 'PROXY_STATUS_PASSWORD' }]);
+
+            test('API: Reject missing file-server path', async () => {
+                const response = await axios.get(`${url}/${faker.string.alphanumeric(10)}`);
+                expect(response.status, 'Response status').toStrictEqual(404);
+                expect(response.headers['content-type'], 'Response content type').toContain('text/html');
+                expect(response.data, 'Response body').toContain('<title>Error 404 — Not Found</title>');
+            });
         });
     }
 });

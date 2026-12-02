@@ -4,6 +4,7 @@ import { apps } from '#/utils/apps.ts';
 import { axios } from '#/utils/axios.ts';
 import { createApiRootTest, createFaviconTests, createHttpToHttpsRedirectTests, createPrometheusTests, createProxyTests, createTcpTests } from '#/utils/tests.ts';
 import { getEnv } from '#/utils/utils.ts';
+import { faker } from '@faker-js/faker';
 
 const app = apps.samba;
 
@@ -15,16 +16,25 @@ test.describe(app.title, () => {
         }
 
         test.describe(instance.title, () => {
-            createHttpToHttpsRedirectTests(instance.url.replace(/^smb:\/\//, 'https://'));
-            createProxyTests(instance.url.replace(/^smb:\/\//, 'https://'));
-            createApiRootTest(instance.url.replace(/^smb:\/\//, 'https://'));
-            createTcpTests(instance.url.replace(/^smb:\/\//, 'https://'), [80, 139, 443, 445]);
-            createFaviconTests(instance.url.replace(/^smb:\/\//, 'https://'));
-            createPrometheusTests(instance.url.replace(/^smb:\/\//, 'https://'), { auth: 'basic' });
+            const httpsUrl = instance.url.replace(/^smb:\/\//, 'https://');
+
+            createHttpToHttpsRedirectTests(httpsUrl);
+            createProxyTests(httpsUrl);
+            createApiRootTest(httpsUrl);
+            createTcpTests(httpsUrl, [80, 139, 443, 445]);
+            createFaviconTests(httpsUrl);
+            createPrometheusTests(httpsUrl, { auth: 'basic' });
+
+            test('API: Reject missing file-server path', async () => {
+                const response = await axios.get(`${httpsUrl}/${faker.string.alphanumeric(10)}`);
+                expect(response.status, 'Response status').toStrictEqual(404);
+                expect(response.headers['content-type'], 'Response content type').toContain('text/html');
+                expect(response.data, 'Response body').toContain('<title>Error 404 — Not Found</title>');
+            });
 
             test('API: Prometheus metrics content', async () => {
                 const response = await test.step('Request server', async () => {
-                    const response = await axios.get(`${instance.url.replace(/^smb:\/\//, 'https://')}/metrics`, {
+                    const response = await axios.get(`${httpsUrl}/metrics`, {
                         auth: {
                             username: 'prometheus',
                             password: getEnv(instance.url, 'PROMETHEUS_PASSWORD'),

@@ -9,7 +9,7 @@ check_volume_directory 'rw' '/homelab/logs/healthcheck'
 
 printf 'starting\n' >'/homelab/tmpfs/status.txt'
 
-sh '/homelab/main.sh'
+busybox sh '/homelab/main.sh'
 
 printf 'started\n' >'/homelab/tmpfs/status.txt'
-exec sleep infinity
+exec busybox sleep infinity
