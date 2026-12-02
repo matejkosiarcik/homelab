@@ -107,16 +107,22 @@ lovelace:
       icon: mdi:lightbulb-group
       show_in_sidebar: false
       filename: dashboards/dashboard-lights.yaml
-    dashboard-living-room-xiaomi-tv-box:
+    dashboard-living-room-detail-xiaomi-tv-box:
       mode: yaml
-      title: Xiaomi TV Box
+      title: Detail - Xiaomi TV Box
       icon: mdi:television
       show_in_sidebar: false
-      filename: dashboards/dashboard-living_room-tv_box.yaml
-    dashboard-living-room-tcl-tv:
+      filename: dashboards/dashboard-living_room-detail_tv_box.yaml
+    dashboard-living-room-detail-tcl-tv:
       mode: yaml
-      title: TCL TV
+      title: Detail - TCL TV
       icon: mdi:television
+      show_in_sidebar: false
+      filename: dashboards/dashboard-living_room-detail_tv.yaml
+    dashboard-living-room-tv:
+      mode: yaml
+      title: TV
+      icon: mdi:remote-tv
       show_in_sidebar: false
       filename: dashboards/dashboard-living_room-tv.yaml
 
