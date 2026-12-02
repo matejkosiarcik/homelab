@@ -18,5 +18,5 @@ env           = { CRON = "1" }
 graceful_stop = "30s"
 jitter        = "1m"
 on_overlap    = "skip"
-run           = "docker exec --env 'CRON' --user 'homelab' \"${HOMELAB_APP_SHORTNAME}-app\" sh '/homelab/cron-wrapper.sh'"
+run           = "sh '/homelab/run-renovate.sh' \"${HOMELAB_APP_SHORTNAME}-app\""
 timeout       = "30m"

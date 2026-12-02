@@ -47,6 +47,8 @@ services:
     extends:
       file: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-compose/.shared/compose.yml
       service: docker-sockguard
+    environment:
+      SOCKGUARD_UPSTREAM_HIJACK_INACTIVITY_TIMEOUT: 30m
     volumes:
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/mtls/runwisp/client/docker-sockguard/ca.crt:/homelab/tls-certs/server/docker-sockguard/client-ca.crt:ro
 
@@ -59,6 +61,9 @@ services:
       CONTAINERS: 1
       EXEC: 1
       POST: 1
+      STUNNEL_TIMEOUT_CLOSE: 1800
+      TIMEOUT_CLIENT: 30
+      TIMEOUT_SERVER: 30
 
   file-server:
     extends:
