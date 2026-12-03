@@ -77,6 +77,7 @@ haproxy_pid="${!}"
 
 # Check Docker through HAProxy before exposing the TLS listener
 log INFO 'Waiting for the Docker API'
+# shellcheck disable=SC2016
 if ! busybox timeout 90s busybox sh -c '
     until healthcheck --endpoint "${1}" >/dev/null 2>&1; do
         busybox sleep 1

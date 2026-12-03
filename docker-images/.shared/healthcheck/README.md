@@ -1,6 +1,6 @@
 # Healthcheck
 
-This is a `healthcheck` program for monitoring individual application services, mostly as part of a docker image.
+This is a `healthcheck` program for monitoring individual application services, mostly as part of a Docker image.
 The `healthcheck` executable accepts one or more `--endpoint` probes.
 Run `healthcheck --help` for all supported fields and the network host restrictions.
 
