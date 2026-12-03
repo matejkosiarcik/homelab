@@ -61,9 +61,14 @@ RUN apk add --no-cache tzdata && \
 
 ### App ###
 
-FROM homeassistant/home-assistant:2026.12.0@sha256:c9919da0a62f34530d1c640e15c4ec145e86360e22c30d6c55fb59304824f6b6 AS entrypoint
+FROM homeassistant/home-assistant:2026.12.0@sha256:c9919da0a62f34530d1c640e15c4ec145e86360e22c30d6c55fb59304824f6b6 AS app
 USER root
 WORKDIR /workdir
+
+FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS entrypoint
+USER root
+WORKDIR /workdir
+COPY --from=app /init /
 COPY ./docker-images/homeassistant/entrypoint-extra.sh /workdir/
 RUN mkdir -p '/output' && \
     head -n 1 '/init' >'/workdir/entrypoint-upstream-shebang.sh' && \

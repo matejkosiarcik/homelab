@@ -61,9 +61,14 @@ RUN apk add --no-cache tzdata && \
 
 ### App ###
 
-FROM openwebui/open-webui:0.13.5@sha256:e0dc5a8bf5c71cadf339d1e7b9408b357da75fb2854f82cad57a1609fadf2a22 AS entrypoint
+FROM openwebui/open-webui:0.13.5@sha256:e0dc5a8bf5c71cadf339d1e7b9408b357da75fb2854f82cad57a1609fadf2a22 AS app
 USER root
 WORKDIR /workdir
+
+FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS entrypoint
+USER root
+WORKDIR /workdir
+COPY --from=app /app/backend/start.sh /app/backend/
 COPY ./docker-images/openwebui/entrypoint-extra.sh /workdir/
 RUN mkdir -p '/output' && \
     head -n 1 '/app/backend/start.sh' >'/workdir/entrypoint-upstream-shebang.sh' && \

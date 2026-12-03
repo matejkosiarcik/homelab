@@ -14,6 +14,8 @@ services:
       - DAC_OVERRIDE # Allows running setup script under root
       - SETGID # Necessary to switch to the configured group
       - SETUID # Necessary to switch to the configured user
+    env_file:
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/app.env
     init: false
     networks: # Internet access required for downloading device firmware updates
       - external-network
@@ -26,6 +28,10 @@ services:
       - ${DOCKER_COMPOSE_APP_PATH}/app-data/app/data:/config:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app/healthcheck:/homelab/logs/healthcheck:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/mongodb-password.txt:/homelab/mongodb-password.txt:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/mongodb-tls/server/ca.crt:/homelab/certs/mongodb-ca.crt:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/mongodb-tls/client/client.crt:/homelab/certs/mongodb-client.crt:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/mongodb-tls/client/client.key:/homelab/certs/mongodb-client.key:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/mongodb-tls/client/client.p12:/homelab/certs/mongodb-client.p12:ro
 
   mongodb:
     extends:
@@ -41,12 +47,18 @@ services:
       MONGO_AUTHSOURCE: admin
       MONGO_DBNAME: unifi
       MONGO_USER: unifi
+      MONGO_MTLS_ENABLED: "true"
     image: ${DOCKER_COMPOSE_APP_SHORTNAME}-mongodb:latest
     volumes:
       - ${DOCKER_COMPOSE_APP_PATH}/app-data/mongodb/data:/data/db:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/mongodb/default:/homelab/logs/default:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/mongodb/healthcheck:/homelab/logs/healthcheck:rw
       - ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-images/unifi-network-application/init-mongo.sh:/docker-entrypoint-initdb.d/init-mongo.sh:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/mongodb-tls/server/ca.crt:/homelab/certs/mongodb-ca.crt:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/mongodb-tls/server/server.pem:/homelab/certs/mongodb-server.pem:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/mongodb-tls/client/ca.crt:/homelab/certs/mongodb-client-ca.crt:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/mongodb-tls/healthcheck/client.crt:/homelab/certs/mongodb-healthcheck.crt:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/mongodb-tls/healthcheck/client.key:/homelab/certs/mongodb-healthcheck.key:ro
 
   certificator:
     extends:

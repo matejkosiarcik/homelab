@@ -120,4 +120,4 @@ LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.version="1.0.0"
 USER homelab
 HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{url: 'cmd:///homelab/healthcheck.sh'}", "--endpoint", "{url: 'tcpl://:27017'}" ]
-CMD [ "--auth", "--logpath", "/homelab/logs/default/mongodb.log" ]
+CMD [ "--auth", "--logpath", "/homelab/logs/default/mongodb.log", "--tlsMode", "requireTLS", "--tlsCertificateKeyFile", "/homelab/certs/mongodb-server.pem", "--tlsCAFile", "/homelab/certs/mongodb-ca.crt", "--tlsClusterCAFile", "/homelab/certs/mongodb-client-ca.crt" ]

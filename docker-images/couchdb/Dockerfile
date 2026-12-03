@@ -83,9 +83,14 @@ RUN apk add --no-cache tzdata && \
 
 ### App ###
 
-FROM couchdb:3.5.3@sha256:0ba6b4b8dd823232185fa2c7de04634b925be62f97c9b7cbece7dd9119470e17 AS entrypoint
+FROM couchdb:3.5.3@sha256:0ba6b4b8dd823232185fa2c7de04634b925be62f97c9b7cbece7dd9119470e17 AS app
 USER root
 WORKDIR /workdir
+
+FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS entrypoint
+USER root
+WORKDIR /workdir
+COPY --from=app /docker-entrypoint.sh /
 COPY ./docker-images/couchdb/entrypoint-extra.sh /workdir/
 RUN mkdir -p '/output' && \
     head -n 1 '/docker-entrypoint.sh' >'/workdir/entrypoint-upstream-shebang.sh' && \
