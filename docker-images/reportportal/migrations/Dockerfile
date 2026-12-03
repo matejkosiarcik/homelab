@@ -61,14 +61,17 @@ RUN apk add --no-cache tzdata && \
 
 ### App ###
 
-FROM reportportal/migrations:6.0.0@sha256:d21404ffefac0260fff86ededcf8fd81c73e4262b89ffd9c8964c3a82e76ba2a AS entrypoint
-USER 0
+FROM reportportal/migrations:6.0.0@sha256:d21404ffefac0260fff86ededcf8fd81c73e4262b89ffd9c8964c3a82e76ba2a AS app
+USER root
 WORKDIR /workdir
-RUN mkdir -p '/output' && \
-    chown nonroot '/workdir' '/output'
-USER nonroot
+
+FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS entrypoint
+USER root
+WORKDIR /workdir
+COPY --from=app /entrypoint.sh /
 COPY ./docker-images/reportportal/migrations/entrypoint-extra-end.sh ./docker-images/reportportal/migrations/entrypoint-extra-start.sh /workdir/
-RUN head -n 1 '/entrypoint.sh' >'/workdir/entrypoint-upstream-shebang.sh' && \
+RUN mkdir -p '/output' && \
+    head -n 1 '/entrypoint.sh' >'/workdir/entrypoint-upstream-shebang.sh' && \
     tail -n +2 '/entrypoint.sh' >'/workdir/entrypoint-upstream-rest.sh' && \
     cat '/workdir/entrypoint-upstream-shebang.sh' '/workdir/entrypoint-extra-start.sh' '/workdir/entrypoint-upstream-rest.sh' '/workdir/entrypoint-extra-end.sh' | sed 's~exec /wait-for-it.sh~bash /wait-for-it.sh~g' >'/output/entrypoint-final.sh' && \
     chmod u=rx,go= '/output/entrypoint-final.sh'

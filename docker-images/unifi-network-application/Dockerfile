@@ -74,9 +74,14 @@ RUN apk add --no-cache tzdata && \
 
 ### App ###
 
-FROM linuxserver/unifi-network-application:10.6.109@sha256:f513921ea25fc33a2a56f28a8d2111aeeba3dac1ab5e4eb72827b8d81351c988 AS entrypoint
+FROM linuxserver/unifi-network-application:10.6.109@sha256:f513921ea25fc33a2a56f28a8d2111aeeba3dac1ab5e4eb72827b8d81351c988 AS app
 USER root
 WORKDIR /workdir
+
+FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS entrypoint
+USER root
+WORKDIR /workdir
+COPY --from=app /init /
 COPY ./docker-images/unifi-network-application/entrypoint-extra.sh /workdir/
 RUN mkdir -p '/output' && \
     head -n 1 '/init' >'/workdir/entrypoint-upstream-shebang.sh' && \

@@ -70,9 +70,14 @@ RUN apk add --no-cache tzdata && \
 
 ### App ###
 
-FROM openspeedtest/latest:v2.0.9@sha256:ba63bc8396e5ea334b58b96d925cd173957649935abb88efc9d8ada112cc45f8 AS entrypoint
+FROM openspeedtest/latest:v2.0.9@sha256:ba63bc8396e5ea334b58b96d925cd173957649935abb88efc9d8ada112cc45f8 AS app
 USER root
 WORKDIR /workdir
+
+FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS entrypoint
+USER root
+WORKDIR /workdir
+COPY --from=app /entrypoint.sh /
 COPY ./docker-images/openspeedtest/entrypoint-extra.sh /workdir/
 RUN mkdir -p '/output' && \
     head -n 1 '/entrypoint.sh' >'/workdir/entrypoint-upstream-shebang.sh' && \

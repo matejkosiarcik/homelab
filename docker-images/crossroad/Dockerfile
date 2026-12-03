@@ -175,9 +175,14 @@ RUN npm run build && \
     mkdir -p '/output' && \
     cp -a '/workdir/dist' '/output/'
 
-FROM ghcr.io/gethomepage/homepage:v2.9.1@sha256:62d91aa40aaa6ce04facb0d378d683f0b1e1b55c5d529153ecf589d87e5fd35e AS entrypoint
+FROM ghcr.io/gethomepage/homepage:v2.9.1@sha256:62d91aa40aaa6ce04facb0d378d683f0b1e1b55c5d529153ecf589d87e5fd35e AS app
 USER root
 WORKDIR /workdir
+
+FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS entrypoint
+USER root
+WORKDIR /workdir
+COPY --from=app /usr/local/bin/docker-entrypoint.sh /usr/local/bin/
 COPY ./docker-images/crossroad/entrypoint-extra.sh /workdir/
 RUN mkdir -p '/output' && \
     head -n 1 '/usr/local/bin/docker-entrypoint.sh' >'/workdir/entrypoint-upstream-shebang.sh' && \
