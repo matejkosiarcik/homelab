@@ -37,6 +37,7 @@ Subservices:
     - Hosts core business logic and background processing
     - Manages authentication and token issuance
     - Requires completed database migrations, RabbitMQ, and jobs
+    - Automatic downloads of default plugins are disabled; plugins can be uploaded manually
     - Exposes a REST API and internal job coordination endpoints
     - Routed via Apache under `/api`
 - ReportPortal Jobs:

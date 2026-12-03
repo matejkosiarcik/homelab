@@ -126,7 +126,7 @@ ENV DATASTORE_PATH="/data/storage" \
     RP_DB_NAME="database" \
     RP_DB_PASS="" \
     RP_DB_PORT="5432" \
-    RP_DB_URL="jdbc:postgresql://postgres:5432/database?sslmode=verify-full&sslrootcert=/homelab/certs/postgres.crt" \
+    RP_DB_URL="jdbc:postgresql://postgres:5432/database?sslmode=verify-full&sslrootcert=/homelab/certs/postgres.crt&sslcert=/homelab/certs/postgres-client.crt&sslkey=/homelab/certs/postgres-client.pk8" \
     RP_DB_USER="postgres" \
     RP_ENVIRONMENT_VARIABLE_BATCH-SIZE="10000" \
     RP_ENVIRONMENT_VARIABLE_CLEAN_ATTACHMENT_CRON="0 0 */24 * * *" \

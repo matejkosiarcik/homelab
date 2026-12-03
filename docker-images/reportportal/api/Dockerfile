@@ -122,7 +122,7 @@ ENV AUDIT_LOGGER="OFF" \
     RP_DB_NAME="database" \
     RP_DB_PASS="" \
     RP_DB_PORT="5432" \
-    RP_DB_URL="jdbc:postgresql://postgres:5432/database?sslmode=verify-full&sslrootcert=/homelab/certs/postgres.crt" \
+    RP_DB_URL="jdbc:postgresql://postgres:5432/database?sslmode=verify-full&sslrootcert=/homelab/certs/postgres.crt&sslcert=/homelab/certs/postgres-client.crt&sslkey=/homelab/certs/postgres-client.pk8" \
     RP_DB_USER="postgres" \
     RP_ENVIRONMENT_VARIABLE_ALLOW_DELETE_ACCOUNT="false" \
     RP_ENVIRONMENT_VARIABLE_PATTERN-ANALYSIS_BATCH-SIZE="100" \
@@ -130,6 +130,7 @@ ENV AUDIT_LOGGER="OFF" \
     RP_ENVIRONMENT_VARIABLE_PATTERN-ANALYSIS_PREFETCH-COUNT="1" \
     RP_INITIAL_ADMIN_PASSWORD="" \
     RP_JOBS_BASEURL="http://app-jobs:8686" \
+    RP_PLUGINS_DEFAULT_LOAD="false" \
     RP_REQUESTLOGGING="false" \
     RP_SAML_SESSION-LIVE="4320" \
     RP_SESSION_LIVE="86400" \

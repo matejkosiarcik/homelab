@@ -1,0 +1,19 @@
+--- a/utils/database-config.js
++++ b/utils/database-config.js
+@@ -216,10 +216,15 @@
+ 
+ module.exports.resolveDatabaseConfig = () => {
+   const { value, url } = resolveUrl();
++  const upstreamSsl = resolveSsl(value, url);
+ 
+   return {
+     url: value,
+-    ssl: resolveSsl(value, url),
++    ssl: {
++      ...(typeof upstreamSsl === 'object' && upstreamSsl !== null ? upstreamSsl : {}),
++      cert: fs.readFileSync('/homelab/certs/postgres-client.crt'),
++      key: fs.readFileSync('/homelab/certs/postgres-client.key'),
++    },
+     searchPath: resolveSearchPath(),
+   };
+ };
