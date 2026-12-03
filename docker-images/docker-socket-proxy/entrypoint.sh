@@ -36,8 +36,13 @@ check_volume_file 'ro' '/homelab/tls-certs/server/client-ca.crt'
 STUNNEL_TIMEOUT_CLOSE="${STUNNEL_TIMEOUT_CLOSE:-900}"
 export STUNNEL_TIMEOUT_CLOSE
 case "${STUNNEL_TIMEOUT_CLOSE}" in
-    *[!0-9]*) printf '%s\n' 'STUNNEL_TIMEOUT_CLOSE must be a number of seconds' >&2; exit 1 ;;
-    *) : ;;
+*[!0-9]*)
+    log ERROR 'STUNNEL_TIMEOUT_CLOSE must be a number of seconds'
+    exit 1
+    ;;
+*)
+    true
+    ;;
 esac
 config_in='/homelab/stunnel.conf'
 config_out='/homelab/tmpfs/stunnel.conf'
