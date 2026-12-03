@@ -29,6 +29,18 @@ check_volume_directory 'rw' '/var/lib/registry'
 check_volume_directory 'ro' '/homelab/redis-certs'
 check_volume_directory 'rw' '/homelab/logs/healthcheck'
 
+log INFO 'Waiting for Redis to be available'
+# shellcheck disable=SC2016
+if ! busybox timeout 90s busybox sh -c '
+    until healthcheck --endpoint "${1}" >/dev/null 2>&1; do
+        busybox sleep 1
+    done
+' sh '{url: "redis://redis", password: "${REDIS_PASSWORD}"}'; then
+    log ERROR 'Redis did not become available'
+    exit 1
+fi
+log INFO 'Redis is available'
+
 registry_config_input_file='/homelab/config.yml'
 registry_config_output_file='/homelab/tmpfs/config.yml'
 

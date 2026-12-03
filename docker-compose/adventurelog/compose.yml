@@ -50,6 +50,7 @@ services:
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app-backend/cron:/homelab/logs/cron:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app-backend/healthcheck:/homelab/logs/healthcheck:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app-backend/nginx:/var/log/nginx:rw
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/postgres.crt:/homelab/certs/postgres.crt:ro
 
   postgis:
     extends:

@@ -138,6 +138,8 @@ ENV APPLICATION_HOSTS="localhost,::1,127.0.0.1" \
     HOMELAB_CONTAINER_VARIANT="default" \
     MIN_MINUTES_SPENT_IN_CITY="60" \
     PATH="/usr/bin:/bin:/var/app/vendor/bundle/ruby/4.0.0/bin:${PATH}" \
+    PGSSLMODE="verify-full" \
+    PGSSLROOTCERT="/homelab/certs/postgres.crt" \
     PROMETHEUS_EXPORTER_ENABLED="true" \
     PROMETHEUS_EXPORTER_HOST="0.0.0.0" \
     PROMETHEUS_EXPORTER_PORT="9394" \
@@ -168,6 +170,6 @@ LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.version="1.0.0"
 USER homelab
 # hadolint ignore=DL3025
-HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{url: 'http://localhost:3000/api/v1/health', bodyJSON: '.status == \"ok\"'}" ]
+HEALTHCHECK --interval=10s --start-period=2m --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{url: 'http://localhost:3000/api/v1/health', bodyJSON: '.status == \"ok\"'}" ]
 ENTRYPOINT [ "/bin/sh", "/homelab/entrypoint.sh" ]
 CMD []

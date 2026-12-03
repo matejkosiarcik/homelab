@@ -25,6 +25,7 @@ services:
       - ${DOCKER_COMPOSE_APP_PATH}/app-data/app/watched:/var/app/tmp/imports/watched:rw
       # - ${DOCKER_COMPOSE_APP_PATH}/app-data/postgis:/dawarich_db_data:rw # TODO: Determine if necessary
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app-main/healthcheck:/homelab/logs/healthcheck:rw
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/postgres.crt:/homelab/certs/postgres.crt:ro
 
   app-sidekiq:
     extends:
@@ -54,6 +55,7 @@ services:
       - ${DOCKER_COMPOSE_APP_PATH}/app-data/app/storage:/var/app/storage:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-data/app/watched:/var/app/tmp/imports/watched:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app-sidekiq/healthcheck:/homelab/logs/healthcheck:rw
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/postgres.crt:/homelab/certs/postgres.crt:ro
 
   redis:
     extends:

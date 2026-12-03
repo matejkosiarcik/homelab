@@ -59,13 +59,13 @@ stop_children() {
 
     for child_pid in "${haproxy_pid}" "${stunnel_pid}"; do
         if [ -n "${child_pid}" ]; then
-            kill -TERM "${child_pid}" 2>'/dev/null' || :
+            kill -TERM "${child_pid}" 2>'/dev/null' || true
         fi
     done
 
     for child_pid in "${haproxy_pid}" "${stunnel_pid}"; do
         if [ -n "${child_pid}" ]; then
-            wait "${child_pid}" 2>'/dev/null' || :
+            wait "${child_pid}" 2>'/dev/null' || true
         fi
     done
 }
@@ -74,6 +74,21 @@ trap 'stop_children; exit 0' TERM INT
 
 '/docker-entrypoint.sh' &
 haproxy_pid="${!}"
+
+# Check Docker through HAProxy before exposing the TLS listener
+log INFO 'Waiting for the Docker API'
+# shellcheck disable=SC2016
+if ! busybox timeout 90s busybox sh -c '
+    until healthcheck --endpoint "${1}" >/dev/null 2>&1; do
+        busybox sleep 1
+    done
+' sh '{url: "http://127.0.0.1:2376/_ping", body: "OK"}'; then
+    log ERROR 'Docker API did not become available'
+    stop_children
+    exit 1
+fi
+log INFO 'Docker API is available'
+
 stunnel "${config_out}" &
 stunnel_pid="${!}"
 

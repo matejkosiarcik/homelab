@@ -200,6 +200,17 @@ write_certificator_users() {
     printf 'CERTBOT_HOMELAB_VIEWER_PASSWORD="%s"\n' "${certbot_homelab_viewer_password}" >>"${initial_output}/certificator.env"
 }
 
+write_postgres_cert() {
+    hostname="${1}"
+    outdir="${2}"
+
+    openssl req -new -x509 -newkey rsa:4096 -sha256 -days 3650 -nodes -text \
+        -out "${outdir}/postgres.crt" \
+        -keyout "${outdir}/postgres.key" \
+        -subj "/CN=${hostname}" \
+        -addext "subjectAltName=DNS:${hostname}"
+}
+
 write_mtls_ca() {
     role="${1}"
     hostname="${2}"
@@ -226,7 +237,7 @@ write_mtls_cert_for_server() {
     cp -R "${outdir}/." "${tmpdir2}/"
 
     # Create the stunnel server key and certificate request
-    openssl req -new -newkey rsa:4096 -noenc \
+    openssl req -new -newkey rsa:4096 -noenc -sha256 \
         -subj "/CN=${server_hostname}" \
         -addext 'basicConstraints=critical,CA:FALSE' \
         -addext 'keyUsage=critical,digitalSignature' \
@@ -257,7 +268,7 @@ write_mtls_cert_for_client() {
     cp -R "${outdir}/." "${tmpdir2}/"
 
     # Create the client key and certificate request
-    openssl req -new -newkey rsa:4096 -noenc \
+    openssl req -new -newkey rsa:4096 -noenc -sha256 \
         -subj "/CN=${client_hostname}" \
         -addext 'basicConstraints=critical,CA:FALSE' \
         -addext 'keyUsage=critical,digitalSignature' \
@@ -323,11 +334,6 @@ adventurelog)
     printf 'PGPASSWORD="%s"\n' "${postgis_password}" >>"${initial_output}/app-backend.env"
     printf 'POSTGRES_PASSWORD="%s"\n' "${postgis_password}" >>"${initial_output}/postgis.env"
     printf 'postgis,%s\n' "${postgis_password}" >>"${initial_output}/.secrets.csv"
-
-    openssl req -new -x509 -days 3650 -nodes -text -out "${tmpdir}/postgres-dev.crt" -keyout "${tmpdir}/postgres-dev.key" -subj '/CN=postgres'
-    load_secret ".${app_full_name_key}.postgis.ca_certificate" "dev=value=$(base64 <"${tmpdir}/postgres-dev.crt")" | base64 -d >"${initial_output}/postgres.crt"
-    load_secret ".${app_full_name_key}.postgis.ca_private_key" "dev=value=$(base64 <"${tmpdir}/postgres-dev.key")" | base64 -d >"${initial_output}/postgres.key"
-    rm -f "${tmpdir}/postgres-dev.crt" "${tmpdir}/postgres-dev.key"
 
     # Apache #
     write_default_proxy_users "${app_full_name_key}"
@@ -450,11 +456,6 @@ dawarich)
     printf 'DATABASE_PASSWORD="%s"\n' "${postgis_password}" >>"${initial_output}/app.env"
     printf 'POSTGRES_PASSWORD="%s"\n' "${postgis_password}" >>"${initial_output}/postgis.env"
     printf 'postgis,%s\n' "${postgis_password}" >>"${initial_output}/.secrets.csv"
-
-    openssl req -new -x509 -days 3650 -nodes -text -out "${tmpdir}/postgres-dev.crt" -keyout "${tmpdir}/postgres-dev.key" -subj '/CN=postgres'
-    load_secret ".${app_full_name_key}.postgis.ca_certificate" "dev=value=$(base64 <"${tmpdir}/postgres-dev.crt")" | base64 -d >"${initial_output}/postgres.crt"
-    load_secret ".${app_full_name_key}.postgis.ca_private_key" "dev=value=$(base64 <"${tmpdir}/postgres-dev.key")" | base64 -d >"${initial_output}/postgres.key"
-    rm -f "${tmpdir}/postgres-dev.crt" "${tmpdir}/postgres-dev.key"
 
     # Redis #
     printf 'REDIS_PASSWORD="%s"\n' "${redis_password}" >>"${initial_output}/redis.env"
@@ -582,9 +583,9 @@ dozzle)
     printf '        password: %s\n' "$(cat "${tmpdir}/homelab-test-password-encrypted.txt")" >>"${initial_output}/dozzle-users.yml"
 
     # Dozzle-agent key
-    openssl genpkey -algorithm RSA -out "${tmpdir}/key.pem" -pkeyopt rsa_keygen_bits:2048
-    openssl req -new -key "${tmpdir}/key.pem" -out "${tmpdir}/request.csr" -subj "/C=SK/ST=Slovakia/L=Bratislava/O=Homelab"
-    openssl x509 -req -in "${tmpdir}/request.csr" -signkey "${tmpdir}/key.pem" -out "${tmpdir}/cert.pem" -days 3650
+    openssl genpkey -algorithm RSA -out "${tmpdir}/key.pem" -pkeyopt rsa_keygen_bits:4096
+    openssl req -new -sha256 -key "${tmpdir}/key.pem" -out "${tmpdir}/request.csr" -subj "/C=SK/ST=Slovakia/L=Bratislava/O=Homelab"
+    openssl x509 -req -sha256 -in "${tmpdir}/request.csr" -signkey "${tmpdir}/key.pem" -out "${tmpdir}/cert.pem" -days 3650
     load_secret ".${app_full_name_key}.app.agent_key" "dev=value=$(base64 <"${tmpdir}/key.pem")" | base64 -d >"${initial_output}/dozzle-key.pem"
     load_secret ".${app_full_name_key}.app.agent_cert" "dev=value=$(base64 <"${tmpdir}/cert.pem")" | base64 -d >"${initial_output}/dozzle-cert.pem"
     rm -f "${tmpdir}/key.pem" "${tmpdir}/request.csr" "${tmpdir}/cert.pem"
@@ -608,9 +609,9 @@ dozzleagent)
     docker_sockguard_prometheus_password="$(load_secret ".${app_full_name_key}.docker_sockguard.prometheus_user" dev=default)"
 
     # App #
-    openssl genpkey -algorithm RSA -out "${tmpdir}/key.pem" -pkeyopt rsa_keygen_bits:2048
-    openssl req -new -key "${tmpdir}/key.pem" -out "${tmpdir}/request.csr" -subj "/C=SK/ST=Slovakia/L=Bratislava/O=Homelab"
-    openssl x509 -req -in "${tmpdir}/request.csr" -signkey "${tmpdir}/key.pem" -out "${tmpdir}/cert.pem" -days 3650
+    openssl genpkey -algorithm RSA -out "${tmpdir}/key.pem" -pkeyopt rsa_keygen_bits:4096
+    openssl req -new -sha256 -key "${tmpdir}/key.pem" -out "${tmpdir}/request.csr" -subj "/C=SK/ST=Slovakia/L=Bratislava/O=Homelab"
+    openssl x509 -req -sha256 -in "${tmpdir}/request.csr" -signkey "${tmpdir}/key.pem" -out "${tmpdir}/cert.pem" -days 3650
     load_secret ".dozzle.app.agent_key" "dev=value=$(base64 <"${tmpdir}/key.pem")" | base64 -d >"${initial_output}/dozzle-key.pem"
     load_secret ".dozzle.app.agent_cert" "dev=value=$(base64 <"${tmpdir}/cert.pem")" | base64 -d >"${initial_output}/dozzle-cert.pem"
     rm -f "${tmpdir}/key.pem" "${tmpdir}/request.csr" "${tmpdir}/cert.pem"
@@ -866,10 +867,6 @@ gitcache)
 
     # Postgres #
     printf 'POSTGRES_PASSWORD="%s"\n' "${postgres_password}" >>"${initial_output}/postgres.env"
-    openssl req -new -x509 -days 3650 -nodes -text -out "${tmpdir}/postgres-dev.crt" -keyout "${tmpdir}/postgres-dev.key" -subj '/CN=postgres'
-    load_secret ".${app_full_name_key}.postgres.ca_certificate" "dev=value=$(base64 <"${tmpdir}/postgres-dev.crt")" | base64 -d >"${initial_output}/postgres.crt"
-    load_secret ".${app_full_name_key}.postgres.ca_private_key" "dev=value=$(base64 <"${tmpdir}/postgres-dev.key")" | base64 -d >"${initial_output}/postgres.key"
-    rm -f "${tmpdir}/postgres-dev.crt" "${tmpdir}/postgres-dev.key"
 
     # Redis #
     printf 'REDIS_PASSWORD="%s"\n' "${redis_password}" >>"${initial_output}/redis.env"
@@ -1521,11 +1518,6 @@ planka)
     printf 'POSTGRES_PASSWORD="%s"\n' "${postgres_password}" >>"${initial_output}/postgres.env"
     printf 'postgres,%s\n' "${postgres_password}" >>"${initial_output}/.secrets.csv"
 
-    openssl req -new -x509 -days 3650 -nodes -text -out "${tmpdir}/postgres-dev.crt" -keyout "${tmpdir}/postgres-dev.key" -subj '/CN=postgres'
-    load_secret ".${app_full_name_key}.postgres.ca_certificate" "dev=value=$(base64 <"${tmpdir}/postgres-dev.crt")" | base64 -d >"${initial_output}/postgres.crt"
-    load_secret ".${app_full_name_key}.postgres.ca_private_key" "dev=value=$(base64 <"${tmpdir}/postgres-dev.key")" | base64 -d >"${initial_output}/postgres.key"
-    rm -f "${tmpdir}/postgres-dev.crt" "${tmpdir}/postgres-dev.key"
-
     # Apache #
     write_default_proxy_users "${app_full_name_key}"
 
@@ -1815,10 +1807,6 @@ reportportal)
     # Postgres #
     printf 'postgres,%s\n' "${postgres_password}" >>"${initial_output}/.secrets.csv"
     printf 'POSTGRES_PASSWORD="%s"\n' "${postgres_password}" >>"${initial_output}/postgres.env"
-    openssl req -new -x509 -days 3650 -nodes -text -out "${tmpdir}/postgres-dev.crt" -keyout "${tmpdir}/postgres-dev.key" -subj '/CN=postgres'
-    load_secret ".${app_full_name_key}.postgres.ca_certificate" "dev=value=$(base64 <"${tmpdir}/postgres-dev.crt")" | base64 -d >"${initial_output}/postgres.crt"
-    load_secret ".${app_full_name_key}.postgres.ca_private_key" "dev=value=$(base64 <"${tmpdir}/postgres-dev.key")" | base64 -d >"${initial_output}/postgres.key"
-    rm -f "${tmpdir}/postgres-dev.crt" "${tmpdir}/postgres-dev.key"
 
     # RabbitMQ
     printf 'rabbitmq,%s\n' "${rabbitmq_password}" >>"${initial_output}/.secrets.csv"
@@ -2097,6 +2085,18 @@ vikunja)
 *)
     log ERROR "$(printf 'Unknown app "%s" at "%s"' "${app_type}" "${app_dir_path}")"
     exit 1
+    ;;
+esac
+
+case "${app_type}" in
+adventurelog | dawarich)
+    write_postgres_cert postgis "${initial_output}"
+    ;;
+gitcache | planka | reportportal)
+    write_postgres_cert postgres "${initial_output}"
+    ;;
+*)
+    true
     ;;
 esac
 

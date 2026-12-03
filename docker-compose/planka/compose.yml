@@ -10,9 +10,6 @@ services:
     # Override:
     build:
       dockerfile: ./docker-images/planka/Dockerfile
-    depends_on:
-      postgres:
-        condition: service_healthy
     env_file:
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/app.env
     tmpfs:
