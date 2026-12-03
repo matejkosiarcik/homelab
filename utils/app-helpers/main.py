@@ -8,6 +8,7 @@ import logging
 import math
 import os
 import pty
+import random
 import re
 import shutil
 import subprocess
@@ -310,7 +311,8 @@ def get_docker_images_shasum(config: str) -> str:
                 encoding="utf-8",
             ).strip()
         except subprocess.CalledProcessError:
-            image_id = "N/A"
+            # Random fallback to force a negative comparison, if the image is not found locally
+            image_id = random.randbytes(64).hex()
         output.append(f"{image} {image_id}")
     return "\n".join(output)
 
