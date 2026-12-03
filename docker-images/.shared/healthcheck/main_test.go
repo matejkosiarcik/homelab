@@ -40,7 +40,7 @@ func TestEndpointArguments(t *testing.T) {
 		t.Fatal(err)
 	}
 	err = parser.Parse([]string{
-		"--endpoint", `{"url":"https://localhost/a","method":"POST","body":"","status":"200,204","insecure":true,"tlsServerCACert":"ca","tlsClientCert":"cert","tlsClientKey":"key","basicAuthUsername":"user","basicAuthPassword":"pass","basicAuthUsernameEnv":"USER_ENV","basicAuthPasswordEnv":"PASS_ENV"}`,
+		"--endpoint", `{"url":"https://localhost/a","method":"POST","body":"","status":"200,204","insecure":true,"tlsServerCACert":"ca","tlsClientCert":"cert","tlsClientKey":"key","basicAuthUsername":"user","basicAuthPassword":"pass"}`,
 		"--endpoint", `{"url":"http://localhost/b","bodyRegex":"ready","noRedirect":true,"maxRedirects":2}`,
 		"--endpoint", `{"url":"http://localhost/c","bodyJSON":".healthy"}`,
 		"--endpoint", `{"url":"process:///tail","processArgument":"/var/log/app.log"}`,
@@ -51,7 +51,7 @@ func TestEndpointArguments(t *testing.T) {
 	empty := ""
 	two := 2
 	want := []healthcheckArgs{
-		{URL: "https://localhost/a", Method: "POST", Body: &empty, Status: "200,204", Insecure: true, TLSServerCACert: "ca", TLSClientCert: "cert", TLSClientKey: "key", BasicAuthUsername: "user", BasicAuthPassword: "pass", BasicAuthUsernameEnv: "USER_ENV", BasicAuthPasswordEnv: "PASS_ENV"},
+		{URL: "https://localhost/a", Method: "POST", Body: &empty, Status: "200,204", Insecure: true, TLSServerCACert: "ca", TLSClientCert: "cert", TLSClientKey: "key", BasicAuthUsername: "user", BasicAuthPassword: "pass"},
 		{URL: "http://localhost/b", Method: "GET", BodyRegex: "ready", NoRedirect: true, MaxRedirects: &two},
 		{URL: "http://localhost/c", Method: "GET", BodyJSON: ".healthy"},
 		{URL: "process:///tail", Method: "GET", ProcessArgument: "/var/log/app.log"},
@@ -69,7 +69,7 @@ func TestYAMLEndpointArguments(t *testing.T) {
 		t.Fatal(err)
 	}
 	err = parser.Parse([]string{
-		"--endpoint", "url: http://localhost:${HEALTHCHECK_TEST_PORT}/health\nbodyJSON: .healthy == true\nnoRedirect: true\nmaxRedirects: 2\nbasicAuthUsernameEnv: USER_ENV\n",
+		"--endpoint", "url: http://localhost:${HEALTHCHECK_TEST_PORT}/health\nbodyJSON: .healthy == true\nnoRedirect: true\nmaxRedirects: 2\nbasicAuthUsername: USER_ENV\n",
 		"--endpoint", `{url: 'file:///status', body: ""}`,
 		"--endpoint", `{"url":"http://localhost/json","status":"200"}`,
 	})
@@ -79,7 +79,7 @@ func TestYAMLEndpointArguments(t *testing.T) {
 	empty := ""
 	two := 2
 	want := []healthcheckArgs{
-		{URL: "http://localhost:8080/health", Method: "GET", BodyJSON: ".healthy == true", NoRedirect: true, MaxRedirects: &two, BasicAuthUsernameEnv: "USER_ENV"},
+		{URL: "http://localhost:8080/health", Method: "GET", BodyJSON: ".healthy == true", NoRedirect: true, MaxRedirects: &two, BasicAuthUsername: "USER_ENV"},
 		{URL: "file:///status", Method: "GET", Body: &empty},
 		{URL: "http://localhost/json", Method: "GET", Status: "200"},
 	}
@@ -1297,5 +1297,39 @@ func TestValidateJSONBody(t *testing.T) {
 				t.Errorf("validateJSONBody() error = %v, want error containing %q", err, test.wantErr)
 			}
 		})
+	}
+}
+
+func TestHTTPBasicAuthEnvironmentExpansion(t *testing.T) {
+	t.Setenv("HEALTHCHECK_MISSING_742381", "")
+	if err := os.Unsetenv("HEALTHCHECK_MISSING_742381"); err != nil {
+		t.Fatal(err)
+	}
+	username := "test-user"
+	password := "p@ss:'\"#${LITERAL}\\value"
+	t.Setenv("HEALTHCHECK_HTTP_USER", username)
+	t.Setenv("HEALTHCHECK_HTTP_PASSWORD", password)
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		gotUser, gotPassword, ok := request.BasicAuth()
+		if !ok || gotUser != username || gotPassword != password {
+			writer.WriteHeader(http.StatusUnauthorized)
+			return
+		}
+		writer.WriteHeader(http.StatusOK)
+	}))
+	defer server.Close()
+	input := fmt.Sprintf(`{"url":%q,"basicAuthUsername":"${HEALTHCHECK_HTTP_USER}","basicAuthPassword":"${HEALTHCHECK_HTTP_PASSWORD}"}`, server.URL)
+	var endpoint healthcheckArgs
+	if err := endpoint.UnmarshalText([]byte(input)); err != nil {
+		t.Fatal(err)
+	}
+	if err := checkEndpoint(endpoint); err != nil {
+		t.Fatalf("HTTP Basic Auth with expanded credentials: %v", err)
+	}
+	for _, field := range []string{"basicAuthUsername", "basicAuthPassword"} {
+		input := fmt.Sprintf(`{"url":"https://localhost","%s":"${HEALTHCHECK_MISSING_742381}"}`, field)
+		if err := endpoint.UnmarshalText([]byte(input)); err == nil || !strings.Contains(err.Error(), field) {
+			t.Errorf("missing environment variable for %s: %v", field, err)
+		}
 	}
 }

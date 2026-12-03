@@ -134,4 +134,4 @@ LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.vendor="Matej Kosiarcik" \
     org.opencontainers.image.version="1.0.0"
 USER homelab
-HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{url: 'http://localhost:5000', basicAuthUsernameEnv: 'ServerOptions__Users__1__Username', basicAuthPasswordEnv: 'ServerOptions__Users__1__Password'}", "--endpoint", "{url: 'tcp://localhost:${ServerOptions__Port:-25}'}" ]
+HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{url: 'http://localhost:5000', basicAuthUsername: '${ServerOptions__Users__1__Username}', basicAuthPassword: '${ServerOptions__Users__1__Password}'}", "--endpoint", "{url: 'tcp://localhost:${ServerOptions__Port:-25}'}" ]

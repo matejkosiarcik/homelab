@@ -42,6 +42,14 @@ func TestSQLiteProbe(t *testing.T) {
 	if err := checkEndpoint(healthcheckArgs{URL: fileURL}); err != nil {
 		t.Fatalf("valid database: %v", err)
 	}
+	t.Setenv("PROBE_SQLITE_URL", fileURL)
+	var expanded healthcheckArgs
+	if err := expanded.UnmarshalText([]byte(`{"url":"${PROBE_SQLITE_URL}"}`)); err != nil {
+		t.Fatal(err)
+	}
+	if err := checkEndpoint(expanded); err != nil {
+		t.Fatalf("SQLite URL from environment: %v", err)
+	}
 	if err := os.WriteFile(path, []byte("not a database"), 0600); err != nil {
 		t.Fatal(err)
 	}
@@ -53,18 +61,26 @@ func TestSQLiteProbe(t *testing.T) {
 func TestS3Probe(t *testing.T) {
 	t.Setenv("PROBE_ACCESS", "access")
 	t.Setenv("PROBE_SECRET", "secret")
-	t.Setenv("PROBE_TOKEN", "token")
+	t.Setenv("PROBE_TOKEN", "token+/#: 'x'")
 	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != "HEAD" || r.URL.Path != "/my-bucket" || !strings.Contains(r.Header.Get("Authorization"), "Credential=access/") || r.Header.Get("X-Amz-Security-Token") != "token" {
+		if r.Method != "HEAD" || r.URL.Path != "/my-bucket" || !strings.Contains(r.Header.Get("Authorization"), "Credential=access/") || r.Header.Get("X-Amz-Security-Token") != "token+/#: 'x'" {
 			w.WriteHeader(http.StatusForbidden)
 			return
 		}
 		w.WriteHeader(http.StatusOK)
 	}))
 	defer server.Close()
-	endpoint := healthcheckArgs{URL: "s3://" + strings.TrimPrefix(server.URL, "https://") + "/my-bucket", Insecure: true, UsernameEnv: "PROBE_ACCESS", PasswordEnv: "PROBE_SECRET", S3SessionTokenEnv: "PROBE_TOKEN"}
+	endpoint := healthcheckArgs{URL: "s3://" + strings.TrimPrefix(server.URL, "https://") + "/my-bucket", Insecure: true, Username: "access", Password: "secret", S3SessionToken: "token+/#: 'x'"}
 	if err := checkEndpoint(endpoint); err != nil {
 		t.Fatalf("signed TLS request: %v", err)
+	}
+	var expanded healthcheckArgs
+	input := fmt.Sprintf("{url: %q, insecure: true, username: '${PROBE_ACCESS}', password: '${PROBE_SECRET}', s3SessionToken: '${PROBE_TOKEN}'}", endpoint.URL)
+	if err := expanded.UnmarshalText([]byte(input)); err != nil {
+		t.Fatal(err)
+	}
+	if err := checkEndpoint(expanded); err != nil {
+		t.Fatalf("expanded S3 session token: %v", err)
 	}
 	endpoint.Insecure = false
 	endpoint.TLS = true
@@ -95,11 +111,22 @@ func TestRedisProbeTLSAndAuthentication(t *testing.T) {
 		}
 	}()
 	t.Setenv("PROBE_REDIS_PASSWORD", "correct")
-	args := healthcheckArgs{URL: "rediss://" + listener.Addr().String() + "/2", TLSServerCACert: certs.caCertificatePath, TLSClientCert: certs.clientCertificatePath, TLSClientKey: certs.clientKeyPath, PasswordEnv: "PROBE_REDIS_PASSWORD"}
+	args := healthcheckArgs{URL: "rediss://" + listener.Addr().String() + "/2", TLSServerCACert: certs.caCertificatePath, TLSClientCert: certs.clientCertificatePath, TLSClientKey: certs.clientKeyPath, Password: "correct"}
 	if err := checkEndpoint(args); err != nil {
 		t.Fatalf("authenticated TLS Redis probe: %v", err)
 	}
-	t.Setenv("PROBE_REDIS_PASSWORD", "wrong")
+	t.Setenv("PROBE_REDIS_ADDRESS", listener.Addr().String())
+	t.Setenv("PROBE_REDIS_CA", certs.caCertificatePath)
+	t.Setenv("PROBE_REDIS_CLIENT_CERT", certs.clientCertificatePath)
+	t.Setenv("PROBE_REDIS_CLIENT_KEY", certs.clientKeyPath)
+	var expanded healthcheckArgs
+	if err := expanded.UnmarshalText([]byte(`{"url":"rediss://${PROBE_REDIS_ADDRESS}/2","password":"${PROBE_REDIS_PASSWORD}","tlsServerCACert":"${PROBE_REDIS_CA}","tlsClientCert":"${PROBE_REDIS_CLIENT_CERT}","tlsClientKey":"${PROBE_REDIS_CLIENT_KEY}","timeout":"${PROBE_REDIS_TIMEOUT:-2s}"}`)); err != nil {
+		t.Fatal(err)
+	}
+	if err := checkEndpoint(expanded); err != nil {
+		t.Fatalf("Redis probe using expanded settings: %v", err)
+	}
+	args.Password = "wrong"
 	if err := checkEndpoint(args); err == nil {
 		t.Fatal("wrong Redis password passed")
 	}
@@ -190,11 +217,11 @@ func TestPostgresProbeTLSAndAuthentication(t *testing.T) {
 		}
 	}()
 	t.Setenv("PROBE_POSTGRES_PASSWORD", "correct")
-	args := healthcheckArgs{URL: "postgres://" + listener.Addr().String() + "/database", Username: "test", PasswordEnv: "PROBE_POSTGRES_PASSWORD", TLSServerCACert: certs.caCertificatePath, TLSClientCert: certs.clientCertificatePath, TLSClientKey: certs.clientKeyPath}
+	args := healthcheckArgs{URL: "postgres://" + listener.Addr().String() + "/database", Username: "test", Password: "correct", TLSServerCACert: certs.caCertificatePath, TLSClientCert: certs.clientCertificatePath, TLSClientKey: certs.clientKeyPath}
 	if err := checkEndpoint(args); err != nil {
 		t.Fatalf("authenticated TLS PostgreSQL probe: %v", err)
 	}
-	t.Setenv("PROBE_POSTGRES_PASSWORD", "wrong")
+	args.Password = "wrong"
 	if err := checkEndpoint(args); err == nil {
 		t.Fatal("wrong PostgreSQL password passed")
 	}

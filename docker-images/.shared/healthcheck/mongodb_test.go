@@ -30,9 +30,8 @@ func TestMongoDBProbe(t *testing.T) {
 			go serveMongoProbe(connection, true)
 		}
 	}()
-	t.Setenv("PROBE_MONGO_PASSWORD", "correct")
 	args := healthcheckArgs{
-		URL: "mongodb://" + listener.Addr().String() + "/unifi", Username: "test", PasswordEnv: "PROBE_MONGO_PASSWORD",
+		URL: "mongodb://" + listener.Addr().String() + "/unifi", Username: "test", Password: "correct",
 		MongoAuthSource: "admin", TLSServerCACert: certs.caCertificatePath, TLSClientCert: certs.clientCertificatePath, TLSClientKey: certs.clientKeyPath, Timeout: "2s",
 	}
 	if err := checkEndpoint(args); err != nil {
@@ -45,24 +44,24 @@ func TestMongoDBProbe(t *testing.T) {
 	}
 	args.URL += "/unifi"
 	args.MongoAuthSource = "admin"
-	t.Setenv("PROBE_MONGO_PASSWORD", "incorrect")
+	args.Password = "incorrect"
 	if err := checkEndpoint(args); err == nil {
 		t.Fatal("incorrect MongoDB password passed")
 	}
-	t.Setenv("PROBE_MONGO_PASSWORD", "correct")
+	args.Password = "correct"
 	args.MongoAuthSource = "unifi"
 	if err := checkEndpoint(args); err == nil {
 		t.Fatal("incorrect authentication source passed")
 	}
 	args.MongoAuthSource = ""
 	args.MongoAuthMechanism = "MONGODB-X509"
-	args.PasswordEnv = ""
+	args.Password = ""
 	if err := checkEndpoint(args); err != nil {
 		t.Fatalf("MongoDB X.509 authentication: %v", err)
 	}
 	args.MongoAuthMechanism = ""
 	args.MongoAuthSource = "admin"
-	args.PasswordEnv = "PROBE_MONGO_PASSWORD"
+	args.Password = "correct"
 	args.TLSServerCACert = ""
 	if err := checkEndpoint(args); err == nil {
 		t.Fatal("untrusted MongoDB TLS certificate passed")

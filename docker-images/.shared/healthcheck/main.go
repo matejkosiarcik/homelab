@@ -42,36 +42,32 @@ var healthcheckLogFile = "/homelab/logs/healthcheck/healthcheck.log"
 
 const checkTimeout = 5 * time.Second
 
-var urlEnvironmentVariable = regexp.MustCompile(`\$\{([A-Za-z_][A-Za-z0-9_]*)(?::-([^}]*))?\}`)
+var endpointEnvironmentVariable = regexp.MustCompile(`\$\{([A-Za-z_][A-Za-z0-9_]*)(?::-([^}]*))?\}`)
 
 type healthcheckArgs struct {
-	URL                  string  `json:"url" yaml:"url"`
-	TLS                  bool    `json:"tls" yaml:"tls"`
-	Username             string  `json:"username" yaml:"username"`
-	Password             string  `json:"password" yaml:"password"`
-	UsernameEnv          string  `json:"usernameEnv" yaml:"usernameEnv"`
-	PasswordEnv          string  `json:"passwordEnv" yaml:"passwordEnv"`
-	MongoAuthSource      string  `json:"mongoAuthSource" yaml:"mongoAuthSource"`
-	MongoAuthMechanism   string  `json:"mongoAuthMechanism" yaml:"mongoAuthMechanism"`
-	S3Region             string  `json:"s3Region" yaml:"s3Region"`
-	S3SessionTokenEnv    string  `json:"s3SessionTokenEnv" yaml:"s3SessionTokenEnv"`
-	Method               string  `json:"method" yaml:"method"`
-	Body                 *string `json:"body" yaml:"body"`
-	BodyRegex            string  `json:"bodyRegex" yaml:"bodyRegex"`
-	BodyJSON             string  `json:"bodyJSON" yaml:"bodyJSON"`
-	Status               string  `json:"status" yaml:"status"`
-	Insecure             bool    `json:"insecure" yaml:"insecure"`
-	NoRedirect           bool    `json:"noRedirect" yaml:"noRedirect"`
-	MaxRedirects         *int    `json:"maxRedirects" yaml:"maxRedirects"`
-	Timeout              string  `json:"timeout" yaml:"timeout"`
-	ProcessArgument      string  `json:"processArgument" yaml:"processArgument"`
-	TLSServerCACert      string  `json:"tlsServerCACert" yaml:"tlsServerCACert"`
-	TLSClientCert        string  `json:"tlsClientCert" yaml:"tlsClientCert"`
-	TLSClientKey         string  `json:"tlsClientKey" yaml:"tlsClientKey"`
-	BasicAuthUsername    string  `json:"basicAuthUsername" yaml:"basicAuthUsername"`
-	BasicAuthPassword    string  `json:"basicAuthPassword" yaml:"basicAuthPassword"`
-	BasicAuthUsernameEnv string  `json:"basicAuthUsernameEnv" yaml:"basicAuthUsernameEnv"`
-	BasicAuthPasswordEnv string  `json:"basicAuthPasswordEnv" yaml:"basicAuthPasswordEnv"`
+	URL                string  `json:"url" yaml:"url"`
+	TLS                bool    `json:"tls" yaml:"tls"`
+	Username           string  `json:"username" yaml:"username"`
+	Password           string  `json:"password" yaml:"password"`
+	MongoAuthSource    string  `json:"mongoAuthSource" yaml:"mongoAuthSource"`
+	MongoAuthMechanism string  `json:"mongoAuthMechanism" yaml:"mongoAuthMechanism"`
+	S3Region           string  `json:"s3Region" yaml:"s3Region"`
+	S3SessionToken     string  `json:"s3SessionToken" yaml:"s3SessionToken"`
+	Method             string  `json:"method" yaml:"method"`
+	Body               *string `json:"body" yaml:"body"`
+	BodyRegex          string  `json:"bodyRegex" yaml:"bodyRegex"`
+	BodyJSON           string  `json:"bodyJSON" yaml:"bodyJSON"`
+	Status             string  `json:"status" yaml:"status"`
+	Insecure           bool    `json:"insecure" yaml:"insecure"`
+	NoRedirect         bool    `json:"noRedirect" yaml:"noRedirect"`
+	MaxRedirects       *int    `json:"maxRedirects" yaml:"maxRedirects"`
+	Timeout            string  `json:"timeout" yaml:"timeout"`
+	ProcessArgument    string  `json:"processArgument" yaml:"processArgument"`
+	TLSServerCACert    string  `json:"tlsServerCACert" yaml:"tlsServerCACert"`
+	TLSClientCert      string  `json:"tlsClientCert" yaml:"tlsClientCert"`
+	TLSClientKey       string  `json:"tlsClientKey" yaml:"tlsClientKey"`
+	BasicAuthUsername  string  `json:"basicAuthUsername" yaml:"basicAuthUsername"`
+	BasicAuthPassword  string  `json:"basicAuthPassword" yaml:"basicAuthPassword"`
 }
 
 type commandArgs struct {
@@ -85,11 +81,10 @@ func (commandArgs) Epilogue() string {
 		S3 URL                 s3://host:9000/bucket (path-style HeadBucket)
 		tls                    Enable TLS for postgres, redis, mysql, mariadb, mongodb, or s3 (rediss and TLS certificate options also enable TLS; default: false)
 		username, password     Database credentials or S3 access key and secret key; URL user info is also supported
-		usernameEnv, passwordEnv  Environment variable names for credentials instead of literal values or URL user info
 		mongoAuthSource        MongoDB authentication database (default: URL database, or admin)
 		mongoAuthMechanism     MongoDB authentication mechanism (default: SCRAM negotiation; supports MONGODB-X509)
 		s3Region               S3 signing region (default: us-east-1)
-		s3SessionTokenEnv      Environment variable containing an optional S3 session token
+		s3SessionToken         Optional S3 session token
 		method                 HTTP method (default: GET)
 		body                   Exact response or file body
 		bodyRegex              Regular expression for the response or file body
@@ -105,11 +100,12 @@ func (commandArgs) Epilogue() string {
 		tlsClientKey           PEM client private key path
 		basicAuthUsername      HTTP Basic Auth username
 		basicAuthPassword      HTTP Basic Auth password
-		basicAuthUsernameEnv   Environment variable containing the username
-		basicAuthPasswordEnv   Environment variable containing the password
 	Remote hosts must be localhost, 127.0.0.1, ::1, an RFC 1918 IPv4 address, a single-label name resolving to one of those addresses, or a subdomain of matejhome.com.
 	A cmd:// URL runs the command directly, with whitespace-separated arguments and shell-style quotes and escapes; shell operators are not interpreted.
 	Command URL environment variables are expanded within each argument after splitting.
+	For database and S3 probes, credential, TLS path, timeout, MongoDB, and S3 string fields also expand ${NAME} and ${NAME:-default}.
+	HTTP basicAuthUsername and basicAuthPassword support the same expansion.
+	Expansion is literal and not recursive; use credential fields for values containing URL-reserved characters.
 	Use at most one of body, bodyRegex, and bodyJSON per endpoint.`
 }
 
@@ -150,17 +146,42 @@ func (args *healthcheckArgs) UnmarshalText(data []byte) error {
 	if endpoint.URL == "" {
 		return errors.New("endpoint url is empty after environment expansion")
 	}
-	if endpoint.Method == "" {
-		endpoint.Method = http.MethodGet
+	settings := healthcheckArgs(endpoint)
+	if isDatabaseScheme(settings.URL) {
+		if err := expandDatabaseFields(&settings); err != nil {
+			return err
+		}
 	}
-	*args = healthcheckArgs(endpoint)
+	if isHTTPScheme(settings.URL) {
+		for _, field := range []struct {
+			name  string
+			value *string
+		}{
+			{"basicAuthUsername", &settings.BasicAuthUsername},
+			{"basicAuthPassword", &settings.BasicAuthPassword},
+		} {
+			value, err := expandEndpointVariables(*field.value, field.name)
+			if err != nil {
+				return err
+			}
+			*field.value = value
+		}
+	}
+	if settings.Method == "" {
+		settings.Method = http.MethodGet
+	}
+	*args = settings
 	return nil
 }
 
 func expandURLVariables(value string) (string, error) {
+	return expandEndpointVariables(value, "URL")
+}
+
+func expandEndpointVariables(value, field string) (string, error) {
 	var missingVariable string
-	expanded := urlEnvironmentVariable.ReplaceAllStringFunc(value, func(placeholder string) string {
-		parts := urlEnvironmentVariable.FindStringSubmatch(placeholder)
+	expanded := endpointEnvironmentVariable.ReplaceAllStringFunc(value, func(placeholder string) string {
+		parts := endpointEnvironmentVariable.FindStringSubmatch(placeholder)
 		value, exists := os.LookupEnv(parts[1])
 		if (!exists || value == "") && strings.Contains(placeholder, ":-") {
 			return parts[2]
@@ -171,9 +192,50 @@ func expandURLVariables(value string) (string, error) {
 		return value
 	})
 	if missingVariable != "" {
-		return "", fmt.Errorf("endpoint URL environment variable is unset: %s", missingVariable)
+		return "", fmt.Errorf("endpoint %s environment variable is unset: %s", field, missingVariable)
 	}
 	return expanded, nil
+}
+
+func isDatabaseScheme(endpointURL string) bool {
+	scheme, _, _ := strings.Cut(endpointURL, ":")
+	switch strings.ToLower(scheme) {
+	case "postgres", "postgresql", "redis", "rediss", "mysql", "mariadb", "mongodb", "s3", "sqlite":
+		return true
+	default:
+		return false
+	}
+}
+
+func isHTTPScheme(endpointURL string) bool {
+	scheme, _, _ := strings.Cut(endpointURL, ":")
+	return strings.EqualFold(scheme, "http") || strings.EqualFold(scheme, "https")
+}
+
+func expandDatabaseFields(args *healthcheckArgs) error {
+	fields := []struct {
+		name  string
+		value *string
+	}{
+		{"username", &args.Username},
+		{"password", &args.Password},
+		{"mongoAuthSource", &args.MongoAuthSource},
+		{"mongoAuthMechanism", &args.MongoAuthMechanism},
+		{"s3Region", &args.S3Region},
+		{"s3SessionToken", &args.S3SessionToken},
+		{"timeout", &args.Timeout},
+		{"tlsServerCACert", &args.TLSServerCACert},
+		{"tlsClientCert", &args.TLSClientCert},
+		{"tlsClientKey", &args.TLSClientKey},
+	}
+	for _, field := range fields {
+		value, err := expandEndpointVariables(*field.value, field.name)
+		if err != nil {
+			return err
+		}
+		*field.value = value
+	}
+	return nil
 }
 
 func isAllowedLocalAddress(address netip.Addr) bool {
@@ -674,34 +736,13 @@ func checkHTTP(ctx context.Context, args healthcheckArgs) error {
 		}
 		maxRedirects = *args.MaxRedirects
 	}
-	if args.BasicAuthUsername != "" && args.BasicAuthUsernameEnv != "" {
-		return errors.New("use only one of basicAuthUsername and basicAuthUsernameEnv")
-	}
-	if args.BasicAuthPassword != "" && args.BasicAuthPasswordEnv != "" {
-		return errors.New("use only one of basicAuthPassword and basicAuthPasswordEnv")
-	}
 	bodyValidator, err := newBodyValidator(args)
 	if err != nil {
 		return err
 	}
 
 	basicAuthUsername := args.BasicAuthUsername
-	if args.BasicAuthUsernameEnv != "" {
-		var exists bool
-		basicAuthUsername, exists = os.LookupEnv(args.BasicAuthUsernameEnv)
-		if !exists {
-			return fmt.Errorf("HTTP Basic Auth username environment variable is unset: %s", args.BasicAuthUsernameEnv)
-		}
-	}
-
 	basicAuthPassword := args.BasicAuthPassword
-	if args.BasicAuthPasswordEnv != "" {
-		var exists bool
-		basicAuthPassword, exists = os.LookupEnv(args.BasicAuthPasswordEnv)
-		if !exists {
-			return fmt.Errorf("HTTP Basic Auth password environment variable is unset: %s", args.BasicAuthPasswordEnv)
-		}
-	}
 
 	if (basicAuthUsername == "") != (basicAuthPassword == "") {
 		return errors.New("HTTP Basic Auth requires both a username and password")
@@ -985,31 +1026,11 @@ func main() {
 func probeCredentials(endpoint *url.URL, args healthcheckArgs) (string, string, error) {
 	username, password := args.Username, args.Password
 	if endpoint.User != nil {
-		if username != "" || password != "" || args.UsernameEnv != "" || args.PasswordEnv != "" {
+		if username != "" || password != "" {
 			return "", "", errors.New("URL credentials cannot be combined with credential fields")
 		}
 		username = endpoint.User.Username()
 		password, _ = endpoint.User.Password()
-	}
-	if args.UsernameEnv != "" {
-		if username != "" {
-			return "", "", errors.New("use only one of username and usernameEnv")
-		}
-		var exists bool
-		username, exists = os.LookupEnv(args.UsernameEnv)
-		if !exists {
-			return "", "", fmt.Errorf("username environment variable is unset: %s", args.UsernameEnv)
-		}
-	}
-	if args.PasswordEnv != "" {
-		if password != "" {
-			return "", "", errors.New("use only one of password and passwordEnv")
-		}
-		var exists bool
-		password, exists = os.LookupEnv(args.PasswordEnv)
-		if !exists {
-			return "", "", fmt.Errorf("password environment variable is unset: %s", args.PasswordEnv)
-		}
 	}
 	return username, password, nil
 }
@@ -1162,14 +1183,7 @@ func checkDatabase(ctx context.Context, endpoint *url.URL, args healthcheckArgs)
 		if (username == "") != (password == "") {
 			return errors.New("S3 requires both an access key and secret key")
 		}
-		token := ""
-		if args.S3SessionTokenEnv != "" {
-			var exists bool
-			token, exists = os.LookupEnv(args.S3SessionTokenEnv)
-			if !exists {
-				return fmt.Errorf("S3 session token environment variable is unset: %s", args.S3SessionTokenEnv)
-			}
-		}
+		token := args.S3SessionToken
 		if token != "" && username == "" {
 			return errors.New("S3 session token requires an access key and secret key")
 		}
