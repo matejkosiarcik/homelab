@@ -270,7 +270,7 @@ WORKDIR /workdir
 COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /etc/
 COPY --from=user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /etc/
 COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
-COPY --from=empty_dir --chown=homelab:homelab --chmod=1755 /output/empty.d/ /homelab/
+COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/
 COPY --from=config_4 --chown=homelab:homelab --chmod=0444 /output/unbound.conf /homelab/
 COPY --chown=homelab:homelab --chmod=0500 ./docker-images/unbound/app/entrypoint.sh /homelab/
 COPY --chown=homelab:homelab --chmod=0400 ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
@@ -292,8 +292,8 @@ COPY --from=busybox --chown=0:0 --chmod=0111 /output/bin/busybox /output/bin/
 COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/bin/
 COPY --from=unbound_build --chown=0:0 --chmod=0111 /output/unbound /output/unbound-checkconf /output/unbound-control /output/usr/bin/
 COPY --from=healthcheck_build --chown=0:0 --chmod=0111 /output/healthcheck /output/usr/bin/
-COPY --from=empty_dir --chown=homelab:homelab --chmod=1755 /output/empty.d/ /output/home/homelab/
-COPY --from=empty_dir --chown=homelab:homelab --chmod=1755 /output/empty.d/ /output/homelab/
+COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/home/homelab/
+COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 
 ### Final ###
