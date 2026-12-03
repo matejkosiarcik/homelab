@@ -51,6 +51,8 @@ services:
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app-backend/healthcheck:/homelab/logs/healthcheck:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app-backend/nginx:/var/log/nginx:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/postgres.crt:/homelab/certs/postgres.crt:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/postgres-client/client.crt:/homelab/certs/postgres-client.crt:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/postgres-client/client.key:/homelab/certs/postgres-client.key:ro
 
   postgis:
     extends:

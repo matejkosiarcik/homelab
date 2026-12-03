@@ -2101,6 +2101,21 @@ gitcache | planka | reportportal)
 esac
 
 case "${app_type}" in
+adventurelog | dawarich | gitcache | planka | reportportal)
+    write_mtls_ca client postgres "${initial_output}/postgres-client"
+    write_mtls_cert_for_client postgres "${initial_output}/postgres-client"
+    if [ "${app_type}" = reportportal ]; then
+        openssl pkcs8 -topk8 -inform PEM -outform DER -nocrypt \
+            -in "${initial_output}/postgres-client/client.key" \
+            -out "${initial_output}/postgres-client/client.pk8"
+    fi
+    ;;
+*)
+    true
+    ;;
+esac
+
+case "${app_type}" in
 dockerstats | dozzleagent | ntfy | pihole | renovatebot)
     mtls_server_dir='mtls/docker-socket-proxy/server'
     mtls_client_dir='mtls/docker-sockguard/client/docker-socket-proxy'

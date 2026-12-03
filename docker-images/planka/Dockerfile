@@ -61,15 +61,36 @@ RUN apk add --no-cache tzdata && \
 
 ### App ###
 
-FROM ghcr.io/plankanban/planka:2.3.1@sha256:f767ab97b878265ea1fff826867718d6ffa95dac04cd979fb5db82489806fb51 AS entrypoint
+FROM ghcr.io/plankanban/planka:2.3.1@sha256:f767ab97b878265ea1fff826867718d6ffa95dac04cd979fb5db82489806fb51 AS app
 USER root
 WORKDIR /workdir
+
+FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS entrypoint
+USER root
+WORKDIR /workdir
+COPY --from=app /usr/local/bin/docker-entrypoint.sh /usr/local/bin/
 COPY ./docker-images/planka/entrypoint-extra.sh /workdir/
 RUN mkdir -p '/output' && \
     head -n 1 '/usr/local/bin/docker-entrypoint.sh' >'/workdir/entrypoint-upstream-shebang.sh' && \
     tail -n +2 '/usr/local/bin/docker-entrypoint.sh' >'/workdir/entrypoint-upstream-rest.sh' && \
     cat '/workdir/entrypoint-upstream-shebang.sh' '/workdir/entrypoint-extra.sh' '/workdir/entrypoint-upstream-rest.sh' >'/output/entrypoint-final.sh' && \
     chmod u=rx,go= '/output/entrypoint-final.sh'
+
+FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS app_patch_dbconfig
+USER root
+WORKDIR /workdir
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_planka_patch_aptcache \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_planka_patch_aptlibcache \
+    apt-get update -qq && \
+    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
+        git >'/dev/null' && \
+    rm -rf /var/lib/apt/lists/*
+COPY ./docker-images/planka/postgres-tls.patch /workdir/
+COPY --from=app /app/utils/database-config.js /workdir/utils/database-config.js
+RUN git apply --check '/workdir/postgres-tls.patch' && \
+    git apply '/workdir/postgres-tls.patch' && \
+    mkdir -p '/output/utils' && \
+    cp -a '/workdir/utils/database-config.js' '/output/utils/'
 
 ### Prefinal ###
 
@@ -109,6 +130,8 @@ USER root
 RUN rm -rf '/usr/share/zoneinfo'
 ARG HOMELAB_APP_EXTERNAL_URL
 COPY --from=prefinal /output/ /
+# TODO: Remove this COPY, after making planned changes in unifying last stage, entrypoints, etc
+COPY --from=app_patch_dbconfig --chown=homelab:homelab --chmod=0400 /output/utils/database-config.js /app/utils/database-config.js
 ENV BASE_URL="${HOMELAB_APP_EXTERNAL_URL}" \
     DATABASE_PASSWORD="" \
     DEFAULT_ADMIN_EMAIL="" \

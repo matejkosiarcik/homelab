@@ -19,6 +19,8 @@ services:
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app/default:/app/logs:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app/healthcheck:/homelab/logs/healthcheck:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/postgres.crt:/homelab/certs/postgres.crt:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/postgres-client/client.crt:/homelab/certs/postgres-client.crt:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/postgres-client/client.key:/homelab/certs/postgres-client.key:ro
 
   certificator:
     extends:
