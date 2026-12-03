@@ -163,7 +163,7 @@ WORKDIR /workdir
 COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /etc/
 COPY --from=user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /etc/
 COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
-COPY --from=empty_dir --chown=homelab:homelab --chmod=1755 /output/empty.d/ /homelab/
+COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/
 COPY --from=config_2 --chown=homelab:homelab --chmod=0444 /output/config.yml /homelab/
 
 FROM scratch AS prefinal
@@ -183,8 +183,8 @@ COPY --from=gatus_app --chown=0:0 --chmod=0111 /output/gatus /output/usr/bin/
 COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/etc/ssl/certs/
 COPY --from=package_ca_certificates --chown=0:0 --chmod=0444 /etc/ssl/certs/ca-certificates.crt /output/etc/ssl/certs/
 COPY --from=healthcheck_build --chown=0:0 --chmod=0111 /output/healthcheck /output/usr/bin/
-COPY --from=empty_dir --chown=homelab:homelab --chmod=1755 /output/empty.d/ /output/home/homelab/
-COPY --from=empty_dir --chown=homelab:homelab --chmod=1755 /output/empty.d/ /output/homelab/
+COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/home/homelab/
+COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 
 ### Final ###

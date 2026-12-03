@@ -187,8 +187,8 @@ WORKDIR /workdir
 COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /etc/
 COPY --from=user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /etc/
 COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
-COPY --from=empty_dir --chown=homelab:homelab --chmod=1755 /output/empty.d/ /homelab/
-COPY --from=empty_dir --chown=homelab:homelab --chmod=1755 /output/empty.d/ /homelab/logs/
+COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/
+COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/logs/
 COPY --chown=homelab:homelab --chmod=0555 ./docker-images/.shared/cron-utils/cron-wrapper.sh /homelab/
 COPY --chown=homelab:homelab --chmod=0500 ./docker-images/renovatebot/entrypoint.sh /homelab/
 COPY --chown=homelab:homelab --chmod=0400 ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
@@ -212,10 +212,10 @@ COPY --from=package_ca_certificates --chown=0:0 --chmod=0444 /etc/ssl/certs/ca-c
 COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/bin/
 COPY --from=package_curl_final --chown=0:0 --chmod=0111 /output/curl /output/usr/bin/
 COPY --from=healthcheck_build --chown=0:0 --chmod=0111 /output/healthcheck /output/usr/bin/
-COPY --from=empty_dir --chown=homelab:homelab --chmod=1755 /output/empty.d/ /output/home/homelab/
-COPY --from=empty_dir --chown=homelab:homelab --chmod=1755 /output/empty.d/ /output/homelab/
+COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/home/homelab/
+COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
-COPY --from=empty_dir --chown=homelab:homelab --chmod=1755 /output/empty.d/ /output/usr/src/app/
+COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/usr/src/app/
 COPY --chown=homelab:homelab --chmod=0444 ./docker-images/renovatebot/config.js ./docker-images/renovatebot/test-config.js /output/usr/src/app/
 
 ### Final ###
