@@ -1,0 +1,110 @@
+title: TV
+
+views:
+  - title: TV
+    path: home
+    subview: true
+    back_path: /dashboard-main/home
+    cards:
+      - type: markdown
+        content: "## TV Box navigation"
+      - type: grid
+        columns: 3
+        square: true
+        cards:
+          - type: button
+            name: Back
+            icon: mdi:arrow-left
+            tap_action:
+              action: perform-action
+              perform_action: script.livingroom_tv_box_button_back
+          - type: button
+            name: Up
+            icon: mdi:arrow-up-bold
+            tap_action:
+              action: perform-action
+              perform_action: script.livingroom_tv_box_button_dpad_up
+          - type: button
+            name: Home
+            icon: mdi:home-outline
+            tap_action:
+              action: perform-action
+              perform_action: script.livingroom_tv_box_button_home
+          - type: button
+            name: Left
+            icon: mdi:arrow-left-bold
+            tap_action:
+              action: perform-action
+              perform_action: script.livingroom_tv_box_button_dpad_left
+          - type: button
+            name: Select
+            icon: mdi:circle
+            tap_action:
+              action: perform-action
+              perform_action: script.livingroom_tv_box_button_dpad_center
+          - type: button
+            name: Right
+            icon: mdi:arrow-right-bold
+            tap_action:
+              action: perform-action
+              perform_action: script.livingroom_tv_box_button_dpad_right
+          - type: button
+            show_icon: false
+            show_name: false
+            tap_action:
+              action: none
+          - type: button
+            name: Down
+            icon: mdi:arrow-down-bold
+            tap_action:
+              action: perform-action
+              perform_action: script.livingroom_tv_box_button_dpad_down
+          - type: button
+            show_icon: false
+            show_name: false
+            tap_action:
+              action: none
+
+      - type: markdown
+        content: "## TV volume"
+      - type: grid
+        columns: 3
+        square: false
+        cards:
+          - type: button
+            name: Volume Down
+            icon: mdi:volume-minus
+            tap_action:
+              action: perform-action
+              perform_action: script.livingroom_tv_button_volume_down
+          - type: button
+            name: Mute
+            icon: mdi:volume-off
+            tap_action:
+              action: perform-action
+              perform_action: script.livingroom_tv_button_mute
+          - type: button
+            name: Volume Up
+            icon: mdi:volume-plus
+            tap_action:
+              action: perform-action
+              perform_action: script.livingroom_tv_button_volume_up
+
+      - type: markdown
+        content: "## More controls"
+      - type: grid
+        columns: 2
+        square: false
+        cards:
+          - type: button
+            name: TCL TV
+            icon: mdi:television
+            tap_action:
+              action: navigate
+              navigation_path: /dashboard-living-room-detail-tcl-tv/home
+          - type: button
+            name: Xiaomi TV Box
+            icon: mdi:remote-tv
+            tap_action:
+              action: navigate
+              navigation_path: /dashboard-living-room-detail-xiaomi-tv-box/home

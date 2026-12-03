@@ -73,7 +73,7 @@ fi
 trap "rm -rf '/tmp/cron.lockdir'" EXIT
 
 # Run actual job
-cron_job_timeout="${HOMELAB_CRON_TIMEOUT-10m}"
+cron_job_timeout="${HOMELAB_CRON_TIMEOUT-15m}"
 (timeout "${cron_job_timeout}" sh '/homelab/main.sh' 2>&1 || printf '%s\n' "$?" >"${statusfile}") | tee -a "${logfile}" >&2
 
 # Send end-signal to healthchecks

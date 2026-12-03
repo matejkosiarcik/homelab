@@ -233,6 +233,7 @@ ENV HOME="/home/homelab" \
     HOMELAB_CRON_TIMEOUT="30m" \
     HOMELAB_CRON_SKIP_INITIAL="1" \
     HOMELAB_HEALTHCHECK_URL="" \
+    METADATA_SERVER_DETECTION="none" \
     PATH="/usr/bin:/bin:${PATH}" \
     RENOVATE_BASE_DIR="/tmp/renovate" \
     RENOVATE_CONFIG_FILE="/usr/src/app/config.js" \

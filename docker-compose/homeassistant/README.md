@@ -31,7 +31,14 @@
 
 Devices:
 
-| Device          | Name                 | ID                   | Network domain                   |
-|-----------------|----------------------|----------------------|----------------------------------|
-| TV (TCL)        | `Living Room TV`     | `living_room_tv`     | `livingroom-tv.matejhome.com`    |
-| TV Box (Xiaomi) | `Living Room TV Box` | `living_room_tv_box` | `livingroom-tvbox.matejhome.com` |
+| Device          | Integration Type  | Name                 | ID                   | Network domain                   |
+|-----------------|-------------------|----------------------|----------------------|----------------------------------|
+| TV (TCL 40V5C)  | Android TV Remote | `Living Room TV`     | `living_room_tv`     | `livingroom-tv.matejhome.com`    |
+| TV Box (Xiaomi) | Android TV Remote | `Living Room TV Box` | `living_room_tv_box` | `livingroom-tvbox.matejhome.com` |
+
+The TCL TV dashboard mirrors the Xiaomi TV Box controls and assumes the TV supports the
+[Android TV Remote integration](https://www.home-assistant.io/integrations/androidtv_remote/). Pair the TV with that
+integration using its network domain and the on-screen pairing code, and ensure the remote entity is named
+`remote.living_room_tv`. The dashboard also expects `media_player.living_room_tv` from a compatible media player
+integration. Set its entity ID in Home Assistant if necessary. Available commands and power-on behavior depend on the
+TV model, firmware, and active app.

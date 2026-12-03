@@ -1,6 +1,6 @@
 --- a/docker-entrypoint.sh
 +++ b/docker-entrypoint.sh
-@@ -2,11 +2,7 @@
+@@ -2,13 +2,9 @@
  
  mkdir -p /run/haproxy
  
@@ -12,4 +12,8 @@
 +BIND_PROTO="127.0.0.1:2376"
  
  sed -e "s/@@BIND_PROTO@@/${BIND_PROTO}/g" \
-     -e "s/@@TIMEOUT_CLIENT@@/${TIMEOUT_CLIENT:-10}m/g" \
+-    -e "s/@@TIMEOUT_CLIENT@@/${TIMEOUT_CLIENT:-10}m/g" \
+-    -e "s/@@TIMEOUT_SERVER@@/${TIMEOUT_SERVER:-10}m/g" \
++    -e "s/@@TIMEOUT_CLIENT@@/${TIMEOUT_CLIENT:-15}m/g" \
++    -e "s/@@TIMEOUT_SERVER@@/${TIMEOUT_SERVER:-15}m/g" \
+     /templates/haproxy.cfg > /run/haproxy/haproxy.cfg
