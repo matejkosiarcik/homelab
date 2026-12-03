@@ -3,12 +3,12 @@
 import argparse
 import collections
 import grp
-import hashlib
 import json
 import logging
 import math
 import os
 import pty
+import random
 import re
 import shutil
 import subprocess
@@ -305,24 +305,15 @@ def get_docker_images_shasum(config: str) -> str:
     output = []
     for image in image_names:
         try:
-            inspect_output = subprocess.check_output(
-                ["docker", "image", "inspect", image, "--format", "json"],
+            image_id = subprocess.check_output(
+                ["docker", "image", "inspect", image, "--format", "{{.Id}}"],
                 stderr=subprocess.DEVNULL,
                 encoding="utf-8",
-            )
-            layers_output = (
-                subprocess.check_output(
-                    ["jq", "-r", '(.[0].RootFS.Layers // ["N/A"])[]'],
-                    input=inspect_output,
-                    encoding="utf-8",
-                )
-                .replace("\n", " ")
-                .strip()
-            )
+            ).strip()
         except subprocess.CalledProcessError:
-            layers_output = "N/A"
-        sha = hashlib.sha1(layers_output.encode()).hexdigest()
-        output.append(f"{image} {sha}")
+            # Random fallback to force a negative comparison, if the image is not found locally
+            image_id = random.randbytes(64).hex()
+        output.append(f"{image} {image_id}")
     return "\n".join(output)
 
 
@@ -434,6 +425,7 @@ def run_with_spinner(
 
 
 def docker_build(main_config: MainConfig):
+    os.environ["SOURCE_DATE_EPOCH"] = "0"
     commands = ["docker", "buildx", "bake", *main_config.docker_buildx_bake_args]
     docker_log_file = log_dir / "docker-build.log"
     run_with_spinner(commands, "Building", "Build", docker_log_file, False)
@@ -539,7 +531,7 @@ def run_main_command(command: str, main_config: MainConfig):
         "plain",
         "--jobs",
         str(max(cpu_count // 2, 1)),
-        "--load",
+        "--set=*.output=type=docker,rewrite-timestamp=true",
         "--provenance=false",
         *(["--print"] if main_config.is_dryrun else []),
         *(["--pull"] if main_config.is_pull else []),
