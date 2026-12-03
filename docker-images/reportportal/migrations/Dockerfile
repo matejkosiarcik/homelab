@@ -118,8 +118,9 @@ ENV HOME="/home/homelab" \
     POSTGRES_PASSWORD="" \
     POSTGRES_PORT="5432" \
     POSTGRES_SERVER="postgres" \
-    POSTGRES_SSLMODE="require" \
+    POSTGRES_SSLMODE="verify-full" \
     POSTGRES_USER="postgres" \
+    SSL_CERT_FILE="/homelab/certs/postgres.crt" \
     TZ="UTC"
 
 ARG HOMELAB_APP_FULLNAME="placeholder" \

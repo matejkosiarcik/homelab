@@ -122,6 +122,7 @@ ENV AUDIT_LOGGER="OFF" \
     RP_DB_NAME="database" \
     RP_DB_PASS="" \
     RP_DB_PORT="5432" \
+    RP_DB_URL="jdbc:postgresql://postgres:5432/database?sslmode=verify-full&sslrootcert=/homelab/certs/postgres.crt" \
     RP_DB_USER="postgres" \
     RP_ENVIRONMENT_VARIABLE_ALLOW_DELETE_ACCOUNT="false" \
     RP_ENVIRONMENT_VARIABLE_PATTERN-ANALYSIS_BATCH-SIZE="100" \

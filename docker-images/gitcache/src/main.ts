@@ -34,6 +34,7 @@ const config = {
         password: process.env['PGPASSWORD']!,
         port: 5432,
         user: 'postgres',
+        ssl: { ca: fs.readFileSync('/homelab/certs/postgres.crt', 'utf8') },
     },
     expirationInterval: 43_200, // 12 hours in seconds
 };
@@ -122,7 +123,7 @@ async function waitForPostgres() {
                 host: config.postgres.host,
                 password: config.postgres.password,
                 port: config.postgres.port,
-                ssl: { rejectUnauthorized: false }, // TODO: Pass in custom CA certificate
+                ssl: config.postgres.ssl,
             });
             await client.connect();
             await client.end();
@@ -148,7 +149,7 @@ const sequelize = new Sequelize({
     password: config.postgres.password,
     port: config.postgres.port,
     user: config.postgres.user,
-    ssl: { rejectUnauthorized: false }, // TODO: Pass in custom CA certificate
+    ssl: config.postgres.ssl,
 });
 class CachedChunk extends Model {
     declare row: number;
@@ -189,7 +190,6 @@ CachedChunk.init(
 );
 await sequelize.sync();
 
-// TODO: Improve Postgres SSL - Provide custom CA certificate
 // TODO: Check if authorized and non-authorized git queries are cached separately
 
 type CachedMetadata = {
@@ -379,7 +379,7 @@ async function streamFromCache(key: string, response: Response) {
         host: config.postgres.host,
         password: config.postgres.password,
         port: config.postgres.port,
-        ssl: { rejectUnauthorized: false }, // TODO: Pass in custom CA certificate
+        ssl: config.postgres.ssl,
     });
 
     await pgClient.connect();
