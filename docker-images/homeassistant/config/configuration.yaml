@@ -144,5 +144,4 @@ recorder:
       - input_text.livingroom_tv_text
       - input_text.livingroom_tv_box_text
 
-
 script: !include_dir_merge_named scripts/
