@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/tls"
 	"crypto/x509"
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -24,8 +25,17 @@ import (
 	"time"
 
 	"github.com/alexflint/go-arg"
+	"github.com/aws/aws-sdk-go-v2/aws"
+	"github.com/aws/aws-sdk-go-v2/credentials"
+	"github.com/aws/aws-sdk-go-v2/service/s3"
+	mysql "github.com/go-sql-driver/mysql"
 	"github.com/itchyny/gojq"
+	"github.com/jackc/pgx/v5"
+	"github.com/redis/go-redis/v9"
+	"go.mongodb.org/mongo-driver/v2/mongo"
+	"go.mongodb.org/mongo-driver/v2/mongo/options"
 	"gopkg.in/yaml.v3"
+	_ "modernc.org/sqlite"
 )
 
 var healthcheckLogFile = "/homelab/logs/healthcheck/healthcheck.log"
@@ -36,6 +46,15 @@ var urlEnvironmentVariable = regexp.MustCompile(`\$\{([A-Za-z_][A-Za-z0-9_]*)(?:
 
 type healthcheckArgs struct {
 	URL                  string  `json:"url" yaml:"url"`
+	TLS                  bool    `json:"tls" yaml:"tls"`
+	Username             string  `json:"username" yaml:"username"`
+	Password             string  `json:"password" yaml:"password"`
+	UsernameEnv          string  `json:"usernameEnv" yaml:"usernameEnv"`
+	PasswordEnv          string  `json:"passwordEnv" yaml:"passwordEnv"`
+	MongoAuthSource      string  `json:"mongoAuthSource" yaml:"mongoAuthSource"`
+	MongoAuthMechanism   string  `json:"mongoAuthMechanism" yaml:"mongoAuthMechanism"`
+	S3Region             string  `json:"s3Region" yaml:"s3Region"`
+	S3SessionTokenEnv    string  `json:"s3SessionTokenEnv" yaml:"s3SessionTokenEnv"`
 	Method               string  `json:"method" yaml:"method"`
 	Body                 *string `json:"body" yaml:"body"`
 	BodyRegex            string  `json:"bodyRegex" yaml:"bodyRegex"`
@@ -61,7 +80,16 @@ type commandArgs struct {
 
 func (commandArgs) Epilogue() string {
 	return `Endpoint JSON or YAML fields:
-		url                    Required cmd, file, http, https, tcp, tcpl, udpl, or process URL; expands ${NAME} and ${NAME:-default}
+		url                    Required cmd, file, http, https, tcp, tcpl, udpl, process, postgres, postgresql, redis, rediss, mysql, mariadb, mongodb, s3, or sqlite URL; expands ${NAME} and ${NAME:-default}
+		Database URLs          postgres://host:5432/database, redis://host:6379/0, mysql://host:3306/database, mongodb://host:27017/database, sqlite:///absolute/path
+		S3 URL                 s3://host:9000/bucket (path-style HeadBucket)
+		tls                    Enable TLS for postgres, redis, mysql, mariadb, mongodb, or s3 (rediss and TLS certificate options also enable TLS; default: false)
+		username, password     Database credentials or S3 access key and secret key; URL user info is also supported
+		usernameEnv, passwordEnv  Environment variable names for credentials instead of literal values or URL user info
+		mongoAuthSource        MongoDB authentication database (default: URL database, or admin)
+		mongoAuthMechanism     MongoDB authentication mechanism (default: SCRAM negotiation; supports MONGODB-X509)
+		s3Region               S3 signing region (default: us-east-1)
+		s3SessionTokenEnv      Environment variable containing an optional S3 session token
 		method                 HTTP method (default: GET)
 		body                   Exact response or file body
 		bodyRegex              Regular expression for the response or file body
@@ -883,6 +911,8 @@ func checkEndpointWithContext(ctx context.Context, args healthcheckArgs) error {
 	}
 
 	switch strings.ToLower(endpoint.Scheme) {
+	case "postgres", "postgresql", "redis", "rediss", "mysql", "mariadb", "mongodb", "s3", "sqlite":
+		return checkDatabase(ctx, endpoint, args)
 	case "file":
 		return checkFile(args)
 	case "tcp":
@@ -896,7 +926,7 @@ func checkEndpointWithContext(ctx context.Context, args healthcheckArgs) error {
 	case "http", "https":
 		return checkHTTP(ctx, args)
 	default:
-		return fmt.Errorf("unsupported URL protocol %q; use cmd, file, http, https, tcp, tcpl, udpl, or process", endpoint.Scheme)
+		return fmt.Errorf("unsupported URL protocol %q; use cmd, file, http, https, tcp, tcpl, udpl, process, postgres, postgresql, redis, rediss, mysql, mariadb, mongodb, s3, or sqlite", endpoint.Scheme)
 	}
 }
 
@@ -950,4 +980,241 @@ func main() {
 	}
 
 	log("INFO", "Success")
+}
+
+func probeCredentials(endpoint *url.URL, args healthcheckArgs) (string, string, error) {
+	username, password := args.Username, args.Password
+	if endpoint.User != nil {
+		if username != "" || password != "" || args.UsernameEnv != "" || args.PasswordEnv != "" {
+			return "", "", errors.New("URL credentials cannot be combined with credential fields")
+		}
+		username = endpoint.User.Username()
+		password, _ = endpoint.User.Password()
+	}
+	if args.UsernameEnv != "" {
+		if username != "" {
+			return "", "", errors.New("use only one of username and usernameEnv")
+		}
+		var exists bool
+		username, exists = os.LookupEnv(args.UsernameEnv)
+		if !exists {
+			return "", "", fmt.Errorf("username environment variable is unset: %s", args.UsernameEnv)
+		}
+	}
+	if args.PasswordEnv != "" {
+		if password != "" {
+			return "", "", errors.New("use only one of password and passwordEnv")
+		}
+		var exists bool
+		password, exists = os.LookupEnv(args.PasswordEnv)
+		if !exists {
+			return "", "", fmt.Errorf("password environment variable is unset: %s", args.PasswordEnv)
+		}
+	}
+	return username, password, nil
+}
+
+func checkDatabase(ctx context.Context, endpoint *url.URL, args healthcheckArgs) error {
+	scheme := strings.ToLower(endpoint.Scheme)
+	if endpoint.RawQuery != "" || endpoint.ForceQuery || endpoint.Fragment != "" || endpoint.Opaque != "" {
+		return errors.New("probe URL must not contain a query or fragment")
+	}
+	if scheme == "sqlite" {
+		if endpoint.Host != "" || endpoint.User != nil || !filepath.IsAbs(endpoint.Path) {
+			return errors.New("SQLite URL must contain only an absolute file path")
+		}
+		return checkSQLite(ctx, endpoint.Path)
+	}
+	if endpoint.Hostname() == "" {
+		return errors.New("probe URL must include a host")
+	}
+	if err := validateNetworkHost(endpoint.Hostname()); err != nil {
+		return err
+	}
+	if strings.Contains(strings.TrimPrefix(endpoint.Path, "/"), "/") {
+		return errors.New("probe URL path must contain at most one database or bucket name")
+	}
+	username, password, err := probeCredentials(endpoint, args)
+	if err != nil {
+		return err
+	}
+	useTLS := args.TLS || scheme == "rediss" || args.Insecure || args.TLSServerCACert != "" || args.TLSClientCert != "" || args.TLSClientKey != ""
+	tlsConfig, err := tlsClientConfig(args)
+	if err != nil {
+		return fmt.Errorf("configuring TLS: %w", err)
+	}
+	if useTLS && tlsConfig == nil {
+		tlsConfig = &tls.Config{}
+	}
+	if useTLS {
+		tlsConfig.ServerName = endpoint.Hostname()
+	}
+	port := endpoint.Port()
+	if port == "" {
+		switch scheme {
+		case "postgres", "postgresql":
+			port = "5432"
+		case "redis", "rediss":
+			port = "6379"
+		case "mysql", "mariadb":
+			port = "3306"
+		case "mongodb":
+			port = "27017"
+		case "s3":
+			if useTLS {
+				port = "443"
+			} else {
+				port = "80"
+			}
+		}
+	}
+	portNumber, err := strconv.Atoi(port)
+	if err != nil || portNumber < 1 || portNumber > 65535 {
+		return errors.New("probe URL must contain a valid port")
+	}
+	address := net.JoinHostPort(endpoint.Hostname(), port)
+	name := strings.TrimPrefix(endpoint.Path, "/")
+	switch scheme {
+	case "postgres", "postgresql":
+		config, err := pgx.ParseConfig("host=localhost sslmode=disable")
+		if err != nil {
+			return err
+		}
+		config.Host, config.Port = endpoint.Hostname(), uint16(portNumber)
+		config.User, config.Password, config.Database = username, password, name
+		config.TLSConfig, config.Fallbacks, config.DialFunc = tlsConfig, nil, dialAllowedContext
+		config.LookupFunc = func(_ context.Context, host string) ([]string, error) { return []string{host}, nil }
+		connection, err := pgx.ConnectConfig(ctx, config)
+		if err != nil {
+			return fmt.Errorf("connecting to PostgreSQL: %w", err)
+		}
+		defer func() { _ = connection.Close(context.Background()) }()
+		return connection.Ping(ctx)
+	case "redis", "rediss":
+		database := 0
+		if name != "" {
+			database, err = strconv.Atoi(name)
+			if err != nil || database < 0 {
+				return errors.New("Redis database must be a nonnegative integer")
+			}
+		}
+		dial := func(ctx context.Context, network, address string) (net.Conn, error) {
+			connection, err := dialAllowedContext(ctx, network, address)
+			if err != nil || tlsConfig == nil {
+				return connection, err
+			}
+			tlsConnection := tls.Client(connection, tlsConfig)
+			if err := tlsConnection.HandshakeContext(ctx); err != nil {
+				_ = connection.Close()
+				return nil, err
+			}
+			return tlsConnection, nil
+		}
+		client := redis.NewClient(&redis.Options{Addr: address, Username: username, Password: password, DB: database, Dialer: dial, MaxRetries: -1})
+		defer func() { _ = client.Close() }()
+		return client.Ping(ctx).Err()
+	case "mysql", "mariadb":
+		config := mysql.NewConfig()
+		config.Net, config.Addr, config.User, config.Passwd, config.DBName = "tcp", address, username, password, name
+		config.TLS, config.DialFunc = tlsConfig, dialAllowedContext
+		connector, err := mysql.NewConnector(config)
+		if err != nil {
+			return fmt.Errorf("configuring MySQL: %w", err)
+		}
+		db := sql.OpenDB(connector)
+		defer func() { _ = db.Close() }()
+		return db.PingContext(ctx)
+	case "mongodb":
+		authSource := args.MongoAuthSource
+		if authSource == "" && args.MongoAuthMechanism != "MONGODB-X509" {
+			authSource = name
+			if authSource == "" {
+				authSource = "admin"
+			}
+		}
+		if args.MongoAuthMechanism != "" && args.MongoAuthMechanism != "SCRAM-SHA-1" && args.MongoAuthMechanism != "SCRAM-SHA-256" && args.MongoAuthMechanism != "MONGODB-X509" {
+			return errors.New("unsupported MongoDB authentication mechanism")
+		}
+		if args.MongoAuthMechanism == "MONGODB-X509" && (!useTLS || args.TLSClientCert == "" || password != "") {
+			return errors.New("MongoDB X.509 authentication requires TLS and a client certificate, and does not use a password")
+		}
+		clientOptions := options.Client().SetHosts([]string{address}).SetDirect(true).SetDialer(mongoAllowedDialer{}).SetTLSConfig(tlsConfig)
+		if username != "" || password != "" || args.MongoAuthMechanism != "" {
+			clientOptions.SetAuth(options.Credential{Username: username, Password: password, AuthSource: authSource, AuthMechanism: args.MongoAuthMechanism})
+		}
+		client, err := mongo.Connect(clientOptions)
+		if err != nil {
+			return fmt.Errorf("configuring MongoDB: %w", err)
+		}
+		defer func() {
+			disconnectContext, cancel := context.WithTimeout(context.Background(), time.Second)
+			defer cancel()
+			_ = client.Disconnect(disconnectContext)
+		}()
+		if err := client.Ping(ctx, nil); err != nil {
+			return fmt.Errorf("pinging MongoDB: %w", err)
+		}
+		return nil
+	case "s3":
+		if name == "" {
+			return errors.New("S3 URL must include a bucket name")
+		}
+		if (username == "") != (password == "") {
+			return errors.New("S3 requires both an access key and secret key")
+		}
+		token := ""
+		if args.S3SessionTokenEnv != "" {
+			var exists bool
+			token, exists = os.LookupEnv(args.S3SessionTokenEnv)
+			if !exists {
+				return fmt.Errorf("S3 session token environment variable is unset: %s", args.S3SessionTokenEnv)
+			}
+		}
+		if token != "" && username == "" {
+			return errors.New("S3 session token requires an access key and secret key")
+		}
+		region := args.S3Region
+		if region == "" {
+			region = "us-east-1"
+		}
+		transport := &http.Transport{TLSClientConfig: tlsConfig, DialContext: dialAllowedContext}
+		defer transport.CloseIdleConnections()
+		httpClient := &http.Client{Transport: transport, CheckRedirect: func(*http.Request, []*http.Request) error { return errors.New("S3 redirects are not allowed") }}
+		var provider aws.CredentialsProvider = aws.AnonymousCredentials{}
+		if username != "" {
+			provider = credentials.NewStaticCredentialsProvider(username, password, token)
+		}
+		protocol := "http"
+		if useTLS {
+			protocol = "https"
+		}
+		baseEndpoint := protocol + "://" + address
+		client := s3.New(s3.Options{Region: region, Credentials: provider, HTTPClient: httpClient, BaseEndpoint: &baseEndpoint, UsePathStyle: true, RetryMaxAttempts: 1})
+		_, err := client.HeadBucket(ctx, &s3.HeadBucketInput{Bucket: &name})
+		return err
+	}
+	return errors.New("unsupported database probe")
+}
+
+func checkSQLite(ctx context.Context, path string) error {
+	fileURL := url.URL{Scheme: "file", Path: path, RawQuery: "mode=ro"}
+	db, err := sql.Open("sqlite", fileURL.String())
+	if err != nil {
+		return fmt.Errorf("opening SQLite database: %w", err)
+	}
+	defer func() { _ = db.Close() }()
+	var result string
+	if err := db.QueryRowContext(ctx, "PRAGMA quick_check(1)").Scan(&result); err != nil {
+		return fmt.Errorf("checking SQLite database: %w", err)
+	}
+	if result != "ok" {
+		return fmt.Errorf("SQLite integrity check failed: %s", result)
+	}
+	return nil
+}
+
+type mongoAllowedDialer struct{}
+
+func (mongoAllowedDialer) DialContext(ctx context.Context, network, address string) (net.Conn, error) {
+	return dialAllowedContext(ctx, network, address)
 }
