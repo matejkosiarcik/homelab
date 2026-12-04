@@ -127,7 +127,7 @@ async function waitForPostgres() {
                 host: config.postgres.host,
                 password: config.postgres.password,
                 port: config.postgres.port,
-                ssl: config.postgres.ssl,
+                ssl: { ...config.postgres.ssl },
             });
             await client.connect();
             await client.end();
@@ -383,7 +383,7 @@ async function streamFromCache(key: string, response: Response) {
         host: config.postgres.host,
         password: config.postgres.password,
         port: config.postgres.port,
-        ssl: config.postgres.ssl,
+        ssl: { ...config.postgres.ssl },
     });
 
     await pgClient.connect();
