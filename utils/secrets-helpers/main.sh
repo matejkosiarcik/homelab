@@ -98,6 +98,23 @@ load_secret() {
 
     if [ "${GITHUB_ACTIONS:-}" = 'true' ] || [ "${CIRCLECI:-}" = 'true' ] || [ "${CI:-}" = '1' ] || [ "${CI:-}" = 'true' ]; then
         main_secret='N/A'
+
+        # Add fallback for Dozzle private key/certificate for CI/CD pipelines
+        if [ "${1}" = '.dozzle.agent.key' ]; then
+            tmpdir_dozzle_agent_cert="$(mktemp -d "${tmpdir}/dozzle-agent.XXXXXX")"
+            openssl genpkey -algorithm RSA -out "${tmpdir_dozzle_agent_cert}/key.pem" -pkeyopt rsa_keygen_bits:4096
+            openssl req -new -sha256 -key "${tmpdir_dozzle_agent_cert}/key.pem" -out "${tmpdir_dozzle_agent_cert}/request.csr" -subj "/C=SK/ST=Slovakia/L=Bratislava/O=Homelab"
+            openssl x509 -req -sha256 -in "${tmpdir_dozzle_agent_cert}/request.csr" -signkey "${tmpdir_dozzle_agent_cert}/key.pem" -out "${tmpdir_dozzle_agent_cert}/cert.pem" -days 3650
+            main_secret="$(base64 <"${tmpdir_dozzle_agent_cert}/key.pem")"
+            rm -rf "${tmpdir_dozzle_agent_cert}"
+        elif [ "${1}" = '.dozzle.agent.cert' ]; then
+            tmpdir_dozzle_agent_cert="$(mktemp -d "${tmpdir}/dozzle-agent.XXXXXX")"
+            openssl genpkey -algorithm RSA -out "${tmpdir_dozzle_agent_cert}/key.pem" -pkeyopt rsa_keygen_bits:4096
+            openssl req -new -sha256 -key "${tmpdir_dozzle_agent_cert}/key.pem" -out "${tmpdir_dozzle_agent_cert}/request.csr" -subj "/C=SK/ST=Slovakia/L=Bratislava/O=Homelab"
+            openssl x509 -req -sha256 -in "${tmpdir_dozzle_agent_cert}/request.csr" -signkey "${tmpdir_dozzle_agent_cert}/key.pem" -out "${tmpdir_dozzle_agent_cert}/cert.pem" -days 3650
+            main_secret="$(base64 <"${tmpdir_dozzle_agent_cert}/cert.pem")"
+            rm -rf "${tmpdir_dozzle_agent_cert}"
+        fi
     else
         main_secret="$(sops --decrypt --config "${git_root_dir}/secrets/.sops.yml" "${git_root_dir}/secrets/secrets.enc.yml" | yq -r "${1}")"
         if [ "${main_secret}" = '' ] || [ "${main_secret}" = 'null' ] || [ "${main_secret}" = 'undefined' ]; then
@@ -582,16 +599,9 @@ dozzle)
     printf '        name: homelab-test\n' >>"${initial_output}/dozzle-users.yml"
     printf '        password: %s\n' "$(cat "${tmpdir}/homelab-test-password-encrypted.txt")" >>"${initial_output}/dozzle-users.yml"
 
-    # Dozzle-agent key
-    openssl genpkey -algorithm RSA -out "${tmpdir}/key.pem" -pkeyopt rsa_keygen_bits:4096
-    openssl req -new -sha256 -key "${tmpdir}/key.pem" -out "${tmpdir}/request.csr" -subj "/C=SK/ST=Slovakia/L=Bratislava/O=Homelab"
-    openssl x509 -req -sha256 -in "${tmpdir}/request.csr" -signkey "${tmpdir}/key.pem" -out "${tmpdir}/cert.pem" -days 3650
-    load_secret ".${app_full_name_key}.app.agent_key" "dev=value=$(base64 <"${tmpdir}/key.pem")" | base64 -d >"${initial_output}/dozzle-key.pem"
-    load_secret ".${app_full_name_key}.app.agent_cert" "dev=value=$(base64 <"${tmpdir}/cert.pem")" | base64 -d >"${initial_output}/dozzle-cert.pem"
-    rm -f "${tmpdir}/key.pem" "${tmpdir}/request.csr" "${tmpdir}/cert.pem"
-    # Use real keys for connecting to real agents when debugging:
-    # load_secret ".${app_full_name_key}.app.agent_key" "dev=real" | base64 -d >"${initial_output}/dozzle-key.pem"
-    # load_secret ".${app_full_name_key}.app.agent_cert" "dev=real" | base64 -d >"${initial_output}/dozzle-cert.pem"
+    # Dozzle-agent #
+    load_secret ".${app_full_name_key}.agent.key" "dev=real" | base64 -d >"${initial_output}/dozzle-key.pem"
+    load_secret ".${app_full_name_key}.agent.cert" "dev=real" | base64 -d >"${initial_output}/dozzle-cert.pem"
 
     # Apache #
     write_default_proxy_users "${app_full_name_key}"
@@ -612,8 +622,8 @@ dozzleagent)
     openssl genpkey -algorithm RSA -out "${tmpdir}/key.pem" -pkeyopt rsa_keygen_bits:4096
     openssl req -new -sha256 -key "${tmpdir}/key.pem" -out "${tmpdir}/request.csr" -subj "/C=SK/ST=Slovakia/L=Bratislava/O=Homelab"
     openssl x509 -req -sha256 -in "${tmpdir}/request.csr" -signkey "${tmpdir}/key.pem" -out "${tmpdir}/cert.pem" -days 3650
-    load_secret ".dozzle.app.agent_key" "dev=value=$(base64 <"${tmpdir}/key.pem")" | base64 -d >"${initial_output}/dozzle-key.pem"
-    load_secret ".dozzle.app.agent_cert" "dev=value=$(base64 <"${tmpdir}/cert.pem")" | base64 -d >"${initial_output}/dozzle-cert.pem"
+    load_secret ".dozzle.agent.key" "dev=value=$(base64 <"${tmpdir}/key.pem")" | base64 -d >"${initial_output}/dozzle-key.pem"
+    load_secret ".dozzle.agent.cert" "dev=value=$(base64 <"${tmpdir}/cert.pem")" | base64 -d >"${initial_output}/dozzle-cert.pem"
     rm -f "${tmpdir}/key.pem" "${tmpdir}/request.csr" "${tmpdir}/cert.pem"
 
     # Docker Sockguard #
