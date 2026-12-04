@@ -71,5 +71,5 @@ RUN arduino-cli core update-index && \
     xargs -n1 arduino-cli lib install <'./libraries.txt' && \
     arduino-cli compile -b arduino:mbed_rp2040:pico './desklamp-left' && \
     chown -R homelab:homelab /homelab
-ENTRYPOINT ["bash"]
+ENTRYPOINT ["/usr/bin/bash"]
 CMD []

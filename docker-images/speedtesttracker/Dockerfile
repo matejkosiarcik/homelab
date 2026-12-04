@@ -244,3 +244,5 @@ LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.version="1.0.0"
 USER root
 HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{url: 'http://localhost:80/api/healthcheck', noRedirect: true}", "--endpoint", "{url: 'https://localhost:443/api/healthcheck', insecure: true}", "--endpoint", "{url: 'process:///supercronic'}" ]
+ENTRYPOINT [ "/init" ]
+CMD []

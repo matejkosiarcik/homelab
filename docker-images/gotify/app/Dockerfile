@@ -117,3 +117,5 @@ LABEL dev.dozzle.icon="none" \
 USER homelab
 # hadolint ignore=DL3025
 HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{url: 'http://localhost:${GOTIFY_SERVER_PORT}/health', status: '200', bodyJSON: '.health == \"green\" and .database == \"green\"'}" ]
+ENTRYPOINT [ "/app/gotify-app", "serve" ]
+CMD []

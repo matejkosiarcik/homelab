@@ -1,6 +1,4 @@
-# shellcheck disable=SC2148
-
-saved_shell_options="${-}" # Preserve the calling entrypoint's shell options
+#!/bin/sh
 set -euf
 
 # Define portable datetime format
@@ -44,8 +42,4 @@ if ! timeout 90s sh -c '
 fi
 log INFO 'PostgreSQL is available'
 
-# Restore the calling entrypoint's shell options
-case "${saved_shell_options}" in *e*) ;; *) set +e ;; esac
-case "${saved_shell_options}" in *u*) ;; *) set +u ;; esac
-case "${saved_shell_options}" in *f*) ;; *) set +f ;; esac
-unset saved_shell_options
+exec '/usr/local/bin/docker-entrypoint.sh' './start.sh'

@@ -128,3 +128,4 @@ LABEL dev.dozzle.icon="none" \
 USER homelab
 HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{url: 'http://localhost:6080/vnc_lite.html', basicAuthUsername: '${WEB_AUTH_USERNAME}', basicAuthPassword: '${WEB_AUTH_PASSWORD}'}" ]
 ENTRYPOINT [ "/bin/sh", "/homelab/entrypoint.sh" ]
+CMD []

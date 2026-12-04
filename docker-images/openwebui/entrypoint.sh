@@ -1,6 +1,4 @@
-# shellcheck disable=SC2148
-
-saved_shell_options="${-}" # Preserve the calling entrypoint's shell options
+#!/bin/sh
 set -euf
 
 # shellcheck source=/dev/null
@@ -14,8 +12,4 @@ check_volume_directory 'rw' '/homelab/logs/healthcheck'
 mkdir -p '/app/backend/open_webui/static'
 cp -R '/homelab/original/app/backend/open_webui/static/.' '/app/backend/open_webui/static'
 
-# Restore the calling entrypoint's shell options
-case "${saved_shell_options}" in *e*) ;; *) set +e ;; esac
-case "${saved_shell_options}" in *u*) ;; *) set +u ;; esac
-case "${saved_shell_options}" in *f*) ;; *) set +f ;; esac
-unset saved_shell_options
+exec bash '/app/backend/start.sh'

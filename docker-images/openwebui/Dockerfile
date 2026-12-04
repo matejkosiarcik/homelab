@@ -64,21 +64,6 @@ RUN apk add --no-cache tzdata && \
 FROM openwebui/open-webui:0.13.5@sha256:e0dc5a8bf5c71cadf339d1e7b9408b357da75fb2854f82cad57a1609fadf2a22 AS app
 USER root
 WORKDIR /workdir
-
-FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS entrypoint
-USER root
-WORKDIR /workdir
-COPY --from=app /app/backend/start.sh /app/backend/
-COPY ./docker-images/openwebui/entrypoint-extra.sh /workdir/
-RUN mkdir -p '/output' && \
-    head -n 1 '/app/backend/start.sh' >'/workdir/entrypoint-upstream-shebang.sh' && \
-    tail -n +2 '/app/backend/start.sh' >'/workdir/entrypoint-upstream-rest.sh' && \
-    cat '/workdir/entrypoint-upstream-shebang.sh' '/workdir/entrypoint-extra.sh' '/workdir/entrypoint-upstream-rest.sh' >'/output/entrypoint-final.sh' && \
-    chmod u=rx,go= '/output/entrypoint-final.sh'
-
-FROM openwebui/open-webui:0.13.5@sha256:e0dc5a8bf5c71cadf339d1e7b9408b357da75fb2854f82cad57a1609fadf2a22 AS runtime_dirs
-USER root
-WORKDIR /workdir
 RUN mkdir -p '/homelab/original/app/backend/open_webui/static' && \
     cp -R '/app/backend/open_webui/static/.' '/homelab/original/app/backend/open_webui/static'
 
@@ -91,8 +76,9 @@ COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /etc/
 COPY --from=user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /etc/
 COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/
+COPY --chown=homelab:homelab --chmod=0500 ./docker-images/openwebui/entrypoint.sh /homelab/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/original/
-COPY --from=runtime_dirs --chown=homelab:homelab /homelab/original/ /homelab/original/
+COPY --from=app --chown=homelab:homelab /homelab/original/ /homelab/original/
 COPY --chown=homelab:homelab --chmod=0400 ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
 
 FROM scratch AS prefinal
@@ -113,7 +99,6 @@ COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /out
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/app/backend/
-COPY --from=entrypoint --chown=homelab:homelab --chmod=0500 /output/entrypoint-final.sh /output/app/backend/start.sh
 
 ### Final ###
 
@@ -150,3 +135,5 @@ LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.version="1.0.0"
 USER homelab
 HEALTHCHECK --interval=10s --start-period=5m --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{url: 'http://localhost:8080/health', bodyJSON: '.status == true'}" ]
+ENTRYPOINT [ "/bin/sh", "/homelab/entrypoint.sh" ]
+CMD []

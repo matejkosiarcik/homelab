@@ -135,3 +135,5 @@ LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.version="1.0.0"
 USER homelab
 HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{url: 'http://localhost:8096'}", "--endpoint", "{url: 'udpl://:7359'}" ]
+ENTRYPOINT [ "/jellyfin/jellyfin" ]
+CMD []

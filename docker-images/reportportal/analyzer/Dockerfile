@@ -123,3 +123,5 @@ LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.version="1.0.0"
 USER homelab
 HEALTHCHECK --interval=10s --start-period=2m --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{url: 'http://localhost:5001'}" ]
+ENTRYPOINT [ "/venv/bin/python", "app/main.py" ]
+CMD []

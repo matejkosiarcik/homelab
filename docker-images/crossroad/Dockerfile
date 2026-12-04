@@ -178,21 +178,6 @@ RUN npm run build && \
 FROM ghcr.io/gethomepage/homepage:v2.9.1@sha256:62d91aa40aaa6ce04facb0d378d683f0b1e1b55c5d529153ecf589d87e5fd35e AS app
 USER root
 WORKDIR /workdir
-
-FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS entrypoint
-USER root
-WORKDIR /workdir
-COPY --from=app /usr/local/bin/docker-entrypoint.sh /usr/local/bin/
-COPY ./docker-images/crossroad/entrypoint-extra.sh /workdir/
-RUN mkdir -p '/output' && \
-    head -n 1 '/usr/local/bin/docker-entrypoint.sh' >'/workdir/entrypoint-upstream-shebang.sh' && \
-    tail -n +2 '/usr/local/bin/docker-entrypoint.sh' >'/workdir/entrypoint-upstream-rest.sh' && \
-    cat '/workdir/entrypoint-upstream-shebang.sh' '/workdir/entrypoint-extra.sh' '/workdir/entrypoint-upstream-rest.sh' >'/output/entrypoint-final.sh' && \
-    chmod u=rx,go= '/output/entrypoint-final.sh'
-
-FROM ghcr.io/gethomepage/homepage:v2.9.1@sha256:62d91aa40aaa6ce04facb0d378d683f0b1e1b55c5d529153ecf589d87e5fd35e AS runtime_dirs
-USER root
-WORKDIR /workdir
 RUN mkdir -p '/homelab/original/app/.next/server/pages' && \
     cp -R '/app/.next/server/pages/.' '/homelab/original/app/.next/server/pages'
 
@@ -205,8 +190,9 @@ COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /etc/
 COPY --from=user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /etc/
 COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/
+COPY --chown=homelab:homelab --chmod=0500 ./docker-images/crossroad/entrypoint.sh /homelab/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/original/
-COPY --from=runtime_dirs --chown=homelab:homelab /homelab/original/ /homelab/original/
+COPY --from=app --chown=homelab:homelab /homelab/original/ /homelab/original/
 COPY --chown=homelab:homelab --chmod=0400 ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/config/
 COPY --chown=homelab:homelab ./docker-images/crossroad/config/general/ /homelab/config/
@@ -232,7 +218,6 @@ COPY --from=healthcheck_build --chown=0:0 --chmod=0111 /output/healthcheck /outp
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/home/homelab/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
-COPY --from=entrypoint --chown=homelab:homelab --chmod=0500 /output/entrypoint-final.sh /output/usr/local/bin/docker-entrypoint.sh
 ARG CROSSROAD_TYPE="placeholder"
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/app/public/icons/
 COPY --chown=homelab:homelab ./docker-images/crossroad/icons/${CROSSROAD_TYPE}/ /output/app/public/icons/
@@ -273,3 +258,5 @@ LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.version="1.0.0"
 USER homelab
 HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{url: 'http://localhost:${PORT}/api/healthcheck', status: '200', bodyRegex: '^up'}" ]
+ENTRYPOINT [ "/bin/sh", "/homelab/entrypoint.sh" ]
+CMD []

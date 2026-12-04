@@ -298,3 +298,4 @@ LABEL dev.dozzle.icon="none" \
 USER root
 HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "su", "--shell", "/bin/sh", "--command", "exec healthcheck --endpoint '{url: \"tcp://localhost:139\"}' --endpoint '{url: \"tcp://localhost:445\"}' --endpoint '{url: \"http://localhost:9922/metrics\"}' --endpoint '{url: \"process:///samba_statusd\"}'", "homelab" ]
 ENTRYPOINT [ "/bin/sh", "/homelab/entrypoint.sh" ]
+CMD []

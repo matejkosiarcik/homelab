@@ -73,23 +73,9 @@ RUN apk add --no-cache tzdata && \
 FROM openspeedtest/latest:v2.0.9@sha256:ba63bc8396e5ea334b58b96d925cd173957649935abb88efc9d8ada112cc45f8 AS app
 USER root
 WORKDIR /workdir
-
-FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS entrypoint
-USER root
-WORKDIR /workdir
-COPY --from=app /entrypoint.sh /
-COPY ./docker-images/openspeedtest/entrypoint-extra.sh /workdir/
-RUN mkdir -p '/output' && \
-    head -n 1 '/entrypoint.sh' >'/workdir/entrypoint-upstream-shebang.sh' && \
-    tail -n +2 '/entrypoint.sh' >'/workdir/entrypoint-upstream-rest.sh' && \
-    cat '/workdir/entrypoint-upstream-shebang.sh' '/workdir/entrypoint-extra.sh' '/workdir/entrypoint-upstream-rest.sh' >'/output/entrypoint-final.sh' && \
-    chmod 0500 '/output/entrypoint-final.sh'
-
-FROM openspeedtest/latest:v2.0.9@sha256:ba63bc8396e5ea334b58b96d925cd173957649935abb88efc9d8ada112cc45f8 AS runtime_dirs
-USER root
-WORKDIR /workdir
-RUN mkdir -p '/homelab/original/etc/nginx/conf.d' && \
-    cp -R '/etc/nginx/conf.d/.' '/homelab/original/etc/nginx/conf.d'
+RUN mkdir -p '/output/app' '/output/original/etc/nginx/conf.d' && \
+    cp -a '/docker-entrypoint.sh' '/entrypoint.sh' '/output/app/' && \
+    cp -a '/etc/nginx/conf.d/.' '/output/original/etc/nginx/conf.d'
 
 ### Prefinal ###
 
@@ -100,9 +86,12 @@ COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /etc/
 COPY --from=user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /etc/
 COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/
+COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/app/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/original/
-COPY --from=runtime_dirs --chown=homelab:homelab /homelab/original/ /homelab/original/
+COPY --from=app --chown=homelab:homelab /output/app/ /homelab/app/
+COPY --from=app --chown=homelab:homelab /output/original/ /homelab/original/
 COPY --chown=homelab:homelab --chmod=0400 ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
+COPY --chown=homelab:homelab --chmod=0500 ./docker-images/openspeedtest/entrypoint.sh /homelab/
 
 FROM scratch AS prefinal
 USER root
@@ -121,7 +110,6 @@ COPY --from=healthcheck_build --chown=0:0 --chmod=0111 /output/healthcheck /outp
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/home/homelab/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
-COPY --from=entrypoint --chown=homelab:homelab --chmod=0500 /output/entrypoint-final.sh /output/entrypoint.sh
 
 ### Final ###
 
@@ -129,7 +117,8 @@ FROM openspeedtest/latest:v2.0.9@sha256:ba63bc8396e5ea334b58b96d925cd17395764993
 USER root
 RUN --mount=type=bind,from=prefinal,source=/etc/passwd,target=/etc/passwd,readonly \
     --mount=type=bind,from=prefinal,source=/etc/group,target=/etc/group,readonly \
-    rm -rf '/usr/share/zoneinfo' && \
+    rm -rf '/usr/share/zoneinfo' '/etc/nginx/conf.d' && \
+    rm -f '/docker-entrypoint.sh' '/entrypoint.sh' '/renew.sh' && \
     chown -R homelab:homelab '/etc/nginx' && \
     ln -sf "$(which true)" "$(which crond)"
 COPY --from=prefinal /output/ /
@@ -158,3 +147,5 @@ LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.version="1.0.0"
 USER homelab
 HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{url: 'http://localhost:3000'}", "--endpoint", "{url: 'https://localhost:3001', insecure: true}" ]
+ENTRYPOINT [ "/bin/sh", "/homelab/entrypoint.sh" ]
+CMD []

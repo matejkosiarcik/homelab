@@ -1,6 +1,4 @@
 #!/bin/sh
-
-saved_shell_options="${-}" # Preserve the calling entrypoint's shell options
 set -euf
 
 # shellcheck source=/dev/null
@@ -20,11 +18,7 @@ find '/homelab/config/dashboards' -type f -mindepth 1 -maxdepth 1 -exec sh -c 'l
 
 # Symlink script files
 mkdir -p '/config/scripts'
-find '/config/scripts' -type l -mindepth 1 -maxdepth 1 -exec sh -c 'case "$(readlink "${1}")" in /homelab/config/scripts/*) rm -f "${1}" ;; esac' - {} \;
+find '/config/scripts' -type l -mindepth 1 -maxdepth 1 -exec sh -c 'case "$(readlink "${1}")" in "/homelab/config/scripts/"*) rm -f "${1}" ;; esac' - {} \;
 find '/homelab/config/scripts' -type f -mindepth 1 -maxdepth 1 -exec sh -c 'ln -sf "/homelab/config/scripts/$(basename "${1}")" "/config/scripts/$(basename "${1}")"' - {} \;
 
-# Restore the calling entrypoint's shell options
-case "${saved_shell_options}" in *e*) ;; *) set +e ;; esac
-case "${saved_shell_options}" in *u*) ;; *) set +u ;; esac
-case "${saved_shell_options}" in *f*) ;; *) set +f ;; esac
-unset saved_shell_options
+exec '/init'

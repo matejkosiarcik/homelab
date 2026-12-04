@@ -143,6 +143,7 @@ COPY --from=empty_dir --chown=homelab:homelab --chmod=1755 /output/empty.d/ /hom
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1755 /output/empty.d/ /homelab/config/
 COPY --from=pihole_config_final --chown=homelab:homelab /output/config/ /homelab/config/
 COPY --chown=homelab:homelab --chmod=0555 ./docker-images/pihole/app/setup.sh /homelab/
+COPY --chown=homelab:homelab --chmod=0500 ./docker-images/pihole/app/entrypoint.sh /homelab/
 
 FROM scratch AS prefinal
 USER root
@@ -224,3 +225,5 @@ LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.version="1.0.0"
 USER homelab
 HEALTHCHECK --interval=10s --start-period=1m --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{url: 'http://localhost:80/admin'}", "--endpoint", "{url: 'https://localhost:443/admin', insecure: true, noRedirect: true}", "--endpoint", "{url: 'tcp://localhost:53'}", "--endpoint", "{url: 'udpl://:53'}" ]
+ENTRYPOINT [ "/bin/sh", "/homelab/entrypoint.sh" ]
+CMD []

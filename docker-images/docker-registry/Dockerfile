@@ -168,4 +168,5 @@ LABEL dev.dozzle.icon="none" \
 USER homelab
 # TODO: Eventually enable OpenTelemetry
 HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{url: 'http://localhost'}" ]
-ENTRYPOINT [ "busybox", "sh", "/homelab/entrypoint.sh" ]
+ENTRYPOINT [ "/bin/busybox", "sh", "/homelab/entrypoint.sh" ]
+CMD []

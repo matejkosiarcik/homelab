@@ -267,7 +267,7 @@ ENV HOME="/home/homelab" \
     PATH="/usr/bin:/bin:${PATH}" \
     PROXY_STATUS_PASSWORD="" \
     TZ="UTC"
-ENTRYPOINT [ "busybox", "sh", "/homelab/entrypoint.sh" ]
+ENTRYPOINT [ "/bin/busybox", "sh", "/homelab/entrypoint.sh" ]
 ARG HOMELAB_APP_FULLNAME="placeholder" \
     HOMELAB_APP_SHORTNAME="placeholder" \
     LABEL_REVISION="unknown"
@@ -283,3 +283,4 @@ LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.version="1.0.0"
 USER homelab
 HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{url: 'http://localhost:9117/metrics'}" ]
+CMD []

@@ -204,4 +204,5 @@ LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.version="1.0.0"
 USER homelab
 HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{url: 'http://localhost:9167/metrics'}" ]
-ENTRYPOINT [ "busybox", "sh", "/homelab/entrypoint.sh" ]
+ENTRYPOINT [ "/bin/busybox", "sh", "/homelab/entrypoint.sh" ]
+CMD []

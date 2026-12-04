@@ -1,6 +1,4 @@
-# shellcheck shell=sh
-
-saved_shell_options="${-}" # Preserve the calling entrypoint's shell options
+#!/bin/sh
 set -euf
 
 # Define portable datetime format
@@ -73,7 +71,7 @@ fi
 mkdir -p '/defaults'
 cp -R '/homelab/original/defaults/.' '/defaults'
 
-# Install custom certificate - mostly inspered by https://community.ui.com/questions/UniFi-Controller-SSL-Certificate-installation/2e0bb632-bd9a-406f-b675-651e068de973
+# Install custom certificate - mostly inspired by https://community.ui.com/questions/UniFi-Controller-SSL-Certificate-installation/2e0bb632-bd9a-406f-b675-651e068de973
 if [ ! -e '/config/data/custom-certificates' ]; then
     original_dir="${PWD}"
     mkdir -p '/config/data/custom-certificates'
@@ -100,8 +98,4 @@ if [ ! -e '/config/data/custom-certificates' ]; then
     cd "${original_dir}"
 fi
 
-# Restore the calling entrypoint's shell options
-case "${saved_shell_options}" in *e*) ;; *) set +e ;; esac
-case "${saved_shell_options}" in *u*) ;; *) set +u ;; esac
-case "${saved_shell_options}" in *f*) ;; *) set +f ;; esac
-unset saved_shell_options
+exec '/init'
