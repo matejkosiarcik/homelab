@@ -71,12 +71,12 @@ func run() error {
 	//     check_volume_directory "rw" "/homelab/logs/samba_statusd"
 	// ' 'homelab'
 	if err := runAsHomelab(`set -e
-    . "/homelab/check-volume.sh"
-    check_volume_directory "rw" "/data"
-    check_volume_directory "rw" "/homelab/logs/samba_exporter"
-    check_volume_directory "rw" "/homelab/logs/healthcheck"
-    check_volume_directory "rw" "/homelab/logs/samba_smbd"
-    check_volume_directory "rw" "/homelab/logs/samba_statusd"`); err != nil {
+		. "/homelab/check-volume.sh"
+		check_volume_directory "rw" "/data"
+		check_volume_directory "rw" "/homelab/logs/samba_exporter"
+		check_volume_directory "rw" "/homelab/logs/healthcheck"
+		check_volume_directory "rw" "/homelab/logs/samba_smbd"
+		check_volume_directory "rw" "/homelab/logs/samba_statusd"`); err != nil {
 		return err
 	}
 
