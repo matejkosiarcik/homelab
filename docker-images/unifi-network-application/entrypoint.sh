@@ -1,6 +1,4 @@
-# shellcheck shell=sh
-
-saved_shell_options="${-}" # Preserve the calling entrypoint's shell options
+#!/bin/sh
 set -euf
 
 # Define portable datetime format
@@ -100,8 +98,4 @@ if [ ! -e '/config/data/custom-certificates' ]; then
     cd "${original_dir}"
 fi
 
-# Restore the calling entrypoint's shell options
-case "${saved_shell_options}" in *e*) ;; *) set +e ;; esac
-case "${saved_shell_options}" in *u*) ;; *) set +u ;; esac
-case "${saved_shell_options}" in *f*) ;; *) set +f ;; esac
-unset saved_shell_options
+exec '/init' "${@}"

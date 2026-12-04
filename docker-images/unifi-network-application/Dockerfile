@@ -77,21 +77,6 @@ RUN apk add --no-cache tzdata && \
 FROM linuxserver/unifi-network-application:10.6.109@sha256:f513921ea25fc33a2a56f28a8d2111aeeba3dac1ab5e4eb72827b8d81351c988 AS app
 USER root
 WORKDIR /workdir
-
-FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS entrypoint
-USER root
-WORKDIR /workdir
-COPY --from=app /init /
-COPY ./docker-images/unifi-network-application/entrypoint-extra.sh /workdir/
-RUN mkdir -p '/output' && \
-    head -n 1 '/init' >'/workdir/entrypoint-upstream-shebang.sh' && \
-    tail -n +2 '/init' >'/workdir/entrypoint-upstream-rest.sh' && \
-    cat '/workdir/entrypoint-upstream-shebang.sh' '/workdir/entrypoint-extra.sh' '/workdir/entrypoint-upstream-rest.sh' >'/output/entrypoint-final.sh' && \
-    chmod 0550 '/output/entrypoint-final.sh'
-
-FROM linuxserver/unifi-network-application:10.6.109@sha256:f513921ea25fc33a2a56f28a8d2111aeeba3dac1ab5e4eb72827b8d81351c988 AS runtime_dirs
-USER root
-WORKDIR /workdir
 RUN mkdir -p '/homelab/original/defaults' && \
     cp -R '/defaults/.' '/homelab/original/defaults'
 
@@ -104,8 +89,9 @@ COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /etc/
 COPY --from=user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /etc/
 COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1755 /output/empty.d/ /homelab/
+COPY --chown=homelab:homelab --chmod=0500 ./docker-images/unifi-network-application/entrypoint.sh /homelab/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1755 /output/empty.d/ /homelab/original/
-COPY --from=runtime_dirs --chown=homelab:homelab /homelab/original/ /homelab/original/
+COPY --from=app --chown=homelab:homelab /homelab/original/ /homelab/original/
 
 FROM scratch AS prefinal
 USER root
@@ -124,7 +110,6 @@ COPY --from=healthcheck_build --chown=0:0 --chmod=0111 /output/healthcheck /outp
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1755 /output/empty.d/ /output/home/homelab/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1755 /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
-COPY --from=entrypoint --chown=homelab:homelab --chmod=0550 /output/entrypoint-final.sh /output/init
 
 ### Final ###
 
@@ -177,3 +162,5 @@ LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.version="1.0.0"
 USER root
 HEALTHCHECK --interval=10s --start-period=6m --timeout=5s --retries=2 CMD [ "/bin/sh", "-c", "portal_http_port=\"$(grep 'portal.http.port' </defaults/system.properties | sed -E 's~^.+=~~')\" && portal_https_port=\"$(grep 'portal.https.port' </defaults/system.properties | sed -E 's~^.+=~~')\" && http_port=\"$(grep 'unifi.http.port' </defaults/system.properties | sed -E 's~^.+=~~')\" && https_port=\"$(grep 'unifi.https.port' </defaults/system.properties | sed -E 's~^.+=~~')\" && throughput_port=\"$(grep 'unifi.throughput.port' </defaults/system.properties | sed -E 's~^.+=~~')\" && stun_port=\"$(grep 'unifi.stun.port' </defaults/system.properties | sed -E 's~^.+=~~')\" && export portal_http_port portal_https_port http_port https_port throughput_port stun_port && exec healthcheck --endpoint '{url: \"http://localhost:${http_port}/\", noRedirect: true}' --endpoint '{url: \"https://localhost:${https_port}/status\", insecure: true, bodyJSON: \".meta.up == true\"}' --endpoint '{url: \"https://localhost:${portal_https_port}/\", status: \"200-399,400\", noRedirect: true, insecure: true}' --endpoint '{url: \"http://localhost:${portal_http_port}/\", status: \"200-399,400\", noRedirect: true}' --endpoint '{url: \"tcpl://:${throughput_port}\"}' --endpoint '{url: \"udpl://:${stun_port}\"}' --endpoint '{url: \"udpl://:5514\"}' --endpoint '{url: \"udpl://:10001\"}'" ]
+ENTRYPOINT [ "/bin/sh", "/homelab/entrypoint.sh" ]
+CMD []
