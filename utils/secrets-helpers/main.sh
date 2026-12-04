@@ -583,8 +583,8 @@ dozzle)
     printf '        password: %s\n' "$(cat "${tmpdir}/homelab-test-password-encrypted.txt")" >>"${initial_output}/dozzle-users.yml"
 
     # Dozzle-agent #
-    load_secret ".${app_full_name_key}.app.agent_key" "dev=real" | base64 -d >"${initial_output}/dozzle-key.pem"
-    load_secret ".${app_full_name_key}.app.agent_cert" "dev=real" | base64 -d >"${initial_output}/dozzle-cert.pem"
+    load_secret ".${app_full_name_key}.agent.key" "dev=real" | base64 -d >"${initial_output}/dozzle-key.pem"
+    load_secret ".${app_full_name_key}.agent.cert" "dev=real" | base64 -d >"${initial_output}/dozzle-cert.pem"
 
     # Apache #
     write_default_proxy_users "${app_full_name_key}"
