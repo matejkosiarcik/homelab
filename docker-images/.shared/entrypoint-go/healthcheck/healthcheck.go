@@ -4,6 +4,9 @@ import (
 	"context"
 	"os"
 	"os/exec"
+	"time"
+
+	"homelab/entrypointutils/wait"
 )
 
 // Check runs the shared healthcheck executable for the requested endpoints
@@ -17,4 +20,11 @@ func Check(ctx context.Context, quiet bool, endpoints ...string) error {
 		command.Stdout, command.Stderr = os.Stdout, os.Stderr
 	}
 	return command.Run()
+}
+
+// Wait retries the shared healthcheck until it succeeds or the context ends
+func Wait(ctx context.Context, interval time.Duration, quiet bool, endpoints ...string) error {
+	return wait.Until(ctx, interval, func(ctx context.Context) error {
+		return Check(ctx, quiet, endpoints...)
+	})
 }

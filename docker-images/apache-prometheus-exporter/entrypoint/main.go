@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"net/http"
 	"os"
-	"os/exec"
 	"os/signal"
 	"syscall"
 	"time"
@@ -104,15 +103,12 @@ func run() int {
 	// program_pid="${!}"
 	// wait "${program_pid}"
 	logging.Info("Starting Apache Prometheus exporter")
-	command := exec.Command("prometheus-apache-exporter", "--insecure", "--scrape_uri=https://status:"+password+"@"+host+"/.apache/status?auto")
-	command.Stdout, command.Stderr = os.Stdout, os.Stderr
-	if err := command.Start(); err != nil {
+	_, done, err := process.Start("prometheus-apache-exporter", "--insecure", "--scrape_uri=https://status:"+password+"@"+host+"/.apache/status?auto")
+	if err != nil {
 		logging.Error(err.Error())
 		return 1
 	}
 
-	done := make(chan error, 1)
-	go func() { done <- command.Wait() }()
 	select {
 	case <-ctx.Done():
 		return 0

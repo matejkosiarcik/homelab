@@ -15,7 +15,6 @@ import (
 	"homelab/entrypointutils/logging"
 	"homelab/entrypointutils/process"
 	"homelab/entrypointutils/volume"
-	"homelab/entrypointutils/wait"
 )
 
 func run() int {
@@ -68,7 +67,7 @@ func run() int {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, syscall.SIGINT)
 	defer stop()
 	var haproxy, stunnel *exec.Cmd
-	var haproxyDone, stunnelDone chan error
+	var haproxyDone, stunnelDone <-chan error
 	defer func() {
 		// kill -TERM "${child_pid}" 2>'/dev/null' || true
 		// wait "${child_pid}" 2>'/dev/null' || true
@@ -77,7 +76,7 @@ func run() int {
 				_ = child.Process.Signal(syscall.SIGTERM)
 			}
 		}
-		for _, done := range []chan error{haproxyDone, stunnelDone} {
+		for _, done := range []<-chan error{haproxyDone, stunnelDone} {
 			if done != nil {
 				<-done
 			}
@@ -86,14 +85,11 @@ func run() int {
 
 	// '/docker-entrypoint.sh' &
 	// haproxy_pid="${!}"
-	haproxy = exec.Command("/docker-entrypoint.sh")
-	haproxy.Stdout, haproxy.Stderr = os.Stdout, os.Stderr
-	if err := haproxy.Start(); err != nil {
+	haproxy, haproxyDone, err := process.Start("/docker-entrypoint.sh")
+	if err != nil {
 		logging.Error(err.Error())
 		return 1
 	}
-	haproxyDone = make(chan error, 1)
-	go func() { haproxyDone <- haproxy.Wait() }()
 
 	// log INFO 'Waiting for the Docker API'
 	// if ! busybox timeout 90s busybox sh -c '
@@ -107,9 +103,7 @@ func run() int {
 	// fi
 	logging.Info("Waiting for the Docker API")
 	deadline, cancel := context.WithTimeout(ctx, 90*time.Second)
-	err := wait.Until(deadline, time.Second, func(ctx context.Context) error {
-		return healthcheck.Check(ctx, true, `{url: "http://127.0.0.1:2376/_ping", body: "OK"}`)
-	})
+	err = healthcheck.Wait(deadline, time.Second, true, `{url: "http://127.0.0.1:2376/_ping", body: "OK"}`)
 	cancel()
 	if ctx.Err() != nil {
 		return 0
@@ -124,14 +118,11 @@ func run() int {
 
 	// stunnel "${config_out}" &
 	// stunnel_pid="${!}"
-	stunnel = exec.Command("stunnel", output)
-	stunnel.Stdout, stunnel.Stderr = os.Stdout, os.Stderr
-	if err := stunnel.Start(); err != nil {
+	stunnel, stunnelDone, err = process.Start("stunnel", output)
+	if err != nil {
 		logging.Error(err.Error())
 		return 1
 	}
-	stunnelDone = make(chan error, 1)
-	go func() { stunnelDone <- stunnel.Wait() }()
 
 	// wait "${haproxy_pid}" "${stunnel_pid}"
 	status := 0

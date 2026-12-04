@@ -32,22 +32,26 @@ func linkRegularFiles(source, destination string) error {
 		}
 		from := filepath.Join(source, entry.Name())
 		to := filepath.Join(destination, entry.Name())
-		if info, err := os.Stat(to); err == nil && info.IsDir() {
-			to = filepath.Join(to, entry.Name())
-		}
-		if info, err := os.Lstat(to); err == nil && info.IsDir() {
-			return fmt.Errorf("cannot replace directory %s with a symlink", to)
-		} else if err != nil && !os.IsNotExist(err) {
-			return err
-		}
-		if err := os.Remove(to); err != nil && !os.IsNotExist(err) {
-			return err
-		}
-		if err := os.Symlink(from, to); err != nil {
-			return err
+		if err := linkFile(from, to); err != nil {
+			fmt.Fprintln(os.Stderr, err)
 		}
 	}
 	return nil
+}
+
+func linkFile(source, destination string) error {
+	if info, err := os.Stat(destination); err == nil && info.IsDir() {
+		destination = filepath.Join(destination, filepath.Base(source))
+	}
+	if info, err := os.Lstat(destination); err == nil && info.IsDir() {
+		return fmt.Errorf("cannot replace directory %s with a symlink", destination)
+	} else if err != nil && !os.IsNotExist(err) {
+		return err
+	}
+	if err := os.Remove(destination); err != nil && !os.IsNotExist(err) {
+		return err
+	}
+	return os.Symlink(source, destination)
 }
 
 func removeManagedScripts(directory, targetPrefix string) error {
@@ -69,11 +73,12 @@ func removeManagedScripts(directory, targetPrefix string) error {
 		path := filepath.Join(directory, entry.Name())
 		target, err := os.Readlink(path)
 		if err != nil {
-			return err
+			fmt.Fprintln(os.Stderr, err)
+			continue
 		}
 		if strings.HasPrefix(target, targetPrefix) {
 			if err := os.Remove(path); err != nil {
-				return err
+				fmt.Fprintln(os.Stderr, err)
 			}
 		}
 	}

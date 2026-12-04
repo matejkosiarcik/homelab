@@ -263,15 +263,12 @@ func run() int {
 	// apache_pid="${!}"
 	// wait "${apache_pid}"
 	logging.Info("Starting Apache")
-	command := exec.Command("apachectl", "-D", "FOREGROUND")
-	command.Stdout, command.Stderr = os.Stdout, os.Stderr
-	if err := command.Start(); err != nil {
+	_, done, err := process.Start("apachectl", "-D", "FOREGROUND")
+	if err != nil {
 		logging.Error(err.Error())
 		return 1
 	}
 
-	done := make(chan error, 1)
-	go func() { done <- command.Wait() }()
 	select {
 	case <-termination:
 		stop := exec.Command("apachectl", "-k", "stop")
