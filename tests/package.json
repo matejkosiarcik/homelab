@@ -10,11 +10,11 @@
     "test": "playwright test"
   },
   "dependencies": {
-    "@actual-app/api": "^26.11.0",
+    "@actual-app/api": "^26.12.0",
     "@faker-js/faker": "^10.6.0",
-    "@playwright/test": "^1.65.1",
+    "@playwright/test": "^1.65.2",
     "async": "^3.2.6",
-    "axios": "^1.21.1",
+    "axios": "^1.22.0",
     "date-fns": "^4.4.0",
     "dotenv": "^18.0.10",
     "execa": "^10.2.1",
@@ -27,7 +27,7 @@
     "sharp-ico": "^0.1.5",
     "tar": "^7.5.24",
     "tslib": "^2.9.1",
-    "user-agents": "^2.1.261",
+    "user-agents": "^2.1.263",
     "winston": "^3.19.0"
   },
   "devDependencies": {
