@@ -8,6 +8,8 @@
     - name: Ping
       ansible.builtin.ping:
 
+    ## Bash ##
+
     - name: Locate Bash
       register: bash_path
       changed_when: false
@@ -101,6 +103,80 @@
         upgrade: true
         autoclean: true
         autoremove: true
+
+    ## Locale config ##
+
+    - name: Enable locale
+      when: ansible_facts['system'] == 'Linux' and ansible_facts['os_family'] == 'Debian'
+      become: true
+      register: locale_config
+      ansible.builtin.lineinfile:
+        path: /etc/locale.gen
+        regexp: '^#?\s*en_US\.UTF-8\s+UTF-8\s*$'
+        line: en_US.UTF-8 UTF-8
+
+    - name: Check if locale is available
+      when: ansible_facts['system'] == 'Linux' and ansible_facts['os_family'] == 'Debian'
+      register: locale_available
+      changed_when: >
+        'enusutf8' not in (locale_available.stdout | lower | replace('_', '') | replace('-', '') | replace('.', '')).split()
+      environment:
+        LANG: C
+        LC_ALL: C
+      ansible.builtin.command: locale -a
+
+    - name: Generate locale
+      when:
+        - ansible_facts['system'] == 'Linux' and ansible_facts['os_family'] == 'Debian'
+        - locale_config.changed or locale_available.changed
+      become: true
+      register: generate_locale
+      environment:
+        LANG: C
+        LC_ALL: C
+      ansible.builtin.command: locale-gen
+
+    - name: Verify generated locale is available before reboot
+      when: locale_config.changed or generate_locale.changed
+      register: locale_check_1
+      changed_when: false
+      failed_when: >
+        'enusutf8' not in (locale_check_1.stdout | lower | replace('_', '') | replace('-', '') | replace('.', '')).split()
+      environment:
+        LANG: C
+        LC_ALL: C
+      ansible.builtin.command: locale -a
+
+    - name: Configure default locale
+      when: ansible_facts['system'] == 'Linux' and ansible_facts['os_family'] == 'Debian'
+      become: true
+      register: set_default_locale
+      ansible.builtin.copy:
+        dest: /etc/default/locale
+        mode: '0644'
+        content: |
+          LANGUAGE=en_US.UTF-8
+          LC_ALL=en_US.UTF-8
+          LANG=en_US.UTF-8
+          LC_CTYPE=en_US.UTF-8
+
+    - name: Reboot
+      when: locale_config.changed or generate_locale.changed or set_default_locale.changed
+      register: reboot_locale
+      throttle: 1
+      ansible.builtin.reboot:
+        reboot_command: sudo reboot
+
+    - name: Verify generated locale is available after reboot
+      when: reboot_locale.changed
+      register: locale_check_2
+      changed_when: false
+      failed_when: >
+        'enusutf8' not in (locale_check_2.stdout | lower | replace('_', '') | replace('-', '') | replace('.', '')).split()
+      environment:
+        LANG: C
+        LC_ALL: C
+      ansible.builtin.command: locale -a
 
     ## General config ##
 
@@ -568,32 +644,6 @@
       ansible.builtin.shell: |
         set -eufo pipefail
         (yes || true) | sudo sensors-detect
-
-    # TODO: Fix this for real
-    - name: Setup locale
-      register: setup_locale
-      when: ansible_facts['system'] == 'Linux'
-      changed_when: "'CHANGED' in setup_locale.stdout"
-      args:
-        executable: "{{ bash_path.stdout }}"
-      ansible.builtin.shell: |
-        set -eufo pipefail
-        source "${HOME}/.profile"
-
-        sudo locale-gen en_US.UTF-8
-        sudo localedef -i en_US -f UTF-8 en_US.UTF-8
-        before_sha="$(shasum '/etc/default/locale')"
-        printf 'LANGUAGE=en_US.UTF-8\nLC_ALL=en_US.UTF-8\nLANG=en_US.UTF-8\nLC_CTYPE=en_US.UTF-8\n' | sudo tee '/etc/default/locale' >'/dev/null'
-        after_sha="$(shasum '/etc/default/locale')"
-        if [ "${before_sha}" != "${after_sha}" ]; then
-          printf 'CHANGED\n'
-        fi
-
-    - name: Reboot
-      when: setup_locale.changed
-      throttle: 1
-      ansible.builtin.reboot:
-        reboot_command: sudo reboot
 
     - name: Create cron log directory
       register: create_cron_log_dir
