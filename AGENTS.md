@@ -6,7 +6,7 @@ Do not end comments with a period.
 ## Converting entrypoints
 
 - Write readable Go entrypoints under `docker-images/<service>/entrypoint/` and keep the original `entrypoint.sh` shell script.
-- Separate startup sections with blank lines and place the corresponding original shell commands in comments above each
+- Separate startup sections with empty lines and place the corresponding original shell commands in comments above each
   section in `entrypoint/main.go` files.
 - Preserve startup behavior, including volume checks, file operations, environment, errors, and process handoff.
 - Prefer native Go code and libraries over external programs when they can preserve the required behavior.
