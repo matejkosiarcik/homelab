@@ -184,7 +184,7 @@ COPY --from=nodejs_main_build --chown=homelab:homelab /output/node_modules/ /hom
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/dist/
 COPY --from=nodejs_main_build --chown=homelab:homelab /output/dist/ /homelab/dist/
 COPY --chown=homelab:homelab --chmod=0555 ./docker-images/.shared/cron-utils/cron-wrapper.sh /homelab/
-COPY --chown=homelab:homelab --chmod=0500 ./docker-images/.shared/cron-utils/entrypoint.sh /homelab/
+COPY --chown=homelab:homelab --chmod=0500 ./docker-images/.shared/cron-utils/entrypoint/entrypoint.sh /homelab/
 COPY --chown=homelab:homelab --chmod=0444 ./docker-images/data-optimization/crontab.cron /homelab/
 COPY --chown=homelab:homelab --chmod=0555 ./docker-images/data-optimization/main.sh /homelab/
 

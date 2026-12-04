@@ -153,7 +153,7 @@ COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /etc/
 COPY --from=user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /etc/
 COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/
-COPY --chown=homelab:homelab --chmod=0500 ./docker-images/unbound/prometheus-exporter/entrypoint.sh /homelab/
+COPY --chown=homelab:homelab --chmod=0500 ./docker-images/unbound/prometheus-exporter/entrypoint/entrypoint.sh /homelab/
 COPY --chown=homelab:homelab --chmod=0400 ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
 
 FROM scratch AS prefinal

@@ -211,7 +211,7 @@ COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /hom
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/https-certs/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/logs/
 COPY --chown=homelab:homelab --chmod=0555 ./docker-images/.shared/cron-utils/cron-wrapper.sh /homelab/
-COPY --chown=homelab:homelab --chmod=0500 ./docker-images/.shared/cron-utils/entrypoint.sh /homelab/
+COPY --chown=homelab:homelab --chmod=0500 ./docker-images/.shared/cron-utils/entrypoint/entrypoint.sh /homelab/
 COPY --chown=homelab:homelab --chmod=0444 ./docker-images/certificator/crontab.cron /homelab/
 COPY --chown=homelab:homelab --chmod=0555 ./docker-images/certificator/main.sh /homelab/
 

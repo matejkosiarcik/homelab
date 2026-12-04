@@ -70,7 +70,7 @@ COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/
 COPY --chown=homelab:homelab --chmod=0444 ./docker-images/postgres/postgres.conf /homelab/postgresql.conf
 COPY --chown=homelab:homelab --chmod=0444 ./docker-images/postgres/pg_hba.conf /homelab/
-COPY --chown=homelab:homelab --chmod=0500 ./docker-images/postgres/entrypoint.sh /homelab/
+COPY --chown=homelab:homelab --chmod=0500 ./docker-images/postgres/entrypoint/entrypoint.sh /homelab/
 
 FROM scratch AS prefinal
 USER root

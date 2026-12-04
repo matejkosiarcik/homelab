@@ -92,7 +92,7 @@ COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/
 ARG CONFIG_FILE=default
 COPY --chown=homelab:homelab --chmod=0444 ./docker-images/redis/${CONFIG_FILE}.conf /homelab/redis.conf
-COPY --chown=homelab:homelab --chmod=0500 ./docker-images/redis/entrypoint.sh /homelab/
+COPY --chown=homelab:homelab --chmod=0500 ./docker-images/redis/entrypoint/entrypoint.sh /homelab/
 COPY --chown=homelab:homelab --chmod=0400 ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
 
 FROM scratch AS prefinal
