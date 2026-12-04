@@ -25,7 +25,7 @@ func run() error {
 	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 	defer cancel()
 	endpoint := `{url: "postgres://${PGHOST}:${PGPORT:-5432}/${PGDATABASE}", username: "${PGUSER}", password: "${PGPASSWORD}", tlsServerCACert: "${PGSSLROOTCERT}", tlsClientCert: "${PGSSLCERT}", tlsClientKey: "${PGSSLKEY}"}`
-	if err := healthcheck.Wait(ctx, time.Second, true, endpoint); err != nil {
+	if err := healthcheck.Until(ctx, time.Second, true, endpoint); err != nil {
 		return fmt.Errorf("PostgreSQL did not become available within 90 seconds")
 	}
 

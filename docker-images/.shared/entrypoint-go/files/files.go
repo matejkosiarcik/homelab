@@ -8,6 +8,22 @@ import (
 	"strings"
 )
 
+// LinkFile creates a symbolic link, replacing an existing non-directory destination
+func LinkFile(source, destination string) error {
+	if info, err := os.Stat(destination); err == nil && info.IsDir() {
+		destination = filepath.Join(destination, filepath.Base(source))
+	}
+	if info, err := os.Lstat(destination); err == nil && info.IsDir() {
+		return fmt.Errorf("cannot replace directory %s with a symlink", destination)
+	} else if err != nil && !os.IsNotExist(err) {
+		return err
+	}
+	if err := os.Remove(destination); err != nil && !os.IsNotExist(err) {
+		return err
+	}
+	return os.Symlink(source, destination)
+}
+
 // CopyDirectoryContents copies directory contents, including hidden files and symlinks
 func CopyDirectoryContents(source, destination string) error {
 	info, err := os.Stat(source)

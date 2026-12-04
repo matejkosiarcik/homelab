@@ -103,7 +103,7 @@ func run() int {
 	// fi
 	logging.Info("Waiting for the Docker API")
 	deadline, cancel := context.WithTimeout(ctx, 90*time.Second)
-	err = healthcheck.Wait(deadline, time.Second, true, `{url: "http://127.0.0.1:2376/_ping", body: "OK"}`)
+	err = healthcheck.Until(deadline, time.Second, true, `{url: "http://127.0.0.1:2376/_ping", body: "OK"}`)
 	cancel()
 	if ctx.Err() != nil {
 		return 0

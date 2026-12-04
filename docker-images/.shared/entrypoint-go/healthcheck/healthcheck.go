@@ -22,8 +22,8 @@ func Check(ctx context.Context, quiet bool, endpoints ...string) error {
 	return command.Run()
 }
 
-// Wait retries the shared healthcheck until it succeeds or the context ends
-func Wait(ctx context.Context, interval time.Duration, quiet bool, endpoints ...string) error {
+// Until retries the shared healthcheck until it succeeds or the context ends
+func Until(ctx context.Context, interval time.Duration, quiet bool, endpoints ...string) error {
 	return wait.Until(ctx, interval, func(ctx context.Context) error {
 		return Check(ctx, quiet, endpoints...)
 	})

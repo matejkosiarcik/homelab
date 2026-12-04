@@ -46,7 +46,7 @@ func run() error {
 	defer cancel()
 	postgres := `{url: "postgres://${DATABASE_HOST}:${DATABASE_PORT}/${DATABASE_NAME}", username: "${DATABASE_USERNAME}", password: "${DATABASE_PASSWORD}", tlsServerCACert: "/homelab/certs/postgres.crt", tlsClientCert: "/homelab/certs/postgres-client.crt", tlsClientKey: "/homelab/certs/postgres-client.key"}`
 	redis := `{url: "redis://redis", password: "${REDIS_PASSWORD}"}`
-	if err := healthcheck.Wait(ctx, time.Second, true, postgres, redis); err != nil {
+	if err := healthcheck.Until(ctx, time.Second, true, postgres, redis); err != nil {
 		return fmt.Errorf("PostgreSQL and Redis did not become available")
 	}
 

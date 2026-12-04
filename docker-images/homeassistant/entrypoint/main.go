@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"homelab/entrypointutils/files"
 	"homelab/entrypointutils/process"
 	"homelab/entrypointutils/volume"
 )
@@ -32,26 +33,11 @@ func linkRegularFiles(source, destination string) error {
 		}
 		from := filepath.Join(source, entry.Name())
 		to := filepath.Join(destination, entry.Name())
-		if err := linkFile(from, to); err != nil {
+		if err := files.LinkFile(from, to); err != nil {
 			fmt.Fprintln(os.Stderr, err)
 		}
 	}
 	return nil
-}
-
-func linkFile(source, destination string) error {
-	if info, err := os.Stat(destination); err == nil && info.IsDir() {
-		destination = filepath.Join(destination, filepath.Base(source))
-	}
-	if info, err := os.Lstat(destination); err == nil && info.IsDir() {
-		return fmt.Errorf("cannot replace directory %s with a symlink", destination)
-	} else if err != nil && !os.IsNotExist(err) {
-		return err
-	}
-	if err := os.Remove(destination); err != nil && !os.IsNotExist(err) {
-		return err
-	}
-	return os.Symlink(source, destination)
 }
 
 func removeManagedScripts(directory, targetPrefix string) error {

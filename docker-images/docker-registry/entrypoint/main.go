@@ -41,7 +41,7 @@ func run() error {
 	logging.Info("Waiting for Redis to be available")
 	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 	defer cancel()
-	if err := healthcheck.Wait(ctx, time.Second, true, `{url: "redis://redis", password: "${REDIS_PASSWORD}"}`); err != nil {
+	if err := healthcheck.Until(ctx, time.Second, true, `{url: "redis://redis", password: "${REDIS_PASSWORD}"}`); err != nil {
 		return fmt.Errorf("Redis did not become available")
 	}
 
