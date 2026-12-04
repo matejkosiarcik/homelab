@@ -4,7 +4,6 @@ import (
 	"context"
 	"crypto/tls"
 	"fmt"
-	"io"
 	"net/http"
 	"os"
 	"os/exec"
@@ -12,6 +11,7 @@ import (
 	"syscall"
 	"time"
 
+	"homelab/entrypointutils/httpcheck"
 	"homelab/entrypointutils/logging"
 	"homelab/entrypointutils/process"
 	"homelab/entrypointutils/volume"
@@ -76,7 +76,12 @@ func run() int {
 	}
 	defer client.CloseIdleConnections()
 	err := wait.Until(deadline, time.Second, func(ctx context.Context) error {
-		err := checkApacheStatus(ctx, client, host, password)
+		request, err := http.NewRequestWithContext(ctx, http.MethodGet, "https://"+host+"/.apache/status?auto", nil)
+		if err != nil {
+			return err
+		}
+		request.SetBasicAuth("status", password)
+		err = httpcheck.Check(client, request)
 		if err != nil {
 			fmt.Fprintln(os.Stderr, err)
 		}
@@ -114,24 +119,6 @@ func run() int {
 	case err := <-done:
 		return process.ExitCode(err)
 	}
-}
-
-func checkApacheStatus(ctx context.Context, client *http.Client, host, password string) error {
-	request, err := http.NewRequestWithContext(ctx, http.MethodGet, "https://"+host+"/.apache/status?auto", nil)
-	if err != nil {
-		return err
-	}
-	request.SetBasicAuth("status", password)
-	response, err := client.Do(request)
-	if err != nil {
-		return err
-	}
-	defer response.Body.Close()
-	if response.StatusCode >= 400 {
-		return fmt.Errorf("Apache status endpoint returned HTTP %d", response.StatusCode)
-	}
-	_, err = io.Copy(io.Discard, response.Body)
-	return err
 }
 
 func main() {
