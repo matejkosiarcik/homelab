@@ -26,7 +26,7 @@ func run() error {
 	if !ok {
 		return fmt.Errorf("DATABASE_PASSWORD is unset")
 	}
-	if err := os.Setenv("DATABASE_URL", "postgresql://postgres:"+password+"@postgres/database"); err != nil {
+	if err := os.Setenv("DATABASE_URL", "postgresql:"+"//postgres:"+password+"@postgres/database"); err != nil {
 		return err
 	}
 

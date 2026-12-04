@@ -44,11 +44,11 @@ func accountExists(path, name string) bool {
 
 func startLogForwarder(source, output string) error {
 	command := `sh -c 'datetime_format="+%Y-%m-%dT%H:%M:%S.%3NZ"; while true; do
-        tail -n 0 -F "` + source + `" >>"` + output + `" || {
-            printf "%s [WARNING]: Log forwarder for %s stopped; retrying in 1 second\n" "$(date -u "${datetime_format}")" "` + source + `" >&2
-            sleep 1
-        }
-    done'`
+		tail -n 0 -F "` + source + `" >>"` + output + `" || {
+			printf "%s [WARNING]: Log forwarder for %s stopped; retrying in 1 second\n" "$(date -u "${datetime_format}")" "` + source + `" >&2
+			sleep 1
+		}
+	done'`
 	child := exec.Command("su", "--shell=/bin/sh", "--command="+command, "homelab")
 	child.Stdout, child.Stderr = os.Stdout, os.Stderr
 	return child.Start()
