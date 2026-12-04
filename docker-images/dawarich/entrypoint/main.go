@@ -1,0 +1,92 @@
+package main
+
+import (
+	"context"
+	"fmt"
+	"os"
+	"time"
+
+	"homelab/entrypointutils/files"
+	"homelab/entrypointutils/healthcheck"
+	"homelab/entrypointutils/logging"
+	"homelab/entrypointutils/process"
+	"homelab/entrypointutils/volume"
+	"homelab/entrypointutils/wait"
+)
+
+func run() error {
+	// check_volume_directory 'rw' '/var/app/public'
+	// check_volume_directory 'rw' '/var/app/storage'
+	// check_volume_directory 'rw' '/var/app/tmp/imports/watched'
+	// check_volume_directory 'rw' '/homelab/logs/healthcheck'
+	if err := volume.CheckWritableDirectories("/var/app/public", "/var/app/storage", "/var/app/tmp/imports/watched", "/homelab/logs/healthcheck"); err != nil {
+		return err
+	}
+
+	// REDIS_URL="redis://:${REDIS_PASSWORD}@redis:6379"
+	// export REDIS_URL
+	password, ok := os.LookupEnv("REDIS_PASSWORD")
+	if !ok {
+		return fmt.Errorf("REDIS_PASSWORD unset")
+	}
+	if err := os.Setenv("REDIS_URL", "redis://:"+password+"@redis:6379"); err != nil {
+		return err
+	}
+
+	// log INFO 'Waiting for PostgreSQL and Redis'
+	// if ! timeout 90s sh -c '
+	//     until healthcheck --endpoint "${1}" --endpoint "${2}" >/dev/null 2>&1; do
+	//         sleep 1
+	//     done
+	// ' sh '{url: "postgres://${DATABASE_HOST}:${DATABASE_PORT}/${DATABASE_NAME}", username: "${DATABASE_USERNAME}", password: "${DATABASE_PASSWORD}", tlsServerCACert: "/homelab/certs/postgres.crt", tlsClientCert: "/homelab/certs/postgres-client.crt", tlsClientKey: "/homelab/certs/postgres-client.key"}' '{url: "redis://redis", password: "${REDIS_PASSWORD}"}'; then
+	//     log ERROR 'PostgreSQL and Redis did not become available'
+	//     exit 1
+	// fi
+	logging.Info("Waiting for PostgreSQL and Redis")
+	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
+	defer cancel()
+	postgres := `{url: "postgres://${DATABASE_HOST}:${DATABASE_PORT}/${DATABASE_NAME}", username: "${DATABASE_USERNAME}", password: "${DATABASE_PASSWORD}", tlsServerCACert: "/homelab/certs/postgres.crt", tlsClientCert: "/homelab/certs/postgres-client.crt", tlsClientKey: "/homelab/certs/postgres-client.key"}`
+	redis := `{url: "redis://redis", password: "${REDIS_PASSWORD}"}`
+	if err := wait.Until(ctx, time.Second, func(ctx context.Context) error {
+		return healthcheck.Check(ctx, true, postgres, redis)
+	}); err != nil {
+		return fmt.Errorf("PostgreSQL and Redis did not become available")
+	}
+
+	// log INFO 'PostgreSQL and Redis are available'
+	logging.Info("PostgreSQL and Redis are available")
+
+	// mkdir -p '/var/app/db'
+	// cp -R '/homelab/original/var/app/db/.' '/var/app/db'
+	if err := files.CopyDirectoryContents("/homelab/original/var/app/db", "/var/app/db"); err != nil {
+		return err
+	}
+
+	// if [ "${MODE}" = app ]; then
+	//     exec bash './docker/web-entrypoint.sh' './bin/dev' server -p 3000 -b ::
+	// elif [ "${MODE}" = sidekiq ]; then
+	//     exec bash './docker/sidekiq-entrypoint.sh' sidekiq
+	// else
+	//     log ERROR "$(printf 'Unknown mode %s' "${MODE}")"
+	//     exit 1
+	// fi
+	mode, ok := os.LookupEnv("MODE")
+	if !ok {
+		return fmt.Errorf("MODE unset")
+	}
+	switch mode {
+	case "app":
+		return process.Exec("bash", "./docker/web-entrypoint.sh", "./bin/dev", "server", "-p", "3000", "-b", "::")
+	case "sidekiq":
+		return process.Exec("bash", "./docker/sidekiq-entrypoint.sh", "sidekiq")
+	default:
+		return fmt.Errorf("Unknown mode %s", mode)
+	}
+}
+
+func main() {
+	if err := run(); err != nil {
+		logging.Error(err.Error())
+		os.Exit(1)
+	}
+}

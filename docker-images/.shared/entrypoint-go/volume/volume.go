@@ -9,8 +9,16 @@ func CheckWritableDirectory(path string) error {
 	return checkDirectory(path, true)
 }
 
+func CheckWritableDirectories(paths ...string) error {
+	return checkPaths(paths, CheckWritableDirectory)
+}
+
 func CheckReadOnlyDirectory(path string) error {
 	return checkDirectory(path, false)
+}
+
+func CheckReadonlyDirectories(paths ...string) error {
+	return checkPaths(paths, CheckReadOnlyDirectory)
 }
 
 func checkDirectory(path string, writable bool) error {
@@ -39,8 +47,25 @@ func CheckWritableFile(path string) error {
 	return checkFile(path, true)
 }
 
+func CheckWritableFiles(paths ...string) error {
+	return checkPaths(paths, CheckWritableFile)
+}
+
 func CheckReadOnlyFile(path string) error {
 	return checkFile(path, false)
+}
+
+func CheckReadOnlyFiles(paths ...string) error {
+	return checkPaths(paths, CheckReadOnlyFile)
+}
+
+func checkPaths(paths []string, check func(string) error) error {
+	for _, path := range paths {
+		if err := check(path); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func checkFile(path string, writable bool) error {

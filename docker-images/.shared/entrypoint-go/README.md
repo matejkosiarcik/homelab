@@ -9,10 +9,20 @@ into the Docker build stage with their relative paths intact, as in `docker-imag
   `volume.CheckReadOnlyFile(path)` check the effective user's access. Directory checks create and remove a temporary
   directory; file checks open the file for appending without writing. As with the shell helper, a failed write probe
   counts as read-only, even if it failed for a reason other than permissions.
-- `files.CopyDirectoryContents(source, destination)` creates the destination and copies contents with `cp -R`, so the
-  final image must provide `cp`. It preserves the existing shell copy behavior, including hidden files and symlinks.
+- `volume.CheckWritableDirectories(paths...)`, `volume.CheckReadonlyDirectories(paths...)`,
+  `volume.CheckWritableFiles(paths...)`, and `volume.CheckReadOnlyFiles(paths...)` apply the corresponding checks to
+  each path and stop at the first error.
+- `files.CopyDirectoryContents(source, destination)` creates the destination and copies regular files, directories,
+  hidden files, and symlinks. It returns an error for other file types.
+- `envsubst.RenderFile(source, destination)` expands environment variables using the same strict `-no-digit`,
+  `-no-unset`, and `-no-empty` rules as the existing shell entrypoints.
+- `httpcheck.Check(client, request)` executes an HTTP request, rejects status codes of 400 or higher, and consumes the
+  response body. Configure authentication, timeouts, redirects, and TLS on the request or client as needed.
+- `healthcheck.Check(ctx, quiet, endpoints...)` runs the existing healthcheck executable for endpoints requiring its
+  database, TLS, or other specialized checks. The executable must be present in the final image.
 - `process.Exec(command, args...)` searches `PATH` when needed and replaces the current process with the command,
   preserving the environment. Pass through `os.Args[1:]` explicitly when the original entrypoint accepts arguments.
+- `process.ExitCode(err)` returns a child process's exit status, including shell-style statuses for signals.
 - `wait.Until(ctx, interval, check)` calls the readiness check immediately, retries at the given interval, and returns
   when it succeeds or the context ends. Create a context with a timeout and ensure the check respects it; the context
   cannot interrupt a check that ignores cancellation. The returned error includes the last check error on cancellation.
