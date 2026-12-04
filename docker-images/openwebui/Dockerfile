@@ -123,9 +123,11 @@ RUN --mount=type=bind,from=prefinal,source=/etc/passwd,target=/etc/passwd,readon
     --mount=type=bind,from=prefinal,source=/etc/group,target=/etc/group,readonly \
     rm -rf '/usr/share/zoneinfo' && \
     chown -R homelab:homelab '/app' && \
-    rm -rf '/app/backend/open_webui/static' '/app/config'
+    rm -rf '/app/backend/data' '/app/backend/open_webui/static' '/app/config' && \
+    ln -sf '/homelab/data' '/app/backend/data'
 COPY --from=prefinal /output/ /
-ENV HOME="/home/homelab" \
+ENV DATA_DIR="/homelab/data" \
+    HOME="/home/homelab" \
     HOMELAB_CONTAINER_NAME="openwebui" \
     HOMELAB_CONTAINER_VARIANT="default" \
     OFFLINE_MODE="true" \

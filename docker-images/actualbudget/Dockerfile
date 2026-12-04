@@ -104,7 +104,8 @@ USER root
 RUN --mount=type=bind,from=busybox,source=/bin/busybox,target=/tmp/busybox,readonly \
     ["/tmp/busybox", "rm", "-rf", "/usr/share/zoneinfo"]
 COPY --from=prefinal /output/ /
-ENV ERR_ERL_UNEXPECTED_X_FORWARDED_FOR="false" \
+ENV ACTUAL_DATA_DIR="/homelab/data" \
+    ERR_ERL_UNEXPECTED_X_FORWARDED_FOR="false" \
     HOME="/home/homelab" \
     HOMELAB_CONTAINER_NAME="actualbudget" \
     HOMELAB_CONTAINER_VARIANT="default" \

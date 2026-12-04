@@ -39,7 +39,7 @@ zim_files_list_new_valid_file="$(mktemp)"
 zim_files_list_new_shasum_file="$(mktemp)"
 
 # Get list of files and filter only valid ones
-find '/data' -mindepth 1 -maxdepth 1 -type f -name '*.zim' | sort >"${zim_files_list_new_all_file}"
+find '/homelab/data' -mindepth 1 -maxdepth 1 -type f -name '*.zim' | sort >"${zim_files_list_new_all_file}"
 while IFS= read -r file; do
     # NOTE: This is the source of the script being slow, the zimcheck call
     # It could be optimized with caching the results for each file (if it is valid) and when it doesn't change (same modified date, same filesize), then we wouldn't have to call it and automatically consider the file valid

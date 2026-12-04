@@ -22,7 +22,7 @@ log() {
 }
 
 domain='matejhome.com'
-certificate_file='/homelab/certs/fullchain.pem'
+certificate_file='/homelab/https-certs/fullchain.pem'
 certificate_archive_file='/homelab/data/certificate.tar.xz'
 
 create_certificate='0'
@@ -61,9 +61,9 @@ if [ -e "${certificate_archive_file}" ]; then
 
     if [ "${certificate_valid}" = '1' ]; then
         log INFO 'Existing certificate archive is valid'
-        mkdir -p '/homelab/certs'
-        find '/homelab/certs' -mindepth 1 -maxdepth 1 -exec rm -rf {} \;
-        tar -xJf "${certificate_archive_file}" -C '/homelab/certs' --strip-components=1
+        mkdir -p '/homelab/https-certs'
+        find '/homelab/https-certs' -mindepth 1 -maxdepth 1 -exec rm -rf {} \;
+        tar -xJf "${certificate_archive_file}" -C '/homelab/https-certs' --strip-components=1
         rm -rf "${tmpdir}"
         exit 0
     fi
@@ -141,9 +141,9 @@ else
         rm -rf "${certificate_archive_file}"
     fi
     mv '/etc/letsencrypt/live/certificate.tar.xz' "${certificate_archive_file}"
-    mkdir -p '/homelab/certs'
-    find '/homelab/certs' -mindepth 1 -maxdepth 1 -exec rm -rf {} \;
-    tar -xJf "${certificate_archive_file}" -C '/homelab/certs' --strip-components=1
+    mkdir -p '/homelab/https-certs'
+    find '/homelab/https-certs' -mindepth 1 -maxdepth 1 -exec rm -rf {} \;
+    tar -xJf "${certificate_archive_file}" -C '/homelab/https-certs' --strip-components=1
 fi
 
 ## Cleanup TXT records ##
