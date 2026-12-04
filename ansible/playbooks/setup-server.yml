@@ -153,7 +153,7 @@
       register: set_default_locale
       ansible.builtin.copy:
         dest: /etc/default/locale
-        mode: '0644'
+        mode: "0644"
         content: |
           LANGUAGE=en_US.UTF-8
           LC_ALL=en_US.UTF-8
