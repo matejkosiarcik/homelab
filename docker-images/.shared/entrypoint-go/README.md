@@ -18,6 +18,8 @@ into the Docker build stage with their relative paths intact, as in `docker-imag
   `-no-unset`, and `-no-empty` rules as the existing shell entrypoints.
 - `httpcheck.Check(client, request)` executes an HTTP request, rejects status codes of 400 or higher, and consumes the
   response body. Configure authentication, timeouts, redirects, and TLS on the request or client as needed.
+- `healthcheck.Check(ctx, quiet, endpoints...)` runs the existing healthcheck executable for endpoints requiring its
+  database, TLS, or other specialized checks. The executable must be present in the final image.
 - `process.Exec(command, args...)` searches `PATH` when needed and replaces the current process with the command,
   preserving the environment. Pass through `os.Args[1:]` explicitly when the original entrypoint accepts arguments.
 - `process.ExitCode(err)` returns a child process's exit status, including shell-style statuses for signals.
