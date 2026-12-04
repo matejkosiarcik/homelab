@@ -12,4 +12,4 @@ check_volume_directory 'rw' '/homelab/logs/healthcheck'
 mkdir -p '/app/backend/open_webui/static'
 cp -R '/homelab/original/app/backend/open_webui/static/.' '/app/backend/open_webui/static'
 
-exec bash '/app/backend/start.sh' "${@}"
+exec bash '/app/backend/start.sh'

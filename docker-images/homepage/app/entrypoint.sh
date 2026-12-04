@@ -16,4 +16,4 @@ cp -R '/homelab/original/app/.next/server/pages/.' '/app/.next/server/pages'
 mkdir -p '/app/config'
 cp -R '/homelab/config/.' '/app/config'
 
-exec '/usr/local/bin/docker-entrypoint.sh' node 'server.js' "${@}"
+exec '/usr/local/bin/docker-entrypoint.sh' node 'server.js'

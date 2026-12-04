@@ -1,4 +1,4 @@
 #!/bin/sh
 set -euf
 
-exec '/run.sh' "${@}"
+exec '/run.sh'

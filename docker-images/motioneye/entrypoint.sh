@@ -1,4 +1,4 @@
 #!/bin/sh
 set -euf
 
-exec '/entrypoint.sh' "${@}"
+exec '/entrypoint.sh'

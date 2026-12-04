@@ -1,4 +1,4 @@
 #!/bin/sh
 set -euf
 
-exec '/opt/healthchecks/run.sh' "${@}"
+exec '/opt/healthchecks/run.sh'

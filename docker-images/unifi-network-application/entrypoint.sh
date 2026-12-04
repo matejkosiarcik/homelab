@@ -98,4 +98,4 @@ if [ ! -e '/config/data/custom-certificates' ]; then
     cd "${original_dir}"
 fi
 
-exec '/init' "${@}"
+exec '/init'

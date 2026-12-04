@@ -40,4 +40,4 @@ envsubst -no-digit -no-unset -no-empty -i "${config_file}" -o "${config_file_tmp
 mv "${config_file_tmp}" "${config_file}"
 rm -rf "${tmpdir}"
 
-exec tini -- '/docker-entrypoint.sh' '/opt/couchdb/bin/couchdb' "${@}"
+exec tini -- '/docker-entrypoint.sh' '/opt/couchdb/bin/couchdb'
