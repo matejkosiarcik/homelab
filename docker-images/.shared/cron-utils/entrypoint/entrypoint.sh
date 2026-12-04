@@ -22,6 +22,7 @@ log() {
 }
 
 printf 'starting\n' >'/homelab/tmpfs/status.txt'
+chmod 0644 '/homelab/tmpfs/status.txt'
 
 # Setup Environment variables
 CRON='0'

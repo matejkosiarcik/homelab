@@ -14,8 +14,12 @@ into the Docker build stage with their relative paths intact, as in `docker-imag
   each path and stop at the first error.
 - `files.CopyDirectoryContents(source, destination)` creates the destination and copies regular files, directories,
   hidden files, and symlinks. It returns an error for other file types.
+- `files.WriteFileWithMode(path, data, mode)` writes a file and sets its mode, including when it already exists or the
+  process has a restrictive umask.
 - `files.LinkFile(source, destination)` creates or replaces a symbolic link. If the destination is a directory, the
   link is created inside it using the source's basename.
+- `fswatch.New(path, events, recursive)` monitors a Linux directory for the requested event types, optionally
+  including subdirectories. Call `Watch` with a callback to process changes and `Close` to stop it.
 - `envsubst.RenderFile(source, destination)` expands environment variables using the same strict `-no-digit`,
   `-no-unset`, and `-no-empty` rules as the existing shell entrypoints.
 - `httpcheck.Check(client, request)` executes an HTTP request, rejects status codes of 400 or higher, and consumes the

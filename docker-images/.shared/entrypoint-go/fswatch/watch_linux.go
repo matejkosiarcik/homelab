@@ -1,11 +1,10 @@
-package main
+package fswatch
 
 import (
 	"bytes"
 	"encoding/binary"
 	"errors"
 	"fmt"
-	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -13,25 +12,40 @@ import (
 	"syscall"
 )
 
-const directoryWatchEvents = syscall.IN_ATTRIB | syscall.IN_CLOSE_WRITE | syscall.IN_CREATE |
-	syscall.IN_DELETE | syscall.IN_MODIFY | syscall.IN_MOVED_FROM | syscall.IN_MOVED_TO
+// Events identifies the file changes to monitor
+type Events uint32
 
-type directoryWatcher struct {
+const (
+	Attributes Events = syscall.IN_ATTRIB
+	CloseWrite Events = syscall.IN_CLOSE_WRITE
+	Create     Events = syscall.IN_CREATE
+	Delete     Events = syscall.IN_DELETE
+	Modify     Events = syscall.IN_MODIFY
+	Move       Events = syscall.IN_MOVED_FROM | syscall.IN_MOVED_TO
+)
+
+// Watcher monitors a directory and, optionally, its descendants
+type Watcher struct {
 	fd          int
 	file        *os.File
 	root        string
+	events      Events
+	recursive   bool
 	directories map[int32]string
 }
 
-func newDirectoryWatcher(root string) (*directoryWatcher, error) {
+// New watches a directory for the requested events, optionally including its subdirectories
+func New(root string, events Events, recursive bool) (*Watcher, error) {
 	fd, err := syscall.InotifyInit1(syscall.IN_CLOEXEC | syscall.IN_NONBLOCK)
 	if err != nil {
 		return nil, fmt.Errorf("initialize file watcher: %w", err)
 	}
-	watcher := &directoryWatcher{
+	watcher := &Watcher{
 		fd:          fd,
 		file:        os.NewFile(uintptr(fd), "inotify"),
 		root:        filepath.Clean(root),
+		events:      events,
+		recursive:   recursive,
 		directories: make(map[int32]string),
 	}
 	if err := watcher.addTree(watcher.root); err != nil {
@@ -45,11 +59,12 @@ func newDirectoryWatcher(root string) (*directoryWatcher, error) {
 	return watcher, nil
 }
 
-func (w *directoryWatcher) Close() error {
+// Close stops the watcher and interrupts a blocked Watch call
+func (w *Watcher) Close() error {
 	return w.file.Close()
 }
 
-func (w *directoryWatcher) addTree(root string) error {
+func (w *Watcher) addTree(root string) error {
 	return filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
 		if errors.Is(err, os.ErrNotExist) {
 			return nil
@@ -60,7 +75,10 @@ func (w *directoryWatcher) addTree(root string) error {
 		if !entry.IsDir() {
 			return nil
 		}
-		mask := uint32(directoryWatchEvents | syscall.IN_DELETE_SELF | syscall.IN_MOVE_SELF | syscall.IN_ONLYDIR | syscall.IN_DONT_FOLLOW)
+		mask := uint32(w.events) | syscall.IN_DELETE_SELF | syscall.IN_MOVE_SELF | syscall.IN_ONLYDIR | syscall.IN_DONT_FOLLOW
+		if w.recursive {
+			mask |= syscall.IN_CREATE | syscall.IN_DELETE | syscall.IN_MOVED_FROM | syscall.IN_MOVED_TO
+		}
 		descriptor, err := syscall.InotifyAddWatch(w.fd, path, mask)
 		if errors.Is(err, os.ErrNotExist) {
 			return nil
@@ -69,11 +87,14 @@ func (w *directoryWatcher) addTree(root string) error {
 			return fmt.Errorf("watch directory %s: %w", path, err)
 		}
 		w.directories[int32(descriptor)] = path
+		if !w.recursive {
+			return filepath.SkipDir
+		}
 		return nil
 	})
 }
 
-func (w *directoryWatcher) removeTree(root string) error {
+func (w *Watcher) removeTree(root string) error {
 	for descriptor, path := range w.directories {
 		if path != root && !strings.HasPrefix(path, root+string(os.PathSeparator)) {
 			continue
@@ -86,7 +107,8 @@ func (w *directoryWatcher) removeTree(root string) error {
 	return nil
 }
 
-func (w *directoryWatcher) Watch(output io.Writer) error {
+// Watch calls handle for each requested event until the watcher is closed or an error occurs
+func (w *Watcher) Watch(handle func(path string, events Events) error) error {
 	buffer := make([]byte, 64*1024)
 	for {
 		n, err := w.file.Read(buffer)
@@ -129,7 +151,7 @@ func (w *directoryWatcher) Watch(output io.Writer) error {
 			if name != "" {
 				path = filepath.Join(directory, name)
 			}
-			if mask&syscall.IN_ISDIR != 0 {
+			if w.recursive && mask&syscall.IN_ISDIR != 0 {
 				if mask&(syscall.IN_CREATE|syscall.IN_MOVED_TO) != 0 {
 					if err := w.addTree(path); err != nil {
 						return err
@@ -141,9 +163,9 @@ func (w *directoryWatcher) Watch(output io.Writer) error {
 					}
 				}
 			}
-			if mask&directoryWatchEvents != 0 {
-				if _, err := fmt.Fprintln(output, path); err != nil {
-					return fmt.Errorf("send file change to worker: %w", err)
+			if events := Events(mask) & w.events; events != 0 {
+				if err := handle(path, events); err != nil {
+					return err
 				}
 			}
 		}

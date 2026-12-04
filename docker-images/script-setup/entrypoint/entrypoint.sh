@@ -28,6 +28,7 @@ log() {
 check_volume_directory 'rw' '/homelab/logs/healthcheck'
 
 printf 'starting\n' >'/homelab/tmpfs/status.txt'
+busybox chmod 0644 '/homelab/tmpfs/status.txt'
 
 log INFO 'Starting setup'
 sh '/homelab/setup.sh'

@@ -12,7 +12,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/fsnotify/fsnotify"
+	"homelab/entrypointutils/fswatch"
 	"homelab/entrypointutils/logging"
 	"homelab/entrypointutils/process"
 	"homelab/entrypointutils/volume"
@@ -167,42 +167,34 @@ func watchCertificates(ctx context.Context) {
 	//     log INFO 'Detected new certificates - Restarting apache'
 	//     apachectl -k restart
 	// done &
-	watcher, err := fsnotify.NewWatcher()
+	watcher, err := fswatch.New("/homelab/https-certs", fswatch.Modify, false)
 	if err != nil {
 		logging.Error(err.Error())
 		return
 	}
-	if err := watcher.Add("/homelab/https-certs"); err != nil {
-		logging.Error(err.Error())
-		_ = watcher.Close()
-		return
-	}
 	go func() {
 		defer watcher.Close()
-		for {
+		done := make(chan struct{})
+		defer close(done)
+		go func() {
 			select {
 			case <-ctx.Done():
-				return
-			case event, ok := <-watcher.Events:
-				if !ok {
-					return
-				}
-				if event.Name == "/homelab/https-certs" && event.Has(fsnotify.Remove|fsnotify.Rename) {
-					return
-				}
-				if event.Has(fsnotify.Write) && strings.Contains(event.Name, "fullchain.pem") {
-					time.Sleep(time.Second)
-					logging.Info("Detected new certificates - Restarting apache")
-					restart := exec.CommandContext(ctx, "apachectl", "-k", "restart")
-					restart.Stdout, restart.Stderr = os.Stdout, os.Stderr
-					_ = restart.Run()
-				}
-			case err, ok := <-watcher.Errors:
-				if !ok {
-					return
-				}
-				logging.Error(err.Error())
+				_ = watcher.Close()
+			case <-done:
 			}
+		}()
+		err := watcher.Watch(func(path string, _ fswatch.Events) error {
+			if strings.Contains(path, "fullchain.pem") {
+				time.Sleep(time.Second)
+				logging.Info("Detected new certificates - Restarting apache")
+				restart := exec.CommandContext(ctx, "apachectl", "-k", "restart")
+				restart.Stdout, restart.Stderr = os.Stdout, os.Stderr
+				_ = restart.Run()
+			}
+			return nil
+		})
+		if err != nil && ctx.Err() == nil {
+			logging.Error(err.Error())
 		}
 	}()
 }

@@ -31,6 +31,7 @@ check_volume_directory 'rw' '/homelab/logs/default'
 check_volume_directory 'rw' '/homelab/logs/healthcheck'
 
 printf 'starting\n' >'/homelab/tmpfs/status.txt'
+chmod 0644 '/homelab/tmpfs/status.txt'
 
 log INFO 'Validating Renovate config'
 RENOVATE_CONFIG_FILE='/usr/src/app/test-config.js' renovate --dry-run=full --print-config

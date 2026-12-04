@@ -7,6 +7,7 @@ import (
 	"os/signal"
 	"syscall"
 
+	"homelab/entrypointutils/fswatch"
 	"homelab/entrypointutils/process"
 	"homelab/entrypointutils/volume"
 )
@@ -30,7 +31,7 @@ func run() error {
 	}
 
 	// inotifywait --monitor --recursive --event attrib,close_write,create,delete,modify,move --format '%w%f' '/homelab/data' | xargs -n1 sh '/homelab/main.sh' &
-	watcher, err := newDirectoryWatcher("/homelab/data")
+	watcher, err := fswatch.New("/homelab/data", fswatch.Attributes|fswatch.CloseWrite|fswatch.Create|fswatch.Delete|fswatch.Modify|fswatch.Move, true)
 	if err != nil {
 		return err
 	}
@@ -55,7 +56,14 @@ func run() error {
 	workerDone := make(chan error, 1)
 	go func() { workerDone <- worker.Wait() }()
 	watcherDone := make(chan error, 1)
-	go func() { watcherDone <- watcher.Watch(writer) }()
+	go func() {
+		watcherDone <- watcher.Watch(func(path string, _ fswatch.Events) error {
+			if _, err := fmt.Fprintln(writer, path); err != nil {
+				return fmt.Errorf("send file change to worker: %w", err)
+			}
+			return nil
+		})
+	}()
 	defer func() {
 		_ = watcher.Close()
 		if workerDone != nil {
