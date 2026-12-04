@@ -81,6 +81,7 @@ COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /etc/
 COPY --from=user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /etc/
 COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1755 /output/empty.d/ /homelab/
+COPY --chown=homelab:homelab --chmod=0500 ./docker-images/omada-controller/entrypoint.sh /homelab/
 
 FROM scratch AS prefinal
 USER root
@@ -142,3 +143,5 @@ LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.version="1.0.0"
 USER root
 HEALTHCHECK --interval=10s --start-period=5m --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{url: 'https://127.0.0.1:${MANAGE_HTTPS_PORT:-8043}/login', insecure: true, status: '200'}", "--endpoint", "{url: 'https://127.0.0.1:${UPGRADE_HTTPS_PORT:-8043}/', noRedirect: true, insecure: true}", "--endpoint", "{url: 'http://127.0.0.1:${MANAGE_HTTP_PORT:-8088}/', noRedirect: true}", "--endpoint", "{url: 'http://127.0.0.1:${PORTAL_HTTP_PORT:-8088}/', noRedirect: true}", "--endpoint", "{url: 'https://127.0.0.1:${PORTAL_HTTPS_PORT:-8843}/', noRedirect: true, insecure: true}", "--endpoint", "{url: 'tcp://127.0.0.1:27217'}", "--endpoint", "{url: 'tcpl://:${PORT_MANAGER_V1:-29811}'}", "--endpoint", "{url: 'tcpl://:${PORT_ADOPT_V1:-29812}'}", "--endpoint", "{url: 'tcpl://:${PORT_UPGRADE_V1:-29813}'}", "--endpoint", "{url: 'tcpl://:${PORT_MANAGER_V2:-29814}'}", "--endpoint", "{url: 'tcpl://:${PORT_TRANSFER_V2:-29815}'}", "--endpoint", "{url: 'tcpl://:${PORT_RTTY:-29816}'}", "--endpoint", "{url: 'tcpl://:${PORT_DEVICE_MONITOR:-29817}'}", "--endpoint", "{url: 'udpl://:19810'}", "--endpoint", "{url: 'udpl://:${PORT_APP_DISCOVERY:-27001}'}", "--endpoint", "{url: 'udpl://:${PORT_DISCOVERY:-29810}'}" ]
+ENTRYPOINT [ "/bin/sh", "/homelab/entrypoint.sh" ]
+CMD []

@@ -32,4 +32,4 @@ cp -R '/homelab/original/etc/nginx/conf.d/.' '/etc/nginx/conf.d'
 
 # Call upstream entrypoint
 log INFO 'Executing original entrypoint'
-exec /bin/sh '/homelab/app/docker-entrypoint.sh' '/homelab/app/entrypoint.sh'
+exec '/bin/sh' '/homelab/app/docker-entrypoint.sh' '/homelab/app/entrypoint.sh'

@@ -169,7 +169,7 @@ COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /hom
 COPY --from=nodejs_backend_build --chown=homelab:homelab /output/dist/ /homelab/dist/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/www/
 COPY --from=nodejs_frontend_build --chown=homelab:homelab /output/dist/ /homelab/www/
-COPY --chown=homelab:homelab --chmod=0500 ./docker-images/prebudget/main.sh /homelab/
+COPY --chown=homelab:homelab --chmod=0500 ./docker-images/prebudget/entrypoint.sh /homelab/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/icons/
 COPY --chown=homelab:homelab ./docker-images/prebudget/icons/favicon.png ./docker-images/prebudget/icons/favicon.ico /homelab/icons/
 
@@ -222,4 +222,5 @@ LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.version="1.0.0"
 USER homelab
 HEALTHCHECK --interval=10s --start-period=5m --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{url: 'http://localhost:8080/.health'}" ]
-ENTRYPOINT [ "/bin/sh", "/homelab/main.sh" ]
+ENTRYPOINT [ "/bin/sh", "/homelab/entrypoint.sh" ]
+CMD []
