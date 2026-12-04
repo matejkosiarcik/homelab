@@ -9,8 +9,13 @@ into the Docker build stage with their relative paths intact, as in `docker-imag
   `volume.CheckReadOnlyFile(path)` check the effective user's access. Directory checks create and remove a temporary
   directory; file checks open the file for appending without writing. As with the shell helper, a failed write probe
   counts as read-only, even if it failed for a reason other than permissions.
+- `volume.CheckWritableDirectories(paths...)`, `volume.CheckReadonlyDirectories(paths...)`,
+  `volume.CheckWritableFiles(paths...)`, and `volume.CheckReadOnlyFiles(paths...)` apply the corresponding checks to
+  each path and stop at the first error.
 - `files.CopyDirectoryContents(source, destination)` creates the destination and copies regular files, directories,
   hidden files, and symlinks. It returns an error for other file types.
+- `envsubst.RenderFile(source, destination)` expands environment variables using the same strict `-no-digit`,
+  `-no-unset`, and `-no-empty` rules as the existing shell entrypoints.
 - `process.Exec(command, args...)` searches `PATH` when needed and replaces the current process with the command,
   preserving the environment. Pass through `os.Args[1:]` explicitly when the original entrypoint accepts arguments.
 - `process.ExitCode(err)` returns a child process's exit status, including shell-style statuses for signals.

@@ -12,13 +12,11 @@ import (
 func run() error {
 	// check_volume_directory 'rw' '/homelab/logs/default/logs'
 	// check_volume_directory 'rw' '/homelab/logs/healthcheck'
-	for _, path := range []string{
+	if err := volume.CheckWritableDirectories(
 		"/homelab/logs/default/logs",
 		"/homelab/logs/healthcheck",
-	} {
-		if err := volume.CheckWritableDirectory(path); err != nil {
-			return err
-		}
+	); err != nil {
+		return err
 	}
 
 	// mkdir -p '/app/.next/server/pages'

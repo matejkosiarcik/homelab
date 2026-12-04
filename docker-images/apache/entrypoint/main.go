@@ -27,10 +27,8 @@ func prepareVolumes() error {
 
 	// check_volume_directory 'rw' '/homelab/logs/apache'
 	// check_volume_directory 'rw' '/homelab/logs/healthcheck'
-	for _, path := range []string{"/homelab/logs/apache", "/homelab/logs/healthcheck"} {
-		if err := volume.CheckWritableDirectory(path); err != nil {
-			return err
-		}
+	if err := volume.CheckWritableDirectories("/homelab/logs/apache", "/homelab/logs/healthcheck"); err != nil {
+		return err
 	}
 
 	// if [ "$(find '/homelab/users' -type f | wc -l)" -lt '1' ]; then

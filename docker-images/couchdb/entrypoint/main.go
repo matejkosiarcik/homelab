@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/a8m/envsubst/parse"
+	"homelab/entrypointutils/envsubst"
 	"homelab/entrypointutils/files"
 	"homelab/entrypointutils/logging"
 	"homelab/entrypointutils/process"
@@ -51,17 +51,8 @@ func run() error {
 	temporaryConfig := filepath.Join(tmpdir, "jwt.ini")
 
 	// envsubst -no-digit -no-unset -no-empty -i "${config_file}" -o "${config_file_tmp}" || {
-	input, err := os.ReadFile(config)
-	if err != nil {
-		return err
-	}
-	parser := parse.Parser{Name: "string", Env: os.Environ(), Restrict: &parse.Restrictions{NoUnset: true, NoEmpty: true, NoDigit: true}, Mode: parse.AllErrors}
-	result, err := parser.Parse(string(input))
-	if err != nil {
+	if err := envsubst.RenderFile(config, temporaryConfig); err != nil {
 		return fmt.Errorf("An error happened during processing of %s to %s: %w", config, temporaryConfig, err)
-	}
-	if err := os.WriteFile(temporaryConfig, []byte(result), 0o666); err != nil {
-		return err
 	}
 
 	// mv "${config_file_tmp}" "${config_file}"
