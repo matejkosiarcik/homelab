@@ -10,7 +10,7 @@ const plugins = [
         order: 'alphabetical',
     }),
     postcssPluginCssnano({
-        preset: 'default',
+        browserslist: { query: 'defaults' },
     }),
 ];
 
