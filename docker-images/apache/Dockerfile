@@ -261,7 +261,7 @@ COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /etc/
 COPY --from=user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /etc/
 COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/
-COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/certs/
+COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/https-certs/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/logs/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/users/
 COPY --from=empty_file --chown=homelab:homelab --chmod=0444 /output/empty.txt /homelab/users/empty.htpasswd
