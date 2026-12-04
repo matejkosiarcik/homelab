@@ -267,7 +267,7 @@ ENV HOME="/home/homelab" \
     PATH="/usr/bin:/bin:${PATH}" \
     PROXY_STATUS_PASSWORD="" \
     TZ="UTC"
-ENTRYPOINT [ "busybox", "sh", "/homelab/entrypoint.sh" ]
+ENTRYPOINT [ "/bin/busybox", "sh", "/homelab/entrypoint.sh" ]
 ARG HOMELAB_APP_FULLNAME="placeholder" \
     HOMELAB_APP_SHORTNAME="placeholder" \
     LABEL_REVISION="unknown"

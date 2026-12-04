@@ -103,8 +103,9 @@ COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/shar
 COPY --from=package_tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr/share/zoneinfo/
 COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/etc/ssl/certs/
 COPY --from=package_ca_certificates --chown=0:0 --chmod=0444 /etc/ssl/certs/ca-certificates.crt /output/etc/ssl/certs/
+COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/bin/
 COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/bin/
-COPY --from=busybox --chown=0:0 --chmod=0111 /bin/busybox /output/usr/bin/
+COPY --from=busybox --chown=0:0 --chmod=0111 /bin/busybox /output/bin/
 COPY --from=healthcheck_build --chown=0:0 --chmod=0111 /output/healthcheck /output/usr/bin/
 COPY --from=dozzle_app --chown=0:0 --chmod=0111 /output/dozzle /output/usr/bin/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/home/homelab/
@@ -148,5 +149,5 @@ LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.version="1.0.0"
 USER homelab
 HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{url: 'cmd://dozzle healthcheck'}", "--endpoint", "{url: 'tcpl://:7007'}" ]
-ENTRYPOINT [ "busybox", "sh", "/homelab/entrypoint.sh" ]
+ENTRYPOINT [ "/bin/busybox", "sh", "/homelab/entrypoint.sh" ]
 CMD []
