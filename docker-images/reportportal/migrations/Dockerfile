@@ -59,23 +59,6 @@ RUN apk add --no-cache tzdata && \
     cp -L '/usr/share/zoneinfo/Etc/UTC' '/usr/share/zoneinfo/Etc/GMT' '/output/usr/share/zoneinfo/Etc/' && \
     cp -L '/usr/share/zoneinfo/Europe/Bratislava' '/usr/share/zoneinfo/Europe/Prague' '/output/usr/share/zoneinfo/Europe/'
 
-### App ###
-
-FROM reportportal/migrations:6.0.0@sha256:d21404ffefac0260fff86ededcf8fd81c73e4262b89ffd9c8964c3a82e76ba2a AS app
-USER root
-WORKDIR /workdir
-
-FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS entrypoint
-USER root
-WORKDIR /workdir
-COPY --from=app /entrypoint.sh /
-COPY ./docker-images/reportportal/migrations/entrypoint-extra-end.sh ./docker-images/reportportal/migrations/entrypoint-extra-start.sh /workdir/
-RUN mkdir -p '/output' && \
-    head -n 1 '/entrypoint.sh' >'/workdir/entrypoint-upstream-shebang.sh' && \
-    tail -n +2 '/entrypoint.sh' >'/workdir/entrypoint-upstream-rest.sh' && \
-    cat '/workdir/entrypoint-upstream-shebang.sh' '/workdir/entrypoint-extra-start.sh' '/workdir/entrypoint-upstream-rest.sh' '/workdir/entrypoint-extra-end.sh' | sed 's~exec /wait-for-it.sh~bash /wait-for-it.sh~g' >'/output/entrypoint-final.sh' && \
-    chmod u=rx,go= '/output/entrypoint-final.sh'
-
 ### Prefinal ###
 
 FROM scratch AS homelab_dir
@@ -104,7 +87,6 @@ COPY --from=healthcheck_build --chown=0:0 --chmod=0111 /output/healthcheck /outp
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/home/homelab/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
-COPY --from=entrypoint --chown=homelab:homelab --chmod=0500 /output/entrypoint-final.sh /output/entrypoint.sh
 
 ### Final ###
 
