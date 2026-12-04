@@ -45,6 +45,21 @@ RUN mkdir -p '/output' && \
 
 ### Dependencies ###
 
+FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS entrypoint_build
+USER root
+WORKDIR /workdir/docker-images/pihole/app/entrypoint
+RUN apk add --no-cache binutils file
+COPY ./docker-images/.shared/entrypoint-go/ /workdir/docker-images/.shared/entrypoint-go/
+COPY ./docker-images/pihole/app/entrypoint/ /workdir/docker-images/pihole/app/entrypoint/
+RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
+    --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
+    mkdir -p '/output' && \
+    CGO_ENABLED='0' GOOS='linux' go build -ldflags='-s -w -buildid=' -installsuffix cgo -o '/output/entrypoint' -buildvcs=false -trimpath . && \
+    strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/output/entrypoint' && \
+    chmod 0100 '/output/entrypoint'
+COPY ./docker-images/.shared/build-utils/validate-executable.sh '/workdir/'
+RUN sh '/workdir/validate-executable.sh' '/output/entrypoint'
+
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS yq
 USER root
 WORKDIR /workdir
@@ -143,7 +158,7 @@ COPY --from=empty_dir --chown=homelab:homelab --chmod=1755 /output/empty.d/ /hom
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1755 /output/empty.d/ /homelab/config/
 COPY --from=pihole_config_final --chown=homelab:homelab /output/config/ /homelab/config/
 COPY --chown=homelab:homelab --chmod=0555 ./docker-images/pihole/app/setup.sh /homelab/
-COPY --chown=homelab:homelab --chmod=0500 ./docker-images/pihole/app/entrypoint/entrypoint.sh /homelab/
+COPY --from=entrypoint_build --chown=homelab:homelab --chmod=0100 /output/entrypoint /homelab/
 
 FROM scratch AS prefinal
 USER root
@@ -225,5 +240,5 @@ LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.version="1.0.0"
 USER homelab
 HEALTHCHECK --interval=10s --start-period=1m --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{url: 'http://localhost:80/admin'}", "--endpoint", "{url: 'https://localhost:443/admin', insecure: true, noRedirect: true}", "--endpoint", "{url: 'tcp://localhost:53'}", "--endpoint", "{url: 'udpl://:53'}" ]
-ENTRYPOINT [ "/bin/sh", "/homelab/entrypoint.sh" ]
+ENTRYPOINT [ "/homelab/entrypoint" ]
 CMD []
