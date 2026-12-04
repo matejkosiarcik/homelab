@@ -26,7 +26,7 @@ RUN mkdir -p '/output/bin' && \
     cp -a '/bin/busybox' '/output/bin/' && \
     find '/output/bin' -type f -exec chmod 0111 {} \;
 
-FROM alpine:3.25@sha256:c0842bd71f735671dfed8716632d34c9774e108e836aaae37b7109f30ad238e1 AS busybox
+FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS busybox
 USER root
 WORKDIR /workdir
 RUN apk add --no-cache --no-progress file binutils
@@ -51,7 +51,7 @@ FROM docker:29.10.1@sha256:788c403e819858c41171119a6fa32ac79431d3ea5b50596a9712a
 USER root
 WORKDIR /workdir
 
-FROM alpine:3.25@sha256:c0842bd71f735671dfed8716632d34c9774e108e836aaae37b7109f30ad238e1 AS docker_cli
+FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS docker_cli
 USER root
 WORKDIR /workdir
 RUN apk add --no-cache binutils file
@@ -75,7 +75,7 @@ RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcach
 COPY ./docker-images/.shared/build-utils/validate-executable.sh '/workdir/'
 RUN sh './validate-executable.sh' '/output/healthcheck'
 
-FROM alpine:3.25@sha256:c0842bd71f735671dfed8716632d34c9774e108e836aaae37b7109f30ad238e1 AS package_tzdata
+FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS package_tzdata
 USER root
 WORKDIR /workdir
 RUN apk add --no-cache tzdata && \
