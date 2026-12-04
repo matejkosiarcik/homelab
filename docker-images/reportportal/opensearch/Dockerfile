@@ -64,21 +64,6 @@ RUN apk add --no-cache tzdata && \
 FROM opensearchproject/opensearch:3.10.1@sha256:02358b2be62b268a404a54581184d027ac0dfa8f875be15fe4c4fa3f8884f464 AS app
 USER root
 WORKDIR /workdir
-
-FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS entrypoint
-USER root
-WORKDIR /workdir
-COPY --from=app /usr/share/opensearch/opensearch-docker-entrypoint.sh /usr/share/opensearch/
-COPY ./docker-images/reportportal/opensearch/entrypoint-extra.sh /workdir/
-RUN mkdir -p '/output' && \
-    head -n 1 '/usr/share/opensearch/opensearch-docker-entrypoint.sh' >'/workdir/entrypoint-upstream-shebang.sh' && \
-    tail -n +2 '/usr/share/opensearch/opensearch-docker-entrypoint.sh' >'/workdir/entrypoint-upstream-rest.sh' && \
-    cat '/workdir/entrypoint-upstream-shebang.sh' '/workdir/entrypoint-extra.sh' '/workdir/entrypoint-upstream-rest.sh' >'/output/entrypoint-final.sh' && \
-    chmod u=rx,go= '/output/entrypoint-final.sh'
-
-FROM opensearchproject/opensearch:3.10.1@sha256:02358b2be62b268a404a54581184d027ac0dfa8f875be15fe4c4fa3f8884f464 AS runtime_dirs
-USER root
-WORKDIR /workdir
 RUN mkdir -p '/homelab/original/usr/share/opensearch/config' && \
     cp -R '/usr/share/opensearch/config/.' '/homelab/original/usr/share/opensearch/config'
 
@@ -91,8 +76,9 @@ COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /etc/
 COPY --from=user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /etc/
 COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/
+COPY --chown=homelab:homelab --chmod=0500 ./docker-images/reportportal/opensearch/entrypoint.sh /homelab/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/original/
-COPY --from=runtime_dirs --chown=homelab:homelab /homelab/original/ /homelab/original/
+COPY --from=app --chown=homelab:homelab /homelab/original/ /homelab/original/
 
 FROM scratch AS prefinal
 USER root
@@ -112,7 +98,6 @@ COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /out
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/home/homelab/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
-COPY --from=entrypoint --chown=homelab:homelab --chmod=0500 /output/entrypoint-final.sh /output/usr/share/opensearch/opensearch-docker-entrypoint.sh
 
 ### Final ###
 
@@ -153,3 +138,5 @@ LABEL dev.dozzle.icon="none" \
 USER homelab
 # hadolint ignore=DL3025
 HEALTHCHECK --interval=10s --start-period=2m --timeout=10s --retries=3 CMD [ "healthcheck", "--endpoint", "{url: 'http://localhost:9200/_cluster/health', bodyJSON: '.status == \"green\" or .status == \"yellow\"'}" ]
+ENTRYPOINT [ "/bin/sh", "/homelab/entrypoint.sh" ]
+CMD []
