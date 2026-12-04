@@ -2,7 +2,6 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import http, { IncomingMessage } from 'node:http';
 import https from 'node:https';
-import net from 'node:net';
 import process from 'node:process';
 import stream from 'node:stream';
 import { faker } from '@faker-js/faker';
@@ -43,104 +42,74 @@ const config = {
     expirationInterval: 43_200, // 12 hours in seconds
 };
 
-/**
- * Wait for redis
- */
-async function waitForRedisPort() {
-    const start = Date.now();
+async function waitForConnection<T>(name: string, connect: (timeout: number) => Promise<T>): Promise<T> {
+    const deadline = Date.now() + 90_000;
+    let lastError: unknown;
 
-    let lastError: Error;
-    while (start + 30_000 > Date.now()) {
+    while (Date.now() < deadline) {
         try {
-            await new Promise<void>((resolve, reject) => {
-                const socket = net.connect(config.redis.port, config.redis.host);
-                socket.setTimeout(1000);
-                socket.on('connect', () => {
-                    socket.destroy();
-                    resolve();
-                });
-                socket.on('error', (error) => {
-                    reject(error);
-                });
-            });
-            Log.info("Redis port is ready");
-            return;
+            const connection = await connect(Math.min(5_000, deadline - Date.now()));
+            Log.info(`${name} is ready`);
+            return connection;
         } catch (error) {
-            lastError = error instanceof Error ? error : new Error(`${error}`);
+            lastError = error;
+            const remaining = deadline - Date.now();
+            if (remaining > 0) {
+                await new Promise((resolve) => setTimeout(resolve, Math.min(1_000, remaining)));
+            }
         }
     }
-    throw lastError!;
+
+    throw new Error(`${name} did not become available within 90 seconds`, { cause: lastError });
 }
 
-await waitForRedisPort();
+async function withConnectionTimeout<T>(timeout: number, connect: () => Promise<T>): Promise<T> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+        return await Promise.race([
+            connect(),
+            new Promise<never>((_, reject) => {
+                timer = setTimeout(() => reject(new Error('Connection timed out')), timeout);
+            }),
+        ]);
+    } finally {
+        clearTimeout(timer);
+    }
+}
 
-/**
- * Redis setup
- */
-const redis = createClient({
-    url: `redis://${config.redis.host}:${config.redis.port}`,
-    password: config.redis.password,
+const redis = await waitForConnection('Redis', async (timeout) => {
+    const client = createClient({
+        url: `redis://${config.redis.host}:${config.redis.port}`,
+        password: config.redis.password,
+    });
+    client.on('error', (err) => Log.error('Redis error:', err));
+    try {
+        await withConnectionTimeout(timeout, () => client.connect());
+        return client;
+    } catch (error) {
+        if (client.isOpen) {
+            client.destroy();
+        }
+        throw error;
+    }
 });
-redis.on('error', (err) => Log.error('Redis error:', err));
-await redis.connect();
 
-/**
- * Wait for postgres
- */
-async function waitForPostgresPort() {
-    const start = Date.now();
-
-    let lastError: Error;
-    while (start + 30_000 > Date.now()) {
-        try {
-            await new Promise<void>((resolve, reject) => {
-                const socket = net.connect(config.postgres.port, config.postgres.host);
-                socket.setTimeout(1000);
-                socket.on('connect', () => {
-                    socket.destroy();
-                    resolve();
-                });
-                socket.on('error', (error) => {
-                    reject(error);
-                });
-            });
-            Log.info("Postgres port is ready");
-            return;
-        } catch (error) {
-            lastError = error instanceof Error ? error : new Error(`${error}`);
-        }
+await waitForConnection('Postgres', async (timeout) => {
+    const client = new PostgresClient({
+        database: config.postgres.database,
+        user: config.postgres.user,
+        host: config.postgres.host,
+        password: config.postgres.password,
+        port: config.postgres.port,
+        ssl: { ...config.postgres.ssl },
+        connectionTimeoutMillis: timeout,
+    });
+    try {
+        await withConnectionTimeout(timeout, () => client.connect());
+    } finally {
+        void client.end().catch((error: unknown) => Log.error('Postgres disconnect error:', error));
     }
-    throw lastError!;
-}
-
-await waitForPostgresPort();
-
-async function waitForPostgres() {
-    const start = Date.now();
-
-    let lastError: Error;
-    while (start + 30_000 > Date.now()) {
-        try {
-            const client = new PostgresClient({
-                database: config.postgres.database,
-                user: config.postgres.user,
-                host: config.postgres.host,
-                password: config.postgres.password,
-                port: config.postgres.port,
-                ssl: { ...config.postgres.ssl },
-            });
-            await client.connect();
-            await client.end();
-            Log.info("Postgres is ready");
-            return;
-        } catch (error) {
-            lastError = error instanceof Error ? error : new Error(`${error}`);
-        }
-    }
-    throw lastError!;
-}
-
-await waitForPostgres();
+});
 
 /**
  * Postgres setup
