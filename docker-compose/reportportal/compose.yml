@@ -11,9 +11,6 @@ services:
     build:
       dockerfile: ./docker-images/reportportal/migrations/Dockerfile
     container_name: ${DOCKER_COMPOSE_APP_SHORTNAME}-app-migrations
-    depends_on:
-      postgres:
-        condition: service_healthy
     env_file:
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/app-migrations.env
     image: ${DOCKER_COMPOSE_APP_SHORTNAME}-app-migrations:latest
@@ -53,8 +50,6 @@ services:
         condition: service_healthy
       app-migrations:
         condition: service_healthy
-      postgres:
-        condition: service_healthy
       rabbitmq:
         condition: service_healthy
     env_file:
@@ -69,6 +64,7 @@ services:
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/postgres.crt:/homelab/certs/postgres.crt:ro
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/postgres-client/client.crt:/homelab/certs/postgres-client.crt:ro
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/postgres-client/client.pk8:/homelab/certs/postgres-client.pk8:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/postgres-client/client.key:/homelab/certs/postgres-client.key:ro
 
   app-jobs:
     extends:
@@ -80,8 +76,6 @@ services:
     container_name: ${DOCKER_COMPOSE_APP_SHORTNAME}-app-jobs
     depends_on:
       app-migrations:
-        condition: service_healthy
-      postgres:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
@@ -96,6 +90,7 @@ services:
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/postgres.crt:/homelab/certs/postgres.crt:ro
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/postgres-client/client.crt:/homelab/certs/postgres-client.crt:ro
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/postgres-client/client.pk8:/homelab/certs/postgres-client.pk8:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/postgres-client/client.key:/homelab/certs/postgres-client.key:ro
 
   app-analyzer:
     extends:
