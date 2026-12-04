@@ -110,14 +110,15 @@ COPY --from=dozzle_app --chown=0:0 --chmod=0111 /output/dozzle /output/usr/bin/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/home/homelab/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
-COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/data/
-COPY --from=dozzle_app --chown=homelab:homelab /output/data/ /output/data/
+COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/homelab/data/
+COPY --from=dozzle_app --chown=homelab:homelab /output/data/ /output/homelab/data/
 
 ### Final ###
 
 FROM scratch AS final
 USER root
 COPY --from=prefinal /output/ /
+WORKDIR /homelab
 ENV DOCKER_CERT_PATH="/homelab/tls-certs/client/docker-sockguard" \
     DOCKER_HOST="tcp://docker-sockguard:2375" \
     DOCKER_TLS_VERIFY="1" \
@@ -148,4 +149,4 @@ LABEL dev.dozzle.icon="none" \
 USER homelab
 HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{url: 'cmd://dozzle healthcheck'}", "--endpoint", "{url: 'tcpl://:7007'}" ]
 ENTRYPOINT [ "busybox", "sh", "/homelab/entrypoint.sh" ]
-CMD [ "agent" ]
+CMD []

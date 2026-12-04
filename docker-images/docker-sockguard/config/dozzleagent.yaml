@@ -48,6 +48,10 @@ clients:
         - action: allow
           match:
             method: GET
+            path: "/containers/*/stats"
+        - action: allow
+          match:
+            method: GET
             path: "/events"
         - action: allow
           match:
