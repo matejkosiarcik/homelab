@@ -5,14 +5,14 @@ set -euf
 . '/homelab/check-volume.sh'
 
 # Check mounted directories for correct mode
-check_volume_directory 'ro' '/data'
+check_volume_directory 'ro' '/homelab/data'
 check_volume_directory 'rw' '/homelab/logs/healthcheck'
 
 # Start server
 sh '/homelab/main.sh'
 
 # Setup monitoring and restart server when ZIM files change
-inotifywait --monitor --recursive --event attrib,close_write,create,delete,modify,move --format '%w%f' '/data' | xargs -n1 sh '/homelab/main.sh' &
+inotifywait --monitor --recursive --event attrib,close_write,create,delete,modify,move --format '%w%f' '/homelab/data' | xargs -n1 sh '/homelab/main.sh' &
 
 # Wait forever
 exec sleep infinity

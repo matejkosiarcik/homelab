@@ -7,7 +7,7 @@ set -euf
 . '/homelab/check-volume.sh'
 
 # Check mounted directories for correct mode
-check_volume_directory 'rw' '/app/backend/data'
+check_volume_directory 'rw' '/homelab/data'
 check_volume_directory 'rw' '/homelab/logs/healthcheck'
 
 # Copy files to real "/app/backend/open_webui/static"
