@@ -144,3 +144,4 @@ LABEL dev.dozzle.icon="none" \
 USER homelab
 HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{url: 'cmd://vikunja user list'}", "--endpoint", "{url: 'http://localhost:3456/api/v1/info'}" ]
 ENTRYPOINT [ "vikunja" ]
+CMD []

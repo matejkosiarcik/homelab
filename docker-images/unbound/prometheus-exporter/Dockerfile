@@ -205,3 +205,4 @@ LABEL dev.dozzle.icon="none" \
 USER homelab
 HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{url: 'http://localhost:9167/metrics'}" ]
 ENTRYPOINT [ "busybox", "sh", "/homelab/entrypoint.sh" ]
+CMD []

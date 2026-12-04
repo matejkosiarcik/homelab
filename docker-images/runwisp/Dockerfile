@@ -306,3 +306,4 @@ LABEL dev.dozzle.icon="none" \
 USER homelab
 HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{url: 'cmd://runwisp status'}", "--endpoint", "{url: 'http://localhost:${RUNWISP_PORT:-8080}/runwisp/health'}" ]
 ENTRYPOINT [ "/bin/sh", "/homelab/entrypoint.sh" ]
+CMD []
