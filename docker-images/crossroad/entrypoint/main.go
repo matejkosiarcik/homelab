@@ -10,6 +10,8 @@ import (
 )
 
 func run() error {
+	// check_volume_directory 'rw' '/homelab/logs/default/logs'
+	// check_volume_directory 'rw' '/homelab/logs/healthcheck'
 	for _, path := range []string{
 		"/homelab/logs/default/logs",
 		"/homelab/logs/healthcheck",
@@ -19,6 +21,10 @@ func run() error {
 		}
 	}
 
+	// mkdir -p '/app/.next/server/pages'
+	// cp -R '/homelab/original/app/.next/server/pages/.' '/app/.next/server/pages'
+	// mkdir -p '/app/config'
+	// cp -R '/homelab/config/.' '/app/config'
 	for _, directory := range []struct{ source, destination string }{
 		{"/homelab/original/app/.next/server/pages", "/app/.next/server/pages"},
 		{"/homelab/config", "/app/config"},
@@ -28,6 +34,7 @@ func run() error {
 		}
 	}
 
+	// exec '/usr/local/bin/docker-entrypoint.sh' node 'server.js'
 	return process.Exec("/usr/local/bin/docker-entrypoint.sh", "node", "server.js")
 }
 

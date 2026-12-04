@@ -1,6 +1,7 @@
 package process
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -18,4 +19,21 @@ func Exec(command string, args ...string) error {
 		return fmt.Errorf("execute %s: %w", command, err)
 	}
 	return nil
+}
+
+// ExitCode returns a shell-compatible status for a completed child process
+func ExitCode(err error) int {
+	if err == nil {
+		return 0
+	}
+	var exitError *exec.ExitError
+	if errors.As(err, &exitError) {
+		if status, ok := exitError.Sys().(syscall.WaitStatus); ok && status.Signaled() {
+			return 128 + int(status.Signal())
+		}
+		if code := exitError.ExitCode(); code >= 0 {
+			return code
+		}
+	}
+	return 1
 }

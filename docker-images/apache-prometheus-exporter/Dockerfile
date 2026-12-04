@@ -77,63 +77,19 @@ ENV PIP_DISABLE_PIP_VERSION_CHECK="1" \
 RUN --mount=type=cache,target=/root/.cache/pip,sharing=shared,id=homelab_python_pipcache \
     python3 -m pip install --quiet --no-compile --require-hashes --requirement './requirements.txt' --target '/output/python-vendor'
 
-FROM python:3.15.2-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e AS package_curl_version
+FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS entrypoint_build
 USER root
-WORKDIR /workdir
-RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_apache_prometheus_exporter_package_curl_gitman_aptcache \
-    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_apache_prometheus_exporter_package_curl_gitman_aptlibcache \
-    apt-get update -qq && \
-    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
-        git retry >'/dev/null' && \
-    rm -rf /var/lib/apt/lists/*
-COPY --from=gitman /output/python-vendor/ /workdir/python-vendor/
-ENV GITMAN_CACHE="/root/.gitcache" \
-    PATH="/workdir/python-vendor/bin:${PATH}" \
-    PYTHONPATH="/workdir/python-vendor"
-COPY ./docker-images/.shared/dependencies/static-curl/gitman.yml /workdir/
-COPY --from=gitconfig /output/.gitconfig /root/
-RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_gitcache \
-    retry --times=3 -- gitman install --quiet --fetch
-WORKDIR /workdir/gitman-repositories/static-curl
-RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_gitcache \
-    if [ "$(git rev-parse --is-shallow-repository)" = 'true' ]; then \
-        retry --times=3 -- git fetch --unshallow origin; \
-    fi && \
-    tag="$(git tag --merged HEAD --list | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)" && \
-    version="${tag}" && \
-    test -n "${version}" && \
+WORKDIR /workdir/docker-images/apache-prometheus-exporter/entrypoint
+RUN apk add --no-cache binutils file
+COPY ./docker-images/.shared/entrypoint-go/ /workdir/docker-images/.shared/entrypoint-go/
+COPY ./docker-images/apache-prometheus-exporter/entrypoint/ /workdir/docker-images/apache-prometheus-exporter/entrypoint/
+RUN --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     mkdir -p '/output' && \
-    printf '%s\n' "${version}" >'/output/curl-tag.txt'
-
-FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS package_curl_final
-USER root
-WORKDIR /workdir
-RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_apache_prometheus_exporter_package_curl_final_aptcache \
-    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_apache_prometheus_exporter_package_curl_final_aptlibcache \
-    apt-get update -qq && \
-    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
-        ca-certificates curl xz-utils >'/dev/null' && \
-    rm -rf /var/lib/apt/lists/*
-COPY --from=package_curl_version /output/curl-tag.txt /workdir/
-RUN tag="$(cat '/workdir/curl-tag.txt')" && \
-    asset="curl-linux-$(uname -m)-glibc-${tag}.tar.xz" && \
-    tmpdir="$(mktemp -d)" && \
-    curl --fail --silent --show-error --location --retry 5 --retry-connrefused --retry-max-time 60 \
-        --output "${tmpdir}/release.html" \
-        "https://github.com/stunnel/static-curl/releases/expanded_assets/${tag}" && \
-    expected_sha256="$(grep --fixed-strings "aria-label=\"Copy to clipboard digest for ${asset}\"" "${tmpdir}/release.html" | sed -nE 's~.*value="sha256:([0-9a-f]{64})".*~\1~p')" && \
-    test "${#expected_sha256}" -eq 64 && \
-    curl --fail --silent --show-error --location --retry 5 --retry-connrefused --retry-max-time 60 \
-        --output "${tmpdir}/curl.tar.xz" \
-        "https://github.com/stunnel/static-curl/releases/download/${tag}/${asset}" && \
-    printf '%s  %s\n' "${expected_sha256}" "${tmpdir}/curl.tar.xz" >"${tmpdir}/curl.tar.xz.sha256" && \
-    sha256sum --check --status "${tmpdir}/curl.tar.xz.sha256" && \
-    mkdir -p "${tmpdir}/curl.d" && \
-    tar -xJf "${tmpdir}/curl.tar.xz" -C "${tmpdir}/curl.d" && \
-    mkdir -p '/output' && \
-    mv "${tmpdir}/curl.d/curl" '/output/curl' && \
-    chmod 0111 '/output/curl' && \
-    rm -rf "${tmpdir}"
+    CGO_ENABLED='0' GOOS='linux' go build -ldflags='-s -w -buildid=' -installsuffix cgo -o '/output/entrypoint' -buildvcs=false -trimpath . && \
+    strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/output/entrypoint' && \
+    chmod 0100 '/output/entrypoint'
+COPY ./docker-images/.shared/build-utils/validate-executable.sh '/workdir/'
+RUN sh '/workdir/validate-executable.sh' '/output/entrypoint'
 
 FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS healthcheck_build
 USER root
@@ -228,8 +184,7 @@ COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /etc/
 COPY --from=user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /etc/
 COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/
-COPY --chown=homelab:homelab --chmod=0500 ./docker-images/apache-prometheus-exporter/entrypoint/entrypoint.sh /homelab/
-COPY --chown=homelab:homelab --chmod=0400 ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
+COPY --from=entrypoint_build --chown=homelab:homelab --chmod=0100 /output/entrypoint /homelab/
 
 FROM scratch AS prefinal
 USER root
@@ -249,7 +204,6 @@ COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/bin/
 COPY --from=busybox --chown=0:0 --chmod=0111 /output/bin/busybox /output/bin/
 COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/bin/
 COPY --from=apache_prometheus_exporter_build --chown=0:0 --chmod=0111 /output/prometheus-apache-exporter /output/usr/bin/
-COPY --from=package_curl_final --chown=0:0 --chmod=0111 /output/curl /output/usr/bin/
 COPY --from=healthcheck_build --chown=0:0 --chmod=0111 /output/healthcheck /output/usr/bin/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/home/homelab/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/homelab/
@@ -267,7 +221,7 @@ ENV HOME="/home/homelab" \
     PATH="/usr/bin:/bin:${PATH}" \
     PROXY_STATUS_PASSWORD="" \
     TZ="UTC"
-ENTRYPOINT [ "/bin/busybox", "sh", "/homelab/entrypoint.sh" ]
+ENTRYPOINT [ "/homelab/entrypoint" ]
 ARG HOMELAB_APP_FULLNAME="placeholder" \
     HOMELAB_APP_SHORTNAME="placeholder" \
     LABEL_REVISION="unknown"
