@@ -11,7 +11,6 @@ import (
 	"homelab/entrypointutils/logging"
 	"homelab/entrypointutils/process"
 	"homelab/entrypointutils/volume"
-	"homelab/entrypointutils/wait"
 )
 
 func run() error {
@@ -42,9 +41,7 @@ func run() error {
 	logging.Info("Waiting for Redis to be available")
 	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 	defer cancel()
-	if err := wait.Until(ctx, time.Second, func(ctx context.Context) error {
-		return healthcheck.Check(ctx, true, `{url: "redis://redis", password: "${REDIS_PASSWORD}"}`)
-	}); err != nil {
+	if err := healthcheck.Until(ctx, time.Second, true, `{url: "redis://redis", password: "${REDIS_PASSWORD}"}`); err != nil {
 		return fmt.Errorf("Redis did not become available")
 	}
 

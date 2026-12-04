@@ -8,6 +8,40 @@ import (
 	"strings"
 )
 
+// WriteFileWithMode writes a file and applies the requested mode even when it already exists
+func WriteFileWithMode(path string, data []byte, mode os.FileMode) error {
+	file, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, mode)
+	if err != nil {
+		return err
+	}
+	if err := file.Chmod(mode); err != nil {
+		_ = file.Close()
+		return err
+	}
+	_, writeErr := file.Write(data)
+	closeErr := file.Close()
+	if writeErr != nil {
+		return writeErr
+	}
+	return closeErr
+}
+
+// LinkFile creates a symbolic link, replacing an existing non-directory destination
+func LinkFile(source, destination string) error {
+	if info, err := os.Stat(destination); err == nil && info.IsDir() {
+		destination = filepath.Join(destination, filepath.Base(source))
+	}
+	if info, err := os.Lstat(destination); err == nil && info.IsDir() {
+		return fmt.Errorf("cannot replace directory %s with a symlink", destination)
+	} else if err != nil && !os.IsNotExist(err) {
+		return err
+	}
+	if err := os.Remove(destination); err != nil && !os.IsNotExist(err) {
+		return err
+	}
+	return os.Symlink(source, destination)
+}
+
 // CopyDirectoryContents copies directory contents, including hidden files and symlinks
 func CopyDirectoryContents(source, destination string) error {
 	info, err := os.Stat(source)

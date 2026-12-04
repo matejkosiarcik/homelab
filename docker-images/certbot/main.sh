@@ -118,6 +118,7 @@ log INFO 'Creating certificate'
 tmpdir="$(mktemp -d)"
 statusfile="${tmpdir}/status.txt"
 printf '0\n' >"${statusfile}"
+chmod 0644 "${statusfile}"
 test_cert_mode='--test-cert'
 if [ "${HOMELAB_ENV}" = prod ]; then
     test_cert_mode=''

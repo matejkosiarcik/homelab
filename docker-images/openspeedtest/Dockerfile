@@ -45,6 +45,20 @@ RUN mkdir -p '/output' && \
 
 ### Dependencies ###
 
+FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS entrypoint_build
+USER root
+WORKDIR /workdir/docker-images/openspeedtest/entrypoint
+RUN apk add --no-cache binutils file
+COPY ./docker-images/.shared/entrypoint-go/ /workdir/docker-images/.shared/entrypoint-go/
+COPY ./docker-images/openspeedtest/entrypoint/ /workdir/docker-images/openspeedtest/entrypoint/
+RUN --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
+    mkdir -p '/output' && \
+    CGO_ENABLED='0' GOOS='linux' go build -ldflags='-s -w -buildid=' -installsuffix cgo -o '/output/entrypoint' -buildvcs=false -trimpath . && \
+    strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/output/entrypoint' && \
+    chmod 0100 '/output/entrypoint'
+COPY ./docker-images/.shared/build-utils/validate-executable.sh '/workdir/'
+RUN sh '/workdir/validate-executable.sh' '/output/entrypoint'
+
 FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS healthcheck_build
 USER root
 WORKDIR /workdir
@@ -90,8 +104,7 @@ COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /hom
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/original/
 COPY --from=app --chown=homelab:homelab /output/app/ /homelab/app/
 COPY --from=app --chown=homelab:homelab /output/original/ /homelab/original/
-COPY --chown=homelab:homelab --chmod=0400 ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
-COPY --chown=homelab:homelab --chmod=0500 ./docker-images/openspeedtest/entrypoint/entrypoint.sh /homelab/
+COPY --from=entrypoint_build --chown=homelab:homelab --chmod=0100 /output/entrypoint /homelab/
 
 FROM scratch AS prefinal
 USER root
@@ -147,5 +160,5 @@ LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.version="1.0.0"
 USER homelab
 HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{url: 'http://localhost:3000'}", "--endpoint", "{url: 'https://localhost:3001', insecure: true}" ]
-ENTRYPOINT [ "/bin/sh", "/homelab/entrypoint.sh" ]
+ENTRYPOINT [ "/homelab/entrypoint" ]
 CMD []

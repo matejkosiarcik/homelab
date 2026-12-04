@@ -19,6 +19,7 @@ log() {
 }
 
 printf 'starting\n' >'/homelab/tmpfs/status.txt'
+busybox chmod 0644 '/homelab/tmpfs/status.txt'
 log INFO 'Starting migrations'
 
 printf '%s\n' 'Waiting for PostgreSQL' >&2

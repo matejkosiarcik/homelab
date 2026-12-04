@@ -82,6 +82,8 @@ ENV PATH="/output/python-vendor/bin:${PATH}" \
     PYTHONPATH="/output/python-vendor"
 # hadolint ignore=DL3001
 RUN --mount=type=cache,target=/root/.local,sharing=locked,id=homelab_libretranslate_build_language_models \
+    touch './status.txt' && \
+    chmod 0644 './status.txt' && \
     libretranslate_pid="$(libretranslate --debug --update-models >'./status.txt' 2>&1 & printf '%s' "${!}")" && \
     sleep 1 && \
     while ps -p "${libretranslate_pid}" >'/dev/null' 2>&1 && ! grep 'Running on ' <'./status.txt' >'/dev/null'; do true && \

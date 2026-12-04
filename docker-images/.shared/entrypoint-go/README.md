@@ -14,12 +14,20 @@ into the Docker build stage with their relative paths intact, as in `docker-imag
   each path and stop at the first error.
 - `files.CopyDirectoryContents(source, destination)` creates the destination and copies regular files, directories,
   hidden files, and symlinks. It returns an error for other file types.
+- `files.WriteFileWithMode(path, data, mode)` writes a file and sets its mode, including when it already exists or the
+  process has a restrictive umask.
+- `files.LinkFile(source, destination)` creates or replaces a symbolic link. If the destination is a directory, the
+  link is created inside it using the source's basename.
+- `fswatch.New(path, events, recursive)` monitors a Linux directory for the requested event types, optionally
+  including subdirectories. Call `Watch` with a callback to process changes and `Close` to stop it.
 - `envsubst.RenderFile(source, destination)` expands environment variables using the same strict `-no-digit`,
   `-no-unset`, and `-no-empty` rules as the existing shell entrypoints.
 - `httpcheck.Check(client, request)` executes an HTTP request, rejects status codes of 400 or higher, and consumes the
   response body. Configure authentication, timeouts, redirects, and TLS on the request or client as needed.
 - `healthcheck.Check(ctx, quiet, endpoints...)` runs the existing healthcheck executable for endpoints requiring its
   database, TLS, or other specialized checks. The executable must be present in the final image.
+- `healthcheck.Until(ctx, interval, quiet, endpoints...)` retries the same checks until they succeed or the context ends.
+- `process.Start(command, args...)` starts a child with inherited stdout and stderr and returns its completion channel.
 - `process.Exec(command, args...)` searches `PATH` when needed and replaces the current process with the command,
   preserving the environment. Pass through `os.Args[1:]` explicitly when the original entrypoint accepts arguments.
 - `process.ExitCode(err)` returns a child process's exit status, including shell-style statuses for signals.
@@ -27,5 +35,4 @@ into the Docker build stage with their relative paths intact, as in `docker-imag
   when it succeeds or the context ends. Create a context with a timeout and ensure the check respects it; the context
   cannot interrupt a check that ignores cancellation. The returned error includes the last check error on cancellation.
 
-These packages contain no runtime configuration specific to an individual service. Keep service paths, timeouts, log
-messages, and startup sequences in the corresponding entrypoint.
+Keep service-specific paths, timeouts, log messages, and startup sequences in the corresponding entrypoint.

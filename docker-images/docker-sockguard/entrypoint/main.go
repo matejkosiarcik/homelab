@@ -12,7 +12,6 @@ import (
 	"homelab/entrypointutils/logging"
 	"homelab/entrypointutils/process"
 	"homelab/entrypointutils/volume"
-	"homelab/entrypointutils/wait"
 )
 
 func run() int {
@@ -69,9 +68,7 @@ func run() int {
 	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 	defer cancel()
 	endpoint := `{url: 'https://docker-socket-proxy:2375/_ping', body: 'OK', tlsServerCACert: '/homelab/tls-certs/client/docker-socket-proxy/ca.pem', tlsClientCert: '/homelab/tls-certs/client/docker-socket-proxy/cert.pem', tlsClientKey: '/homelab/tls-certs/client/docker-socket-proxy/key.pem'}`
-	if err := wait.Until(ctx, time.Second, func(ctx context.Context) error {
-		return healthcheck.Check(ctx, false, endpoint)
-	}); err != nil {
+	if err := healthcheck.Until(ctx, time.Second, false, endpoint); err != nil {
 		logging.Error("Docker socket proxy did not become available")
 		return 124
 	}

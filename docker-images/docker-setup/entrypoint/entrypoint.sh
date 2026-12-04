@@ -28,6 +28,7 @@ log() {
 check_volume_directory 'rw' '/homelab/logs/healthcheck'
 
 printf 'starting\n' >'/homelab/tmpfs/status.txt'
+busybox chmod 0644 '/homelab/tmpfs/status.txt'
 
 # Wait for target container to start
 log INFO "Waiting for container ${HOMELAB_SETUP_TARGET_CONTAINER}"

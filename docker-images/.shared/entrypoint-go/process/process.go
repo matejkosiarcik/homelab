@@ -8,6 +8,18 @@ import (
 	"syscall"
 )
 
+// Start runs a child with inherited output and reports its completion on a channel
+func Start(command string, args ...string) (*exec.Cmd, <-chan error, error) {
+	child := exec.Command(command, args...)
+	child.Stdout, child.Stderr = os.Stdout, os.Stderr
+	if err := child.Start(); err != nil {
+		return nil, nil, err
+	}
+	done := make(chan error, 1)
+	go func() { done <- child.Wait() }()
+	return child, done, nil
+}
+
 // Exec replaces the current process with the requested command
 func Exec(command string, args ...string) error {
 	path, err := exec.LookPath(command)

@@ -86,7 +86,8 @@ function decodeResponseBody(responseData: unknown): string {
 (async () => {
     const statusFile = path.join('tmpfs', 'status.txt');
     await fsx.mkdir(path.dirname(statusFile), { recursive: true });
-    await fsx.writeFile(statusFile, 'starting', 'utf8');
+    await fsx.writeFile(statusFile, 'starting', { encoding: 'utf8', mode: 0o644 });
+    await fsx.chmod(statusFile, 0o644);
 
     axios.defaults.headers.common['X-Api-Key'] = process.env['HEALTHCHECKS_API_KEY'] || (() => {
         throw new Error("HEALTHCHECKS_API_KEY unset");
@@ -219,7 +220,8 @@ function decodeResponseBody(responseData: unknown): string {
     }
 
     Log.info('Setup successful');
-    await fsx.writeFile(statusFile, 'started\n', 'utf8');
+    await fsx.writeFile(statusFile, 'started\n', { encoding: 'utf8', mode: 0o644 });
+    await fsx.chmod(statusFile, 0o644);
 
     // Sleep forever
     while (true) {

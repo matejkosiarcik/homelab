@@ -23,6 +23,7 @@ mkdir -p "${taskdir}"
 statusfile="${taskdir}/status.txt"
 logfile="${taskdir}/output.txt"
 touch "${statusfile}" "${logfile}"
+chmod 0644 "${statusfile}"
 printf '0\n' >"${statusfile}"
 
 log() {
