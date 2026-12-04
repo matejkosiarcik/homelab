@@ -1,0 +1,21 @@
+# Go entrypoint helpers
+
+Each entrypoint has its own Go module and references this module using a local `replace` directive. Copy both modules
+into the Docker build stage with their relative paths intact, as in `docker-images/crossroad/Dockerfile`.
+
+- `logging.Info(message)` and `logging.Error(message)` write UTC timestamps, levels, and messages to stderr. Each line
+  of a multiline message gets the same timestamp and level.
+- `volume.CheckWritableDirectory(path)`, `volume.CheckReadOnlyDirectory(path)`, `volume.CheckWritableFile(path)`, and
+  `volume.CheckReadOnlyFile(path)` check the effective user's access. Directory checks create and remove a temporary
+  directory; file checks open the file for appending without writing. As with the shell helper, a failed write probe
+  counts as read-only, even if it failed for a reason other than permissions.
+- `files.CopyDirectoryContents(source, destination)` creates the destination and copies contents with `cp -R`, so the
+  final image must provide `cp`. It preserves the existing shell copy behavior, including hidden files and symlinks.
+- `process.Exec(command, args...)` searches `PATH` when needed and replaces the current process with the command,
+  preserving the environment. Pass through `os.Args[1:]` explicitly when the original entrypoint accepts arguments.
+- `wait.Until(ctx, interval, check)` calls the readiness check immediately, retries at the given interval, and returns
+  when it succeeds or the context ends. Create a context with a timeout and ensure the check respects it; the context
+  cannot interrupt a check that ignores cancellation. The returned error includes the last check error on cancellation.
+
+These packages contain no runtime configuration specific to an individual service. Keep service paths, timeouts, log
+messages, and startup sequences in the corresponding entrypoint.

@@ -3,6 +3,19 @@
 Follow the repository's established coding guidelines, standards, and conventions when making changes.
 Do not end comments with a period.
 
+## Converting entrypoints
+
+- Write readable Go entrypoints under `docker-images/<service>/entrypoint/` and keep the original `entrypoint.sh` shell script.
+- Preserve startup behavior, including volume checks, file operations, environment, errors, and process handoff.
+- Reuse shared helpers from `docker-images/.shared/entrypoint-go/` and add small helpers there when behavior is repeated.
+  See its `README.md` for usage, reference the shared module with a local `replace` directive, and copy both modules into
+  the Docker build stage.
+- Build a static executable in a dedicated Docker stage for both `linux/amd64` and `linux/arm64/v8`, following the
+  existing build and executable validation conventions. Account for any runtime commands used by shared helpers.
+- Set the entrypoint binary's owner to the container user and its mode to `0100`; use `0111` only if another user needs
+  to execute it.
+- Do not retain unit tests for entrypoint conversions. If temporary unit tests are necessary, run and remove them.
+
 ## Adding a service
 
 Apply this checklist when adding a new application or completing a partially implemented application. Inspect comparable

@@ -21,3 +21,19 @@ Apps:
 
 Network:
 ![diagram](./docs/diagrams/out/apartment-network.png)
+
+Manifesto:
+
+Each app container image should abide by the following rules:
+
+- Be minimal:
+    - Ideal container image has only 1 file - the app itself. Realistically other files are required, eg. `healthcheck` executable, config files, runtime interpreter, etc...
+    - Based on scratch or distroless image. This is partially for security and also to easily being able to reason about the image contents.
+    - If possible omit shell altogether and compile the app and any support scripts.
+    - Each executable inside should be statically compiled. This eliminates unnecessarily files in `/lib`.
+    - Each executable inside should be compiled with optimizations enabled in its compilation stage.
+- Be convenient:
+    - Check runtime dependencies in it's entrypoint. Do not blindly start the app without checking if database is available first.
+- Be safe:
+    - Do not run as root. Each container should run as dedicated `homelab` user instead. The UID should match the server where the container runs.
+    - Have minimal users - other then `homelab` and `root`, there should be no other users.

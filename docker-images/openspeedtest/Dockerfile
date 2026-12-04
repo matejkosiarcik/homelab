@@ -91,7 +91,7 @@ COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /hom
 COPY --from=app --chown=homelab:homelab /output/app/ /homelab/app/
 COPY --from=app --chown=homelab:homelab /output/original/ /homelab/original/
 COPY --chown=homelab:homelab --chmod=0400 ./docker-images/.shared/entrypoint-utils/check-volume.sh /homelab/
-COPY --chown=homelab:homelab --chmod=0500 ./docker-images/openspeedtest/entrypoint.sh /homelab/
+COPY --chown=homelab:homelab --chmod=0500 ./docker-images/openspeedtest/entrypoint/entrypoint.sh /homelab/
 
 FROM scratch AS prefinal
 USER root
