@@ -26,7 +26,7 @@ RUN mkdir -p '/output/bin' && \
     cp -a '/bin/busybox' '/output/bin/' && \
     find '/output/bin' -type f -exec chmod 0111 {} \;
 
-FROM alpine:3.25@sha256:c0842bd71f735671dfed8716632d34c9774e108e836aaae37b7109f30ad238e1 AS busybox
+FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS busybox
 USER root
 WORKDIR /workdir
 RUN apk add --no-cache --no-progress file binutils
@@ -83,7 +83,7 @@ RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcach
 COPY ./docker-images/.shared/build-utils/validate-executable.sh '/workdir/'
 RUN sh './validate-executable.sh' '/output/healthcheck'
 
-FROM alpine:3.25@sha256:c0842bd71f735671dfed8716632d34c9774e108e836aaae37b7109f30ad238e1 AS package_tzdata
+FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS package_tzdata
 USER root
 WORKDIR /workdir
 RUN apk add --no-cache tzdata && \
@@ -94,7 +94,7 @@ RUN apk add --no-cache tzdata && \
 
 ### App ###
 
-FROM registry:3.1.3@sha256:88b2557195c55999dffd4ca622267f7c3993437d43e3024854f85d177e3d98e0 AS docker_registry_app
+FROM registry:3.1.3@sha256:29172d09b5bc18e830ee72cb587f969766f6305b479daacab52575e1bbc27469 AS docker_registry_app
 USER root
 WORKDIR /workdir
 RUN mkdir -p '/output' && \
