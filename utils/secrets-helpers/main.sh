@@ -105,14 +105,14 @@ load_secret() {
             openssl genpkey -algorithm RSA -out "${tmpdir_dozzle_agent_cert}/key.pem" -pkeyopt rsa_keygen_bits:4096
             openssl req -new -sha256 -key "${tmpdir_dozzle_agent_cert}/key.pem" -out "${tmpdir_dozzle_agent_cert}/request.csr" -subj "/C=SK/ST=Slovakia/L=Bratislava/O=Homelab"
             openssl x509 -req -sha256 -in "${tmpdir_dozzle_agent_cert}/request.csr" -signkey "${tmpdir_dozzle_agent_cert}/key.pem" -out "${tmpdir_dozzle_agent_cert}/cert.pem" -days 3650
-            main_secret="$(cat "${tmpdir_dozzle_agent_cert}/key.pem" | base64)"
+            main_secret="$(base64 <"${tmpdir_dozzle_agent_cert}/key.pem")"
             rm -rf "${tmpdir_dozzle_agent_cert}"
         elif [ "${1}" = '.dozzle.agent.cert' ]; then
             tmpdir_dozzle_agent_cert="$(mktemp -d "${tmpdir}/dozzle-agent.XXXXXX")"
             openssl genpkey -algorithm RSA -out "${tmpdir_dozzle_agent_cert}/key.pem" -pkeyopt rsa_keygen_bits:4096
             openssl req -new -sha256 -key "${tmpdir_dozzle_agent_cert}/key.pem" -out "${tmpdir_dozzle_agent_cert}/request.csr" -subj "/C=SK/ST=Slovakia/L=Bratislava/O=Homelab"
             openssl x509 -req -sha256 -in "${tmpdir_dozzle_agent_cert}/request.csr" -signkey "${tmpdir_dozzle_agent_cert}/key.pem" -out "${tmpdir_dozzle_agent_cert}/cert.pem" -days 3650
-            main_secret="$(cat "${tmpdir_dozzle_agent_cert}/cert.pem" | base64)"
+            main_secret="$(base64 <"${tmpdir_dozzle_agent_cert}/cert.pem")"
             rm -rf "${tmpdir_dozzle_agent_cert}"
         fi
     else
