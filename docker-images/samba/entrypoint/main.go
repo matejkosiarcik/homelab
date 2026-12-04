@@ -5,13 +5,27 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"os/user"
 	"regexp"
+	"strconv"
 	"strings"
+	"syscall"
 
 	"homelab/entrypointutils/files"
 	"homelab/entrypointutils/logging"
 	"homelab/entrypointutils/process"
+	"homelab/entrypointutils/volume"
 )
+
+const checkVolumesArgument = "--check-volumes"
+
+var sambaVolumeDirectories = []string{
+	"/data",
+	"/homelab/logs/samba_exporter",
+	"/homelab/logs/healthcheck",
+	"/homelab/logs/samba_smbd",
+	"/homelab/logs/samba_statusd",
+}
 
 func runCommand(name string, args ...string) error {
 	command := exec.Command(name, args...)
@@ -21,6 +35,48 @@ func runCommand(name string, args ...string) error {
 
 func runAsHomelab(command string) error {
 	return runCommand("su", "--shell=/bin/sh", "--command="+command, "homelab")
+}
+
+func checkWritableVolumesAsHomelab() error {
+	account, err := user.Lookup("homelab")
+	if err != nil {
+		return fmt.Errorf("look up homelab account: %w", err)
+	}
+	uid, err := strconv.ParseUint(account.Uid, 10, 32)
+	if err != nil {
+		return fmt.Errorf("parse homelab UID: %w", err)
+	}
+	gid, err := strconv.ParseUint(account.Gid, 10, 32)
+	if err != nil {
+		return fmt.Errorf("parse homelab GID: %w", err)
+	}
+	groupIDs, err := account.GroupIds()
+	if err != nil {
+		return fmt.Errorf("look up homelab supplementary groups: %w", err)
+	}
+	groups := make([]uint32, len(groupIDs))
+	for i, groupID := range groupIDs {
+		parsed, err := strconv.ParseUint(groupID, 10, 32)
+		if err != nil {
+			return fmt.Errorf("parse homelab supplementary group ID: %w", err)
+		}
+		groups[i] = uint32(parsed)
+	}
+	executable, err := os.Executable()
+	if err != nil {
+		return fmt.Errorf("locate entrypoint executable: %w", err)
+	}
+
+	command := exec.Command(executable, checkVolumesArgument)
+	command.Stdout, command.Stderr = os.Stdout, os.Stderr
+	command.SysProcAttr = &syscall.SysProcAttr{
+		Credential: &syscall.Credential{
+			Uid:    uint32(uid),
+			Gid:    uint32(gid),
+			Groups: groups,
+		},
+	}
+	return command.Run()
 }
 
 func accountExists(path, name string) bool {
@@ -70,13 +126,7 @@ func run() error {
 	//     check_volume_directory "rw" "/homelab/logs/samba_smbd"
 	//     check_volume_directory "rw" "/homelab/logs/samba_statusd"
 	// ' 'homelab'
-	if err := runAsHomelab(`set -e
-		. "/homelab/check-volume.sh"
-		check_volume_directory "rw" "/data"
-		check_volume_directory "rw" "/homelab/logs/samba_exporter"
-		check_volume_directory "rw" "/homelab/logs/healthcheck"
-		check_volume_directory "rw" "/homelab/logs/samba_smbd"
-		check_volume_directory "rw" "/homelab/logs/samba_statusd"`); err != nil {
+	if err := checkWritableVolumesAsHomelab(); err != nil {
 		return err
 	}
 
@@ -204,6 +254,13 @@ func run() error {
 }
 
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == checkVolumesArgument {
+		if err := volume.CheckWritableDirectories(sambaVolumeDirectories...); err != nil {
+			logging.Error(err.Error())
+			os.Exit(1)
+		}
+		return
+	}
 	if err := run(); err != nil {
 		logging.Error(err.Error())
 		os.Exit(process.ExitCode(err))
