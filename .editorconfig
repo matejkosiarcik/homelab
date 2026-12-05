@@ -40,6 +40,10 @@ indent_style = tab
 [{*.go,go.{mod,sum}}]
 indent_style = tab
 
+# Go checksum files may be empty
+[go.sum]
+insert_final_newline = false
+
 # Trailing whitespace is generally permitted in markdown
 # But it is stupid, so left out
 # If you need it, just uncomment following line:
