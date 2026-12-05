@@ -30,7 +30,7 @@ into the Docker build stage with their relative paths intact, as in `docker-imag
 - `healthcheck.Until(ctx, interval, quiet, endpoints...)` retries the same checks until they succeed or the context ends.
 - `process.Start(command, args...)` starts a child with inherited stdout and stderr and returns its completion channel.
 - `process.Exec(command, args...)` searches `PATH` when needed and replaces the current process with the command,
-  preserving the environment. Pass through `os.Args[1:]` explicitly when the original entrypoint accepts arguments.
+  preserving the environment.
 - `process.ExitCode(err)` returns a child process's exit status, including shell-style statuses for signals.
 - `wait.Until(ctx, interval, check)` calls the readiness check immediately, retries at the given interval, and returns
   when it succeeds or the context ends. Create a context with a timeout and ensure the check respects it; the context

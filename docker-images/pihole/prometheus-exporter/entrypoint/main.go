@@ -78,10 +78,10 @@ func run() int {
 
 	// log INFO 'App check successful'
 	// log INFO 'Starting PiHole Prometheus exporter'
-	// exec pihole-exporter "${@}"
+	// exec pihole-exporter
 	logging.Info("App check successful")
 	logging.Info("Starting PiHole Prometheus exporter")
-	if err := process.Exec("pihole-exporter", os.Args[1:]...); err != nil {
+	if err := process.Exec("pihole-exporter"); err != nil {
 		logging.Error(err.Error())
 		return 1
 	}

@@ -75,9 +75,9 @@ func run() int {
 	logging.Info("Docker socket proxy is available")
 
 	// log INFO 'Starting server'
-	// exec sockguard serve -c "${config_out}" "${@}"
+	// exec sockguard serve -c "${config_out}"
 	logging.Info("Starting server")
-	if err := process.Exec("sockguard", append([]string{"serve", "-c", output}, os.Args[1:]...)...); err != nil {
+	if err := process.Exec("sockguard", "serve", "-c", output); err != nil {
 		logging.Error(err.Error())
 		return 1
 	}

@@ -30,4 +30,4 @@ if ! busybox timeout 90 busybox sh -c '
 fi
 log INFO 'Docker API is available'
 
-exec dozzle agent "${@}"
+exec dozzle agent

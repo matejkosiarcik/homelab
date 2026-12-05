@@ -60,4 +60,4 @@ else
 fi
 
 log INFO 'Starting server'
-exec sockguard serve -c "${config_out}" "${@}"
+exec sockguard serve -c "${config_out}"

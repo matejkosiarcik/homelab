@@ -37,9 +37,8 @@ func run() error {
 		return err
 	}
 
-	// exec wayvnc --config "${wayvnc_config_output_file}" ${@}
-	args := append([]string{"-c", `exec wayvnc --config '/homelab/tmpfs/config.txt' ${@}`, "sh"}, os.Args[1:]...)
-	return process.Exec("sh", args...)
+	// exec wayvnc --config "${wayvnc_config_output_file}"
+	return process.Exec("wayvnc", "--config", output)
 }
 
 func main() {
