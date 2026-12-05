@@ -23,6 +23,8 @@ into the Docker build stage with their relative paths intact, as in `docker-imag
   including subdirectories. Call `Watch` with a callback to process changes and `Close` to stop it.
 - `envsubst.RenderFile(source, destination)` expands environment variables using the same strict `-no-digit`,
   `-no-unset`, and `-no-empty` rules as the existing shell entrypoints and reports the source and destination on error.
+- `httpcheck.NewClient(timeout, skipTLSVerification)` creates a client that uses the environment's proxy settings and
+  does not follow redirects. TLS verification is skipped only when explicitly requested.
 - `httpcheck.Check(client, request)` executes an HTTP request, rejects status codes of 400 or higher, and consumes the
   response body. Configure authentication, timeouts, redirects, and TLS on the request or client as needed.
 - `healthcheck.Check(ctx, quiet, endpoints...)` runs the existing healthcheck executable for endpoints requiring its

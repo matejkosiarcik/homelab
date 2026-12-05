@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"crypto/tls"
 	"fmt"
 	"net/http"
 	"os"
@@ -65,14 +64,7 @@ func run() int {
 		return 1
 	}
 	deadline, cancel := context.WithTimeout(ctx, 90*time.Second)
-	client := &http.Client{
-		Timeout: 5 * time.Second,
-		Transport: &http.Transport{
-			Proxy:           http.ProxyFromEnvironment,
-			TLSClientConfig: &tls.Config{InsecureSkipVerify: true},
-		},
-		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
-	}
+	client := httpcheck.NewClient(5*time.Second, true)
 	defer client.CloseIdleConnections()
 	err := wait.Until(deadline, time.Second, func(ctx context.Context) error {
 		request, err := http.NewRequestWithContext(ctx, http.MethodGet, "https://"+host+"/.apache/status?auto", nil)
