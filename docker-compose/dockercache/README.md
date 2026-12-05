@@ -15,7 +15,8 @@ Generic resources:
 - <!-- textlint-disable -->
   Docker registry API: <https://distribution.github.io/distribution/spec/api>
   <!-- textlint-enable -->
-- Tutorial for using multiple mirrors (client-side): <https://blog.alexellis.io/how-to-configure-multiple-docker-registry-mirrors>
+- Tutorial for using multiple mirrors (client-side):
+  <https://blog.alexellis.io/how-to-configure-multiple-docker-registry-mirrors>
 - Relevant blogpost: <https://ranchergovernment.com/blog/mitigate-the-docker-dilemma-with-a-proxy-cache>
 - <!-- textlint-disable -->
   Docker proxy general API: <https://distribution.github.io/distribution/spec/api>
@@ -30,7 +31,8 @@ Generic resources:
 ## After initial installation
 
 - Configure Docker mirroring in Docker clients according to
-  <https://blog.alexellis.io/how-to-configure-multiple-docker-registry-mirrors>, chapter "A single registry" (*example below)
+  <https://blog.alexellis.io/how-to-configure-multiple-docker-registry-mirrors>, chapter "A single registry" (*example
+  below)
 
 *The following Docker config (replace `example.com` with your target IP/domain):
 
