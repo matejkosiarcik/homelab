@@ -44,4 +44,6 @@ Each app container image should abide by the following rules:
 - Least privileges:
     - Apps should run with security_opt `no-new-privileges:true` and cap_drop `ALL`.
 - Reverse proxy:
-    - Only `apache` should bind to ports `80,443`, and proxy requests to the app. This allows flexibility in conditionally proxying the requests to different upstream containers given the request path, eg. proxy `/*` to app, but proxy `/metrics` into dedicated prometheus-exporter container, if the app does not have a builtin support.
+    - Only `apache` should bind to ports `80,443`, and proxy requests to the app. This allows flexibility in conditionally
+      proxying requests to different upstream containers given the request path, eg. proxy `/*` to app, but proxy `/metrics`
+      into a dedicated prometheus-exporter container if the app does not have built-in support.
