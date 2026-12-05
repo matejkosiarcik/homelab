@@ -19,9 +19,20 @@ RUN sh '/workdir/create-user.sh' && \
 
 ### BusyBox, empty directory, and empty file ###
 
-FROM busybox:1.38.0-uclibc@sha256:b2e35951f72501f6a99f1bf45bcfe6d4795be08c518c2f97d0ed2fe776958a3b AS busybox
+FROM busybox:1.38.0-uclibc@sha256:b2e35951f72501f6a99f1bf45bcfe6d4795be08c518c2f97d0ed2fe776958a3b AS busybox_source
 USER root
 WORKDIR /workdir
+RUN mkdir -p '/output/bin' && \
+    cp -a '/bin/busybox' '/output/bin/' && \
+    find '/output/bin' -type f -exec chmod 0111 {} \;
+
+FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS busybox
+USER root
+WORKDIR /workdir
+RUN apk add --no-cache --no-progress file binutils
+COPY --from=busybox_source /output/bin/ /output/bin/
+COPY ./docker-images/.shared/build-utils/validate-executable.sh /workdir/
+RUN find '/output/bin' -type f \( -exec sh '/workdir/validate-executable.sh' {} \; -o -exec false {} + \)
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_dir
 USER root
@@ -167,7 +178,7 @@ FROM twinproduction/gatus:v5.38.0@sha256:085ed63da963728965d00a3c78aa6167e3bf135
 USER 0
 WORKDIR /workdir
 RUN --mount=type=bind,from=user_setup,source=/etc/passwd,target=/etc/passwd,readonly \
-    --mount=type=bind,from=busybox,source=/bin/busybox,target=/busybox,readonly \
+    --mount=type=bind,from=busybox,source=/output/bin/busybox,target=/busybox,readonly \
     ["/busybox", "sh", "-c", "/busybox mkdir -p '/output' && /busybox cp -a '/gatus' '/output/gatus'"]
 
 ### Prefinal ###
