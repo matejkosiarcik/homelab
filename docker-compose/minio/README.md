@@ -7,10 +7,12 @@
 Server:
 
 - Docs: <https://min.io/docs>
-    - Install guide: <https://min.io/docs/minio/linux/operations/install-deploy-manage/deploy-minio-single-node-single-drive.html>
+    - Install guide:
+      <https://min.io/docs/minio/linux/operations/install-deploy-manage/deploy-minio-single-node-single-drive.html>
     - Container guide: <https://min.io/docs/minio/container/index.html>
     - Reverse proxy guide: <https://min.io/docs/minio/linux/integrations/setup-nginx-proxy-with-minio.html>
-    - Monitoring with prometheus: <https://min.io/docs/minio/linux/operations/monitoring/collect-minio-metrics-using-prometheus.html>
+    - Monitoring with prometheus:
+      <https://min.io/docs/minio/linux/operations/monitoring/collect-minio-metrics-using-prometheus.html>
 - DockerHub: <https://hub.docker.com/r/coollabsio/minio>
 
 Client:
