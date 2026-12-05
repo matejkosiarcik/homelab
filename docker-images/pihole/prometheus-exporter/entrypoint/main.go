@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"crypto/tls"
 	"fmt"
 	"net/http"
 	"os"
@@ -50,14 +49,7 @@ func run() int {
 		return 1
 	}
 	skipTLS := strings.ToLower(os.Getenv("SKIP_TLS_VERIFICATION"))
-	client := &http.Client{
-		Timeout: 5 * time.Second,
-		Transport: &http.Transport{
-			Proxy:           http.ProxyFromEnvironment,
-			TLSClientConfig: &tls.Config{InsecureSkipVerify: skipTLS == "1" || skipTLS == "t" || skipTLS == "true"},
-		},
-		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
-	}
+	client := httpcheck.NewClient(5*time.Second, skipTLS == "1" || skipTLS == "t" || skipTLS == "true")
 	defer client.CloseIdleConnections()
 	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 	err := wait.Until(ctx, time.Second, func(ctx context.Context) error {
@@ -78,10 +70,10 @@ func run() int {
 
 	// log INFO 'App check successful'
 	// log INFO 'Starting PiHole Prometheus exporter'
-	// exec pihole-exporter "${@}"
+	// exec pihole-exporter
 	logging.Info("App check successful")
 	logging.Info("Starting PiHole Prometheus exporter")
-	if err := process.Exec("pihole-exporter", os.Args[1:]...); err != nil {
+	if err := process.Exec("pihole-exporter"); err != nil {
 		logging.Error(err.Error())
 		return 1
 	}

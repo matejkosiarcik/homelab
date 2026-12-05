@@ -32,8 +32,8 @@ func run() error {
 	// log INFO 'Docker API is available'
 	logging.Info("Docker API is available")
 
-	// exec dozzle agent "${@}"
-	return process.Exec("dozzle", append([]string{"agent"}, os.Args[1:]...)...)
+	// exec dozzle agent
+	return process.Exec("dozzle", "agent")
 }
 
 func main() {

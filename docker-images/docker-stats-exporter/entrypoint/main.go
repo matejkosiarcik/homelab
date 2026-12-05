@@ -73,9 +73,9 @@ func run() int {
 	logging.Info("Docker API is available")
 
 	// log INFO 'Starting Docker Stats exporter'
-	// exec node '/homelab/app/docker_stats_exporter.js' "${@}"
+	// exec node '/homelab/app/docker_stats_exporter.js'
 	logging.Info("Starting Docker Stats exporter")
-	if err := process.Exec("node", append([]string{"/homelab/app/docker_stats_exporter.js"}, os.Args[1:]...)...); err != nil {
+	if err := process.Exec("node", "/homelab/app/docker_stats_exporter.js"); err != nil {
 		logging.Error(err.Error())
 		return 1
 	}

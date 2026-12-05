@@ -27,7 +27,7 @@
     "sharp-ico": "^0.1.5",
     "tar": "^7.5.24",
     "tslib": "^2.9.1",
-    "user-agents": "^2.1.263",
+    "user-agents": "^2.1.264",
     "winston": "^3.19.0"
   },
   "devDependencies": {

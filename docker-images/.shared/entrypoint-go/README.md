@@ -14,6 +14,7 @@ into the Docker build stage with their relative paths intact, as in `docker-imag
   each path and stop at the first error.
 - `files.CopyDirectoryContents(source, destination)` creates the destination and copies regular files, directories,
   hidden files, and symlinks. It returns an error for other file types.
+- `files.CopyFile(source, destination)` copies a regular file, following symbolic links.
 - `files.WriteFileWithMode(path, data, mode)` writes a file and sets its mode, including when it already exists or the
   process has a restrictive umask.
 - `files.LinkFile(source, destination)` creates or replaces a symbolic link. If the destination is a directory, the
@@ -21,15 +22,26 @@ into the Docker build stage with their relative paths intact, as in `docker-imag
 - `fswatch.New(path, events, recursive)` monitors a Linux directory for the requested event types, optionally
   including subdirectories. Call `Watch` with a callback to process changes and `Close` to stop it.
 - `envsubst.RenderFile(source, destination)` expands environment variables using the same strict `-no-digit`,
-  `-no-unset`, and `-no-empty` rules as the existing shell entrypoints.
+  `-no-unset`, and `-no-empty` rules as the existing shell entrypoints and reports the source and destination on error.
+- `credentials.RunAsHomelab(func() error)` temporarily switches the Linux process's effective UID, effective GID,
+  supplementary groups, and `su`-style user environment to `homelab`, then restores the original values even on error.
+  Build with `CGO_ENABLED=0`, start as root with `SETUID` and `SETGID` capabilities, and stop startup if restoration
+  fails. The change affects all Go threads and the process environment: do not call it concurrently or recursively,
+  and do not perform concurrent work that depends on root privileges or the original environment. The real and saved
+  IDs are retained so root can be restored; do not treat the callback as a security boundary or use it to start a
+  persistent child that must have fully dropped root credentials.
+- `httpcheck.NewClient(timeout, skipTLSVerification)` creates a client that uses the environment's proxy settings and
+  does not follow redirects. TLS verification is skipped only when explicitly requested.
 - `httpcheck.Check(client, request)` executes an HTTP request, rejects status codes of 400 or higher, and consumes the
   response body. Configure authentication, timeouts, redirects, and TLS on the request or client as needed.
 - `healthcheck.Check(ctx, quiet, endpoints...)` runs the existing healthcheck executable for endpoints requiring its
   database, TLS, or other specialized checks. The executable must be present in the final image.
 - `healthcheck.Until(ctx, interval, quiet, endpoints...)` retries the same checks until they succeed or the context ends.
+- `process.Run(command, args...)` runs a child with inherited stdin, stdout, and stderr. For a command with custom
+  settings such as its working directory or environment, use `process.RunCommand(command)` with an `*exec.Cmd`.
 - `process.Start(command, args...)` starts a child with inherited stdout and stderr and returns its completion channel.
 - `process.Exec(command, args...)` searches `PATH` when needed and replaces the current process with the command,
-  preserving the environment. Pass through `os.Args[1:]` explicitly when the original entrypoint accepts arguments.
+  preserving the environment.
 - `process.ExitCode(err)` returns a child process's exit status, including shell-style statuses for signals.
 - `wait.Until(ctx, interval, check)` calls the readiness check immediately, retries at the given interval, and returns
   when it succeeds or the context ends. Create a context with a timeout and ensure the check respects it; the context

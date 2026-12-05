@@ -53,7 +53,7 @@ func run() error {
 	// envsubst -no-digit -no-unset -no-empty -i "${registry_config_input_file}" -o "${registry_config_output_file}" || {
 	input, output := "/homelab/config.yml", "/homelab/tmpfs/config.yml"
 	if err := envsubst.RenderFile(input, output); err != nil {
-		return fmt.Errorf("An error happened during processing of %s to %s: %w", input, output, err)
+		return err
 	}
 
 	// exec registry serve "${registry_config_output_file}"

@@ -10,6 +10,9 @@ Do not end comments with a period.
   section in `entrypoint/main.go` files.
 - Preserve startup behavior, including volume checks, file operations, environment, errors, and process handoff.
 - Prefer native Go code and libraries over external programs when they can preserve the required behavior.
+- When a root Go entrypoint needs to perform work as `homelab`, switch credentials within the same process using the
+  shared helper instead of invoking `su` or another user-switching utility. Respect the helper's process-wide concurrency
+  and credential-restoration requirements.
 - Reuse shared helpers from `docker-images/.shared/entrypoint-go/` and add small helpers there when behavior is repeated.
   See its `README.md` for usage, reference the shared module with a local `replace` directive, and copy both modules into
   the Docker build stage.

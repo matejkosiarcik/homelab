@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"fmt"
 	"os"
 	"os/exec"
 	"time"
@@ -37,7 +36,7 @@ func run() int {
 	logging.Info("Filling env placeholders in config")
 	input, output := "/homelab/sockguard.yaml", "/homelab/tmpfs/sockguard.yaml"
 	if err := envsubst.RenderFile(input, output); err != nil {
-		logging.Error(fmt.Sprintf("An error happened during processing of %s to %s: %v", input, output, err))
+		logging.Error(err.Error())
 		return 1
 	}
 
@@ -75,9 +74,9 @@ func run() int {
 	logging.Info("Docker socket proxy is available")
 
 	// log INFO 'Starting server'
-	// exec sockguard serve -c "${config_out}" "${@}"
+	// exec sockguard serve -c "${config_out}"
 	logging.Info("Starting server")
-	if err := process.Exec("sockguard", append([]string{"serve", "-c", output}, os.Args[1:]...)...); err != nil {
+	if err := process.Exec("sockguard", "serve", "-c", output); err != nil {
 		logging.Error(err.Error())
 		return 1
 	}

@@ -1,7 +1,6 @@
 package main
 
 import (
-	"fmt"
 	"os"
 
 	"homelab/entrypointutils/envsubst"
@@ -26,7 +25,7 @@ func run() error {
 	// }
 	input, output := "/homelab/redis.conf", "/homelab/tmpfs/redis.conf"
 	if err := envsubst.RenderFile(input, output); err != nil {
-		return fmt.Errorf("An error happened during processing of %s to %s: %w", input, output, err)
+		return err
 	}
 
 	// exec redis-server '/homelab/tmpfs/redis.conf'
