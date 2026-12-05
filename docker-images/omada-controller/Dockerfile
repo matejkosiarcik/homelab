@@ -117,7 +117,7 @@ COPY --from=entrypoint_build --chown=0:0 --chmod=0100 /output/entrypoint /output
 
 ### Final ###
 
-FROM mbentley/omada-controller:6.3.0.112@sha256:eb44f2731e19b929fc1993bc3f1fe1fef813d102d9a8258404e8304348768c9f AS final
+FROM mbentley/omada-controller:6.3.0.112@sha256:34ad0298d79d5f7bd964c244939699de9176e53092fc3337b3d6b69aff051edd AS final
 USER root
 RUN rm -rf '/usr/share/zoneinfo'
 ARG GID=1000 \
