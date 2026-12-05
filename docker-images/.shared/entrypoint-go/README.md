@@ -36,7 +36,8 @@ into the Docker build stage with their relative paths intact, as in `docker-imag
   response body. Configure authentication, timeouts, redirects, and TLS on the request or client as needed.
 - `healthcheck.Check(ctx, quiet, endpoints...)` runs the existing healthcheck executable for endpoints requiring its
   database, TLS, or other specialized checks. The executable must be present in the final image.
-- `healthcheck.Until(ctx, interval, quiet, endpoints...)` retries the same checks until they succeed or the context ends.
+- `healthcheck.Until(ctx, interval, quiet, endpoints...)` retries the same checks until they succeed or the context
+  ends.
 - `process.Run(command, args...)` runs a child with inherited stdin, stdout, and stderr. For a command with custom
   settings such as its working directory or environment, use `process.RunCommand(command)` with an `*exec.Cmd`.
 - `process.Start(command, args...)` starts a child with inherited stdout and stderr and returns its completion channel.

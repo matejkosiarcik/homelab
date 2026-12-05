@@ -36,6 +36,21 @@ RUN mkdir -p '/output' && \
 
 ### Dependencies ###
 
+FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS entrypoint_build
+USER root
+WORKDIR /workdir/docker-images/smtp4dev/entrypoint
+RUN apk add --no-cache binutils file
+COPY ./docker-images/.shared/entrypoint-go/ /workdir/docker-images/.shared/entrypoint-go/
+COPY ./docker-images/smtp4dev/entrypoint/ /workdir/docker-images/smtp4dev/entrypoint/
+RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
+    --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
+    mkdir -p '/output' && \
+    CGO_ENABLED='0' GOOS='linux' go build -ldflags='-s -w -buildid=' -installsuffix cgo -o '/output/entrypoint' -buildvcs=false -trimpath . && \
+    strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/output/entrypoint' && \
+    chmod 0100 '/output/entrypoint'
+COPY ./docker-images/.shared/build-utils/validate-executable.sh '/workdir/'
+RUN sh '/workdir/validate-executable.sh' '/output/entrypoint'
+
 FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS healthcheck_build
 USER root
 WORKDIR /workdir
@@ -95,6 +110,7 @@ FROM rnwood/smtp4dev:3.16.1@sha256:211a60c1a4f51ff7ace4a35de055797348994b0e84ab3
 USER root
 RUN rm -rf '/usr/share/zoneinfo'
 COPY --from=prefinal /output/ /
+COPY --from=entrypoint_build --chown=homelab:homelab --chmod=0100 /output/entrypoint /homelab/entrypoint
 ENV HOME="/home/homelab" \
     HOMELAB_CONTAINER_NAME="smtp4dev" \
     HOMELAB_CONTAINER_VARIANT="default" \
@@ -135,5 +151,5 @@ LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.version="1.0.0"
 USER homelab
 HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{url: 'http://localhost:5000', basicAuthUsername: '${ServerOptions__Users__1__Username}', basicAuthPassword: '${ServerOptions__Users__1__Password}'}", "--endpoint", "{url: 'tcp://localhost:${ServerOptions__Port:-25}'}" ]
-ENTRYPOINT [ "/usr/bin/dotnet", "/app/Rnwood.Smtp4dev.dll" ]
+ENTRYPOINT [ "/homelab/entrypoint" ]
 CMD []

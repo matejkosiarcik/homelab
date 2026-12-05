@@ -5,17 +5,18 @@ Do not end comments with a period.
 
 ## Converting entrypoints
 
-- Write readable Go entrypoints under `docker-images/<service>/entrypoint/` and keep the original `entrypoint.sh` shell script.
+- Write readable Go entrypoints under `docker-images/<service>/entrypoint/` and keep the original `entrypoint.sh` shell
+  script.
 - Separate startup sections with empty lines and place the corresponding original shell commands in comments above each
   section in `entrypoint/main.go` files.
 - Preserve startup behavior, including volume checks, file operations, environment, errors, and process handoff.
 - Prefer native Go code and libraries over external programs when they can preserve the required behavior.
 - When a root Go entrypoint needs to perform work as `homelab`, switch credentials within the same process using the
-  shared helper instead of invoking `su` or another user-switching utility. Respect the helper's process-wide concurrency
-  and credential-restoration requirements.
-- Reuse shared helpers from `docker-images/.shared/entrypoint-go/` and add small helpers there when behavior is repeated.
-  See its `README.md` for usage, reference the shared module with a local `replace` directive, and copy both modules into
-  the Docker build stage.
+  shared helper instead of invoking `su` or another user-switching utility. Respect the helper's process-wide
+  concurrency and credential-restoration requirements.
+- Reuse shared helpers from `docker-images/.shared/entrypoint-go/` and add small helpers there when behavior is
+  repeated. See its `README.md` for usage, reference the shared module with a local `replace` directive, and copy both
+  modules into the Docker build stage.
 - Build a static executable in a dedicated Docker stage for both `linux/amd64` and `linux/arm64/v8`, following the
   existing build and executable validation conventions. Account for any runtime commands used by shared helpers.
 - Set the entrypoint binary's owner to the container user and its mode to `0100`; use `0111` only if another user needs
@@ -98,9 +99,10 @@ configuration, integrations, or generated assets.
 
 - Use `home` as the default site when no site is specified.
 - Do not connect to, deploy to, restart, or otherwise modify the running physical servers (Odroids and Raspberry Pis).
-- Add a server-specific application directory at `sites/<site>/servers/<server>/docker-apps/<instance>/` only when the user
-  explicitly requests deployment on that named server. The shared `sites/<site>/servers/<server>/docker-apps/Taskfile.yml`
-  imports `utils/app-helpers/Taskfile.yml`; do not add an app-level Taskfile. Include `config/config.yml` with the
+- Add a server-specific application directory at `sites/<site>/servers/<server>/docker-apps/<instance>/` only when the
+  user explicitly requests deployment on that named server. The shared
+  `sites/<site>/servers/<server>/docker-apps/Taskfile.yml` imports `utils/app-helpers/Taskfile.yml`; do not add an
+  app-level Taskfile. Include `config/config.yml` with the
   instance's type or variant when needed. One deployment instance maps to one `docker-compose` stack.
 - For a requested deployment instance, determine the highest IP already used in that server's
   `docker-apps/*/config/config.yml` files and assign the next IP address. Preserve the default domain unless a domain
