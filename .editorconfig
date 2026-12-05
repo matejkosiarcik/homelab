@@ -42,7 +42,7 @@ indent_style = tab
 
 # Go checksum files may be empty
 [go.sum]
-insert_final_newline = false
+insert_final_newline = unset
 
 # Trailing whitespace is generally permitted in markdown
 # But it is stupid, so left out
