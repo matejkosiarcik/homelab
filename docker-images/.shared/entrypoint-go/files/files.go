@@ -42,6 +42,18 @@ func LinkFile(source, destination string) error {
 	return os.Symlink(source, destination)
 }
 
+// CopyFile copies a regular file, following symbolic links
+func CopyFile(source, destination string) error {
+	info, err := os.Stat(source)
+	if err != nil {
+		return err
+	}
+	if !info.Mode().IsRegular() {
+		return fmt.Errorf("source is not a regular file: %s", source)
+	}
+	return copyFile(source, destination, info)
+}
+
 // CopyDirectoryContents copies directory contents, including hidden files and symlinks
 func CopyDirectoryContents(source, destination string) error {
 	info, err := os.Stat(source)

@@ -14,6 +14,7 @@ into the Docker build stage with their relative paths intact, as in `docker-imag
   each path and stop at the first error.
 - `files.CopyDirectoryContents(source, destination)` creates the destination and copies regular files, directories,
   hidden files, and symlinks. It returns an error for other file types.
+- `files.CopyFile(source, destination)` copies a regular file, following symbolic links.
 - `files.WriteFileWithMode(path, data, mode)` writes a file and sets its mode, including when it already exists or the
   process has a restrictive umask.
 - `files.LinkFile(source, destination)` creates or replaces a symbolic link. If the destination is a directory, the
