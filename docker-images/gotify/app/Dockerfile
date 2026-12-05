@@ -91,7 +91,7 @@ COPY --chown=homelab:homelab --chmod=0444 ./docker-images/gotify/app/gotify-serv
 
 ### Final ###
 
-FROM gotify/server:3.1.1@sha256:44fc5bbd1c0618878e33073d38c2c13126b48f245c3fe12236b1da48eb203b86 AS final
+FROM gotify/server:3.2.0@sha256:0d136716127ca81f2ffd451b9aaf98c3e9e335e50c0c16d5a49180b5a40468eb AS final
 USER root
 RUN rm -rf '/usr/share/zoneinfo'
 COPY --from=prefinal /output/ /
