@@ -75,8 +75,8 @@ RUN apk add --no-cache tzdata && \
 FROM couchdb:3.5.3@sha256:0ba6b4b8dd823232185fa2c7de04634b925be62f97c9b7cbece7dd9119470e17 AS app
 USER root
 WORKDIR /workdir
-RUN mkdir -p '/homelab/original/opt/couchdb/etc/local.d' && \
-    cp -R '/opt/couchdb/etc/local.d/.' '/homelab/original/opt/couchdb/etc/local.d'
+RUN mkdir -p '/output/original/opt/couchdb/etc/local.d' && \
+    cp -R '/opt/couchdb/etc/local.d/.' '/output/original/opt/couchdb/etc/local.d'
 
 ### Prefinal ###
 
@@ -89,7 +89,7 @@ COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/
 COPY --from=entrypoint_build --chown=homelab:homelab --chmod=0100 /output/entrypoint /homelab/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/original/
-COPY --from=app --chown=homelab:homelab /homelab/original/ /homelab/original/
+COPY --from=app --chown=homelab:homelab /output/original/ /homelab/original/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/original/opt/couchdb/etc/local.d/
 COPY --chown=homelab:homelab --chmod=0444 ./docker-images/couchdb/jwt.ini /homelab/original/opt/couchdb/etc/local.d/
 

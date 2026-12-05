@@ -132,9 +132,9 @@ FROM python:3.15.2-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac395522
 USER root
 WORKDIR /workdir
 COPY ./docker-images/.shared/build-utils/prepare-monitoring-inputs.py /workdir/
-RUN --mount=type=bind,source=./sites/home/servers/,target=/input/sites/home/servers,readonly \
-    --mount=type=bind,source=./docker-compose/,target=/input/docker-compose,readonly \
-    python3 '/workdir/prepare-monitoring-inputs.py' --input '/input' --output '/output'
+RUN --mount=type=bind,source=./sites/home/servers/,target=/workdir/input/sites/home/servers,readonly \
+    --mount=type=bind,source=./docker-compose/,target=/workdir/input/docker-compose,readonly \
+    python3 '/workdir/prepare-monitoring-inputs.py' --input '/workdir/input' --output '/output'
 
 FROM yq AS monitoring_entries
 USER root
@@ -188,8 +188,8 @@ RUN npm run build && \
 FROM ghcr.io/gethomepage/homepage:v2.9.1@sha256:62d91aa40aaa6ce04facb0d378d683f0b1e1b55c5d529153ecf589d87e5fd35e AS app
 USER root
 WORKDIR /workdir
-RUN mkdir -p '/homelab/original/app/.next/server/pages' && \
-    cp -R '/app/.next/server/pages/.' '/homelab/original/app/.next/server/pages'
+RUN mkdir -p '/output/original/app/.next/server/pages' && \
+    cp -R '/app/.next/server/pages/.' '/output/original/app/.next/server/pages'
 
 ### Prefinal ###
 
@@ -202,7 +202,7 @@ COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/
 COPY --from=entrypoint_build --chown=homelab:homelab --chmod=0100 /output/entrypoint /homelab/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/original/
-COPY --from=app --chown=homelab:homelab /homelab/original/ /homelab/original/
+COPY --from=app --chown=homelab:homelab /output/original/ /homelab/original/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/config/
 COPY --chown=homelab:homelab ./docker-images/crossroad/config/general/ /homelab/config/
 COPY --from=homepage_config --chown=homelab:homelab --chmod=0444 /output/services.yaml /homelab/config/

@@ -111,8 +111,8 @@ RUN npm run build && \
 FROM ghcr.io/gethomepage/homepage:v2.9.1@sha256:62d91aa40aaa6ce04facb0d378d683f0b1e1b55c5d529153ecf589d87e5fd35e AS app
 USER root
 WORKDIR /workdir
-RUN mkdir -p '/homelab/original/app/.next/server/pages' && \
-    cp -R '/app/.next/server/pages/.' '/homelab/original/app/.next/server/pages'
+RUN mkdir -p '/output/original/app/.next/server/pages' && \
+    cp -R '/app/.next/server/pages/.' '/output/original/app/.next/server/pages'
 
 ### Prefinal ###
 
@@ -125,7 +125,7 @@ COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/
 COPY --from=entrypoint_build --chown=homelab:homelab --chmod=0100 /output/entrypoint /homelab/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/original/
-COPY --from=app --chown=homelab:homelab /homelab/original/ /homelab/original/
+COPY --from=app --chown=homelab:homelab /output/original/ /homelab/original/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/config/
 COPY --chown=homelab:homelab ./docker-images/homepage/app/config/ /homelab/config/
 COPY --from=nodejs_build --chown=homelab:homelab --chmod=0444 /output/dist/main.js /homelab/config/custom.js

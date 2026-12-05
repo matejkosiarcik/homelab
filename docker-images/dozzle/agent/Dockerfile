@@ -101,8 +101,8 @@ FROM amir20/dozzle:v11.6.1@sha256:9acf3d1fbaa75807432d9c88a66f237b276e587cf02d6b
 USER 0
 WORKDIR /workdir
 RUN --mount=type=bind,from=user_setup,source=/etc/passwd,target=/etc/passwd,readonly \
-    --mount=type=bind,from=busybox,source=/output/bin/busybox,target=/busybox,readonly \
-    ["/busybox", "sh", "-c", "/busybox mkdir -p '/output/data' && /busybox cp -a '/dozzle' '/output/dozzle' && /busybox cp -a '/data/.' '/output/data/'"]
+    --mount=type=bind,from=busybox,source=/output/bin/busybox,target=/workdir/busybox,readonly \
+    ["/workdir/busybox", "sh", "-c", "/workdir/busybox mkdir -p '/output/data' && /workdir/busybox cp -a '/dozzle' '/output/dozzle' && /workdir/busybox cp -a '/data/.' '/output/data/'"]
 
 ### Prefinal ###
 

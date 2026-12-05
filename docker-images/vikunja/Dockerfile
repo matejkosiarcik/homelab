@@ -101,8 +101,8 @@ FROM vikunja/vikunja:2.8.0@sha256:35d937baf3b5d5803bed6b9e11d007448b7b536df9e434
 USER 0
 WORKDIR /workdir
 RUN --mount=type=bind,from=user_setup,source=/etc/passwd,target=/etc/passwd,readonly \
-    --mount=type=bind,from=busybox,source=/output/bin/busybox,target=/busybox,readonly \
-    ["/busybox", "sh", "-c", "/busybox mkdir -p '/output/app' && /busybox cp -a '/app/.' '/output/app/' && /busybox chmod 0111 '/output/app/vikunja/vikunja'"]
+    --mount=type=bind,from=busybox,source=/output/bin/busybox,target=/workdir/busybox,readonly \
+    ["/workdir/busybox", "sh", "-c", "/workdir/busybox mkdir -p '/output/app' && /workdir/busybox cp -a '/app/.' '/output/app/' && /workdir/busybox chmod 0111 '/output/app/vikunja/vikunja'"]
 
 ### Prefinal ###
 

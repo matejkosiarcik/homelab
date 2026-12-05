@@ -88,8 +88,8 @@ RUN apk add --no-cache tzdata && \
 FROM linuxserver/unifi-network-application:10.6.109@sha256:f513921ea25fc33a2a56f28a8d2111aeeba3dac1ab5e4eb72827b8d81351c988 AS app
 USER root
 WORKDIR /workdir
-RUN mkdir -p '/homelab/original/defaults' && \
-    cp -R '/defaults/.' '/homelab/original/defaults'
+RUN mkdir -p '/output/original/defaults' && \
+    cp -R '/defaults/.' '/output/original/defaults'
 
 ### Prefinal ###
 
@@ -101,7 +101,7 @@ COPY --from=user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /etc/
 COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1755 /output/empty.d/ /homelab/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1755 /output/empty.d/ /homelab/original/
-COPY --from=app --chown=homelab:homelab /homelab/original/ /homelab/original/
+COPY --from=app --chown=homelab:homelab /output/original/ /homelab/original/
 
 FROM scratch AS prefinal
 USER root

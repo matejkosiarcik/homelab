@@ -124,8 +124,8 @@ RUN mkdir -p '/output' && \
 FROM codeswhat/sockguard:3.0.0@sha256:5c30287664fe38b127bf244bee21fe86dc70d8f4beb7c21690627daef3b5ed7a AS sockguard_app
 USER root
 WORKDIR /workdir
-RUN --mount=type=bind,from=busybox,source=/output/bin/busybox,target=/busybox,readonly \
-    ["/busybox", "sh", "-c", "/busybox mkdir -p '/output' && /busybox cp -a '/sockguard' '/output/sockguard'"]
+RUN --mount=type=bind,from=busybox,source=/output/bin/busybox,target=/workdir/busybox,readonly \
+    ["/workdir/busybox", "sh", "-c", "/workdir/busybox mkdir -p '/output' && /workdir/busybox cp -a '/sockguard' '/output/sockguard'"]
 
 ### Prefinal ###
 

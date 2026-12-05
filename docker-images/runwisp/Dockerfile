@@ -200,32 +200,34 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_runwisp_b
 COPY --from=runwisp_gitman /output/gitman-repositories/runwisp/ ./runwisp/
 COPY ./docker-images/runwisp/tweak-paths.sh /workdir/
 WORKDIR /workdir/runwisp
-RUN sh '/workdir/tweak-paths.sh'
+RUN sh '/workdir/tweak-paths.sh' && \
+    mkdir -p '/output' && \
+    cp -a '/workdir/runwisp' '/output/'
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS runwisp_frontend_install_inputs
 USER root
 WORKDIR /workdir
 SHELL [ "/bin/bash", "-eufo", "pipefail", "-c" ]
-COPY --from=runwisp_build_tweak_paths /workdir/runwisp/ /source/
-RUN test -d '/source/apps' && \
-    test -d '/source/packages' && \
-    find -L '/source/apps' '/source/packages' -mindepth 2 -maxdepth 2 -type f -name 'package.json' | while IFS= read -r file; do \
-        target="/workdir/runwisp/${file#/source/}" && \
+COPY --from=runwisp_build_tweak_paths /output/runwisp/ /workdir/source/
+RUN test -d '/workdir/source/apps' && \
+    test -d '/workdir/source/packages' && \
+    find -L '/workdir/source/apps' '/workdir/source/packages' -mindepth 2 -maxdepth 2 -type f -name 'package.json' | while IFS= read -r file; do \
+        target="/output/runwisp/${file#/workdir/source/}" && \
         mkdir -p "$(dirname "${target}")" && \
         cp "${file}" "${target}" || exit 1 && \
     true; done && \
-    cp '/source/apps/ui/svelte.config.js' '/source/apps/ui/tsconfig.json' '/workdir/runwisp/apps/ui/'
-COPY --from=runwisp_build_tweak_paths /workdir/runwisp/package.json /workdir/runwisp/bun.lock /workdir/runwisp/bunfig.toml ./runwisp/
+    cp '/workdir/source/apps/ui/svelte.config.js' '/workdir/source/apps/ui/tsconfig.json' '/output/runwisp/apps/ui/'
+COPY --from=runwisp_build_tweak_paths /output/runwisp/package.json /output/runwisp/bun.lock /output/runwisp/bunfig.toml /output/runwisp/
 
 FROM oven/bun:1.4.5-debian@sha256:3dddea58e1f8f2240eca906b023fedb944f9a8352515a35309fd0c879fe00aaa AS runwisp_build_frontend
 USER root
 WORKDIR /workdir
 ARG TARGETARCH
-COPY --from=runwisp_frontend_install_inputs /workdir/runwisp/ ./runwisp/
+COPY --from=runwisp_frontend_install_inputs /output/runwisp/ ./runwisp/
 WORKDIR /workdir/runwisp
 RUN --mount=type=cache,target=/root/.bun/install/cache,sharing=shared,id=homelab_runwisp_buncache_${TARGETARCH} \
     bun install --frozen-lockfile
-COPY --from=runwisp_build_tweak_paths /workdir/runwisp/ ./
+COPY --from=runwisp_build_tweak_paths /output/runwisp/ ./
 WORKDIR /workdir/runwisp/apps/ui
 RUN bunx --bun vite build && \
     mkdir -p '/output' && \
@@ -240,7 +242,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_runwisp_b
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
         binutils file >'/dev/null' && \
     rm -rf /var/lib/apt/lists/*
-COPY --from=runwisp_build_tweak_paths /workdir/runwisp/ ./runwisp/
+COPY --from=runwisp_build_tweak_paths /output/runwisp/ ./runwisp/
 COPY --from=runwisp_build_frontend /output/build/ ./runwisp/apps/runwisp/internal/ui/dist/
 COPY --from=runwisp_build_frontend /output/build/ ./runwisp/apps/runwisp/internal/ui/dist/runwisp/
 WORKDIR /workdir/runwisp/apps/runwisp

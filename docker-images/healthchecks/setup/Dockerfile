@@ -148,9 +148,9 @@ FROM python:3.15.2-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac395522
 USER root
 WORKDIR /workdir
 COPY ./docker-images/.shared/build-utils/prepare-monitoring-inputs.py /workdir/
-RUN --mount=type=bind,source=./sites/home/servers/,target=/input/sites/home/servers,readonly \
-    --mount=type=bind,source=./docker-compose/,target=/input/docker-compose,readonly \
-    python3 '/workdir/prepare-monitoring-inputs.py' --input '/input' --output '/output'
+RUN --mount=type=bind,source=./sites/home/servers/,target=/workdir/input/sites/home/servers,readonly \
+    --mount=type=bind,source=./docker-compose/,target=/workdir/input/docker-compose,readonly \
+    python3 '/workdir/prepare-monitoring-inputs.py' --input '/workdir/input' --output '/output'
 
 FROM yq AS config_1
 USER root

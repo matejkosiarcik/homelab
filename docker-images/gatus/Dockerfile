@@ -137,9 +137,9 @@ FROM python:3.15.2-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac395522
 USER root
 WORKDIR /workdir
 COPY ./docker-images/.shared/build-utils/prepare-monitoring-inputs.py /workdir/
-RUN --mount=type=bind,source=./sites/home/servers/,target=/input/sites/home/servers,readonly \
-    --mount=type=bind,source=./docker-compose/,target=/input/docker-compose,readonly \
-    python3 '/workdir/prepare-monitoring-inputs.py' --input '/input' --output '/output'
+RUN --mount=type=bind,source=./sites/home/servers/,target=/workdir/input/sites/home/servers,readonly \
+    --mount=type=bind,source=./docker-compose/,target=/workdir/input/docker-compose,readonly \
+    python3 '/workdir/prepare-monitoring-inputs.py' --input '/workdir/input' --output '/output'
 
 FROM yq AS monitoring_entries
 USER root
@@ -178,8 +178,8 @@ FROM twinproduction/gatus:v5.38.0@sha256:085ed63da963728965d00a3c78aa6167e3bf135
 USER 0
 WORKDIR /workdir
 RUN --mount=type=bind,from=user_setup,source=/etc/passwd,target=/etc/passwd,readonly \
-    --mount=type=bind,from=busybox,source=/output/bin/busybox,target=/busybox,readonly \
-    ["/busybox", "sh", "-c", "/busybox mkdir -p '/output' && /busybox cp -a '/gatus' '/output/gatus'"]
+    --mount=type=bind,from=busybox,source=/output/bin/busybox,target=/workdir/busybox,readonly \
+    ["/workdir/busybox", "sh", "-c", "/workdir/busybox mkdir -p '/output' && /workdir/busybox cp -a '/gatus' '/output/gatus'"]
 
 ### Prefinal ###
 

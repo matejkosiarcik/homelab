@@ -159,10 +159,8 @@ RUN apk add --no-cache tzdata && \
 FROM linuxserver/speedtest-tracker:1.15.3@sha256:1ff9474d33d9a97c48888b4141a0b106b0738b8a0d0b19831ed387b997aa1586 AS speedtesttracker_config
 USER root
 WORKDIR /workdir
-RUN mkdir -p '/homelab/crontabs' && \
-    { printf 'CRON_TZ=Europe/Bratislava\n' && cat '/etc/crontabs/abc'; } >'/homelab/crontabs/abc' && \
-    mkdir -p '/output/crontabs' && \
-    cp -a '/homelab/crontabs/abc' '/output/crontabs/abc'
+RUN mkdir -p '/output/crontabs' && \
+    { printf 'CRON_TZ=Europe/Bratislava\n' && cat '/etc/crontabs/abc'; } >'/output/crontabs/abc'
 
 ### Prefinal ###
 
