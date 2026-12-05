@@ -70,7 +70,7 @@ RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcach
     mkdir -p '/output' && \
     CGO_ENABLED='0' GOOS='linux' go build -ldflags='-s -w -buildid=' -installsuffix cgo -o '/output/entrypoint' -buildvcs=false -trimpath . && \
     strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/output/entrypoint' && \
-    chmod 0111 '/output/entrypoint'
+    chmod 0100 '/output/entrypoint'
 COPY ./docker-images/.shared/build-utils/validate-executable.sh '/workdir/'
 RUN sh '/workdir/validate-executable.sh' '/output/entrypoint'
 
@@ -83,28 +83,6 @@ ENV PIP_DISABLE_PIP_VERSION_CHECK="1" \
     PYTHONDONTWRITEBYTECODE="1"
 RUN --mount=type=cache,target=/root/.cache/pip,sharing=shared,id=homelab_python_pipcache \
     python3 -m pip install --quiet --no-compile --require-hashes --requirement './requirements.txt' --target '/output/python-vendor'
-
-FROM golang:1.27.4-trixie@sha256:0265811751813d84b20ece57dc7af6c2f9832595c5e8dc3d138f05aca9f9bf28 AS envsubst_build
-USER root
-WORKDIR /workdir
-RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_envsubst_build_aptcache \
-    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_envsubst_build_aptlibcache \
-    apt-get update -qq && \
-    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
-        binutils file >'/dev/null' && \
-    rm -rf /var/lib/apt/lists/*
-COPY ./docker-images/.shared/dependencies/envsubst/go.mod /workdir/
-# hadolint ignore=DL3062 # False positive - a specific version is used
-RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
-    --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
-    envsubst_version="$(grep "github.com/a8m/envsubst" <'/workdir/go.mod' | cut -d ' ' -f 3)" && \
-    CGO_ENABLED='0' GOOS='linux' go install -installsuffix cgo -ldflags='-s -w -buildid=' -buildvcs=false -trimpath "github.com/a8m/envsubst/cmd/envsubst@${envsubst_version}" && \
-    strip --strip-all --remove-section='.comment' '/go/bin/envsubst' && \
-    mkdir -p '/output' && \
-    mv '/go/bin/envsubst' '/output/envsubst' && \
-    chmod 0111 '/output/envsubst'
-COPY ./docker-images/.shared/build-utils/validate-executable.sh /workdir/
-RUN sh './validate-executable.sh' '/output/envsubst'
 
 FROM python:3.15.2-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e AS samba_exporter_gitman
 USER root
@@ -207,13 +185,12 @@ COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/home/
 COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/share/zoneinfo/
 COPY --from=package_tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr/share/zoneinfo/
 COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/bin/
-COPY --from=envsubst_build --chown=0:0 --chmod=0111 /output/envsubst /output/usr/bin/
 COPY --from=samba_exporter_build --chown=0:0 --chmod=0111 /output/samba_exporter /output/samba_statusd /output/usr/bin/
 COPY --from=healthcheck_build --chown=0:0 --chmod=0111 /output/healthcheck /output/usr/bin/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1755 /output/empty.d/ /output/home/homelab/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1755 /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
-COPY --from=entrypoint_build --chown=0:0 --chmod=0111 /output/entrypoint /output/homelab/
+COPY --from=entrypoint_build --chown=0:0 --chmod=0100 /output/entrypoint /output/homelab/
 
 ### Final ###
 

@@ -2,6 +2,7 @@ package main
 
 import (
 	"bufio"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -11,13 +12,12 @@ import (
 	"strings"
 	"syscall"
 
+	"homelab/entrypointutils/envsubst"
 	"homelab/entrypointutils/files"
 	"homelab/entrypointutils/logging"
 	"homelab/entrypointutils/process"
 	"homelab/entrypointutils/volume"
 )
-
-const checkVolumesArgument = "--check-volumes"
 
 var sambaVolumeDirectories = []string{
 	"/data",
@@ -27,11 +27,11 @@ var sambaVolumeDirectories = []string{
 	"/homelab/logs/samba_statusd",
 }
 
-func runAsHomelab(command string) error {
-	return process.Run("su", "--shell=/bin/sh", "--command="+command, "homelab")
-}
-
-func checkWritableVolumesAsHomelab() error {
+// runAsHomelab changes credentials for every Go thread, so concurrent work must not require root
+func runAsHomelab(run func() error) (result error) {
+	if os.Geteuid() != 0 {
+		return fmt.Errorf("entrypoint must run as root")
+	}
 	account, err := user.Lookup("homelab")
 	if err != nil {
 		return fmt.Errorf("look up homelab account: %w", err)
@@ -48,48 +48,89 @@ func checkWritableVolumesAsHomelab() error {
 	if err != nil {
 		return fmt.Errorf("look up homelab supplementary groups: %w", err)
 	}
-	groups := make([]uint32, len(groupIDs))
+	groups := make([]int, len(groupIDs))
 	for i, groupID := range groupIDs {
 		parsed, err := strconv.ParseUint(groupID, 10, 32)
 		if err != nil {
 			return fmt.Errorf("parse homelab supplementary group ID: %w", err)
 		}
-		groups[i] = uint32(parsed)
+		groups[i] = int(parsed)
 	}
-	executable, err := os.Executable()
+	oldGroups, err := os.Getgroups()
 	if err != nil {
-		return fmt.Errorf("locate entrypoint executable: %w", err)
+		return fmt.Errorf("get current supplementary groups: %w", err)
+	}
+	oldUID, oldGID := os.Geteuid(), os.Getegid()
+
+	// Restore root before restoring groups, including when a switch or the operation fails
+	defer func() {
+		if err := syscall.Seteuid(oldUID); err != nil {
+			result = errors.Join(result, fmt.Errorf("restore effective UID: %w", err))
+		}
+		if err := syscall.Setegid(oldGID); err != nil {
+			result = errors.Join(result, fmt.Errorf("restore effective GID: %w", err))
+		}
+		if err := syscall.Setgroups(oldGroups); err != nil {
+			result = errors.Join(result, fmt.Errorf("restore supplementary groups: %w", err))
+		}
+	}()
+	if err := syscall.Setgroups(groups); err != nil {
+		return fmt.Errorf("set homelab supplementary groups: %w", err)
+	}
+	if err := syscall.Setegid(int(gid)); err != nil {
+		return fmt.Errorf("set homelab effective GID: %w", err)
+	}
+	if err := syscall.Seteuid(int(uid)); err != nil {
+		return fmt.Errorf("set homelab effective UID: %w", err)
 	}
 
-	command := exec.Command(executable, checkVolumesArgument)
-	command.Stdout, command.Stderr = os.Stdout, os.Stderr
-	command.SysProcAttr = &syscall.SysProcAttr{
-		Credential: &syscall.Credential{
-			Uid:    uint32(uid),
-			Gid:    uint32(gid),
-			Groups: groups,
-		},
+	// Match the environment set by su for the original homelab commands
+	for name, value := range map[string]string{
+		"HOME":    account.HomeDir,
+		"LOGNAME": account.Username,
+		"MAIL":    "/var/mail/" + account.Username,
+		"SHELL":   "/bin/sh",
+		"USER":    account.Username,
+	} {
+		previous, existed := os.LookupEnv(name)
+		defer func() {
+			var err error
+			if existed {
+				err = os.Setenv(name, previous)
+			} else {
+				err = os.Unsetenv(name)
+			}
+			if err != nil {
+				result = errors.Join(result, fmt.Errorf("restore %s environment variable: %w", name, err))
+			}
+		}()
+		if err := os.Setenv(name, value); err != nil {
+			return fmt.Errorf("set %s environment variable: %w", name, err)
+		}
 	}
-	return command.Run()
+	return run()
 }
 
-func accountExists(path, name string) bool {
+func accountExists(path, name string) (bool, error) {
 	pattern, err := regexp.Compile("^" + name + ":")
 	if err != nil {
-		return false
+		return false, fmt.Errorf("compile account pattern for %s: %w", name, err)
 	}
 	file, err := os.Open(path)
 	if err != nil {
-		return false
+		return false, fmt.Errorf("open account file %s: %w", path, err)
 	}
 	defer file.Close()
 	scanner := bufio.NewScanner(file)
 	for scanner.Scan() {
 		if pattern.MatchString(scanner.Text()) {
-			return true
+			return true, nil
 		}
 	}
-	return false
+	if err := scanner.Err(); err != nil {
+		return false, fmt.Errorf("read account file %s: %w", path, err)
+	}
+	return false, nil
 }
 
 func startLogForwarder(source, output string) error {
@@ -120,7 +161,9 @@ func run() error {
 	//     check_volume_directory "rw" "/homelab/logs/samba_smbd"
 	//     check_volume_directory "rw" "/homelab/logs/samba_statusd"
 	// ' 'homelab'
-	if err := checkWritableVolumesAsHomelab(); err != nil {
+	if err := runAsHomelab(func() error {
+		return volume.CheckWritableDirectories(sambaVolumeDirectories...)
+	}); err != nil {
 		return err
 	}
 
@@ -145,14 +188,22 @@ func run() error {
 	if !ok {
 		return fmt.Errorf("SAMBA_GROUP is unset")
 	}
-	if !accountExists("/etc/group", group) {
+	exists, err := accountExists("/etc/group", group)
+	if err != nil {
+		return err
+	}
+	if !exists {
 		return fmt.Errorf("Group %s not available", group)
 	}
 	username, ok := os.LookupEnv("SAMBA_USERNAME")
 	if !ok {
 		return fmt.Errorf("SAMBA_USERNAME is unset")
 	}
-	if !accountExists("/etc/passwd", username) {
+	exists, err = accountExists("/etc/passwd", username)
+	if err != nil {
+		return err
+	}
+	if !exists {
 		return fmt.Errorf("User %s not available", group)
 	}
 
@@ -198,17 +249,31 @@ func run() error {
 	//     log ERROR "$(printf 'An error happened during processing of %s to %s' "${samba_config_input_file}" "${samba_config_output_file}")"
 	//     exit 1
 	// }
-	if err := runAsHomelab(`envsubst -no-digit -no-unset -no-empty -i "/homelab/smb.conf" -o "/homelab/tmpfs/smb.conf.tmp"`); err != nil {
+	if err := runAsHomelab(func() error {
+		return envsubst.RenderFile("/homelab/smb.conf", "/homelab/tmpfs/smb.conf.tmp")
+	}); err != nil {
 		_ = os.Remove("/homelab/tmpfs/smb.conf.tmp")
-		return fmt.Errorf("An error happened during processing of /homelab/smb.conf to /homelab/tmpfs/smb.conf")
+		return fmt.Errorf("An error happened during processing of /homelab/smb.conf to /homelab/tmpfs/smb.conf: %w", err)
 	}
 
 	// su --shell='/bin/sh' --command="sh -c 'install --mode=0444 \"${samba_config_temporary_file}\" \"${samba_config_output_file}\"'" 'homelab'
 	// su --shell='/bin/sh' --command="sh -c 'rm -f \"${samba_config_temporary_file}\"'" 'homelab'
-	if err := runAsHomelab(`install --mode=0444 "/homelab/tmpfs/smb.conf.tmp" "/homelab/tmpfs/smb.conf"`); err != nil {
-		return err
-	}
-	if err := runAsHomelab(`rm -f "/homelab/tmpfs/smb.conf.tmp"`); err != nil {
+	if err := runAsHomelab(func() error {
+		data, err := os.ReadFile("/homelab/tmpfs/smb.conf.tmp")
+		if err != nil {
+			return err
+		}
+		if err := os.Remove("/homelab/tmpfs/smb.conf"); err != nil && !os.IsNotExist(err) {
+			return err
+		}
+		if err := files.WriteFileWithMode("/homelab/tmpfs/smb.conf", data, 0o444); err != nil {
+			return err
+		}
+		if err := os.Remove("/homelab/tmpfs/smb.conf.tmp"); err != nil && !os.IsNotExist(err) {
+			return err
+		}
+		return nil
+	}); err != nil {
 		return err
 	}
 
@@ -248,13 +313,6 @@ func run() error {
 }
 
 func main() {
-	if len(os.Args) == 2 && os.Args[1] == checkVolumesArgument {
-		if err := volume.CheckWritableDirectories(sambaVolumeDirectories...); err != nil {
-			logging.Error(err.Error())
-			os.Exit(1)
-		}
-		return
-	}
 	if err := run(); err != nil {
 		logging.Error(err.Error())
 		os.Exit(process.ExitCode(err))
