@@ -1,7 +1,6 @@
 package main
 
 import (
-	"fmt"
 	"os"
 
 	"homelab/entrypointutils/envsubst"
@@ -25,7 +24,7 @@ func run() error {
 	// }
 	input, output := "/homelab/config.txt", "/homelab/tmpfs/config.txt"
 	if err := envsubst.RenderFile(input, output); err != nil {
-		return fmt.Errorf("An error happened during processing of %s to %s: %w", input, output, err)
+		return err
 	}
 
 	// cp '/homelab/rsa_key.pem' '/homelab/tmpfs/rsa_key.pem'

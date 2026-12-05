@@ -3,7 +3,6 @@ package main
 import (
 	"fmt"
 	"os"
-	"os/exec"
 
 	"homelab/entrypointutils/files"
 	"homelab/entrypointutils/process"
@@ -23,9 +22,7 @@ func run() error {
 	}
 
 	// busybox sh '/homelab/main.sh'
-	command := exec.Command("busybox", "sh", "/homelab/main.sh")
-	command.Stdin, command.Stdout, command.Stderr = os.Stdin, os.Stdout, os.Stderr
-	if err := command.Run(); err != nil {
+	if err := process.Run("busybox", "sh", "/homelab/main.sh"); err != nil {
 		return err
 	}
 

@@ -8,6 +8,17 @@ import (
 	"syscall"
 )
 
+// Run executes a child with inherited standard input and output
+func Run(command string, args ...string) error {
+	return RunCommand(exec.Command(command, args...))
+}
+
+// RunCommand executes a configured child with inherited standard input and output
+func RunCommand(command *exec.Cmd) error {
+	command.Stdin, command.Stdout, command.Stderr = os.Stdin, os.Stdout, os.Stderr
+	return command.Run()
+}
+
 // Start runs a child with inherited output and reports its completion on a channel
 func Start(command string, args ...string) (*exec.Cmd, <-chan error, error) {
 	child := exec.Command(command, args...)

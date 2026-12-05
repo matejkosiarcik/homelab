@@ -22,12 +22,14 @@ into the Docker build stage with their relative paths intact, as in `docker-imag
 - `fswatch.New(path, events, recursive)` monitors a Linux directory for the requested event types, optionally
   including subdirectories. Call `Watch` with a callback to process changes and `Close` to stop it.
 - `envsubst.RenderFile(source, destination)` expands environment variables using the same strict `-no-digit`,
-  `-no-unset`, and `-no-empty` rules as the existing shell entrypoints.
+  `-no-unset`, and `-no-empty` rules as the existing shell entrypoints and reports the source and destination on error.
 - `httpcheck.Check(client, request)` executes an HTTP request, rejects status codes of 400 or higher, and consumes the
   response body. Configure authentication, timeouts, redirects, and TLS on the request or client as needed.
 - `healthcheck.Check(ctx, quiet, endpoints...)` runs the existing healthcheck executable for endpoints requiring its
   database, TLS, or other specialized checks. The executable must be present in the final image.
 - `healthcheck.Until(ctx, interval, quiet, endpoints...)` retries the same checks until they succeed or the context ends.
+- `process.Run(command, args...)` runs a child with inherited stdin, stdout, and stderr. For a command with custom
+  settings such as its working directory or environment, use `process.RunCommand(command)` with an `*exec.Cmd`.
 - `process.Start(command, args...)` starts a child with inherited stdout and stderr and returns its completion channel.
 - `process.Exec(command, args...)` searches `PATH` when needed and replaces the current process with the command,
   preserving the environment.

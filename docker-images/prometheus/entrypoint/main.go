@@ -4,7 +4,6 @@ import (
 	"encoding/base64"
 	"fmt"
 	"os"
-	"os/exec"
 	"regexp"
 	"sort"
 	"strings"
@@ -48,10 +47,7 @@ func processTemplate(input, output string) error {
 			return err
 		}
 	}
-	if err := envsubst.RenderFile(input, output); err != nil {
-		return fmt.Errorf("An error happened during processing of %s to %s: %w", input, output, err)
-	}
-	return nil
+	return envsubst.RenderFile(input, output)
 }
 
 func run() error {
@@ -73,9 +69,7 @@ func run() error {
 	// promtool check web-config '/homelab/tmpfs/web.yml'
 	// promtool check config '/homelab/tmpfs/prometheus.yml'
 	for _, args := range [][]string{{"check", "web-config", "/homelab/tmpfs/web.yml"}, {"check", "config", "/homelab/tmpfs/prometheus.yml"}} {
-		command := exec.Command("promtool", args...)
-		command.Stdin, command.Stdout, command.Stderr = os.Stdin, os.Stdout, os.Stderr
-		if err := command.Run(); err != nil {
+		if err := process.Run("promtool", args...); err != nil {
 			return err
 		}
 	}

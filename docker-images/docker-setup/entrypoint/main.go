@@ -111,9 +111,7 @@ func run() int {
 		args = append(args, "--user", user)
 	}
 	args = append(args, target, "sh", "/homelab/setup.sh")
-	command := exec.Command("docker", args...)
-	command.Stdin, command.Stdout, command.Stderr = os.Stdin, os.Stdout, os.Stderr
-	if err := command.Run(); err != nil {
+	if err := process.Run("docker", args...); err != nil {
 		return process.ExitCode(err)
 	}
 	logging.Info("Finished setup in container " + target)

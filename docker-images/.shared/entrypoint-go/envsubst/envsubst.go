@@ -9,6 +9,13 @@ import (
 
 // RenderFile expands environment variables with the repository's strict envsubst options
 func RenderFile(source, destination string) error {
+	if err := renderFile(source, destination); err != nil {
+		return fmt.Errorf("An error happened during processing of %s to %s: %w", source, destination, err)
+	}
+	return nil
+}
+
+func renderFile(source, destination string) error {
 	input, err := os.ReadFile(source)
 	if err != nil {
 		return fmt.Errorf("read template %s: %w", source, err)

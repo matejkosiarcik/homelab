@@ -2,7 +2,6 @@ package main
 
 import (
 	"os"
-	"os/exec"
 	"path/filepath"
 	"time"
 
@@ -70,9 +69,7 @@ func run() error {
 	// unbound-checkconf '/homelab/unbound.conf'
 	// log INFO 'Config OK'
 	logging.Info("Checking config")
-	check := exec.Command("unbound-checkconf", "/homelab/unbound.conf")
-	check.Stdin, check.Stdout, check.Stderr = os.Stdin, os.Stdout, os.Stderr
-	if err := check.Run(); err != nil {
+	if err := process.Run("unbound-checkconf", "/homelab/unbound.conf"); err != nil {
 		return err
 	}
 	logging.Info("Config OK")

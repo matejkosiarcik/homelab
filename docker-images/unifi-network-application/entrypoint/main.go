@@ -19,8 +19,7 @@ import (
 func runCommand(directory, name string, args ...string) error {
 	command := exec.Command(name, args...)
 	command.Dir = directory
-	command.Stdin, command.Stdout, command.Stderr = os.Stdin, os.Stdout, os.Stderr
-	return command.Run()
+	return process.RunCommand(command)
 }
 
 func enableMongoTLS(path string) error {

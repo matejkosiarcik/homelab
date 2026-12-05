@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"fmt"
 	"os"
 	"os/exec"
 	"os/signal"
@@ -59,7 +58,7 @@ func run() int {
 	// envsubst -no-digit -no-unset -no-empty -i "${config_in}" -o "${config_out}" || {
 	input, output := "/homelab/stunnel.conf", "/homelab/tmpfs/stunnel.conf"
 	if err := envsubst.RenderFile(input, output); err != nil {
-		logging.Error(fmt.Sprintf("An error happened during processing of %s to %s: %v", input, output, err))
+		logging.Error(err.Error())
 		return 1
 	}
 

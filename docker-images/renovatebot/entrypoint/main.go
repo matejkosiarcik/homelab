@@ -31,8 +31,7 @@ func run() error {
 	logging.Info("Validating Renovate config")
 	validate := exec.Command("renovate", "--dry-run=full", "--print-config")
 	validate.Env = append(os.Environ(), "RENOVATE_CONFIG_FILE=/usr/src/app/test-config.js")
-	validate.Stdin, validate.Stdout, validate.Stderr = os.Stdin, os.Stdout, os.Stderr
-	if err := validate.Run(); err != nil {
+	if err := process.RunCommand(validate); err != nil {
 		return err
 	}
 	logging.Info("Renovate config is valid")

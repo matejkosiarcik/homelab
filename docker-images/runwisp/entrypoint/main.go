@@ -2,7 +2,6 @@ package main
 
 import (
 	"os"
-	"os/exec"
 
 	"homelab/entrypointutils/logging"
 	"homelab/entrypointutils/process"
@@ -19,9 +18,7 @@ func run() error {
 	// runwisp validate
 	// log INFO 'RunWisp config is valid'
 	logging.Info("Validating RunWisp config")
-	validate := exec.Command("runwisp", "validate")
-	validate.Stdin, validate.Stdout, validate.Stderr = os.Stdin, os.Stdout, os.Stderr
-	if err := validate.Run(); err != nil {
+	if err := process.Run("runwisp", "validate"); err != nil {
 		return err
 	}
 	logging.Info("RunWisp config is valid")

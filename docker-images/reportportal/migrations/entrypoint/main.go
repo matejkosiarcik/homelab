@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"os"
-	"os/exec"
 	"time"
 
 	"homelab/entrypointutils/files"
@@ -42,9 +41,7 @@ func run() error {
 	fmt.Fprintln(os.Stderr, "PostgreSQL is available")
 
 	// '/entrypoint.sh' up
-	migration := exec.Command("/entrypoint.sh", "up")
-	migration.Stdin, migration.Stdout, migration.Stderr = os.Stdin, os.Stdout, os.Stderr
-	if err := migration.Run(); err != nil {
+	if err := process.Run("/entrypoint.sh", "up"); err != nil {
 		return err
 	}
 

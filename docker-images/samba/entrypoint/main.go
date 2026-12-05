@@ -27,14 +27,8 @@ var sambaVolumeDirectories = []string{
 	"/homelab/logs/samba_statusd",
 }
 
-func runCommand(name string, args ...string) error {
-	command := exec.Command(name, args...)
-	command.Stdin, command.Stdout, command.Stderr = os.Stdin, os.Stdout, os.Stderr
-	return command.Run()
-}
-
 func runAsHomelab(command string) error {
-	return runCommand("su", "--shell=/bin/sh", "--command="+command, "homelab")
+	return process.Run("su", "--shell=/bin/sh", "--command="+command, "homelab")
 }
 
 func checkWritableVolumesAsHomelab() error {
@@ -234,7 +228,7 @@ func run() error {
 	//     log ERROR "$(printf 'Program "testparm -s" failed with status %s. Review samba config.' "${?}")"
 	//     exit 1
 	// }
-	if err := runCommand("testparm", "-s", "/homelab/tmpfs/smb.conf"); err != nil {
+	if err := process.Run("testparm", "-s", "/homelab/tmpfs/smb.conf"); err != nil {
 		return fmt.Errorf("Program \"testparm -s\" failed with status %d. Review samba config.", process.ExitCode(err))
 	}
 

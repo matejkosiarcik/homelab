@@ -24,9 +24,7 @@ func run() error {
 	}
 
 	// sh '/homelab/main.sh'
-	initial := exec.Command("sh", "/homelab/main.sh")
-	initial.Stdin, initial.Stdout, initial.Stderr = os.Stdin, os.Stdout, os.Stderr
-	if err := initial.Run(); err != nil {
+	if err := process.Run("sh", "/homelab/main.sh"); err != nil {
 		return err
 	}
 

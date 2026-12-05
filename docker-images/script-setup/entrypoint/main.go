@@ -3,7 +3,6 @@ package main
 import (
 	"fmt"
 	"os"
-	"os/exec"
 
 	"homelab/entrypointutils/files"
 	"homelab/entrypointutils/logging"
@@ -27,9 +26,7 @@ func run() error {
 	// sh '/homelab/setup.sh'
 	// log INFO 'Finished setup'
 	logging.Info("Starting setup")
-	setup := exec.Command("sh", "/homelab/setup.sh")
-	setup.Stdin, setup.Stdout, setup.Stderr = os.Stdin, os.Stdout, os.Stderr
-	if err := setup.Run(); err != nil {
+	if err := process.Run("sh", "/homelab/setup.sh"); err != nil {
 		return err
 	}
 	logging.Info("Finished setup")

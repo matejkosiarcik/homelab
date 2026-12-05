@@ -52,7 +52,7 @@ func run() error {
 
 	// envsubst -no-digit -no-unset -no-empty -i "${config_file}" -o "${config_file_tmp}" || {
 	if err := envsubst.RenderFile(config, temporaryConfig); err != nil {
-		return fmt.Errorf("An error happened during processing of %s to %s: %w", config, temporaryConfig, err)
+		return err
 	}
 
 	// mv "${config_file_tmp}" "${config_file}"

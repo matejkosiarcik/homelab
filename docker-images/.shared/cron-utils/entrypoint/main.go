@@ -3,7 +3,6 @@ package main
 import (
 	"fmt"
 	"os"
-	"os/exec"
 
 	"homelab/entrypointutils/files"
 	"homelab/entrypointutils/logging"
@@ -29,9 +28,7 @@ func run() error {
 	// fi
 	if os.Getenv("HOMELAB_CRON_SKIP_INITIAL") != "1" {
 		logging.Info("Running initial cron job")
-		command := exec.Command("sh", "/homelab/cron-wrapper.sh")
-		command.Stdin, command.Stdout, command.Stderr = os.Stdin, os.Stdout, os.Stderr
-		if err := command.Run(); err != nil {
+		if err := process.Run("sh", "/homelab/cron-wrapper.sh"); err != nil {
 			return err
 		}
 	}
