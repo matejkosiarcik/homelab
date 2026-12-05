@@ -20,10 +20,10 @@ func run() int {
 	}
 
 	// log INFO 'Checking Unbound socket availability'
-	// if busybox timeout 30s busybox sh -c '
+	// if timeout 30s sh -c '
 	//     set -euf
 	//     until [ -e "/homelab/sock/unbound.sock" ]; do
-	//         busybox sleep 1
+	//         sleep 1
 	//     done
 	// '; then
 	//     true

@@ -46,10 +46,10 @@ func run() int {
 	// log INFO 'Checking Apache status endpoint availability'
 	logging.Info("Checking Apache status endpoint availability")
 
-	// if busybox timeout 90s busybox sh -c '
+	// if timeout 90s sh -c '
 	//     set -euf
 	//     until curl --fail --silent --show-error --insecure --max-time 5 --user "status:${PROXY_STATUS_PASSWORD}" --output "/dev/null" "https://${APACHE_STATUS_HOST}/.apache/status?auto"; do
-	//         busybox sleep 1
+	//         sleep 1
 	//     done
 	// '; then
 	//     true

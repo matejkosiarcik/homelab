@@ -91,9 +91,9 @@ func run() int {
 	}
 
 	// log INFO 'Waiting for the Docker API'
-	// if ! busybox timeout 90s busybox sh -c '
+	// if ! timeout 90s sh -c '
 	//     until healthcheck --endpoint "${1}" >/dev/null 2>&1; do
-	//         busybox sleep 1
+	//         sleep 1
 	//     done
 	// ' sh '{url: "http://127.0.0.1:2376/_ping", body: "OK"}'; then
 	//     log ERROR 'Docker API did not become available'

@@ -23,7 +23,7 @@ func run() int {
 	}
 
 	// log INFO 'Checking app availability'
-	// if busybox timeout 90s busybox sh -c '
+	// if timeout 90s sh -c '
 	//     set -euf
 	//     insecure=""
 	//     case "${SKIP_TLS_VERIFICATION-false}" in
@@ -31,7 +31,7 @@ func run() int {
 	//     *) true ;;
 	//     esac
 	//     until curl --fail --silent --show-error --max-time 5 --output "/dev/null" ${insecure} "${PIHOLE_PROTOCOL}://${PIHOLE_HOSTNAME}:${PIHOLE_PORT}/api/info/login"; do
-	//         busybox sleep 1
+	//         sleep 1
 	//     done
 	// '; then
 	//     true

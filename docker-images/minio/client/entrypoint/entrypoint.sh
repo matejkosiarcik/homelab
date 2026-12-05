@@ -8,9 +8,9 @@ set -euf
 check_volume_directory 'rw' '/homelab/logs/healthcheck'
 
 printf 'starting\n' >'/homelab/tmpfs/status.txt'
-busybox chmod 0644 '/homelab/tmpfs/status.txt'
+chmod 0644 '/homelab/tmpfs/status.txt'
 
-busybox sh '/homelab/main.sh'
+sh '/homelab/main.sh'
 
 printf 'started\n' >'/homelab/tmpfs/status.txt'
-exec busybox sleep infinity
+exec sleep infinity

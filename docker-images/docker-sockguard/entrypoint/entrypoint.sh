@@ -2,7 +2,7 @@
 set -euf
 
 # Define portable datetime format
-date_supports_milliseconds="$(busybox date '+%3N')"
+date_supports_milliseconds="$(date '+%3N')"
 case "${date_supports_milliseconds}" in
 [0-9][0-9][0-9]) milliseconds_format="%3N" ;;
 *) milliseconds_format="000" ;;
@@ -15,7 +15,7 @@ log() {
 
     log_level="${1}"
     shift
-    log_timestamp="$(busybox date -u "${datetime_format}")"
+    log_timestamp="$(date -u "${datetime_format}")"
     printf '%s\n' "${*}" | while IFS= read -r log_message; do
         printf '%s [%s]: %s\n' "${log_timestamp}" "${log_level}" "${log_message}"
     done >&2
@@ -47,9 +47,9 @@ log INFO 'Config is valid'
 
 log INFO 'Waiting for Docker socket proxy'
 # shellcheck disable=SC2016
-if busybox timeout 90 busybox sh -c '
+if timeout 90 sh -c '
     until healthcheck --endpoint "{url: '\''https://docker-socket-proxy:2375/_ping'\'', body: '\''OK'\'', tlsServerCACert: '\''/homelab/tls-certs/client/docker-socket-proxy/ca.pem'\'', tlsClientCert: '\''/homelab/tls-certs/client/docker-socket-proxy/cert.pem'\'', tlsClientKey: '\''/homelab/tls-certs/client/docker-socket-proxy/key.pem'\''}"; do
-        busybox sleep 1
+        sleep 1
     done
 '; then
     log INFO 'Docker socket proxy is available'

@@ -13,9 +13,9 @@ import (
 
 func run() error {
 	// log INFO 'Checking Docker API availability'
-	// if ! busybox timeout 90 busybox sh -c '
+	// if ! timeout 90 sh -c '
 	//     until healthcheck --endpoint "{url: '\''https://docker-sockguard:2375/containers/json'\'', tlsServerCACert: '\''/homelab/tls-certs/client/docker-sockguard/ca.pem'\'', tlsClientCert: '\''/homelab/tls-certs/client/docker-sockguard/cert.pem'\'', tlsClientKey: '\''/homelab/tls-certs/client/docker-sockguard/key.pem'\''}"; do
-	//         busybox sleep 1
+	//         sleep 1
 	//     done
 	// '; then
 	//     log ERROR 'Docker API did not become available through SockGuard'
