@@ -130,7 +130,7 @@ COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 
 ### Final ###
 
-FROM redis:8.12.1@sha256:46b0f7e807a9ad5c90682d452f06ca4e93369c3eb24d52afd8642dcb0b8d0b01 AS final
+FROM redis:8.12.1@sha256:0bcd6f821eb9c2f05eb90b2442f3dde12785a76d006f57b1c524a2ced486ff96 AS final
 USER root
 RUN rm -rf '/usr/share/zoneinfo'
 COPY --from=prefinal /output/ /
