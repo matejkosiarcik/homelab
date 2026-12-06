@@ -329,7 +329,6 @@ actualbudget)
 
 adventurelog)
     # Preload #
-    matej_password="$(load_secret ".${app_full_name_key}.app.matej_user" dev=default)"
     monika_password="$(load_secret ".${app_full_name_key}.app.monika_user" dev=default)"
     django_password="$(load_secret ".${app_full_name_key}.app.django_admin_user" dev=default)"
     secret_key="$(load_secret ".${app_full_name_key}.app.secret_key" "dev=value=$(openssl rand -hex 32)")"
@@ -337,7 +336,6 @@ adventurelog)
     homelab_test_password="$(load_secret ".${app_full_name_key}.app.homelab_test_user" dev=default)"
 
     # App #
-    printf 'matej,%s\n' "${matej_password}" >>"${initial_output}/.secrets.csv"
     printf 'monika,%s\n' "${monika_password}" >>"${initial_output}/.secrets.csv"
     printf 'homelab-test,%s\n' "${homelab_test_password}" >>"${initial_output}/.secrets.csv"
 
