@@ -93,7 +93,6 @@ http:
 #         value_template: "{{ is_state('binary_sensor.desklamp_right', 'on') }}" # NOTE: Where is binary_sensor.desklamp_left defined?
 
 lovelace:
-  mode: storage
   dashboards:
     dashboard-main:
       mode: yaml
