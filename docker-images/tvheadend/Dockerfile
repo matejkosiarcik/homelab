@@ -15,7 +15,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_tvheadend
     apt-get update -qq && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
         moreutils && \
-    rm -rf '/var/lib/apt/lists/'*
+    rm -rf /var/lib/apt/lists/*
 COPY --from=user_setup_base /etc/group /etc/passwd /etc/
 ARG GID=1000 \
     UID=1000

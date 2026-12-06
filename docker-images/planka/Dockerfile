@@ -84,7 +84,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_planka_pa
     apt-get update -qq && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
         git >'/dev/null' && \
-    rm -rf '/var/lib/apt/lists/'*
+    rm -rf /var/lib/apt/lists/*
 COPY ./docker-images/planka/postgres-tls.patch /workdir/
 COPY --from=app /app/utils/database-config.js /workdir/utils/database-config.js
 RUN git apply --check '/workdir/postgres-tls.patch' && \

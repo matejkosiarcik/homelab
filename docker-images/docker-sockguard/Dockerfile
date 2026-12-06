@@ -55,7 +55,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_envsubst_
     apt-get update -qq && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
         binutils file >'/dev/null' && \
-    rm -rf '/var/lib/apt/lists/'*
+    rm -rf /var/lib/apt/lists/*
 COPY ./docker-images/.shared/dependencies/envsubst/go.mod /workdir/
 # hadolint ignore=DL3062 # False positive - a specific version is used
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
