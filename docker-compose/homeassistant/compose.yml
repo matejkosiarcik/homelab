@@ -9,7 +9,7 @@ services:
       service: app
     # Override:
     build:
-      dockerfile: ./docker-images/homeassistant/Dockerfile
+      dockerfile: ./docker-images/homeassistant/app/Dockerfile
     cap_add:
       - NET_ADMIN
       - NET_RAW

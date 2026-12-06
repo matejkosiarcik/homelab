@@ -22,12 +22,6 @@ homeassistant:
 prometheus:
   requires_auth: true
 
-# Allow reverse proxy to work
-http:
-  use_x_forwarded_for: true
-  trusted_proxies:
-    - 172.16.0.0/12
-
 # binary_sensor:
 #   - unique_id: light_desklamp_left_status
 #     platform: rest
