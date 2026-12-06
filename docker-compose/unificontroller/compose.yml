@@ -9,7 +9,7 @@ services:
       service: app
     # Override:
     build:
-      dockerfile: ./docker-images/unifi-network-application/Dockerfile
+      dockerfile: ./docker-images/unifi-network-application/app/Dockerfile
     cap_add:
       - DAC_OVERRIDE # Allows running setup script under root
       - SETGID # Necessary to switch to the configured group
@@ -39,7 +39,7 @@ services:
       service: template
     # Override:
     build:
-      dockerfile: ./docker-images/mongodb/Dockerfile
+      dockerfile: ./docker-images/mongodb/app/Dockerfile
     container_name: ${DOCKER_COMPOSE_APP_SHORTNAME}-mongodb
     env_file:
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/mongodb.env
@@ -53,7 +53,7 @@ services:
       - ${DOCKER_COMPOSE_APP_PATH}/app-data/mongodb/data:/data/db:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/mongodb/default:/homelab/logs/default:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/mongodb/healthcheck:/homelab/logs/healthcheck:rw
-      - ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-images/unifi-network-application/init-mongo.sh:/docker-entrypoint-initdb.d/init-mongo.sh:ro
+      - ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-images/unifi-network-application/app/init-mongo.sh:/docker-entrypoint-initdb.d/init-mongo.sh:ro
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/mongodb-tls/server/ca.crt:/homelab/certs/mongodb-ca.crt:ro
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/mongodb-tls/server/server.pem:/homelab/certs/mongodb-server.pem:ro
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/mongodb-tls/client/ca.crt:/homelab/certs/mongodb-client-ca.crt:ro

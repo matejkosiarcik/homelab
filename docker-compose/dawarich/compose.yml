@@ -80,7 +80,7 @@ services:
       service: template
     # Override:
     build:
-      dockerfile: ./docker-images/owntracks-decryptor/Dockerfile
+      dockerfile: ./docker-images/owntracks-decryptor/app/Dockerfile
     container_name: ${DOCKER_COMPOSE_APP_SHORTNAME}-decryptor
     env_file:
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/decryptor.env

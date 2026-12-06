@@ -9,7 +9,7 @@ services:
       service: app
     # Override:
     build:
-      dockerfile: ./docker-images/omada-controller/Dockerfile
+      dockerfile: ./docker-images/omada-controller/app/Dockerfile
     cap_add:
       - CHOWN # Allows running setup script under root
       - DAC_OVERRIDE # Allows running setup script under root
