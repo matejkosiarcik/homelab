@@ -60,7 +60,7 @@ USER root
 WORKDIR /workdir/placeholder.d/placeholder.d/entrypoint
 RUN apk add --no-cache binutils file
 COPY ./docker-images/.shared/entrypoint-go-utils/ /workdir/.shared/entrypoint-go-utils/
-COPY ./docker-images/samba/entrypoint/main.go ./docker-images/samba/entrypoint/go.mod ./docker-images/samba/entrypoint/go.sum /workdir/placeholder.d/placeholder.d/entrypoint/
+COPY ./docker-images/samba/app/entrypoint/main.go ./docker-images/samba/app/entrypoint/go.mod ./docker-images/samba/app/entrypoint/go.sum /workdir/placeholder.d/placeholder.d/entrypoint/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     go mod edit -replace=homelab/entrypointutils=../../../.shared/entrypoint-go-utils && \
@@ -94,7 +94,7 @@ COPY --from=gitman /output/python-vendor/ /workdir/python-vendor/
 ENV GITMAN_CACHE="/root/.gitcache" \
     PATH="/workdir/python-vendor/bin:${PATH}" \
     PYTHONPATH="/workdir/python-vendor"
-COPY ./docker-images/samba/prometheus-exporter/gitman.yml /workdir/
+COPY ./docker-images/samba/app/prometheus-exporter/gitman.yml /workdir/
 COPY --from=gitconfig /output/.gitconfig /root/
 RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_gitcache \
     retry --times=3 -- gitman install --quiet && \
@@ -156,7 +156,7 @@ FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672
 USER root
 WORKDIR /workdir
 ARG HOMELAB_SAMBA_CONFIG=default
-COPY ./docker-images/samba/config/${HOMELAB_SAMBA_CONFIG}.conf /output/smb.conf
+COPY ./docker-images/samba/app/config/${HOMELAB_SAMBA_CONFIG}.conf /output/smb.conf
 
 ### Prefinal ###
 
