@@ -1,13 +1,38 @@
 package main
 
 import (
+	"context"
+	"fmt"
 	"os"
+	"time"
 
+	"homelab/entrypointutils/healthcheck"
 	"homelab/entrypointutils/logging"
 	"homelab/entrypointutils/process"
 )
 
 func run() error {
+	// log INFO 'Waiting for PostgreSQL and Redis'
+	// if ! timeout 90s sh -c '
+	//     until healthcheck --endpoint "${1}" --endpoint "${2}" >/dev/null 2>&1; do
+	//         sleep 1
+	//     done
+	// ' sh '{url: "postgres://postgres:5432/database", username: "postgres", password: "${PGPASSWORD}", tlsServerCACert: "/homelab/certs/postgres.crt", tlsClientCert: "/homelab/certs/postgres-client.crt", tlsClientKey: "/homelab/certs/postgres-client.key"}' '{url: "redis://redis:6379", password: "${REDIS_PASSWORD}"}'; then
+	//     log ERROR 'PostgreSQL and Redis did not become available within 90 seconds'
+	//     exit 1
+	// fi
+	logging.Info("Waiting for PostgreSQL and Redis")
+	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
+	defer cancel()
+	postgres := `{url: "postgres://postgres:5432/database", username: "postgres", password: "${PGPASSWORD}", tlsServerCACert: "/homelab/certs/postgres.crt", tlsClientCert: "/homelab/certs/postgres-client.crt", tlsClientKey: "/homelab/certs/postgres-client.key"}`
+	redis := `{url: "redis://redis:6379", password: "${REDIS_PASSWORD}"}`
+	if err := healthcheck.Until(ctx, time.Second, true, postgres, redis); err != nil {
+		return fmt.Errorf("PostgreSQL and Redis did not become available within 90 seconds")
+	}
+
+	// log INFO 'PostgreSQL and Redis are available'
+	logging.Info("PostgreSQL and Redis are available")
+
 	// exec '/nodejs/bin/node' '/homelab/dist/main.js'
 	return process.Exec("/nodejs/bin/node", "/homelab/dist/main.js")
 }
