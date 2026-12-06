@@ -26,11 +26,7 @@ RUN sh '/workdir/create-user.sh' && \
     passwd --lock homelab && \
     passwd --lock pihole
 
-### BusyBox, empty directory, and empty file ###
-
-FROM busybox:1.38.0-uclibc@sha256:b2e35951f72501f6a99f1bf45bcfe6d4795be08c518c2f97d0ed2fe776958a3b AS busybox
-USER root
-WORKDIR /workdir
+### Empty directory and empty file ###
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_dir
 USER root
@@ -107,9 +103,9 @@ FROM python:3.15.2-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac395522
 USER root
 WORKDIR /workdir
 COPY ./docker-images/.shared/build-utils/prepare-monitoring-inputs.py /workdir/
-RUN --mount=type=bind,source=./sites/home/servers/,target=/input/sites/home/servers,readonly \
-    --mount=type=bind,source=./docker-compose/,target=/input/docker-compose,readonly \
-    python3 '/workdir/prepare-monitoring-inputs.py' --input '/input' --output '/output'
+RUN --mount=type=bind,source=./sites/home/servers/,target=/workdir/input/sites/home/servers,readonly \
+    --mount=type=bind,source=./docker-compose/,target=/workdir/input/docker-compose,readonly \
+    python3 '/workdir/prepare-monitoring-inputs.py' --input '/workdir/input' --output '/output'
 
 FROM yq AS pihole_config_domains
 USER root

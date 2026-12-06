@@ -52,9 +52,9 @@ func run() int {
 	logging.Info("Config is valid")
 
 	// log INFO 'Waiting for Docker socket proxy'
-	// if busybox timeout 90 busybox sh -c '
+	// if timeout 90 sh -c '
 	//     until healthcheck --endpoint "{url: '\''https://docker-socket-proxy:2375/_ping'\'', body: '\''OK'\'', tlsServerCACert: '\''/homelab/tls-certs/client/docker-socket-proxy/ca.pem'\'', tlsClientCert: '\''/homelab/tls-certs/client/docker-socket-proxy/cert.pem'\'', tlsClientKey: '\''/homelab/tls-certs/client/docker-socket-proxy/key.pem'\''}"; do
-	//         busybox sleep 1
+	//         sleep 1
 	//     done
 	// '; then
 	//     log INFO 'Docker socket proxy is available'

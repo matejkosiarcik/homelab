@@ -27,11 +27,7 @@ RUN sh '/workdir/create-user.sh' && \
     passwd --lock homelab && \
     passwd --lock abc
 
-### BusyBox, empty directory, and empty file ###
-
-FROM busybox:1.38.0-uclibc@sha256:b2e35951f72501f6a99f1bf45bcfe6d4795be08c518c2f97d0ed2fe776958a3b AS busybox
-USER root
-WORKDIR /workdir
+### Empty directory and empty file ###
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_dir
 USER root
@@ -163,10 +159,8 @@ RUN apk add --no-cache tzdata && \
 FROM linuxserver/speedtest-tracker:1.15.3@sha256:1ff9474d33d9a97c48888b4141a0b106b0738b8a0d0b19831ed387b997aa1586 AS speedtesttracker_config
 USER root
 WORKDIR /workdir
-RUN mkdir -p '/homelab/crontabs' && \
-    { printf 'CRON_TZ=Europe/Bratislava\n' && cat '/etc/crontabs/abc'; } >'/homelab/crontabs/abc' && \
-    mkdir -p '/output/crontabs' && \
-    cp -a '/homelab/crontabs/abc' '/output/crontabs/abc'
+RUN mkdir -p '/output/crontabs' && \
+    { printf 'CRON_TZ=Europe/Bratislava\n' && cat '/etc/crontabs/abc'; } >'/output/crontabs/abc'
 
 ### Prefinal ###
 

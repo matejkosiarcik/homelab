@@ -39,7 +39,7 @@ func run() error {
 		return err
 	}
 
-	// busybox ls -lah '/homelab/sock' >'/dev/null' # This command has to be here, it seem to help with issue `touch: cannot touch '<file>': Operation not supported`
+	// ls -lah '/homelab/sock' >'/dev/null' # This command has to be here, it seem to help with issue `touch: cannot touch '<file>': Operation not supported`
 	entries, err := os.ReadDir("/homelab/sock")
 	if err != nil {
 		return err
@@ -51,15 +51,15 @@ func run() error {
 	}
 
 	// if [ ! -e '/homelab/sock/unbound.sock' ]; then
-	//     busybox touch '/homelab/sock/unbound.sock'
+	//     touch '/homelab/sock/unbound.sock'
 	// fi
 	if err := touchIfMissing("/homelab/sock/unbound.sock", 0o666, false); err != nil {
 		return err
 	}
 
 	// if [ ! -e '/homelab/logs/default/unbound.log' ]; then
-	//     busybox touch '/homelab/logs/default/unbound.log'
-	//     busybox chmod 0644 '/homelab/logs/default/unbound.log'
+	//     touch '/homelab/logs/default/unbound.log'
+	//     chmod 0644 '/homelab/logs/default/unbound.log'
 	// fi
 	if err := touchIfMissing("/homelab/logs/default/unbound.log", 0o644, true); err != nil {
 		return err

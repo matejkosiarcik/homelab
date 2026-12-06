@@ -17,22 +17,7 @@ RUN sh '/workdir/create-user.sh' && \
     pwconv && \
     passwd --lock homelab
 
-### BusyBox, empty directory, and empty file ###
-
-FROM busybox:1.38.0-uclibc@sha256:b2e35951f72501f6a99f1bf45bcfe6d4795be08c518c2f97d0ed2fe776958a3b AS busybox_source
-USER root
-WORKDIR /workdir
-RUN mkdir -p '/output/bin' && \
-    cp -a '/bin/busybox' '/output/bin/' && \
-    find '/output/bin' -type f -exec chmod 0111 {} \;
-
-FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS busybox
-USER root
-WORKDIR /workdir
-RUN apk add --no-cache --no-progress file binutils
-COPY --from=busybox_source /output/bin/busybox /output/bin/busybox
-COPY ./docker-images/.shared/build-utils/validate-executable.sh /workdir/
-RUN find '/output/bin' -type f \( -exec sh '/workdir/validate-executable.sh' {} \; -o -exec false {} + \)
+### Empty directory and empty file ###
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_dir
 USER root
@@ -257,8 +242,6 @@ COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /output/etc/
 COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/home/
 COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/share/zoneinfo/
 COPY --from=package_tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr/share/zoneinfo/
-COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/bin/
-COPY --from=busybox --chown=0:0 --chmod=0111 /output/bin/busybox /output/bin/
 COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/etc/ssl/certs/
 COPY --from=package_ca_certificates --chown=0:0 --chmod=0444 /etc/ssl/certs/ca-certificates.crt /output/etc/ssl/certs/
 COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/bin/

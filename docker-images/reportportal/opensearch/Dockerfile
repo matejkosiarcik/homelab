@@ -17,11 +17,7 @@ RUN sh '/workdir/create-user.sh' && \
     pwconv && \
     passwd --lock homelab
 
-### BusyBox, empty directory, and empty file ###
-
-FROM busybox:1.38.0-uclibc@sha256:b2e35951f72501f6a99f1bf45bcfe6d4795be08c518c2f97d0ed2fe776958a3b AS busybox
-USER root
-WORKDIR /workdir
+### Empty directory and empty file ###
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_dir
 USER root
@@ -79,8 +75,8 @@ RUN apk add --no-cache tzdata && \
 FROM opensearchproject/opensearch:3.10.1@sha256:02358b2be62b268a404a54581184d027ac0dfa8f875be15fe4c4fa3f8884f464 AS app
 USER root
 WORKDIR /workdir
-RUN mkdir -p '/homelab/original/usr/share/opensearch/config' && \
-    cp -R '/usr/share/opensearch/config/.' '/homelab/original/usr/share/opensearch/config'
+RUN mkdir -p '/output/original/usr/share/opensearch/config' && \
+    cp -R '/usr/share/opensearch/config/.' '/output/original/usr/share/opensearch/config'
 
 ### Prefinal ###
 
@@ -93,7 +89,7 @@ COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/
 COPY --from=entrypoint_build --chown=homelab:homelab --chmod=0100 /output/entrypoint /homelab/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/original/
-COPY --from=app --chown=homelab:homelab /homelab/original/ /homelab/original/
+COPY --from=app --chown=homelab:homelab /output/original/ /homelab/original/
 
 FROM scratch AS prefinal
 USER root

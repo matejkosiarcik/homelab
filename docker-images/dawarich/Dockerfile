@@ -17,11 +17,7 @@ RUN sh '/workdir/create-user.sh' && \
     pwconv && \
     passwd --lock homelab
 
-### BusyBox, empty directory, and empty file ###
-
-FROM busybox:1.38.0-uclibc@sha256:b2e35951f72501f6a99f1bf45bcfe6d4795be08c518c2f97d0ed2fe776958a3b AS busybox
-USER root
-WORKDIR /workdir
+### Empty directory and empty file ###
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_dir
 USER root
@@ -79,8 +75,8 @@ FROM freikin/dawarich:1.24.0@sha256:5634307e9c9a50abf86112dbda896ea20fc4116c51cf
 USER root
 WORKDIR /workdir
 # hadolint ignore=DL3003
-RUN mkdir -p '/homelab/original/var/app/db' && \
-    cp -R '/var/app/db/.' '/homelab/original/var/app/db' && \
+RUN mkdir -p '/output/original/var/app/db' && \
+    cp -R '/var/app/db/.' '/output/original/var/app/db' && \
     rm -rf '/var/app/db' && \
     cd '/var/app' && \
     (test -d '/var/app/vendor/bundle/ruby/4.0.0' || (printf 'Ruby directory not found.\n' >&2; exit 1)) && \
@@ -107,7 +103,7 @@ COPY --from=user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /etc/
 COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/original/
-COPY --from=app --chown=homelab:homelab /homelab/original/ /homelab/original/
+COPY --from=app --chown=homelab:homelab /output/original/ /homelab/original/
 COPY --from=entrypoint_build --chown=homelab:homelab --chmod=0100 /output/entrypoint /homelab/
 
 FROM scratch AS prefinal

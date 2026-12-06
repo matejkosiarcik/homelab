@@ -19,12 +19,20 @@ RUN sh '/workdir/create-user.sh' && \
 
 ### BusyBox, empty directory, and empty file ###
 
-FROM busybox:1.38.0-uclibc@sha256:b2e35951f72501f6a99f1bf45bcfe6d4795be08c518c2f97d0ed2fe776958a3b AS busybox
+FROM busybox:1.38.0-uclibc@sha256:b2e35951f72501f6a99f1bf45bcfe6d4795be08c518c2f97d0ed2fe776958a3b AS busybox_source
 USER root
 WORKDIR /workdir
-RUN mkdir -p '/fsroot/bin' && \
-    cp -a '/bin/busybox' '/bin/date' '/bin/sh' '/bin/mktemp' '/bin/rm' '/fsroot/bin/' && \
-    find '/fsroot/bin' -type f -exec chmod 0111 {} \;
+RUN mkdir -p '/output/bin' && \
+    cp -a '/bin/busybox' '/bin/date' '/bin/sh' '/bin/mktemp' '/bin/rm' '/output/bin/' && \
+    find '/output/bin' -type f -exec chmod 0111 {} \;
+
+FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS busybox
+USER root
+WORKDIR /workdir
+RUN apk add --no-cache --no-progress file binutils
+COPY --from=busybox_source /output/bin/ /output/bin/
+COPY ./docker-images/.shared/build-utils/validate-executable.sh /workdir/
+RUN find '/output/bin' -type f \( -exec sh '/workdir/validate-executable.sh' {} \; -o -exec false {} + \)
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_dir
 USER root
@@ -192,32 +200,34 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_runwisp_b
 COPY --from=runwisp_gitman /output/gitman-repositories/runwisp/ ./runwisp/
 COPY ./docker-images/runwisp/tweak-paths.sh /workdir/
 WORKDIR /workdir/runwisp
-RUN sh '/workdir/tweak-paths.sh'
+RUN sh '/workdir/tweak-paths.sh' && \
+    mkdir -p '/output' && \
+    cp -a '/workdir/runwisp' '/output/'
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS runwisp_frontend_install_inputs
 USER root
 WORKDIR /workdir
 SHELL [ "/bin/bash", "-eufo", "pipefail", "-c" ]
-COPY --from=runwisp_build_tweak_paths /workdir/runwisp/ /source/
-RUN test -d '/source/apps' && \
-    test -d '/source/packages' && \
-    find -L '/source/apps' '/source/packages' -mindepth 2 -maxdepth 2 -type f -name 'package.json' | while IFS= read -r file; do \
-        target="/workdir/runwisp/${file#/source/}" && \
+COPY --from=runwisp_build_tweak_paths /output/runwisp/ /workdir/source/
+RUN test -d '/workdir/source/apps' && \
+    test -d '/workdir/source/packages' && \
+    find -L '/workdir/source/apps' '/workdir/source/packages' -mindepth 2 -maxdepth 2 -type f -name 'package.json' | while IFS= read -r file; do \
+        target="/output/runwisp/${file#/workdir/source/}" && \
         mkdir -p "$(dirname "${target}")" && \
         cp "${file}" "${target}" || exit 1 && \
     true; done && \
-    cp '/source/apps/ui/svelte.config.js' '/source/apps/ui/tsconfig.json' '/workdir/runwisp/apps/ui/'
-COPY --from=runwisp_build_tweak_paths /workdir/runwisp/package.json /workdir/runwisp/bun.lock /workdir/runwisp/bunfig.toml ./runwisp/
+    cp '/workdir/source/apps/ui/svelte.config.js' '/workdir/source/apps/ui/tsconfig.json' '/output/runwisp/apps/ui/'
+COPY --from=runwisp_build_tweak_paths /output/runwisp/package.json /output/runwisp/bun.lock /output/runwisp/bunfig.toml /output/runwisp/
 
 FROM oven/bun:1.4.5-debian@sha256:3dddea58e1f8f2240eca906b023fedb944f9a8352515a35309fd0c879fe00aaa AS runwisp_build_frontend
 USER root
 WORKDIR /workdir
 ARG TARGETARCH
-COPY --from=runwisp_frontend_install_inputs /workdir/runwisp/ ./runwisp/
+COPY --from=runwisp_frontend_install_inputs /output/runwisp/ ./runwisp/
 WORKDIR /workdir/runwisp
 RUN --mount=type=cache,target=/root/.bun/install/cache,sharing=shared,id=homelab_runwisp_buncache_${TARGETARCH} \
     bun install --frozen-lockfile
-COPY --from=runwisp_build_tweak_paths /workdir/runwisp/ ./
+COPY --from=runwisp_build_tweak_paths /output/runwisp/ ./
 WORKDIR /workdir/runwisp/apps/ui
 RUN bunx --bun vite build && \
     mkdir -p '/output' && \
@@ -232,7 +242,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_runwisp_b
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
         binutils file >'/dev/null' && \
     rm -rf /var/lib/apt/lists/*
-COPY --from=runwisp_build_tweak_paths /workdir/runwisp/ ./runwisp/
+COPY --from=runwisp_build_tweak_paths /output/runwisp/ ./runwisp/
 COPY --from=runwisp_build_frontend /output/build/ ./runwisp/apps/runwisp/internal/ui/dist/
 COPY --from=runwisp_build_frontend /output/build/ ./runwisp/apps/runwisp/internal/ui/dist/runwisp/
 WORKDIR /workdir/runwisp/apps/runwisp
@@ -276,7 +286,7 @@ COPY --from=healthcheck_build --chown=0:0 --chmod=0111 /output/healthcheck /outp
 COPY --from=runwisp_build_backend --chown=0:0 --chmod=0111 /output/runwisp /output/usr/bin/
 COPY --from=docker_cli --chown=0:0 --chmod=0111 /output/docker /output/usr/bin/
 COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/bin/
-COPY --from=busybox --chown=0:0 /fsroot/bin/ /output/bin/
+COPY --from=busybox --chown=0:0 /output/bin/ /output/bin/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/home/homelab/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/

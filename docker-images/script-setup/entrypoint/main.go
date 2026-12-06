@@ -17,7 +17,7 @@ func run() error {
 	}
 
 	// printf 'starting\n' >'/homelab/tmpfs/status.txt'
-	// busybox chmod 0644 '/homelab/tmpfs/status.txt'
+	// chmod 0644 '/homelab/tmpfs/status.txt'
 	if err := files.WriteFileWithMode("/homelab/tmpfs/status.txt", []byte("starting\n"), 0o644); err != nil {
 		return err
 	}

@@ -17,11 +17,7 @@ RUN sh '/workdir/create-user.sh' && \
     pwconv && \
     passwd --lock homelab
 
-### BusyBox, empty directory, and empty file ###
-
-FROM busybox:1.38.0-uclibc@sha256:b2e35951f72501f6a99f1bf45bcfe6d4795be08c518c2f97d0ed2fe776958a3b AS busybox
-USER root
-WORKDIR /workdir
+### Empty directory and empty file ###
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_dir
 USER root
@@ -142,17 +138,16 @@ RUN apk add --no-cache tzdata && \
 FROM linuxserver/socket-proxy:3.4.9@sha256:0d164a964d46a6981b97fd82809175f7348720f43db7b54856aebbfbfb3c35f2 AS app
 USER root
 WORKDIR /workdir
-RUN mkdir -p '/approot/bin' '/approot/lib' '/approot/usr/bin' '/approot/usr/lib' '/approot/usr/sbin' && \
-    cp -a '/bin/busybox' '/bin/cat' '/bin/mkdir' '/bin/mktemp' '/bin/rm' '/bin/sed' '/bin/sh' '/bin/sleep' '/approot/bin/' && \
-    cp -a /lib/ld-musl-*.so.* /lib/libc.musl-*.so.* '/approot/lib/' && \
-    cp -a '/templates' '/approot/' && \
-    cp -a '/usr/sbin/haproxy' '/approot/usr/bin/' && \
-    ln -s '../bin/haproxy' '/approot/usr/sbin/haproxy' && \
-    cp -a /usr/lib/libcrypto.so.* /usr/lib/libpcre2-8.so.* /usr/lib/libssl.so.* /usr/lib/libz.so.* '/approot/usr/lib/' && \
-    cp -L /usr/lib/liblua-*.so.* '/approot/usr/lib/' && \
-    find '/approot/bin' -type f -exec chmod 0111 {} \; && \
-    chmod 0111 '/approot/usr/bin/haproxy' && \
-    mkdir -p '/output' && \
+RUN mkdir -p '/output/bin' '/output/lib' '/output/usr/bin' '/output/usr/lib' '/output/usr/sbin' && \
+    cp -a '/bin/busybox' '/bin/cat' '/bin/mkdir' '/bin/mktemp' '/bin/rm' '/bin/sed' '/bin/sh' '/bin/sleep' '/output/bin/' && \
+    cp -a /lib/ld-musl-*.so.* /lib/libc.musl-*.so.* '/output/lib/' && \
+    cp -a '/templates' '/output/' && \
+    cp -a '/usr/sbin/haproxy' '/output/usr/bin/' && \
+    ln -s '../bin/haproxy' '/output/usr/sbin/haproxy' && \
+    cp -a /usr/lib/libcrypto.so.* /usr/lib/libpcre2-8.so.* /usr/lib/libssl.so.* /usr/lib/libz.so.* '/output/usr/lib/' && \
+    cp -L /usr/lib/liblua-*.so.* '/output/usr/lib/' && \
+    find '/output/bin' -type f -exec chmod 0111 {} \; && \
+    chmod 0111 '/output/usr/bin/haproxy' && \
     cp -a '/docker-entrypoint.sh' '/output/docker-entrypoint.sh'
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS app_entrypoint
@@ -175,8 +170,8 @@ RUN git apply --check '/workdir/docker-entrypoint.sh.patch' && \
 FROM scratch AS app_final
 USER root
 WORKDIR /workdir
-COPY --from=app /approot/ /output/approot/
-COPY --from=app_entrypoint --chmod=0555 /output/docker-entrypoint.sh /output/approot/
+COPY --from=app /output/ /output/
+COPY --from=app_entrypoint --chmod=0555 /output/docker-entrypoint.sh /output/
 
 ### Prefinal ###
 
@@ -202,7 +197,7 @@ COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /output/etc/
 COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/home/
 COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/share/zoneinfo/
 COPY --from=package_tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr/share/zoneinfo/
-COPY --from=app_final --chown=0:0 /output/approot/ /output/
+COPY --from=app_final --chown=0:0 /output/ /output/
 COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/bin/
 COPY --from=stunnel_build --chown=0:0 --chmod=0111 /output/stunnel /output/usr/bin/stunnel
 COPY --from=healthcheck_build --chown=0:0 --chmod=0111 /output/healthcheck /output/usr/bin/

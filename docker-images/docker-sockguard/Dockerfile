@@ -124,8 +124,8 @@ RUN mkdir -p '/output' && \
 FROM codeswhat/sockguard:3.0.0@sha256:5c30287664fe38b127bf244bee21fe86dc70d8f4beb7c21690627daef3b5ed7a AS sockguard_app
 USER root
 WORKDIR /workdir
-RUN --mount=type=bind,from=busybox,source=/output/bin/busybox,target=/busybox,readonly \
-    ["/busybox", "sh", "-c", "/busybox mkdir -p '/output' && /busybox cp -a '/sockguard' '/output/sockguard'"]
+RUN --mount=type=bind,from=busybox,source=/output/bin/busybox,target=/workdir/busybox,readonly \
+    ["/workdir/busybox", "sh", "-c", "/workdir/busybox mkdir -p '/output' && /workdir/busybox cp -a '/sockguard' '/output/sockguard'"]
 
 ### Prefinal ###
 
@@ -154,7 +154,6 @@ COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/home/
 COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/share/zoneinfo/
 COPY --from=package_tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr/share/zoneinfo/
 COPY --from=sockguard_app --chown=0:0 --chmod=0111 /output/sockguard /output/usr/bin/
-COPY --from=busybox --chown=0:0 --chmod=0111 /output/bin/busybox /output/bin/
 COPY --from=healthcheck_build --chown=0:0 --chmod=0111 /output/healthcheck /output/usr/bin/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/home/homelab/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/homelab/

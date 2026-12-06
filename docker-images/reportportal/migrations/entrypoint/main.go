@@ -14,7 +14,7 @@ import (
 
 func run() error {
 	// printf 'starting\n' >'/homelab/tmpfs/status.txt'
-	// busybox chmod 0644 '/homelab/tmpfs/status.txt'
+	// chmod 0644 '/homelab/tmpfs/status.txt'
 	// log INFO 'Starting migrations'
 	if err := files.WriteFileWithMode("/homelab/tmpfs/status.txt", []byte("starting\n"), 0o644); err != nil {
 		return err
@@ -22,9 +22,9 @@ func run() error {
 	logging.Info("Starting migrations")
 
 	// printf '%s\n' 'Waiting for PostgreSQL' >&2
-	// if ! busybox timeout 90s busybox sh -c '
+	// if ! timeout 90s sh -c '
 	//     until healthcheck --endpoint "${1}" >/dev/null 2>&1; do
-	//         busybox sleep 1
+	//         sleep 1
 	//     done
 	// ' sh '{url: "postgres://${POSTGRES_SERVER}:${POSTGRES_PORT}/${POSTGRES_DB}", username: "${POSTGRES_USER}", password: "${POSTGRES_PASSWORD}", tlsServerCACert: "${SSL_CERT_FILE}", tlsClientCert: "${PGSSLCERT}", tlsClientKey: "${PGSSLKEY}"}'; then
 	//     printf '%s\n' 'PostgreSQL did not become available within 90 seconds' >&2

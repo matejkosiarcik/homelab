@@ -16,12 +16,12 @@ func run() error {
 	}
 
 	// printf 'starting\n' >'/homelab/tmpfs/status.txt'
-	// busybox chmod 0644 '/homelab/tmpfs/status.txt'
+	// chmod 0644 '/homelab/tmpfs/status.txt'
 	if err := files.WriteFileWithMode("/homelab/tmpfs/status.txt", []byte("starting\n"), 0o644); err != nil {
 		return err
 	}
 
-	// busybox sh '/homelab/main.sh'
+	// sh '/homelab/main.sh'
 	if err := process.Run("busybox", "sh", "/homelab/main.sh"); err != nil {
 		return err
 	}
@@ -31,7 +31,7 @@ func run() error {
 		return err
 	}
 
-	// exec busybox sleep infinity
+	// exec sleep infinity
 	return process.Exec("busybox", "sleep", "infinity")
 }
 
