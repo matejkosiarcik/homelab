@@ -160,7 +160,7 @@ RUN apk add --no-cache tzdata && \
 
 ### App config ###
 
-FROM linuxserver/speedtest-tracker:1.15.3@sha256:7c5426f19e953185506b19199a3ffccfbece4a8412a48d8c5051e34d10080ba1 AS speedtesttracker_config
+FROM linuxserver/speedtest-tracker:1.15.3@sha256:1ff9474d33d9a97c48888b4141a0b106b0738b8a0d0b19831ed387b997aa1586 AS speedtesttracker_config
 USER root
 WORKDIR /workdir
 RUN mkdir -p '/homelab/crontabs' && \
@@ -203,7 +203,7 @@ COPY --chown=homelab:homelab --chmod=0555 ./docker-images/speedtesttracker/cron-
 
 ### Final ###
 
-FROM linuxserver/speedtest-tracker:1.15.3@sha256:7c5426f19e953185506b19199a3ffccfbece4a8412a48d8c5051e34d10080ba1 AS final
+FROM linuxserver/speedtest-tracker:1.15.3@sha256:1ff9474d33d9a97c48888b4141a0b106b0738b8a0d0b19831ed387b997aa1586 AS final
 USER root
 RUN --mount=type=bind,from=prefinal,source=/etc/passwd,target=/etc/passwd,readonly \
     --mount=type=bind,from=prefinal,source=/etc/group,target=/etc/group,readonly \
