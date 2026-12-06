@@ -43,6 +43,25 @@ func run() error {
 	// printf '%s\n' 'PostgreSQL is available' >&2
 	fmt.Fprintln(os.Stderr, "PostgreSQL is available")
 
+	// printf '%s\n' 'Waiting for RabbitMQ' >&2
+	// if ! timeout 180s sh -c '
+	//     until healthcheck --endpoint "${1}" --endpoint "${2}" >/dev/null 2>&1; do
+	//         sleep 1
+	//     done
+	// ' sh '{url: "tcp://${RP_AMQP_HOST}:${RP_AMQP_PORT}"}' '{url: "http://${RP_AMQP_HOST}:${RP_AMQP_APIPORT}/api/overview", basicAuthUsername: "${RP_AMQP_APIUSER}", basicAuthPassword: "${RP_AMQP_APIPASS}"}'; then
+	//     printf '%s\n' 'RabbitMQ did not become available within 180 seconds' >&2
+	//     exit 1
+	// fi
+	fmt.Fprintln(os.Stderr, "Waiting for RabbitMQ")
+	rabbitCtx, rabbitCancel := context.WithTimeout(context.Background(), 180*time.Second)
+	defer rabbitCancel()
+	if err := healthcheck.Until(rabbitCtx, time.Second, true, `{url: "tcp://${RP_AMQP_HOST}:${RP_AMQP_PORT}"}`, `{url: "http://${RP_AMQP_HOST}:${RP_AMQP_APIPORT}/api/overview", basicAuthUsername: "${RP_AMQP_APIUSER}", basicAuthPassword: "${RP_AMQP_APIPASS}"}`); err != nil {
+		return fmt.Errorf("RabbitMQ did not become available within 180 seconds")
+	}
+
+	// printf '%s\n' 'RabbitMQ is available' >&2
+	fmt.Fprintln(os.Stderr, "RabbitMQ is available")
+
 	// exec '/bin/sh' -c 'exec java ${JAVA_OPTS} -jar "${APP_DIR}"/service-jobs-*exec.jar'
 	return process.Exec("/bin/sh", "-c", `exec java ${JAVA_OPTS} -jar "${APP_DIR}"/service-jobs-*exec.jar`)
 }

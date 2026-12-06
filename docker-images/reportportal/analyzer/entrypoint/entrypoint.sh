@@ -33,4 +33,32 @@ if ! timeout 90s sh -c '
 fi
 log INFO 'OpenSearch is available'
 
+AMQP_PROBE_ADDRESS="${AMQP_URL#*://}"
+AMQP_PROBE_ADDRESS="${AMQP_PROBE_ADDRESS%%/*}"
+AMQP_PROBE_ADDRESS="${AMQP_PROBE_ADDRESS%%\?*}"
+AMQP_PROBE_ADDRESS="${AMQP_PROBE_ADDRESS%%\#*}"
+AMQP_PROBE_ADDRESS="${AMQP_PROBE_ADDRESS##*@}"
+case "${AMQP_URL}" in
+    amqps://*) AMQP_PROBE_PORT=5671 ;;
+    *) AMQP_PROBE_PORT=5672 ;;
+esac
+case "${AMQP_PROBE_ADDRESS}" in
+    \[*\]) AMQP_PROBE_ADDRESS="${AMQP_PROBE_ADDRESS}:${AMQP_PROBE_PORT}" ;;
+    *:*) ;;
+    *) AMQP_PROBE_ADDRESS="${AMQP_PROBE_ADDRESS}:${AMQP_PROBE_PORT}" ;;
+esac
+export AMQP_PROBE_ADDRESS
+
+log INFO 'Waiting for RabbitMQ'
+# shellcheck disable=SC2016
+if ! timeout 180s sh -c '
+    until healthcheck --endpoint "${1}" >/dev/null 2>&1; do
+        sleep 1
+    done
+' sh '{url: "tcp://${AMQP_PROBE_ADDRESS}"}'; then
+    log ERROR 'RabbitMQ did not become available within 180 seconds'
+    exit 1
+fi
+log INFO 'RabbitMQ is available'
+
 exec '/venv/bin/python' 'app/main.py'

@@ -17,4 +17,16 @@ if ! timeout 90s sh -c '
 fi
 printf '%s\n' 'PostgreSQL is available' >&2
 
+printf '%s\n' 'Waiting for RabbitMQ' >&2
+# shellcheck disable=SC2016
+if ! timeout 180s sh -c '
+    until healthcheck --endpoint "${1}" --endpoint "${2}" >/dev/null 2>&1; do
+        sleep 1
+    done
+' sh '{url: "tcp://${RP_AMQP_HOST}:${RP_AMQP_PORT}"}' '{url: "http://${RP_AMQP_HOST}:${RP_AMQP_APIPORT}/api/overview", basicAuthUsername: "${RP_AMQP_APIUSER}", basicAuthPassword: "${RP_AMQP_APIPASS}"}'; then
+    printf '%s\n' 'RabbitMQ did not become available within 180 seconds' >&2
+    exit 1
+fi
+printf '%s\n' 'RabbitMQ is available' >&2
+
 exec '/bin/sh' -c 'exec java ${JAVA_OPTS} -jar "${APP_DIR}"/service-jobs-*exec.jar'
