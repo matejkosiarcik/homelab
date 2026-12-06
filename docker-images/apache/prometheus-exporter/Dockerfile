@@ -64,10 +64,10 @@ RUN --mount=type=cache,target=/root/.cache/pip,sharing=shared,id=homelab_python_
 
 FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS entrypoint_build
 USER root
-WORKDIR /workdir/docker-images/apache-prometheus-exporter/entrypoint
+WORKDIR /workdir/docker-images/apache/prometheus-exporter/entrypoint
 RUN apk add --no-cache binutils file
 COPY ./docker-images/.shared/entrypoint-go/ /workdir/docker-images/.shared/entrypoint-go/
-COPY ./docker-images/apache-prometheus-exporter/entrypoint/ /workdir/docker-images/apache-prometheus-exporter/entrypoint/
+COPY ./docker-images/apache/prometheus-exporter/entrypoint/ /workdir/docker-images/apache/prometheus-exporter/entrypoint/
 RUN --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     mkdir -p '/output' && \
     CGO_ENABLED='0' GOOS='linux' go build -ldflags='-s -w -buildid=' -installsuffix cgo -o '/output/entrypoint' -buildvcs=false -trimpath '.' && \
@@ -124,7 +124,7 @@ COPY --from=gitman /output/python-vendor/ /workdir/python-vendor/
 ENV GITMAN_CACHE="/root/.gitcache" \
     PATH="/workdir/python-vendor/bin:${PATH}" \
     PYTHONPATH="/workdir/python-vendor"
-COPY ./docker-images/apache-prometheus-exporter/gitman.yml /workdir/
+COPY ./docker-images/apache/prometheus-exporter/gitman.yml /workdir/
 COPY --from=gitconfig /output/.gitconfig /root/
 RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_gitcache \
     retry --times=3 -- gitman install --quiet --fetch && \

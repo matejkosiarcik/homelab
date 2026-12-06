@@ -100,10 +100,10 @@ ENV PATH="/output/python-vendor/bin:${PATH}" \
 
 FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS entrypoint_build
 USER root
-WORKDIR /workdir/docker-images/apache/entrypoint
+WORKDIR /workdir/docker-images/apache/app/entrypoint
 RUN apk add --no-cache binutils file
 COPY ./docker-images/.shared/entrypoint-go/ /workdir/docker-images/.shared/entrypoint-go/
-COPY ./docker-images/apache/entrypoint/ /workdir/docker-images/apache/entrypoint/
+COPY ./docker-images/apache/app/entrypoint/ /workdir/docker-images/apache/app/entrypoint/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     mkdir -p '/output' && \
@@ -153,7 +153,7 @@ FROM jinja AS htaccess_config_2
 USER root
 WORKDIR /workdir
 COPY --from=apache_htaccess_config_1 /output/config.json /workdir/
-COPY ./docker-images/apache/htaccess/.htaccess-extra.j2 /workdir/
+COPY ./docker-images/apache/app/htaccess/.htaccess-extra.j2 /workdir/
 RUN jinja2 --strict './.htaccess-extra.j2' './config.json' --format json -o './.htaccess-extra' && \
     if grep --quiet --fixed-strings 'ERROR:' './.htaccess-extra' >'/dev/null' 2>&1; then \
         printf 'Apache htaccess is not valid:\n' >&2 && \
@@ -167,7 +167,7 @@ FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672
 USER root
 WORKDIR /workdir
 COPY --from=htaccess_config_2 /output/.htaccess-extra /workdir/
-COPY ./docker-images/apache/htaccess/.htaccess /workdir/
+COPY ./docker-images/apache/app/htaccess/.htaccess /workdir/
 RUN sed -e '/## INSERT_EXTRA_REDIRECTS ##/{' -e 'r /workdir/.htaccess-extra' -e 'd'  -e '}' <'/workdir/.htaccess' >'/workdir/.htaccess-final' && \
     mv '/workdir/.htaccess-final' '/workdir/.htaccess' && \
     mkdir -p '/output' && \
@@ -177,7 +177,7 @@ FROM jinja AS apache_config_2
 USER root
 WORKDIR /workdir
 COPY --from=apache_htaccess_config_1 /output/config.json /workdir/
-COPY ./docker-images/apache/apache.conf-extra.j2 /workdir/
+COPY ./docker-images/apache/app/apache.conf-extra.j2 /workdir/
 RUN jinja2 --strict './apache.conf-extra.j2' './config.json' --format json -o './apache.conf-extra' && \
     if grep --quiet --fixed-strings 'ERROR:' './apache.conf-extra' >'/dev/null' 2>&1; then \
         printf 'Apache config is not valid:\n' >&2 && \
@@ -190,7 +190,7 @@ RUN jinja2 --strict './apache.conf-extra.j2' './config.json' --format json -o '.
 FROM yq AS apache_error_documents
 USER root
 WORKDIR /workdir
-COPY ./docker-images/apache/errors/src/_data/errors.yml /workdir/
+COPY ./docker-images/apache/app/errors/src/_data/errors.yml /workdir/
 RUN yq -r '[.[] | select(.enabled != false) | "ErrorDocument " + (.code | tostring) + " /.apache/errors/" + (.code | tostring) + "/index.html"] | .[]' './errors.yml' >'./apache-error-documents.conf' && \
     test -s './apache-error-documents.conf' && \
     mkdir -p '/output' && \
@@ -201,7 +201,7 @@ USER root
 WORKDIR /workdir
 COPY --from=apache_config_2 /output/apache.conf-extra /workdir/
 COPY --from=apache_error_documents /output/apache-error-documents.conf /workdir/
-COPY ./docker-images/apache/apache.conf /workdir/
+COPY ./docker-images/apache/app/apache.conf /workdir/
 RUN sed -e '/# <<INSERT_EXTRA_REVERSE_PROXY>>/{' -e 'r /workdir/apache.conf-extra' -e 'd' -e '}' \
         -e '/# <<INSERT_CUSTOM_ERROR_DOCUMENTS>>/{' -e 'r /workdir/apache-error-documents.conf' -e 'd' -e '}' \
         <'/workdir/apache.conf' >'/workdir/apache.conf-final' && \
@@ -215,7 +215,7 @@ FROM node:26.14.0-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da07
 USER root
 WORKDIR /workdir
 COPY --from=npmconfig /output/.npmrc /root/
-COPY ./docker-images/apache/errors/package-lock.json ./docker-images/apache/errors/package.json /workdir/
+COPY ./docker-images/apache/app/errors/package-lock.json ./docker-images/apache/app/errors/package.json /workdir/
 # TODO: Remove the wasm workaround after decommisioning Odroid H3 server
 # hadolint ignore=DL3016 # The version is read from the locked rolldown dependency
 RUN --mount=type=cache,target=/root/.npm,sharing=shared,id=homelab_nodejs_npmcache \
@@ -249,8 +249,8 @@ RUN --mount=type=cache,target=/root/.npm,sharing=shared,id=homelab_nodejs_npmcac
         true; done && \
         rm --recursive --force "${tmpdir}" && \
     true; fi
-COPY ./docker-images/apache/errors/eleventy.config.js ./docker-images/apache/errors/postcss.config.js ./docker-images/apache/errors/terser.json ./docker-images/apache/errors/vite.config.ts ./docker-images/apache/errors/tsconfig.json /workdir/
-COPY ./docker-images/apache/errors/src/ /workdir/src/
+COPY ./docker-images/apache/app/errors/eleventy.config.js ./docker-images/apache/app/errors/postcss.config.js ./docker-images/apache/app/errors/terser.json ./docker-images/apache/app/errors/vite.config.ts ./docker-images/apache/app/errors/tsconfig.json /workdir/
+COPY ./docker-images/apache/app/errors/src/ /workdir/src/
 COPY ./docker-images/.shared/html-errors/_includes/ /workdir/src/_includes/
 RUN if [ "$(uname -m)" = 'x86_64' ] && ! grep --quiet --word-regexp 'avx2' '/proc/cpuinfo'; then \
         NAPI_RS_FORCE_WASI=error npm run build && \
@@ -277,7 +277,7 @@ COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /hom
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/users/
 COPY --from=empty_file --chown=homelab:homelab --chmod=0444 /output/empty.txt /homelab/users/empty.htpasswd
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/www/
-COPY --chown=homelab:homelab ./docker-images/apache/www/ /homelab/www/
+COPY --chown=homelab:homelab ./docker-images/apache/app/www/ /homelab/www/
 COPY --from=htaccess_config_3 --chown=homelab:homelab --chmod=0444 /output/.htaccess /homelab/www/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/www/.apache/errors/
 COPY --from=errors_build --chown=homelab:homelab /output/dist/out/ /homelab/www/.apache/errors/
