@@ -41,33 +41,11 @@ COPY ./docker-images/prometheus/entrypoint/ /workdir/docker-images/prometheus/en
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     mkdir -p '/output' && \
-    CGO_ENABLED='0' GOOS='linux' go build -ldflags='-s -w -buildid=' -installsuffix cgo -o '/output/entrypoint' -buildvcs=false -trimpath . && \
+    CGO_ENABLED='0' GOOS='linux' go build -ldflags='-s -w -buildid=' -installsuffix cgo -o '/output/entrypoint' -buildvcs=false -trimpath '.' && \
     strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/output/entrypoint' && \
     chmod 0100 '/output/entrypoint'
 COPY ./docker-images/.shared/build-utils/validate-executable.sh '/workdir/'
 RUN sh '/workdir/validate-executable.sh' '/output/entrypoint'
-
-FROM golang:1.27.4-trixie@sha256:0265811751813d84b20ece57dc7af6c2f9832595c5e8dc3d138f05aca9f9bf28 AS envsubst_build
-USER root
-WORKDIR /workdir
-RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_envsubst_build_aptcache \
-    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_envsubst_build_aptlibcache \
-    apt-get update -qq && \
-    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
-        binutils file >'/dev/null' && \
-    rm -rf /var/lib/apt/lists/*
-COPY ./docker-images/.shared/dependencies/envsubst/go.mod /workdir/
-# hadolint ignore=DL3062 # False positive - a specific version is used
-RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
-    --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
-    envsubst_version="$(grep "github.com/a8m/envsubst" <'/workdir/go.mod' | cut -d ' ' -f 3)" && \
-    CGO_ENABLED='0' GOOS='linux' go install -installsuffix cgo -ldflags='-s -w -buildid=' -buildvcs=false -trimpath "github.com/a8m/envsubst/cmd/envsubst@${envsubst_version}" && \
-    strip --strip-all --remove-section='.comment' '/go/bin/envsubst' && \
-    mkdir -p '/output' && \
-    mv '/go/bin/envsubst' '/output/envsubst' && \
-    chmod 0111 '/output/envsubst'
-COPY ./docker-images/.shared/build-utils/validate-executable.sh /workdir/
-RUN sh './validate-executable.sh' '/output/envsubst'
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS yq
 USER root
@@ -113,7 +91,7 @@ COPY ./docker-images/.shared/healthcheck/main.go ./docker-images/.shared/healthc
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     mkdir -p '/output' && \
-    CGO_ENABLED='0' GOOS='linux' go build -ldflags='-s -w -buildid=' -installsuffix cgo -o '/output/healthcheck' -buildvcs=false -trimpath . && \
+    CGO_ENABLED='0' GOOS='linux' go build -ldflags='-s -w -buildid=' -installsuffix cgo -o '/output/healthcheck' -buildvcs=false -trimpath '.' && \
     strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/output/healthcheck' && \
     chmod 0111 '/output/healthcheck'
 COPY ./docker-images/.shared/build-utils/validate-executable.sh '/workdir/'
@@ -191,7 +169,6 @@ COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/home/
 COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/share/zoneinfo/
 COPY --from=package_tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr/share/zoneinfo/
 COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/bin/
-COPY --from=envsubst_build --chown=0:0 --chmod=0111 /output/envsubst /output/usr/bin/
 COPY --from=healthcheck_build --chown=0:0 --chmod=0111 /output/healthcheck /output/usr/bin/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/home/homelab/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/homelab/

@@ -96,24 +96,21 @@ function decodeResponseBody(responseData: unknown): string {
     axios.defaults.baseURL = 'http://app:8000/api/v3';
     axios.defaults.validateStatus = () => true;
 
-    Log.info('Waiting for healthchecks to return status 200');
-    const startDate = new Date();
+    Log.info('Waiting for the Healthchecks API');
+    const deadline = Date.now() + 60000;
     while (true) {
-        const currentDate = new Date();
-        const elapsedSeconds = (currentDate.getTime() - startDate.getTime()) / 1000;
-        if (elapsedSeconds > 60) {
-            throw new Error("Couldn't connect to healthcheck-app in reasonable time.");
+        if (Date.now() >= deadline) {
+            throw new Error('Timed out waiting for the Healthchecks API');
         }
-
         try {
-            const response = await axios.get('/status');
-            assert(response.status === 200, `Failed to connect to healthcheck-app\nStatus: ${response.status}\nBody: ${decodeResponseBody(response.data)}`);
-            break;
+            const response = await axios.get('/status', { timeout: 5000 });
+            if (response.status === 200) break;
         } catch {
-            await sleep(1000);
+            // Healthchecks may still be starting
         }
+        await sleep(1000);
     }
-    Log.info('Healthchecks status OK');
+    Log.info('Healthchecks API is ready');
 
     // Load new healthchecks
     const declaredHealthchecks = await loadHealthchecks('healthchecks.json');

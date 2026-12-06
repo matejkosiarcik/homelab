@@ -23,7 +23,7 @@ FROM busybox:1.38.0-uclibc@sha256:b2e35951f72501f6a99f1bf45bcfe6d4795be08c518c2f
 USER root
 WORKDIR /workdir
 RUN mkdir -p '/output/bin' && \
-    cp -a '/bin/busybox' '/bin/date' '/bin/sh' '/bin/mktemp' '/bin/rm' '/output/bin/' && \
+    cp -a '/bin/busybox' '/bin/sh' '/bin/mktemp' '/bin/rm' '/output/bin/' && \
     find '/output/bin' -type f -exec chmod 0111 {} \;
 
 FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS busybox
@@ -76,7 +76,7 @@ COPY ./docker-images/runwisp/entrypoint/ /workdir/docker-images/runwisp/entrypoi
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     mkdir -p '/output' && \
-    CGO_ENABLED='0' GOOS='linux' go build -ldflags='-s -w -buildid=' -installsuffix cgo -o '/output/entrypoint' -buildvcs=false -trimpath . && \
+    CGO_ENABLED='0' GOOS='linux' go build -ldflags='-s -w -buildid=' -installsuffix cgo -o '/output/entrypoint' -buildvcs=false -trimpath '.' && \
     strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/output/entrypoint' && \
     chmod 0100 '/output/entrypoint'
 COPY ./docker-images/.shared/build-utils/validate-executable.sh '/workdir/'
@@ -90,7 +90,7 @@ COPY ./docker-images/.shared/healthcheck/main.go ./docker-images/.shared/healthc
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     mkdir -p '/output' && \
-    CGO_ENABLED='0' GOOS='linux' go build -ldflags='-s -w -buildid=' -installsuffix cgo -o '/output/healthcheck' -buildvcs=false -trimpath . && \
+    CGO_ENABLED='0' GOOS='linux' go build -ldflags='-s -w -buildid=' -installsuffix cgo -o '/output/healthcheck' -buildvcs=false -trimpath '.' && \
     strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/output/healthcheck' && \
     chmod 0111 '/output/healthcheck'
 COPY ./docker-images/.shared/build-utils/validate-executable.sh '/workdir/'

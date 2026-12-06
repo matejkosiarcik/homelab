@@ -104,7 +104,7 @@ COPY ./docker-images/docker-socket-proxy/entrypoint/ /workdir/docker-images/dock
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     mkdir -p '/output' && \
-    CGO_ENABLED='0' GOOS='linux' go build -ldflags='-s -w -buildid=' -installsuffix cgo -o '/output/entrypoint' -buildvcs=false -trimpath . && \
+    CGO_ENABLED='0' GOOS='linux' go build -ldflags='-s -w -buildid=' -installsuffix cgo -o '/output/entrypoint' -buildvcs=false -trimpath '.' && \
     strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/output/entrypoint' && \
     chmod 0100 '/output/entrypoint'
 COPY ./docker-images/.shared/build-utils/validate-executable.sh '/workdir/'
@@ -118,7 +118,7 @@ COPY ./docker-images/.shared/healthcheck/main.go ./docker-images/.shared/healthc
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     mkdir -p '/output' && \
-    CGO_ENABLED='0' GOOS='linux' go build -ldflags='-s -w -buildid=' -installsuffix cgo -o '/output/healthcheck' -buildvcs=false -trimpath . && \
+    CGO_ENABLED='0' GOOS='linux' go build -ldflags='-s -w -buildid=' -installsuffix cgo -o '/output/healthcheck' -buildvcs=false -trimpath '.' && \
     strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/output/healthcheck' && \
     chmod 0111 '/output/healthcheck'
 COPY ./docker-images/.shared/build-utils/validate-executable.sh '/workdir/'
@@ -139,13 +139,13 @@ FROM linuxserver/socket-proxy:3.4.9@sha256:0d164a964d46a6981b97fd82809175f734872
 USER root
 WORKDIR /workdir
 RUN mkdir -p '/output/bin' '/output/lib' '/output/usr/bin' '/output/usr/lib' '/output/usr/sbin' && \
-    cp -a '/bin/busybox' '/bin/cat' '/bin/mkdir' '/bin/mktemp' '/bin/rm' '/bin/sed' '/bin/sh' '/bin/sleep' '/output/bin/' && \
-    cp -a /lib/ld-musl-*.so.* /lib/libc.musl-*.so.* '/output/lib/' && \
+    cp -a '/bin/busybox' '/bin/cat' '/bin/mkdir' '/bin/sed' '/bin/sh' '/output/bin/' && \
+    cp -a '/lib/ld-musl-'*'.so.'* '/lib/libc.musl-'*'.so.'* '/output/lib/' && \
     cp -a '/templates' '/output/' && \
     cp -a '/usr/sbin/haproxy' '/output/usr/bin/' && \
     ln -s '../bin/haproxy' '/output/usr/sbin/haproxy' && \
-    cp -a /usr/lib/libcrypto.so.* /usr/lib/libpcre2-8.so.* /usr/lib/libssl.so.* /usr/lib/libz.so.* '/output/usr/lib/' && \
-    cp -L /usr/lib/liblua-*.so.* '/output/usr/lib/' && \
+    cp -a '/usr/lib/libcrypto.so.'* '/usr/lib/libpcre2-8.so.'* '/usr/lib/libssl.so.'* '/usr/lib/libz.so.'* '/output/usr/lib/' && \
+    cp -L '/usr/lib/liblua-'*'.so.'* '/output/usr/lib/' && \
     find '/output/bin' -type f -exec chmod 0111 {} \; && \
     chmod 0111 '/output/usr/bin/haproxy' && \
     cp -a '/docker-entrypoint.sh' '/output/docker-entrypoint.sh'

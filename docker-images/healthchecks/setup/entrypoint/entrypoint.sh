@@ -21,4 +21,16 @@ log() {
     done >&2
 }
 
+log INFO 'Waiting for the Healthchecks app'
+# shellcheck disable=SC2016
+if ! timeout 60s sh -c '
+    until healthcheck --endpoint "${1}" >"/dev/null" 2>&1; do
+        sleep 1
+    done
+' sh "{url: 'http://app:8000/', noRedirect: true, status: '200,400'}"; then
+    log ERROR 'Healthchecks app did not become available within 60 seconds'
+    exit 1
+fi
+log INFO 'Healthchecks app is ready'
+
 exec '/nodejs/bin/node' '/homelab/dist/main.js'

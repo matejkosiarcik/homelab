@@ -24,7 +24,7 @@ export MONGO_HEALTHCHECK_PASSWORD
 log INFO 'Waiting for MongoDB'
 # shellcheck disable=SC2016
 if ! timeout 90s sh -c '
-    until healthcheck --endpoint "${1}" >/dev/null 2>&1; do
+    until healthcheck --endpoint "${1}" >"/dev/null" 2>&1; do
         sleep 1
     done
 ' sh '{url: "mongodb://${MONGO_HOST}:${MONGO_PORT}/${MONGO_DBNAME}", username: "${MONGO_USER}", password: "${MONGO_HEALTHCHECK_PASSWORD}", mongoAuthSource: "${MONGO_AUTHSOURCE}", tlsServerCACert: "/homelab/certs/mongodb-ca.crt", tlsClientCert: "/homelab/certs/mongodb-client.crt", tlsClientKey: "/homelab/certs/mongodb-client.key"}'; then

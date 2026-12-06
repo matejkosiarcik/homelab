@@ -25,7 +25,7 @@ log INFO 'Starting migrations'
 printf '%s\n' 'Waiting for PostgreSQL' >&2
 # shellcheck disable=SC2016
 if ! timeout 90s sh -c '
-    until healthcheck --endpoint "${1}" >/dev/null 2>&1; do
+    until healthcheck --endpoint "${1}" >"/dev/null" 2>&1; do
         sleep 1
     done
 ' sh '{url: "postgres://${POSTGRES_SERVER}:${POSTGRES_PORT}/${POSTGRES_DB}", username: "${POSTGRES_USER}", password: "${POSTGRES_PASSWORD}", tlsServerCACert: "${SSL_CERT_FILE}", tlsClientCert: "${PGSSLCERT}", tlsClientKey: "${PGSSLKEY}"}'; then

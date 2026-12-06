@@ -107,7 +107,7 @@ COPY ./docker-images/apache/entrypoint/ /workdir/docker-images/apache/entrypoint
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     mkdir -p '/output' && \
-    CGO_ENABLED='0' GOOS='linux' go build -ldflags='-s -w -buildid=' -installsuffix cgo -o '/output/entrypoint' -buildvcs=false -trimpath . && \
+    CGO_ENABLED='0' GOOS='linux' go build -ldflags='-s -w -buildid=' -installsuffix cgo -o '/output/entrypoint' -buildvcs=false -trimpath '.' && \
     strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/output/entrypoint' && \
     chmod 0100 '/output/entrypoint'
 COPY ./docker-images/.shared/build-utils/validate-executable.sh '/workdir/'
@@ -121,7 +121,7 @@ COPY ./docker-images/.shared/healthcheck/main.go ./docker-images/.shared/healthc
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     mkdir -p '/output' && \
-    CGO_ENABLED='0' GOOS='linux' go build -ldflags='-s -w -buildid=' -installsuffix cgo -o '/output/healthcheck' -buildvcs=false -trimpath . && \
+    CGO_ENABLED='0' GOOS='linux' go build -ldflags='-s -w -buildid=' -installsuffix cgo -o '/output/healthcheck' -buildvcs=false -trimpath '.' && \
     strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/output/healthcheck' && \
     chmod 0111 '/output/healthcheck'
 COPY ./docker-images/.shared/build-utils/validate-executable.sh '/workdir/'
@@ -145,7 +145,7 @@ ARG HOMELAB_APP_TYPE=".template" \
     HOMELAB_ENV=dev
 COPY ./docker-compose/${HOMELAB_APP_TYPE}/config.yml /workdir/
 # hadolint ignore=SC2016
-RUN yq --arg homelab_env "${HOMELAB_ENV}" 'if .apache."upstream-url" == null then . else (.apache."upstream-url") |= map(select(.env == null or .env == $homelab_env) | del(.env)) end' config.yml >config.json && \
+RUN yq --arg homelab_env "${HOMELAB_ENV}" 'if .apache."upstream-url" == null then . else (.apache."upstream-url") |= map(select(.env == null or .env == $homelab_env) | del(.env)) end' 'config.yml' >'config.json' && \
     mkdir -p '/output' && \
     cp -a '/workdir/config.json' '/output/config.json'
 
@@ -316,7 +316,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_apache_fi
     a2enmod auth_basic env headers http2 macro proxy proxy_http proxy_http2 proxy_wstunnel reqtimeout rewrite ssl status && \
     a2dismod -f alias && \
     rm -rf \
-        /etc/apache2/sites-enabled/* \
+        '/etc/apache2/sites-enabled/'* \
         '/etc/apache2/sites-available' \
         '/etc/apache2/conf-available/localized-error-pages.conf' \
         '/etc/apache2/conf-available/other-vhosts-access-log.conf' \

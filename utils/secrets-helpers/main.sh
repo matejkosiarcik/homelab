@@ -1000,6 +1000,13 @@ homeassistant)
     printf 'homelab-admin-api-key,%s\n' "${homelab_admin_api_key}" >>"${initial_output}/.secrets.csv"
     printf 'homelab-viewer-api-key,%s\n' "${homelab_viewer_api_key}" >>"${initial_output}/.secrets.csv"
 
+    # App setup #
+    printf 'USER_MATEJ_PASSWORD="%s"\n' "${matej_password}" >>"${initial_output}/app-setup.env"
+    printf 'USER_MONIKA_PASSWORD="%s"\n' "${monika_password}" >>"${initial_output}/app-setup.env"
+    printf 'USER_HOMELAB_ADMIN_PASSWORD="%s"\n' "${homelab_admin_password}" >>"${initial_output}/app-setup.env"
+    printf 'USER_HOMELAB_VIEWER_PASSWORD="%s"\n' "${homelab_viewer_password}" >>"${initial_output}/app-setup.env"
+    printf 'USER_HOMELAB_TEST_PASSWORD="%s"\n' "${homelab_test_password}" >>"${initial_output}/app-setup.env"
+
     # Apache #
     write_default_proxy_users "${app_full_name_key}"
 

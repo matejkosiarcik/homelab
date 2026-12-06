@@ -8,7 +8,7 @@ FROM arduinoci/ci-arduino-cli:v1.6.0@sha256:d4fdf0bc45ae10499084aaeb825e51db847b
 USER root
 WORKDIR /workdir
 RUN groupadd --system homelab && \
-    useradd --system --gid homelab --no-create-home --shell /usr/sbin/nologin homelab
+    useradd --system --gid homelab --no-create-home --shell '/usr/sbin/nologin' homelab
 
 ### Empty directory and empty file ###
 
@@ -66,6 +66,6 @@ RUN arduino-cli core update-index && \
     arduino-cli core install arduino:mbed_rp2040 && \
     xargs -n1 arduino-cli lib install <'./libraries.txt' && \
     arduino-cli compile -b arduino:mbed_rp2040:pico './desklamp-left' && \
-    chown -R homelab:homelab /homelab
+    chown -R homelab:homelab '/homelab'
 ENTRYPOINT ["/usr/bin/bash"]
 CMD []

@@ -92,7 +92,7 @@ func run() int {
 
 	// log INFO 'Waiting for the Docker API'
 	// if ! timeout 90s sh -c '
-	//     until healthcheck --endpoint "${1}" >/dev/null 2>&1; do
+	//     until healthcheck --endpoint "${1}" >"/dev/null" 2>&1; do
 	//         sleep 1
 	//     done
 	// ' sh '{url: "http://127.0.0.1:2376/_ping", body: "OK"}'; then

@@ -14,7 +14,7 @@ import (
 func run() error {
 	// log INFO 'Waiting for PostgreSQL and Redis'
 	// if ! timeout 90s sh -c '
-	//     until healthcheck --endpoint "${1}" --endpoint "${2}" >/dev/null 2>&1; do
+	//     until healthcheck --endpoint "${1}" --endpoint "${2}" >"/dev/null" 2>&1; do
 	//         sleep 1
 	//     done
 	// ' sh '{url: "postgres://postgres:5432/database", username: "postgres", password: "${PGPASSWORD}", tlsServerCACert: "/homelab/certs/postgres.crt", tlsClientCert: "/homelab/certs/postgres-client.crt", tlsClientKey: "/homelab/certs/postgres-client.key"}' '{url: "redis://redis:6379", password: "${REDIS_PASSWORD}"}'; then
