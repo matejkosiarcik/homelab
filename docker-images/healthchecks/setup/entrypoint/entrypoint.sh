@@ -22,6 +22,7 @@ log() {
 }
 
 log INFO 'Waiting for the Healthchecks app'
+# shellcheck disable=SC2016
 if ! timeout 60s sh -c '
     until healthcheck --endpoint "${1}" >"/dev/null" 2>&1; do
         sleep 1
