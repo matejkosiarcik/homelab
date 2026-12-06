@@ -67,7 +67,7 @@ if [ -f "${properties_file}" ]; then
     rm -f "${properties_tmp}"
 fi
 
-# Copy files to real "default"
+# Copy files to real "defaults"
 mkdir -p '/defaults'
 cp -R '/homelab/original/defaults/.' '/defaults'
 
