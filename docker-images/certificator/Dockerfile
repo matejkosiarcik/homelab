@@ -293,7 +293,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_certifica
         '/usr/share/tabset' \
         '/usr/share/terminfo' \
         '/usr/share/zsh' \
-        '/var/lib/apt/lists/'* && \
+        /var/lib/apt/lists/* && \
     rm -f \
         '/usr/bin/c_rehash' \
         '/usr/bin/lzcat' \

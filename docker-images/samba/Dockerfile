@@ -238,7 +238,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_samba_fin
         '/usr/share/terminfo' \
         '/usr/share/zsh' \
         '/var/lib/systemd' \
-        '/var/lib/apt/lists/'* && \
+        /var/lib/apt/lists/* && \
     rm -f \
         '/usr/bin/dbwrap_tool' \
         '/usr/bin/dumpmscat' \
