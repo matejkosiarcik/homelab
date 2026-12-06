@@ -16,7 +16,7 @@ sources:
 sources_locked:
   - repo: https://github.com/runwisp/runwisp.git
     name: runwisp
-    rev: 7d738d7dc676930ea563e45d80b0a5b2d05d1ea0
+    rev: 1e6a1046593c7608e775eba4b229c764009645d6
     type: git
     params:
     sparse_paths:
