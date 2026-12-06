@@ -797,6 +797,9 @@ func checkHTTP(ctx context.Context, args healthcheckArgs) error {
 	defer transport.CloseIdleConnections()
 	client := &http.Client{Transport: transport}
 	client.CheckRedirect = func(request *http.Request, via []*http.Request) error {
+		if request.URL != nil {
+			log("INFO", "HTTP redirect to %s", request.URL)
+		}
 		if request.URL.Scheme != "http" && request.URL.Scheme != "https" {
 			return fmt.Errorf("redirect scheme %q is not allowed", request.URL.Scheme)
 		}
