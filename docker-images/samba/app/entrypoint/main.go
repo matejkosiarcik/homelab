@@ -94,7 +94,7 @@ func run() error {
 	//     exit 1
 	// fi
 	// if ! grep -Eq "^${SAMBA_USERNAME}:" '/etc/passwd'; then
-	//     log ERROR "$(printf 'User %s not available' "${SAMBA_GROUP}")"
+	//     log ERROR "$(printf 'User %s not available' "${SAMBA_USERNAME}")"
 	//     exit 1
 	// fi
 	group, ok := os.LookupEnv("SAMBA_GROUP")
@@ -117,7 +117,7 @@ func run() error {
 		return err
 	}
 	if !exists {
-		return fmt.Errorf("User %s not available", group)
+		return fmt.Errorf("User %s not available", username)
 	}
 
 	// samba_default_logfile='/var/log/samba/samba_smbd.log'
