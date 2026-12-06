@@ -9,7 +9,7 @@ services:
       service: app
     # Override:
     build:
-      dockerfile: ./docker-images/novnc/Dockerfile
+      dockerfile: ./docker-images/novnc/app/Dockerfile
     container_name: ${DOCKER_COMPOSE_APP_SHORTNAME}-app-novnc
     env_file:
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/novnc.env
@@ -28,7 +28,7 @@ services:
       service: app
     # Override:
     build:
-      dockerfile: ./docker-images/wayvnc/Dockerfile
+      dockerfile: ./docker-images/wayvnc/app/Dockerfile
     container_name: ${DOCKER_COMPOSE_APP_SHORTNAME}-app-wayvnc
     env_file:
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/wayvnc.env

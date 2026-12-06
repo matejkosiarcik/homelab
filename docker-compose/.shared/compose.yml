@@ -63,7 +63,7 @@ services:
       service: template
     # Override:
     build:
-      dockerfile: ./docker-images/certificator/Dockerfile
+      dockerfile: ./docker-images/certificator/app/Dockerfile
     container_name: ${DOCKER_COMPOSE_APP_SHORTNAME}-certificator
     dns: # Use internal DNS
       - 10.1.12.6
@@ -124,7 +124,7 @@ services:
       service: template
     # Override:
     build:
-      dockerfile: ./docker-images/docker-sockguard/Dockerfile
+      dockerfile: ./docker-images/docker-sockguard/app/Dockerfile
     container_name: ${DOCKER_COMPOSE_APP_SHORTNAME}-docker-sockguard
     image: ${DOCKER_COMPOSE_APP_SHORTNAME}-docker-sockguard:latest
     tmpfs:
@@ -142,7 +142,7 @@ services:
       service: template
     # Override:
     build:
-      dockerfile: ./docker-images/docker-socket-proxy/Dockerfile
+      dockerfile: ./docker-images/docker-socket-proxy/app/Dockerfile
     container_name: ${DOCKER_COMPOSE_APP_SHORTNAME}-docker-socket-proxy
     group_add:
       - "${DOCKER_COMPOSE_DOCKER_GID}"
@@ -162,7 +162,7 @@ services:
       service: template
     # Override:
     build:
-      dockerfile: ./docker-images/docker-setup/Dockerfile
+      dockerfile: ./docker-images/docker-setup/app/Dockerfile
     container_name: ${DOCKER_COMPOSE_APP_SHORTNAME}-app-setup
     environment:
       HOMELAB_SETUP_TARGET_CONTAINER: ${DOCKER_COMPOSE_APP_SHORTNAME}-app
@@ -180,7 +180,7 @@ services:
       service: template
     # Override:
     build:
-      dockerfile: ./docker-images/favicons/Dockerfile
+      dockerfile: ./docker-images/favicons/app/Dockerfile
     container_name: ${DOCKER_COMPOSE_APP_SHORTNAME}-favicons
     env_file:
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/favicons.env
@@ -194,7 +194,7 @@ services:
       service: template
     # Override:
     build:
-      dockerfile: ./docker-images/file-server/Dockerfile
+      dockerfile: ./docker-images/file-server/app/Dockerfile
     container_name: ${DOCKER_COMPOSE_APP_SHORTNAME}-file-server
     image: ${DOCKER_COMPOSE_APP_SHORTNAME}-file-server:latest
     volumes:
@@ -206,7 +206,7 @@ services:
       service: template
     # Override:
     build:
-      dockerfile: ./docker-images/script-setup/Dockerfile
+      dockerfile: ./docker-images/script-setup/app/Dockerfile
     container_name: ${DOCKER_COMPOSE_APP_SHORTNAME}-app-setup
     image: ${DOCKER_COMPOSE_APP_SHORTNAME}-app-setup:latest
     tmpfs:
@@ -219,7 +219,7 @@ services:
       service: template
     # Override:
     build:
-      dockerfile: ./docker-images/redis/Dockerfile
+      dockerfile: ./docker-images/redis/app/Dockerfile
     container_name: ${DOCKER_COMPOSE_APP_SHORTNAME}-redis
     env_file:
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/redis.env
@@ -236,7 +236,7 @@ services:
       service: template
     # Override:
     build:
-      dockerfile: ./docker-images/postgres/Dockerfile
+      dockerfile: ./docker-images/postgres/app/Dockerfile
     container_name: ${DOCKER_COMPOSE_APP_SHORTNAME}-postgres
     env_file:
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/postgres.env
@@ -256,7 +256,7 @@ services:
       service: template
     # Override:
     build:
-      dockerfile: ./docker-images/postgis/Dockerfile
+      dockerfile: ./docker-images/postgis/app/Dockerfile
     container_name: ${DOCKER_COMPOSE_APP_SHORTNAME}-postgis
     env_file:
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/postgis.env

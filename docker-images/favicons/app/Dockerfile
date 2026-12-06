@@ -1,0 +1,436 @@
+# syntax=docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
+
+### User setup ###
+
+FROM gcr.io/distroless/static-debian13:latest@sha256:4c2cd1dee442c9a99924a378c7c126fac8fef14771579ef567c3f2bdd7a5122a AS user_setup_base
+USER root
+WORKDIR /workdir
+
+FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS user_setup
+USER root
+WORKDIR /workdir
+COPY --from=user_setup_base /etc/group /etc/passwd /etc/
+ARG GID=1000 \
+    UID=1000
+COPY ./docker-images/.shared/build-utils/create-user.sh /workdir/
+RUN sh '/workdir/create-user.sh' && \
+    pwconv && \
+    passwd --lock homelab
+
+### BusyBox, empty directory, and empty file ###
+
+FROM busybox:1.38.0-uclibc@sha256:b2e35951f72501f6a99f1bf45bcfe6d4795be08c518c2f97d0ed2fe776958a3b AS busybox_source
+USER root
+WORKDIR /workdir
+RUN mkdir -p '/output/bin' && \
+    cp -a '/bin/busybox' '/output/bin/' && \
+    find '/output/bin' -type f -exec chmod 0111 {} \;
+
+FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS busybox
+USER root
+WORKDIR /workdir
+RUN apk add --no-cache --no-progress file binutils
+COPY --from=busybox_source /output/bin/ /output/bin/
+COPY ./docker-images/.shared/build-utils/validate-executable.sh /workdir/
+RUN find '/output/bin' -type f \( -exec sh '/workdir/validate-executable.sh' {} \; -o -exec false {} + \)
+
+FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_dir
+USER root
+WORKDIR /workdir
+RUN mkdir -p '/output/empty.d'
+
+FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_file
+USER root
+WORKDIR /workdir
+RUN mkdir -p '/output' && \
+    touch '/output/empty.txt'
+
+### Build config ###
+
+FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS gitconfig
+USER root
+WORKDIR /workdir
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_gitconfig_aptcache \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_gitconfig_aptlibcache \
+    apt-get update -qq && \
+    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
+        ca-certificates curl >'/dev/null' && \
+    rm -rf /var/lib/apt/lists/* && \
+    printf '' >'/root/.gitconfig'
+# TODO: Re-enable cache below:
+# COPY ./docker-images/.shared/anticache.txt /workdir/
+# RUN printf '' >/root/.gitconfig && \
+#     { curl --fail --silent 'https://gitcache-github.matejhome.com' || exit 0; } && \
+#     git config --global 'url.https://gitcache-github.matejhome.com/.insteadOf' 'https://github.com/'
+RUN mkdir -p '/output' && \
+    cp -a '/root/.gitconfig' '/output/.gitconfig'
+
+FROM node:26.14.0-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 AS npmconfig
+USER root
+WORKDIR /workdir
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_npmconfig_aptcache \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_npmconfig_aptlibcache \
+    apt-get update -qq && \
+    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
+        ca-certificates curl >'/dev/null' && \
+    rm -rf /var/lib/apt/lists/* && \
+    touch '/root/.npmrc'
+# TODO: Re-enable cache below:
+# COPY ./docker-images/.shared/anticache.txt /workdir/
+# RUN touch '/root/.npmrc' && \
+#     { curl --fail --silent https://npmcache.matejhome.com || exit 0; } && \
+#     npm config set proxy https://npmcache.matejhome.com && \
+#     npm config set https-proxy https://npmcache.matejhome.com
+RUN mkdir -p '/output' && \
+    cp -a '/root/.npmrc' '/output/.npmrc'
+
+### Dependencies ###
+
+FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS entrypoint_build
+USER root
+WORKDIR /workdir/placeholder.d/placeholder.d/entrypoint
+RUN apk add --no-cache binutils file
+COPY ./docker-images/.shared/entrypoint-go-utils/ /workdir/.shared/entrypoint-go-utils/
+COPY ./docker-images/favicons/app/entrypoint/main.go ./docker-images/favicons/app/entrypoint/go.mod ./docker-images/favicons/app/entrypoint/go.sum /workdir/placeholder.d/placeholder.d/entrypoint/
+RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
+    --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
+    go mod edit -replace=homelab/entrypointutils=../../../.shared/entrypoint-go-utils && \
+    mkdir -p '/output' && \
+    CGO_ENABLED='0' GOOS='linux' go build -ldflags='-s -w -buildid=' -installsuffix cgo -o '/output/entrypoint' -buildvcs=false -trimpath '.' && \
+    strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/output/entrypoint' && \
+    chmod 0100 '/output/entrypoint'
+COPY ./docker-images/.shared/build-utils/validate-executable.sh '/workdir/'
+RUN sh '/workdir/validate-executable.sh' '/output/entrypoint'
+
+FROM python:3.15.2-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e AS gitman
+USER root
+WORKDIR /workdir
+COPY ./docker-images/.shared/dependencies/gitman/requirements.txt /workdir/
+ENV PIP_DISABLE_PIP_VERSION_CHECK="1" \
+    PIP_ROOT_USER_ACTION="ignore" \
+    PYTHONDONTWRITEBYTECODE="1"
+RUN --mount=type=cache,target=/root/.cache/pip,sharing=shared,id=homelab_python_pipcache \
+    python3 -m pip install --quiet --no-compile --require-hashes --requirement './requirements.txt' --target '/output/python-vendor'
+
+FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS yq
+USER root
+WORKDIR /workdir
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_yq_aptcache \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_yq_aptlibcache \
+    apt-get update -qq && \
+    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
+        jq python3 python3-pip >'/dev/null' && \
+    rm -rf /var/lib/apt/lists/*
+COPY ./docker-images/.shared/dependencies/yq/requirements.txt /workdir/
+ENV PIP_DISABLE_PIP_VERSION_CHECK="1" \
+    PIP_ROOT_USER_ACTION="ignore" \
+    PYTHONDONTWRITEBYTECODE="1"
+RUN --mount=type=cache,target=/root/.cache/pip,sharing=shared,id=homelab_python_pipcache \
+    python3 -m pip install --quiet --no-compile --require-hashes --requirement './requirements.txt' --target '/output/python-vendor'
+ENV PATH="/output/python-vendor/bin:${PATH}" \
+    PYTHONPATH="/output/python-vendor"
+
+FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS jinja
+USER root
+WORKDIR /workdir
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_jinja_aptcache \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_jinja_aptlibcache \
+    apt-get update -qq && \
+    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
+        jq python3 python3-pip >'/dev/null' && \
+    rm -rf /var/lib/apt/lists/*
+COPY ./docker-images/.shared/dependencies/jinja/requirements.txt /workdir/
+ENV PIP_DISABLE_PIP_VERSION_CHECK="1" \
+    PIP_ROOT_USER_ACTION="ignore" \
+    PYTHONDONTWRITEBYTECODE="1"
+RUN --mount=type=cache,target=/root/.cache/pip,sharing=shared,id=homelab_python_pipcache \
+    python3 -m pip install --quiet --no-compile --require-hashes --requirement './requirements.txt' --target '/output/python-vendor'
+ENV PATH="/output/python-vendor/bin:${PATH}" \
+    PYTHONPATH="/output/python-vendor"
+
+FROM python:3.15.2-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e AS imagemagick_appimage_version
+USER root
+WORKDIR /workdir
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_favicons_imagemagick_appimage_gitman_aptcache \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_favicons_imagemagick_appimage_gitman_aptlibcache \
+    apt-get update -qq && \
+    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
+        git retry >'/dev/null' && \
+    rm -rf /var/lib/apt/lists/*
+COPY --from=gitman /output/python-vendor/ /workdir/python-vendor/
+ENV GITMAN_CACHE="/root/.gitcache" \
+    PATH="/workdir/python-vendor/bin:${PATH}" \
+    PYTHONPATH="/workdir/python-vendor"
+COPY ./docker-images/.shared/dependencies/imagemagick-appimage/gitman.yml /workdir/
+COPY --from=gitconfig /output/.gitconfig /root/
+RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_gitcache \
+    retry --times=3 -- gitman install --quiet --fetch
+WORKDIR /workdir/gitman-repositories/imagemagick-appimage
+RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_gitcache \
+    if [ "$(git rev-parse --is-shallow-repository)" = 'true' ]; then \
+        retry --times=3 -- git fetch --unshallow origin; \
+    fi && \
+    tag="$(git tag --merged HEAD --list | grep -E '^[0-9]+(\.[0-9]+)+-[0-9]+@' | sort -V | tail -n 1)" && \
+    version="$(printf '%s\n' "${tag}" | sed -nE 's~^([0-9]+(\.[0-9]+)+-[0-9]+)@.*$~\1~p')" && \
+    test -n "${version}" && \
+    mkdir -p '/output' && \
+    printf '%s\n' "${tag}" >'/output/imagemagick-tag.txt' && \
+    printf '%s\n' "${version}" >'/output/imagemagick-version.txt'
+
+FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS imagemagick_final
+USER root
+WORKDIR /workdir
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_favicons_imagemagick_final_aptcache \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_favicons_imagemagick_final_aptlibcache \
+    apt-get update -qq && \
+    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
+        ca-certificates curl >'/dev/null' && \
+    rm -rf /var/lib/apt/lists/*
+COPY --from=imagemagick_appimage_version /output/imagemagick-tag.txt /output/imagemagick-version.txt /workdir/
+RUN tag="$(cat '/workdir/imagemagick-tag.txt')" && \
+    version="$(cat '/workdir/imagemagick-version.txt')" && \
+    encoded_tag="$(printf '%s\n' "${tag}" | sed 's~@~%40~g')" && \
+    asset="ImageMagick-${version}-anylinux-$(uname -m).AppImage" && \
+    tmpdir="$(mktemp -d)" && \
+    curl --fail --silent --show-error --location --retry 5 --retry-connrefused --retry-max-time 60 \
+        --output "${tmpdir}/release.html" \
+        "https://github.com/pkgforge-dev/ImageMagick-AppImage/releases/expanded_assets/${encoded_tag}" && \
+    expected_sha256="$(grep --fixed-strings "aria-label=\"Copy to clipboard digest for ${asset}\"" "${tmpdir}/release.html" | sed -nE 's/.*value="sha256:([0-9a-f]{64})".*/\1/p')" && \
+    test "${#expected_sha256}" -eq 64 && \
+    curl --fail --silent --show-error --location --retry 5 --retry-connrefused --retry-max-time 60 \
+        --output "${tmpdir}/ImageMagick.AppImage" \
+        "https://github.com/pkgforge-dev/ImageMagick-AppImage/releases/download/${encoded_tag}/${asset}" && \
+    printf '%s  %s\n' "${expected_sha256}" "${tmpdir}/ImageMagick.AppImage" >"${tmpdir}/ImageMagick.AppImage.sha256" && \
+    sha256sum --check --status "${tmpdir}/ImageMagick.AppImage.sha256" && \
+    chmod a+x "${tmpdir}/ImageMagick.AppImage" && \
+    "${tmpdir}/ImageMagick.AppImage" --appimage-extract && \
+    mv "./AppDir" '/workdir/imagemagick' && \
+    rm -rf "${tmpdir}" && \
+    find '/workdir/imagemagick' -mindepth 1 -maxdepth 1 -not -type d -exec rm -f {} \; && \
+    find '/workdir/imagemagick' -mindepth 1 -maxdepth 1 -type d -not \( -name 'bin' -or -name 'lib' -or -name 'shared' \) -exec rm -rf {} \; && \
+    find '/workdir/imagemagick/shared' -mindepth 1 -maxdepth 1 -not \( -name 'bin' -or -name 'lib' \) -exec rm -f {} \; && \
+    find '/workdir/imagemagick/bin' -mindepth 1 -maxdepth 1 -not \( -name 'magick' -or -name 'convert' \) -exec rm -f {} \; && \
+    find '/workdir/imagemagick/shared/bin' -mindepth 1 -maxdepth 1 -not \( -name 'magick' -or -name 'convert' \) -exec rm -f {} \; && \
+    find '/workdir/imagemagick/lib' -mindepth 1 -maxdepth 1 -type d -not \( -name 'ImageMagick-*' -or -name 'sharun-preload' \) -exec rm -rf {} \; && \
+    find '/workdir/imagemagick/lib' -path '*/ImageMagick-*/modules-*/coders/*' -not \( -name 'icon.*' -or -name 'png.*' -or -name 'webp.*' \) -exec rm -f {} \; && \
+    find '/workdir/imagemagick/lib' -path '*/ImageMagick-*/modules-*/*' -name 'filters' -prune -exec rm -rf {} \; && \
+    find '/workdir/imagemagick/lib' -mindepth 1 -maxdepth 1 \( -type f -or -type l \) \
+        -not \( \
+            -name 'ld-linux-*' -or \
+            -name 'libanl.so*' -or \
+            -name 'libbrotlicommon.so*' -or \
+            -name 'libbrotlidec.so*' -or \
+            -name 'libbz*.so*' -or \
+            -name 'libc.so*' -or \
+            -name 'libcrypt.so*' -or \
+            -name 'libdl.so*' -or \
+            -name 'libexpat.so*' -or \
+            -name 'libfftw*.so*' -or \
+            -name 'libfontconfig.so*' -or \
+            -name 'libfreetype.so*' -or \
+            -name 'libfribidi.so*' -or \
+            -name 'libgcc_s.so*' -or \
+            -name 'libglib-*.*.so*' -or \
+            -name 'libgomp.so*' -or \
+            -name 'libgraphite*.so*' -or \
+            -name 'libharfbuzz.so*' -or \
+            -name 'liblcms*.so*' -or \
+            -name 'liblqr-*.so*' -or \
+            -name 'libltdl.so*' -or \
+            -name 'libm.so*' -or \
+            -name 'libMagickCore-*.*.so*' -or \
+            -name 'libMagickWand-*.*.so*' -or \
+            -name 'libpcre*-*.so*' -or \
+            -name 'libpng*.so*' -or \
+            -name 'libpthread.so*' -or \
+            -name 'libraqm.so*' -or \
+            -name 'libresolv.so*' -or \
+            -name 'librt.so*' -or \
+            -name 'libsharpyuv.so*' -or \
+            -name 'libutil.so*' -or \
+            -name 'libwebp.so*' -or \
+            -name 'libwebpdemux.so*' -or \
+            -name 'libwebpmux.so*' -or \
+            -name 'libX11.so*' -or \
+            -name 'libXau.so*' -or \
+            -name 'libxcb.so*' -or \
+            -name 'libXdmcp.so*' -or \
+            -name 'libXext.so*' -or \
+            -name 'libxml*.so*' -or \
+            -name 'libz.so*' \
+        \) -exec rm -rf {} \; && \
+    coders_dir="$(find '/workdir/imagemagick/lib' -type d -path '*/ImageMagick-*/modules-*/coders' -print -quit | sed -E 's~^/workdir/imagemagick/lib~~')" && \
+    printf '%s\n' '+' '+/sharun-preload' "+${coders_dir}" >'/workdir/imagemagick/lib/lib.path'
+COPY ./docker-images/favicons/app/test-icons/test.png ./docker-images/favicons/app/test-icons/test.ico /workdir/test-icons/
+ENV PATH="/workdir/imagemagick/bin:${PATH}"
+RUN tmpdir="$(mktemp -d)" && \
+    mkdir -p "${tmpdir}/ico2png" "${tmpdir}/png2png" && \
+    magick convert -background none -auto-orient '/workdir/test-icons/test.ico' "${tmpdir}/ico2png/test.png" && \
+    magick convert -background none -resize 100x100 -auto-orient '/workdir/test-icons/test.png' "${tmpdir}/png2png/test.png" && \
+    rm -rf "${tmpdir}" && \
+    chmod 0111 '/workdir/imagemagick/bin/magick' '/workdir/imagemagick/bin/convert' && \
+    mkdir -p '/output' && \
+    mv '/workdir/imagemagick' '/output/imagemagick'
+
+FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS healthcheck_build
+USER root
+WORKDIR /workdir
+RUN apk add --no-cache binutils file
+COPY ./docker-images/.shared/healthcheck/main.go ./docker-images/.shared/healthcheck/go.mod ./docker-images/.shared/healthcheck/go.sum /workdir/
+RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
+    --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
+    mkdir -p '/output' && \
+    CGO_ENABLED='0' GOOS='linux' go build -ldflags='-s -w -buildid=' -installsuffix cgo -o '/output/healthcheck' -buildvcs=false -trimpath '.' && \
+    strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/output/healthcheck' && \
+    chmod 0111 '/output/healthcheck'
+COPY ./docker-images/.shared/build-utils/validate-executable.sh '/workdir/'
+RUN sh './validate-executable.sh' '/output/healthcheck'
+
+FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS package_tzdata
+USER root
+WORKDIR /workdir
+RUN apk add --no-cache tzdata && \
+    mkdir -p '/output/usr/share/zoneinfo/Etc' '/output/usr/share/zoneinfo/Europe' && \
+    cp -L '/usr/share/zoneinfo/UTC' '/usr/share/zoneinfo/GMT' '/usr/share/zoneinfo/CET' '/output/usr/share/zoneinfo/' && \
+    cp -L '/usr/share/zoneinfo/Etc/UTC' '/usr/share/zoneinfo/Etc/GMT' '/output/usr/share/zoneinfo/Etc/' && \
+    cp -L '/usr/share/zoneinfo/Europe/Bratislava' '/usr/share/zoneinfo/Europe/Prague' '/output/usr/share/zoneinfo/Europe/'
+
+### App config ###
+
+FROM python:3.15.2-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e AS homelab_repository_current_config
+USER root
+WORKDIR /workdir
+COPY ./docker-images/.shared/build-utils/prepare-monitoring-inputs.py /workdir/
+RUN --mount=type=bind,source=./sites/home/servers/,target=/workdir/input/sites/home/servers,readonly \
+    --mount=type=bind,source=./docker-compose/,target=/workdir/input/docker-compose,readonly \
+    python3 '/workdir/prepare-monitoring-inputs.py' --input '/workdir/input' --output '/output'
+
+FROM yq AS urls_config_1
+USER root
+WORKDIR /workdir
+ARG HOMELAB_APP_TYPE \
+    HOMELAB_ENV=dev
+COPY ./docker-images/.shared/build-utils/parse-app-entry-utils.sh ./docker-images/favicons/app/parse-app-entry.sh /workdir/
+COPY --from=homelab_repository_current_config /output/sites/home/servers/ /workdir/sites/home/servers/
+COPY --from=homelab_repository_current_config /output/docker-compose/ /workdir/docker-compose/
+# hadolint ignore=SC2016
+RUN printf 'apps:\n' >'/workdir/app-entries.yml' && \
+    find '/workdir/sites/home/servers' -path '/workdir/sites/home/servers/*/docker-apps/*' -mindepth 3 -maxdepth 3 -type d -not -name '.*' -print0 | xargs -0 -I% sh '/workdir/parse-app-entry.sh' % '/workdir/app-entries.yml' && \
+    yq --in-place --yaml-output '.apps |= (sort_by(.app_type) | unique_by(.app_type))' '/workdir/app-entries.yml' && \
+    yq --in-place --yaml-output --arg homelab_app_type "${HOMELAB_APP_TYPE}" '.apps |= map(select(.app_type == $homelab_app_type))' '/workdir/app-entries.yml' && \
+    yq --in-place --yaml-output --arg homelab_env "${HOMELAB_ENV}" '.apps |= map(if (.proxy_urls | type) == "array" then .proxy_urls |= map(select(.env == null or .env == $homelab_env) | del(.env)) else . end)' '/workdir/app-entries.yml' && \
+    yq '.' '/workdir/app-entries.yml' >'/workdir/apps.json' && \
+    mkdir -p '/output' && \
+    cp -a '/workdir/apps.json' '/output/apps.json'
+
+FROM jinja AS urls_config_2
+USER root
+WORKDIR /workdir
+COPY --from=urls_config_1 /output/apps.json /workdir/
+COPY ./docker-images/favicons/app/urls.yml.j2 /workdir/
+RUN jinja2 --strict './urls.yml.j2' './apps.json' --format json -o './urls.yml' && \
+    if grep --quiet --fixed-strings 'ERROR:' './urls.yml' >'/dev/null' 2>&1; then \
+        printf 'URLs config is not valid:\n' >&2 && \
+        cat './urls.yml' >&2 && \
+        exit 1; \
+    fi && \
+    mkdir -p '/output' && \
+    cp -a '/workdir/urls.yml' '/output/urls.yml'
+
+FROM yq AS urls_config_3
+USER root
+WORKDIR /workdir
+COPY --from=urls_config_2 /output/urls.yml /workdir/
+RUN yq '.' '/workdir/urls.yml' >'/workdir/urls.json' && \
+    mkdir -p '/output' && \
+    cp -a '/workdir/urls.json' '/output/urls.json'
+
+### App ###
+
+FROM node:26.14.0-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 AS nodejs_build
+USER root
+WORKDIR /workdir
+COPY ./docker-images/favicons/app/package-lock.json ./docker-images/favicons/app/package.json /workdir/
+COPY --from=npmconfig /output/.npmrc /root/
+RUN --mount=type=cache,target=/root/.npm,sharing=shared,id=homelab_nodejs_npmcache \
+    NODE_OPTIONS=--dns-result-order=ipv4first npm ci --no-audit --no-fund --no-progress --no-save --loglevel=error --prefer-offline
+COPY ./docker-images/favicons/app/tsconfig.json /workdir/
+COPY ./docker-images/favicons/app/src/ /workdir/src/
+RUN npm run build && \
+    npx modclean --patterns default:safe --run --error-halt && \
+    npx node-prune && \
+    npm prune --production && \
+    mkdir -p '/output' && \
+    cp -a '/workdir/package.json' '/workdir/node_modules' '/workdir/dist' '/output/'
+
+### Prefinal ###
+
+FROM scratch AS homelab_dir
+USER root
+WORKDIR /workdir
+COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /etc/
+COPY --from=user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /etc/
+COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
+COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/
+COPY --from=nodejs_build --chown=homelab:homelab --chmod=0444 /output/package.json /homelab/
+COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/node_modules/
+COPY --from=nodejs_build --chown=homelab:homelab /output/node_modules/ /homelab/node_modules/
+COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/dist/
+COPY --from=nodejs_build --chown=homelab:homelab /output/dist/ /homelab/dist/
+COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/imagemagick/
+COPY --from=imagemagick_final --chown=homelab:homelab /output/imagemagick/ /homelab/imagemagick/
+COPY --from=urls_config_3 --chown=homelab:homelab --chmod=0444 /output/urls.json /homelab/
+COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/icons/
+COPY --chown=homelab:homelab ./docker-images/favicons/app/icons/ /homelab/icons/
+
+FROM scratch AS prefinal
+USER root
+WORKDIR /workdir
+COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /etc/
+COPY --from=user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /etc/
+COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
+COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/etc/
+COPY --from=user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /output/etc/
+COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /output/etc/
+COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/home/
+COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/share/zoneinfo/
+COPY --from=package_tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr/share/zoneinfo/
+COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/bin/
+COPY --from=healthcheck_build --chown=0:0 --chmod=0111 /output/healthcheck /output/usr/bin/
+COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/home/homelab/
+COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/homelab/
+COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
+
+### Final ###
+
+FROM gcr.io/distroless/nodejs26-debian13:latest@sha256:f85ef9442fcc1358b379e2dd37e1514e08f02cf3df92bb3f87be946c05507b0b AS final
+USER root
+RUN --mount=type=bind,from=busybox,source=/output/bin/busybox,target=/tmp/busybox,readonly \
+    ["/tmp/busybox", "rm", "-rf", "/usr/share/zoneinfo"]
+COPY --from=prefinal /output/ /
+COPY --from=entrypoint_build --chown=homelab:homelab --chmod=0100 /output/entrypoint /homelab/entrypoint
+WORKDIR /homelab
+ENV FAVICON_PASSWORD="" \
+    HOME="/home/homelab" \
+    HOMELAB_CONTAINER_NAME="favicons" \
+    HOMELAB_CONTAINER_VARIANT="default" \
+    NODE_OPTIONS="--dns-result-order=ipv4first" \
+    PATH="/nodejs/bin:/usr/bin:/bin:/homelab/imagemagick/bin:${PATH}" \
+    TZ="UTC"
+ARG HOMELAB_APP_FULLNAME="placeholder" \
+    HOMELAB_APP_SHORTNAME="placeholder" \
+    LABEL_REVISION="unknown"
+LABEL dev.dozzle.icon="none" \
+    org.opencontainers.image.authors="Matej Kosiarcik" \
+    org.opencontainers.image.description="${HOMELAB_APP_FULLNAME}" \
+    org.opencontainers.image.documentation="https://github.com/matejkosiarcik/homelab/blob/main/docker-compose/${HOMELAB_APP_SHORTNAME}/README.md" \
+    org.opencontainers.image.licenses="MIT" \
+    org.opencontainers.image.revision="${LABEL_REVISION}" \
+    org.opencontainers.image.source="https://github.com/matejkosiarcik/homelab" \
+    org.opencontainers.image.title="${HOMELAB_APP_SHORTNAME}" \
+    org.opencontainers.image.vendor="Matej Kosiarcik" \
+    org.opencontainers.image.version="1.0.0"
+USER homelab
+HEALTHCHECK --interval=10s --start-period=5m --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{url: 'http://localhost:8080/.health'}" ]
+ENTRYPOINT [ "/homelab/entrypoint" ]
+CMD []

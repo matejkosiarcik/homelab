@@ -23,7 +23,7 @@ services:
       service: template
     # Override:
     build:
-      dockerfile: ./docker-images/sockpuppetbrowser/Dockerfile
+      dockerfile: ./docker-images/sockpuppetbrowser/app/Dockerfile
     container_name: ${DOCKER_COMPOSE_APP_SHORTNAME}-sockpuppetbrowser
     image: ${DOCKER_COMPOSE_APP_SHORTNAME}-sockpuppetbrowser:latest
     init: false

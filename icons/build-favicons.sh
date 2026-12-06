@@ -50,7 +50,7 @@ done
 HOMELAB_ENV="${mode}"
 
 input_dir="$(git rev-parse --show-toplevel)/icons"
-output_dir="$(git rev-parse --show-toplevel)/docker-images/favicons/icons"
+output_dir="$(git rev-parse --show-toplevel)/docker-images/favicons/app/icons"
 
 tmpdir=''
 # shellcheck source=/dev/null
@@ -96,7 +96,7 @@ rm -f "${tmpdir}/dozzleagent-favicon-16.png" "${tmpdir}/dozzleagent-favicon-32.p
 
 ## Test favicons ##
 
-output_dir="$(git rev-parse --show-toplevel)/docker-images/favicons/test-icons"
+output_dir="$(git rev-parse --show-toplevel)/docker-images/favicons/app/test-icons"
 prepare_output_dir "${output_dir}"
 convert_image_full "${input_dir}/gitman-repositories/kubernetes-community/icons/svg/resources/unlabeled/ns.svg" "${output_dir}/test.png"
 convert_image_draft 'magick -background none INPUT_FILE -resize 16x16 -density 1200 OUTPUT_FILE' "${input_dir}/gitman-repositories/kubernetes-community/icons/svg/resources/unlabeled/ns.svg" "${tmpdir}/test-16.png"

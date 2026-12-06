@@ -29,7 +29,7 @@ services:
       service: template
     # Override:
     build:
-      dockerfile: ./docker-images/runwisp/Dockerfile
+      dockerfile: ./docker-images/runwisp/app/Dockerfile
     container_name: ${DOCKER_COMPOSE_APP_SHORTNAME}-runwisp
     env_file:
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/runwisp.env
