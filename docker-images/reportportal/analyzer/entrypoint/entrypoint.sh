@@ -21,4 +21,16 @@ log() {
     done >&2
 }
 
+log INFO 'Waiting for OpenSearch'
+# shellcheck disable=SC2016
+if ! timeout 90s sh -c '
+    until healthcheck --endpoint "${1}" >/dev/null 2>&1; do
+        sleep 1
+    done
+' sh '{url: "${ES_HOSTS}", basicAuthUsername: "${ES_USER:-}", basicAuthPassword: "${ES_PASSWORD:-}"}'; then
+    log ERROR 'OpenSearch did not become available within 90 seconds'
+    exit 1
+fi
+log INFO 'OpenSearch is available'
+
 exec '/venv/bin/python' 'app/main.py'
