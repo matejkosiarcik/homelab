@@ -19,7 +19,7 @@ func run() error {
 	//     until healthcheck --endpoint "${1}" >"/dev/null" 2>&1; do
 	//         sleep 1
 	//     done
-	// ' sh "{url: 'http://app:8000/api/v3/status', noRedirect: true, status: '200,400'}"; then
+	// ' sh "{url: 'http://app:8000/api/v3/status', status: '200,400'}"; then
 	//     log ERROR 'Healthchecks app did not become available within 60 seconds'
 	//     exit 1
 	// fi
@@ -27,6 +27,7 @@ func run() error {
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 	client := httpcheck.NewClient(5*time.Second, false)
+	client.CheckRedirect = nil
 	client.Transport.(*http.Transport).Proxy = nil
 	defer client.CloseIdleConnections()
 	if err := wait.Until(ctx, time.Second, func(ctx context.Context) error {
