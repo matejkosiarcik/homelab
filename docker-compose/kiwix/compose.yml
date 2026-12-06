@@ -9,7 +9,7 @@ services:
       service: app
     # Override:
     build:
-      dockerfile: ./docker-images/kiwix/Dockerfile
+      dockerfile: ./docker-images/kiwix/app/Dockerfile
     tmpfs:
       - /homelab/tmpfs:rw,async,noatime,nodiratime,nodev,noexec,nosuid,mode=1700,uid=${DOCKER_COMPOSE_UID},gid=${DOCKER_COMPOSE_GID}
     volumes:

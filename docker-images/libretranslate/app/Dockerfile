@@ -1,5 +1,4 @@
 # syntax=docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
-# checkov:skip=CKV_DOCKER_8: Must run as root
 
 ### User setup ###
 
@@ -10,22 +9,13 @@ WORKDIR /workdir
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS user_setup
 USER root
 WORKDIR /workdir
-RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_motioneye_user_setup_aptcache \
-    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_motioneye_user_setup_aptlibcache \
-    apt-get update -qq && \
-    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
-        moreutils && \
-    rm -rf /var/lib/apt/lists/*
 COPY --from=user_setup_base /etc/group /etc/passwd /etc/
 ARG GID=1000 \
     UID=1000
 COPY ./docker-images/.shared/build-utils/create-user.sh /workdir/
 RUN sh '/workdir/create-user.sh' && \
-    grep -E '^homelab:' <'/etc/group' | sed 's~^homelab~motion~' | sponge --append '/etc/group' && \
-    grep -E '^homelab:' <'/etc/passwd' | sed 's~^homelab~motion~' | sponge --append '/etc/passwd' && \
     pwconv && \
-    passwd --lock homelab && \
-    passwd --lock motion
+    passwd --lock homelab
 
 ### Empty directory and empty file ###
 
@@ -44,11 +34,12 @@ RUN mkdir -p '/output' && \
 
 FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS entrypoint_build
 USER root
-WORKDIR /workdir/docker-images/motioneye/entrypoint
+WORKDIR /workdir/docker-images/libretranslate/app/entrypoint
 RUN apk add --no-cache binutils file
 COPY ./docker-images/.shared/entrypoint-go/ /workdir/docker-images/.shared/entrypoint-go/
-COPY ./docker-images/motioneye/entrypoint/ /workdir/docker-images/motioneye/entrypoint/
-RUN --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
+COPY ./docker-images/libretranslate/app/entrypoint/ /workdir/docker-images/libretranslate/app/entrypoint/
+RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
+    --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     mkdir -p '/output' && \
     CGO_ENABLED='0' GOOS='linux' go build -ldflags='-s -w -buildid=' -installsuffix cgo -o '/output/entrypoint' -buildvcs=false -trimpath '.' && \
     strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/output/entrypoint' && \
@@ -56,7 +47,8 @@ RUN --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go
 COPY ./docker-images/.shared/build-utils/validate-executable.sh '/workdir/'
 RUN sh '/workdir/validate-executable.sh' '/output/entrypoint'
 
-FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS healthcheck_build
+# hadolint ignore=DL3029
+FROM --platform=linux/amd64 golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS healthcheck_build
 USER root
 WORKDIR /workdir
 RUN apk add --no-cache binutils file
@@ -79,6 +71,44 @@ RUN apk add --no-cache tzdata && \
     cp -L '/usr/share/zoneinfo/Etc/UTC' '/usr/share/zoneinfo/Etc/GMT' '/output/usr/share/zoneinfo/Etc/' && \
     cp -L '/usr/share/zoneinfo/Europe/Bratislava' '/usr/share/zoneinfo/Europe/Prague' '/output/usr/share/zoneinfo/Europe/'
 
+### App ###
+
+# hadolint ignore=DL3029
+FROM --platform=linux/amd64 debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS libretranslate_build
+USER root
+WORKDIR /workdir
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_libretranslate_build_aptcache \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_libretranslate_build_aptlibcache \
+    apt-get update -qq && \
+    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
+        build-essential cmake g++ gcc libprotobuf-dev libsentencepiece-dev libsentencepiece0 pkg-config procps protobuf-compiler python3 python3-dev python3-pip python3-sentencepiece sentencepiece >'/dev/null' && \
+    rm -rf /var/lib/apt/lists/*
+COPY ./docker-images/libretranslate/app/requirements.txt ./
+ENV PIP_DISABLE_PIP_VERSION_CHECK="1" \
+    PIP_ROOT_USER_ACTION="ignore" \
+    PYTHONDONTWRITEBYTECODE="1"
+RUN --mount=type=cache,target=/root/.cache/pip,sharing=shared,id=homelab_libretranslate_build_pipcache \
+    python3 -m pip install --quiet --no-compile --require-hashes --requirement './requirements.txt' --target '/output/python-vendor'
+ENV PATH="/output/python-vendor/bin:${PATH}" \
+    PYTHONPATH="/output/python-vendor"
+# hadolint ignore=DL3001
+RUN --mount=type=cache,target=/root/.local,sharing=locked,id=homelab_libretranslate_build_language_models \
+    touch './status.txt' && \
+    chmod 0644 './status.txt' && \
+    libretranslate_pid="$(libretranslate --debug --update-models >'./status.txt' 2>&1 & printf '%s' "${!}")" && \
+    sleep 1 && \
+    while ps -p "${libretranslate_pid}" >'/dev/null' 2>&1 && ! grep 'Running on ' <'./status.txt' >'/dev/null'; do true && \
+        sleep 5 && \
+    true; done && \
+    if ! ps -p "${libretranslate_pid}" >'/dev/null' 2>&1; then true && \
+        printf 'Error during libretranslate update, process not running\n' >&2 && \
+        exit 1 && \
+    true; fi && \
+    pkill -f libretranslate && \
+    rm -f './status.txt' && \
+    mkdir -p '/output' && \
+    cp -R '/root/.local' '/output/.local'
+
 ### Prefinal ###
 
 FROM scratch AS homelab_dir
@@ -87,7 +117,9 @@ WORKDIR /workdir
 COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /etc/
 COPY --from=user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /etc/
 COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
-COPY --from=empty_dir --chown=homelab:homelab --chmod=1755 /output/empty.d/ /homelab/
+COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/
+COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/python-vendor/
+COPY --from=libretranslate_build --chown=homelab:homelab /output/python-vendor/ /homelab/python-vendor/
 
 FROM scratch AS prefinal
 USER root
@@ -103,20 +135,33 @@ COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/shar
 COPY --from=package_tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr/share/zoneinfo/
 COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/bin/
 COPY --from=healthcheck_build --chown=0:0 --chmod=0111 /output/healthcheck /output/usr/bin/
-COPY --from=empty_dir --chown=homelab:homelab --chmod=1755 /output/empty.d/ /output/home/homelab/
-COPY --from=empty_dir --chown=homelab:homelab --chmod=1755 /output/empty.d/ /output/homelab/
+COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/home/homelab/
+COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
-COPY --from=entrypoint_build --chown=0:0 --chmod=0100 /output/entrypoint /output/homelab/
+COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/home/homelab/.local/
+COPY --from=libretranslate_build --chown=homelab:homelab /output/.local/ /output/home/homelab/.local/
 
 ### Final ###
 
-FROM ghcr.io/motioneye-project/motioneye:0.44.0@sha256:7da31d62e6c46ee8b61280f872801e429ec6f3db81bb23aca11c83863939cade AS final
+# hadolint ignore=DL3029
+FROM --platform=linux/amd64 debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS final
+# TODO: gcr.io/distroless/python3-debian13:latest
 USER root
-RUN rm -rf '/usr/share/zoneinfo'
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_libretranslate_package_libsentencepiece_aptcache \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_libretranslate_package_libsentencepiece_aptlibcache \
+    apt-get update && \
+    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
+        python3 >'/dev/null' && \
+    rm -rf /var/lib/apt/lists/* && \
+    rm -rf '/usr/share/zoneinfo'
 COPY --from=prefinal /output/ /
-ENV HOMELAB_CONTAINER_NAME="motioneye" \
+COPY --from=entrypoint_build --chown=homelab:homelab --chmod=0100 /output/entrypoint /homelab/entrypoint
+WORKDIR /homelab
+ENV HOME="/home/homelab" \
+    HOMELAB_CONTAINER_NAME="libretranslate" \
     HOMELAB_CONTAINER_VARIANT="default" \
-    PATH="/usr/bin:/bin:${PATH}" \
+    PATH="/usr/bin:/bin:/homelab/python-vendor/bin:${PATH}" \
+    PYTHONPATH="/homelab/python-vendor" \
     TZ="UTC"
 ARG HOMELAB_APP_FULLNAME="placeholder" \
     HOMELAB_APP_SHORTNAME="placeholder" \
@@ -131,7 +176,7 @@ LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.title="${HOMELAB_APP_SHORTNAME}" \
     org.opencontainers.image.vendor="Matej Kosiarcik" \
     org.opencontainers.image.version="1.0.0"
-USER root
-HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{url: 'http://localhost:8765'}" ]
+USER homelab
+HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{url: 'http://localhost:5000'}" ]
 ENTRYPOINT [ "/homelab/entrypoint" ]
 CMD []

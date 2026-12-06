@@ -70,10 +70,10 @@ RUN mkdir -p '/output' && \
 
 FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS entrypoint_build
 USER root
-WORKDIR /workdir/docker-images/gitcache/entrypoint
+WORKDIR /workdir/docker-images/gitcache/app/entrypoint
 RUN apk add --no-cache binutils file
 COPY ./docker-images/.shared/entrypoint-go/ /workdir/docker-images/.shared/entrypoint-go/
-COPY ./docker-images/gitcache/entrypoint/ /workdir/docker-images/gitcache/entrypoint/
+COPY ./docker-images/gitcache/app/entrypoint/ /workdir/docker-images/gitcache/app/entrypoint/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     mkdir -p '/output' && \
@@ -111,12 +111,12 @@ RUN apk add --no-cache tzdata && \
 FROM node:26.14.0-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 AS nodejs_build
 USER root
 WORKDIR /workdir
-COPY ./docker-images/gitcache/package-lock.json ./docker-images/gitcache/package.json /workdir/
+COPY ./docker-images/gitcache/app/package-lock.json ./docker-images/gitcache/app/package.json /workdir/
 COPY --from=npmconfig /output/.npmrc /root/
 RUN --mount=type=cache,target=/root/.npm,sharing=shared,id=homelab_nodejs_npmcache \
     NODE_OPTIONS=--dns-result-order=ipv4first npm ci --no-audit --no-fund --no-progress --no-save --loglevel=error --prefer-offline
-COPY ./docker-images/gitcache/tsconfig.json /workdir/
-COPY ./docker-images/gitcache/src/ /workdir/src/
+COPY ./docker-images/gitcache/app/tsconfig.json /workdir/
+COPY ./docker-images/gitcache/app/src/ /workdir/src/
 RUN npm run build && \
     npx modclean --patterns default:safe --run --error-halt && \
     npx node-prune && \

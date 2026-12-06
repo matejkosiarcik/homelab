@@ -9,7 +9,7 @@ services:
       service: app
     # Override:
     build:
-      dockerfile: ./docker-images/jellyfin/Dockerfile
+      dockerfile: ./docker-images/jellyfin/app/Dockerfile
     dns: # Use internal DNS
       - 10.1.12.6
       - 10.1.10.6

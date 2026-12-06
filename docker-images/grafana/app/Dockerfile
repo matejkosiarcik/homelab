@@ -9,12 +9,6 @@ WORKDIR /workdir
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS user_setup
 USER root
 WORKDIR /workdir
-RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_jellyfin_user_setup_aptcache \
-    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_jellyfin_user_setup_aptlibcache \
-    apt-get update -qq && \
-    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
-        moreutils && \
-    rm -rf /var/lib/apt/lists/*
 COPY --from=user_setup_base /etc/group /etc/passwd /etc/
 ARG GID=1000 \
     UID=1000
@@ -40,12 +34,11 @@ RUN mkdir -p '/output' && \
 
 FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS entrypoint_build
 USER root
-WORKDIR /workdir/docker-images/jellyfin/entrypoint
+WORKDIR /workdir/docker-images/grafana/app/entrypoint
 RUN apk add --no-cache binutils file
 COPY ./docker-images/.shared/entrypoint-go/ /workdir/docker-images/.shared/entrypoint-go/
-COPY ./docker-images/jellyfin/entrypoint/ /workdir/docker-images/jellyfin/entrypoint/
-RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
-    --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
+COPY ./docker-images/grafana/app/entrypoint/ /workdir/docker-images/grafana/app/entrypoint/
+RUN --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     mkdir -p '/output' && \
     CGO_ENABLED='0' GOOS='linux' go build -ldflags='-s -w -buildid=' -installsuffix cgo -o '/output/entrypoint' -buildvcs=false -trimpath '.' && \
     strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/output/entrypoint' && \
@@ -76,18 +69,6 @@ RUN apk add --no-cache tzdata && \
     cp -L '/usr/share/zoneinfo/Etc/UTC' '/usr/share/zoneinfo/Etc/GMT' '/output/usr/share/zoneinfo/Etc/' && \
     cp -L '/usr/share/zoneinfo/Europe/Bratislava' '/usr/share/zoneinfo/Europe/Prague' '/output/usr/share/zoneinfo/Europe/'
 
-### App ###
-
-FROM jellyfin/jellyfin:12.4.20261026-211555@sha256:fea863d0cd9ec445985d9c75fc6ed64e38a1d2766cf0c250a33d553f4fc1b771 AS favicon
-USER root
-WORKDIR /workdir
-RUN mkdir -p '/output' && \
-    find '/jellyfin/jellyfin-web' -name 'favicon.*.ico' -type f -maxdepth 1 -exec cp {} '/output/favicon.ico' \; && \
-    if [ ! -f '/output/favicon.ico' ]; then \
-        printf 'Favicon not found\n' >&2 && \
-        exit 1 && \
-    true; fi
-
 ### Prefinal ###
 
 FROM scratch AS homelab_dir
@@ -97,6 +78,7 @@ COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /etc/
 COPY --from=user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /etc/
 COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/
+COPY --from=entrypoint_build --chown=homelab:homelab --chmod=0100 /output/entrypoint /homelab/
 
 FROM scratch AS prefinal
 USER root
@@ -110,8 +92,6 @@ COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /output/etc/
 COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/home/
 COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/share/zoneinfo/
 COPY --from=package_tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr/share/zoneinfo/
-COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/jellyfin/jellyfin-web/
-COPY --from=favicon --chown=0:0 /output/favicon.ico /output/jellyfin/jellyfin-web/
 COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/bin/
 COPY --from=healthcheck_build --chown=0:0 --chmod=0111 /output/healthcheck /output/usr/bin/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/home/homelab/
@@ -120,16 +100,21 @@ COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 
 ### Final ###
 
-FROM jellyfin/jellyfin:12.4.20261026-211555@sha256:fea863d0cd9ec445985d9c75fc6ed64e38a1d2766cf0c250a33d553f4fc1b771 AS final
+FROM grafana/grafana-oss:13.0.2@sha256:5dad0df181cb644a14e13617b913b261a54f7d4fd4510721dba420929f35bea2 AS final
 USER root
 RUN rm -rf '/usr/share/zoneinfo'
 COPY --from=prefinal /output/ /
-COPY --from=entrypoint_build --chown=homelab:homelab --chmod=0100 /output/entrypoint /homelab/entrypoint
-ENV HOME="/home/homelab" \
-    HOMELAB_CONTAINER_NAME="jellyfin" \
+# WORKDIR /homelab
+ENV GF_LOG_LEVEL="error" \
+    GF_PLUGINS_PREINSTALL="" \
+    GF_SECURITY_ADMIN_PASSWORD="" \
+    GF_SECURITY_ADMIN_USER="matej" \
+    GF_SECURITY_COOKIE_SAMESITE="strict" \
+    GF_SECURITY_COOKIE_SECURE="true" \
+    GF_SECURITY_DISABLE_GRAVATAR="true" \
+    HOME="/home/homelab" \
+    HOMELAB_CONTAINER_NAME="grafana" \
     HOMELAB_CONTAINER_VARIANT="default" \
-    JELLYFIN_CACHE_DIR="/cache" \
-    JELLYFIN_LOG_DIR="/logs" \
     PATH="/usr/bin:/bin:${PATH}" \
     TZ="UTC"
 ARG HOMELAB_APP_FULLNAME="placeholder" \
@@ -146,6 +131,6 @@ LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.vendor="Matej Kosiarcik" \
     org.opencontainers.image.version="1.0.0"
 USER homelab
-HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{url: 'http://localhost:8096'}", "--endpoint", "{url: 'udpl://:7359'}" ]
+HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{url: 'http://localhost:3000'}" ]
 ENTRYPOINT [ "/homelab/entrypoint" ]
 CMD []

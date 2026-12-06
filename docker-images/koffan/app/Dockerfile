@@ -34,11 +34,12 @@ RUN mkdir -p '/output' && \
 
 FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS entrypoint_build
 USER root
-WORKDIR /workdir/docker-images/kiwix/entrypoint
+WORKDIR /workdir/docker-images/koffan/app/entrypoint
 RUN apk add --no-cache binutils file
 COPY ./docker-images/.shared/entrypoint-go/ /workdir/docker-images/.shared/entrypoint-go/
-COPY ./docker-images/kiwix/entrypoint/ /workdir/docker-images/kiwix/entrypoint/
-RUN --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
+COPY ./docker-images/koffan/app/entrypoint/ /workdir/docker-images/koffan/app/entrypoint/
+RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
+    --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     mkdir -p '/output' && \
     CGO_ENABLED='0' GOOS='linux' go build -ldflags='-s -w -buildid=' -installsuffix cgo -o '/output/entrypoint' -buildvcs=false -trimpath '.' && \
     strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/output/entrypoint' && \
@@ -78,10 +79,6 @@ COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /etc/
 COPY --from=user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /etc/
 COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/
-COPY --chown=homelab:homelab --chmod=0555 ./docker-images/kiwix/main.sh /homelab/
-COPY --from=entrypoint_build --chown=homelab:homelab --chmod=0100 /output/entrypoint /homelab/
-COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/default-data/
-COPY --chown=homelab:homelab ./docker-images/kiwix/empty.zim /homelab/default-data/
 
 FROM scratch AS prefinal
 USER root
@@ -103,16 +100,18 @@ COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 
 ### Final ###
 
-FROM ghcr.io/kiwix/kiwix-serve:3.8.2@sha256:e478554a9920412eeb5ce1d73f24e4b28445ebed233187cdd03c623c32be46a5 AS final
+FROM ghcr.io/pansalut/koffan:v2.18.1@sha256:27a47c65c8fd6e6de2d210c600c1dd42ad93600515dfbcabe21d9ac9316f34b3 AS final
 USER root
-RUN apk update --no-cache && \
-    apk add --no-cache zim-tools && \
-    rm -rf '/usr/share/zoneinfo'
+RUN rm -rf '/usr/share/zoneinfo'
 COPY --from=prefinal /output/ /
-ENV HOME="/home/homelab" \
-    HOMELAB_CONTAINER_NAME="kiwix" \
+COPY --from=entrypoint_build --chown=homelab:homelab --chmod=0100 /output/entrypoint /homelab/entrypoint
+ENV APP_ENV="production" \
+    APP_PASSWORD="" \
+    HOME="/home/homelab" \
+    HOMELAB_CONTAINER_NAME="koffan" \
     HOMELAB_CONTAINER_VARIANT="default" \
     PATH="/usr/bin:/bin:${PATH}" \
+    PORT="8080" \
     TZ="UTC"
 ARG HOMELAB_APP_FULLNAME="placeholder" \
     HOMELAB_APP_SHORTNAME="placeholder" \
@@ -128,6 +127,6 @@ LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.vendor="Matej Kosiarcik" \
     org.opencontainers.image.version="1.0.0"
 USER homelab
-HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{url: 'http://localhost:8080'}", "--endpoint", "{url: 'process:///xargs'}" ]
+HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{url: 'http://localhost:${PORT}', status: '200'}" ]
 ENTRYPOINT [ "/homelab/entrypoint" ]
 CMD []

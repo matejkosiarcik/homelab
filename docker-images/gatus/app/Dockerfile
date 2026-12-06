@@ -49,10 +49,10 @@ RUN mkdir -p '/output' && \
 
 FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS entrypoint_build
 USER root
-WORKDIR /workdir/docker-images/gatus/entrypoint
+WORKDIR /workdir/docker-images/gatus/app/entrypoint
 RUN apk add --no-cache binutils file
 COPY ./docker-images/.shared/entrypoint-go/ /workdir/docker-images/.shared/entrypoint-go/
-COPY ./docker-images/gatus/entrypoint/ /workdir/docker-images/gatus/entrypoint/
+COPY ./docker-images/gatus/app/entrypoint/ /workdir/docker-images/gatus/app/entrypoint/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     mkdir -p '/output' && \
@@ -144,7 +144,7 @@ RUN --mount=type=bind,source=./sites/home/servers/,target=/workdir/input/sites/h
 FROM yq AS monitoring_entries
 USER root
 WORKDIR /workdir
-COPY ./docker-images/.shared/build-utils/parse-app-entry-utils.sh ./docker-images/gatus/extra-entries.yml ./docker-images/gatus/parse-app-entry.sh ./docker-images/gatus/parse-server-entry.sh /workdir/
+COPY ./docker-images/.shared/build-utils/parse-app-entry-utils.sh ./docker-images/gatus/app/extra-entries.yml ./docker-images/gatus/app/parse-app-entry.sh ./docker-images/gatus/app/parse-server-entry.sh /workdir/
 COPY --from=homelab_repository_current_config /output/sites/home/servers/ /workdir/sites/home/servers/
 COPY --from=homelab_repository_current_config /output/docker-compose/ /workdir/docker-compose/
 RUN printf 'servers:\n' >'/workdir/server-entries.yml' && \
@@ -162,7 +162,7 @@ FROM jinja AS config_2
 USER root
 WORKDIR /workdir
 COPY --from=monitoring_entries /output/apps.json /workdir/
-COPY ./docker-images/gatus/config.yml.j2 /workdir/
+COPY ./docker-images/gatus/app/config.yml.j2 /workdir/
 RUN jinja2 --strict './config.yml.j2' './apps.json' --format json -o './config.yml' && \
     if grep --quiet --fixed-strings 'ERROR:' './config.yml' >'/dev/null' 2>&1; then \
         printf 'Gatus config is not valid:\n' >&2 && \

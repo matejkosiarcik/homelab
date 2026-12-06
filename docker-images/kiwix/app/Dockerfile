@@ -34,10 +34,10 @@ RUN mkdir -p '/output' && \
 
 FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS entrypoint_build
 USER root
-WORKDIR /workdir/docker-images/grafana/entrypoint
+WORKDIR /workdir/docker-images/kiwix/app/entrypoint
 RUN apk add --no-cache binutils file
 COPY ./docker-images/.shared/entrypoint-go/ /workdir/docker-images/.shared/entrypoint-go/
-COPY ./docker-images/grafana/entrypoint/ /workdir/docker-images/grafana/entrypoint/
+COPY ./docker-images/kiwix/app/entrypoint/ /workdir/docker-images/kiwix/app/entrypoint/
 RUN --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     mkdir -p '/output' && \
     CGO_ENABLED='0' GOOS='linux' go build -ldflags='-s -w -buildid=' -installsuffix cgo -o '/output/entrypoint' -buildvcs=false -trimpath '.' && \
@@ -78,7 +78,10 @@ COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /etc/
 COPY --from=user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /etc/
 COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/
+COPY --chown=homelab:homelab --chmod=0555 ./docker-images/kiwix/app/main.sh /homelab/
 COPY --from=entrypoint_build --chown=homelab:homelab --chmod=0100 /output/entrypoint /homelab/
+COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/default-data/
+COPY --chown=homelab:homelab ./docker-images/kiwix/app/empty.zim /homelab/default-data/
 
 FROM scratch AS prefinal
 USER root
@@ -100,20 +103,14 @@ COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 
 ### Final ###
 
-FROM grafana/grafana-oss:13.0.2@sha256:5dad0df181cb644a14e13617b913b261a54f7d4fd4510721dba420929f35bea2 AS final
+FROM ghcr.io/kiwix/kiwix-serve:3.8.2@sha256:e478554a9920412eeb5ce1d73f24e4b28445ebed233187cdd03c623c32be46a5 AS final
 USER root
-RUN rm -rf '/usr/share/zoneinfo'
+RUN apk update --no-cache && \
+    apk add --no-cache zim-tools && \
+    rm -rf '/usr/share/zoneinfo'
 COPY --from=prefinal /output/ /
-# WORKDIR /homelab
-ENV GF_LOG_LEVEL="error" \
-    GF_PLUGINS_PREINSTALL="" \
-    GF_SECURITY_ADMIN_PASSWORD="" \
-    GF_SECURITY_ADMIN_USER="matej" \
-    GF_SECURITY_COOKIE_SAMESITE="strict" \
-    GF_SECURITY_COOKIE_SECURE="true" \
-    GF_SECURITY_DISABLE_GRAVATAR="true" \
-    HOME="/home/homelab" \
-    HOMELAB_CONTAINER_NAME="grafana" \
+ENV HOME="/home/homelab" \
+    HOMELAB_CONTAINER_NAME="kiwix" \
     HOMELAB_CONTAINER_VARIANT="default" \
     PATH="/usr/bin:/bin:${PATH}" \
     TZ="UTC"
@@ -131,6 +128,6 @@ LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.vendor="Matej Kosiarcik" \
     org.opencontainers.image.version="1.0.0"
 USER homelab
-HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{url: 'http://localhost:3000'}" ]
+HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{url: 'http://localhost:8080'}", "--endpoint", "{url: 'process:///xargs'}" ]
 ENTRYPOINT [ "/homelab/entrypoint" ]
 CMD []
