@@ -23,10 +23,8 @@
 
 ## After initial installation
 
-- Finish initial setup and create `matej` user
-- Configure basic settings
-- Create admin users: `homelab-viewer` and setup access token
-- Create non-admin users: `homelab-admin`, `homelab-test`, and `monika`
+- Finish the remaining onboarding steps
+- Create access tokens for `homelab-viewer` and `homelab-admin` required by other apps
 - Connect smart devices. Use these exact names and identifiers from the list of devices below.
 
 Devices:
