@@ -48,7 +48,7 @@ services:
     # Override:
     build:
       args:
-        SETUP_SCRIPT_DIR: speedtesttracker
+        SETUP_SCRIPT_DIR: speedtesttracker/app
     env_file:
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/app-setup.env
 

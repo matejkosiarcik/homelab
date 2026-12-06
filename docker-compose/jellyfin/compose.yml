@@ -34,7 +34,7 @@ services:
     # Override:
     build:
       args:
-        SETUP_SCRIPT_DIR: jellyfin
+        SETUP_SCRIPT_DIR: jellyfin/app
     volumes:
       - ${DOCKER_COMPOSE_APP_PATH}/app-data/app/data:/homelab/data:rw
 
