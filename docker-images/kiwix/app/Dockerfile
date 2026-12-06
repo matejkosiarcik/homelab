@@ -34,10 +34,10 @@ RUN mkdir -p '/output' && \
 
 FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS entrypoint_build
 USER root
-WORKDIR /workdir/kiwix/app/entrypoint
+WORKDIR /workdir/placeholder.d/placeholder.d/entrypoint
 RUN apk add --no-cache binutils file
 COPY ./docker-images/.shared/entrypoint-go/ /workdir/.shared/entrypoint-go/
-COPY ./docker-images/kiwix/app/entrypoint/ /workdir/kiwix/app/entrypoint/
+COPY ./docker-images/kiwix/app/entrypoint/ /workdir/placeholder.d/placeholder.d/entrypoint/
 RUN --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     mkdir -p '/output' && \
     CGO_ENABLED='0' GOOS='linux' go build -ldflags='-s -w -buildid=' -installsuffix cgo -o '/output/entrypoint' -buildvcs=false -trimpath '.' && \
