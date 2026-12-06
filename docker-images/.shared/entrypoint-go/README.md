@@ -34,6 +34,8 @@ into the Docker build stage with their relative paths intact, as in `docker-imag
   does not follow redirects. TLS verification is skipped only when explicitly requested.
 - `httpcheck.Check(client, request)` executes an HTTP request, rejects status codes of 400 or higher, and consumes the
   response body. Configure authentication, timeouts, redirects, and TLS on the request or client as needed.
+- `endpoint.TCPAddress(url, secureScheme, defaultPort, securePort)` extracts the host and port for a TCP readiness
+  probe without including URL credentials, using the supplied default ports when the URL omits one.
 - `healthcheck.Check(ctx, quiet, endpoints...)` runs the existing healthcheck executable for endpoints requiring its
   database, TLS, or other specialized checks. The executable must be present in the final image.
 - `healthcheck.Until(ctx, interval, quiet, endpoints...)` retries the same checks until they succeed or the context
