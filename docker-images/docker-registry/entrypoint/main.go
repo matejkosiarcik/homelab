@@ -31,7 +31,7 @@ func run() error {
 
 	// log INFO 'Waiting for Redis to be available'
 	// if ! timeout 90s sh -c '
-	//     until healthcheck --endpoint "${1}" >/dev/null 2>&1; do
+	//     until healthcheck --endpoint "${1}" >"/dev/null" 2>&1; do
 	//         sleep 1
 	//     done
 	// ' sh '{url: "redis://redis", password: "${REDIS_PASSWORD}"}'; then

@@ -24,7 +24,7 @@ log() {
 log INFO 'Waiting for AdventureLog backend'
 # shellcheck disable=SC2016
 if ! timeout 30s sh -c '
-    until healthcheck --endpoint "${1}" >/dev/null 2>&1; do
+    until healthcheck --endpoint "${1}" >"/dev/null" 2>&1; do
         sleep 1
     done
 ' sh '{url: "${PUBLIC_SERVER_URL}"}'; then

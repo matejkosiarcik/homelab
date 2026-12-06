@@ -30,7 +30,7 @@ check_volume_directory 'rw' '/data'
 log INFO 'Waiting for Docker API through SockGuard'
 # shellcheck disable=SC2016
 if ! timeout 90s sh -c '
-    until healthcheck --endpoint "${1}" >/dev/null 2>&1; do
+    until healthcheck --endpoint "${1}" >"/dev/null" 2>&1; do
         sleep 1
     done
 ' sh '{url: "https://docker-sockguard:2375/_ping", body: "OK", tlsServerCACert: "/homelab/tls-certs/client/docker-sockguard/ca.pem", tlsClientCert: "/homelab/tls-certs/client/docker-sockguard/cert.pem", tlsClientKey: "/homelab/tls-certs/client/docker-sockguard/key.pem"}'; then

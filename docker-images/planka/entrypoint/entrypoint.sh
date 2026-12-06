@@ -33,7 +33,7 @@ export DATABASE_URL
 log INFO 'Waiting for PostgreSQL'
 # shellcheck disable=SC2016
 if ! timeout 90s sh -c '
-    until healthcheck --endpoint "${1}" >/dev/null 2>&1; do
+    until healthcheck --endpoint "${1}" >"/dev/null" 2>&1; do
         sleep 1
     done
 ' sh '{url: "postgres://postgres/database", username: "postgres", password: "${DATABASE_PASSWORD}", tlsServerCACert: "/homelab/certs/postgres.crt", tlsClientCert: "/homelab/certs/postgres-client.crt", tlsClientKey: "/homelab/certs/postgres-client.key"}'; then

@@ -26,7 +26,7 @@ func run() error {
 
 	// printf '%s\n' 'Waiting for PostgreSQL' >&2
 	// if ! timeout 90s sh -c '
-	//     until healthcheck --endpoint "${1}" >/dev/null 2>&1; do
+	//     until healthcheck --endpoint "${1}" >"/dev/null" 2>&1; do
 	//         sleep 1
 	//     done
 	// ' sh '{url: "postgres://${RP_PROBE_ADDRESS}", username: "${RP_DB_USER}", password: "${RP_DB_PASS}", tlsServerCACert: "/homelab/certs/postgres.crt", tlsClientCert: "/homelab/certs/postgres-client.crt", tlsClientKey: "/homelab/certs/postgres-client.key"}'; then
@@ -45,7 +45,7 @@ func run() error {
 
 	// printf '%s\n' 'Waiting for RabbitMQ' >&2
 	// if ! timeout 180s sh -c '
-	//     until healthcheck --endpoint "${1}" --endpoint "${2}" >/dev/null 2>&1; do
+	//     until healthcheck --endpoint "${1}" --endpoint "${2}" >"/dev/null" 2>&1; do
 	//         sleep 1
 	//     done
 	// ' sh '{url: "tcp://${RP_AMQP_HOST}:${RP_AMQP_PORT}"}' '{url: "http://${RP_AMQP_HOST}:${RP_AMQP_APIPORT}/api/overview", basicAuthUsername: "${RP_AMQP_APIUSER}", basicAuthPassword: "${RP_AMQP_APIPASS}"}'; then
@@ -64,7 +64,7 @@ func run() error {
 
 	// printf '%s\n' 'Waiting for ReportPortal jobs' >&2
 	// if ! timeout 180s sh -c '
-	//     until healthcheck --endpoint "${1}" >/dev/null 2>&1; do
+	//     until healthcheck --endpoint "${1}" >"/dev/null" 2>&1; do
 	//         sleep 1
 	//     done
 	// ' sh '{url: "${RP_JOBS_BASEURL}/health"}'; then

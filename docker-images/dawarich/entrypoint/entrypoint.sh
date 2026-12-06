@@ -37,7 +37,7 @@ export REDIS_URL
 log INFO 'Waiting for PostgreSQL and Redis'
 # shellcheck disable=SC2016
 if ! timeout 90s sh -c '
-    until healthcheck --endpoint "${1}" --endpoint "${2}" >/dev/null 2>&1; do
+    until healthcheck --endpoint "${1}" --endpoint "${2}" >"/dev/null" 2>&1; do
         sleep 1
     done
 ' sh '{url: "postgres://${DATABASE_HOST}:${DATABASE_PORT}/${DATABASE_NAME}", username: "${DATABASE_USERNAME}", password: "${DATABASE_PASSWORD}", tlsServerCACert: "/homelab/certs/postgres.crt", tlsClientCert: "/homelab/certs/postgres-client.crt", tlsClientKey: "/homelab/certs/postgres-client.key"}' '{url: "redis://redis", password: "${REDIS_PASSWORD}"}'; then

@@ -14,7 +14,7 @@ import (
 func run() error {
 	// log INFO 'Waiting for AdventureLog backend'
 	// if ! timeout 300s sh -c '
-	//     until healthcheck --endpoint "${1}" >/dev/null 2>&1; do
+	//     until healthcheck --endpoint "${1}" >"/dev/null" 2>&1; do
 	//         sleep 1
 	//     done
 	// ' sh '{url: "${PUBLIC_SERVER_URL}"}'; then

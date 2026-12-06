@@ -21,7 +21,7 @@ if [ -n "${PLAYWRIGHT_DRIVER_URL:-}" ]; then
     printf '%s\n' 'Waiting for Playwright browser' >&2
     # shellcheck disable=SC2016
     if ! timeout 90s sh -c '
-        until healthcheck --endpoint "${1}" >/dev/null 2>&1; do
+        until healthcheck --endpoint "${1}" >"/dev/null" 2>&1; do
             sleep 1
         done
     ' sh '{url: "tcp://${PLAYWRIGHT_PROBE_ADDRESS}"}'; then

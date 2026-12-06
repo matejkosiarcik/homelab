@@ -30,7 +30,7 @@ func run() error {
 	//     export PLAYWRIGHT_PROBE_ADDRESS
 	//     printf '%s\n' 'Waiting for Playwright browser' >&2
 	//     if ! timeout 90s sh -c '
-	//         until healthcheck --endpoint "${1}" >/dev/null 2>&1; do
+	//         until healthcheck --endpoint "${1}" >"/dev/null" 2>&1; do
 	//             sleep 1
 	//         done
 	//     ' sh '{url: "tcp://${PLAYWRIGHT_PROBE_ADDRESS}"}'; then

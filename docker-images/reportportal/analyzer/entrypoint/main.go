@@ -15,7 +15,7 @@ import (
 func run() error {
 	// log INFO 'Waiting for OpenSearch'
 	// if ! timeout 90s sh -c '
-	//     until healthcheck --endpoint "${1}" >/dev/null 2>&1; do
+	//     until healthcheck --endpoint "${1}" >"/dev/null" 2>&1; do
 	//         sleep 1
 	//     done
 	// ' sh '{url: "${ES_HOSTS}", basicAuthUsername: "${ES_USER:-}", basicAuthPassword: "${ES_PASSWORD:-}"}'; then
@@ -59,7 +59,7 @@ func run() error {
 
 	// log INFO 'Waiting for RabbitMQ'
 	// if ! timeout 180s sh -c '
-	//     until healthcheck --endpoint "${1}" >/dev/null 2>&1; do
+	//     until healthcheck --endpoint "${1}" >"/dev/null" 2>&1; do
 	//         sleep 1
 	//     done
 	// ' sh '{url: "tcp://${AMQP_PROBE_ADDRESS}"}'; then
