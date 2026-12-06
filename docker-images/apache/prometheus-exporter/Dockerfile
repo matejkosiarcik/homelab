@@ -67,7 +67,7 @@ USER root
 WORKDIR /workdir/placeholder.d/placeholder.d/entrypoint
 RUN apk add --no-cache binutils file
 COPY ./docker-images/.shared/entrypoint-go/ /workdir/.shared/entrypoint-go/
-COPY ./docker-images/apache/prometheus-exporter/entrypoint/ /workdir/placeholder.d/placeholder.d/entrypoint/
+COPY ./docker-images/apache/prometheus-exporter/entrypoint/main.go ./docker-images/apache/prometheus-exporter/entrypoint/go.mod ./docker-images/apache/prometheus-exporter/entrypoint/go.sum /workdir/placeholder.d/placeholder.d/entrypoint/
 RUN --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     mkdir -p '/output' && \
     CGO_ENABLED='0' GOOS='linux' go build -ldflags='-s -w -buildid=' -installsuffix cgo -o '/output/entrypoint' -buildvcs=false -trimpath '.' && \

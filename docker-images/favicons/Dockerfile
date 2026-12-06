@@ -91,7 +91,7 @@ USER root
 WORKDIR /workdir/placeholder.d/placeholder.d/entrypoint
 RUN apk add --no-cache binutils file
 COPY ./docker-images/.shared/entrypoint-go/ /workdir/.shared/entrypoint-go/
-COPY ./docker-images/favicons/entrypoint/ /workdir/placeholder.d/placeholder.d/entrypoint/
+COPY ./docker-images/favicons/entrypoint/main.go ./docker-images/favicons/entrypoint/go.mod ./docker-images/favicons/entrypoint/go.sum /workdir/placeholder.d/placeholder.d/entrypoint/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     go mod edit -replace=homelab/entrypointutils=../../../.shared/entrypoint-go && \
