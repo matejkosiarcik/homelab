@@ -30,7 +30,7 @@ func run() error {
 	client.Transport.(*http.Transport).Proxy = nil
 	defer client.CloseIdleConnections()
 	if err := wait.Until(ctx, time.Second, func(ctx context.Context) error {
-		request, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://app:8000/", nil)
+		request, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://app:8000/status", nil)
 		if err != nil {
 			return err
 		}
