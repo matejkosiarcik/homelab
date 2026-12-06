@@ -9,7 +9,7 @@ services:
       service: app
     # Override:
     build:
-      dockerfile: ./docker-images/nodeexporter/Dockerfile
+      dockerfile: ./docker-images/nodeexporter/app/Dockerfile
     # cap_add:
     #   - SYS_TIME
     pid: host

@@ -9,7 +9,7 @@ services:
       service: app
     # Override:
     build:
-      dockerfile: ./docker-images/speedtesttracker/Dockerfile
+      dockerfile: ./docker-images/speedtesttracker/app/Dockerfile
     cap_add:
       - CHOWN # TODO: Remove
       - DAC_OVERRIDE # TODO: Remove

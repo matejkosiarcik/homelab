@@ -9,7 +9,7 @@ services:
       service: app
     # Override:
     build:
-      dockerfile: ./docker-images/renovatebot/Dockerfile
+      dockerfile: ./docker-images/renovatebot/app/Dockerfile
     env_file:
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/app.env
     networks: # Internet access required for accessing github/gitlab and package registries
@@ -72,7 +72,7 @@ services:
     # Override:
     build:
       args:
-        HOMELAB_COPY_PATH_1_SRC: "./docker-images/renovatebot/icons/"
+        HOMELAB_COPY_PATH_1_SRC: "./docker-images/renovatebot/app/icons/"
         HOMELAB_COPY_PATH_1_DEST: ""
 
   certificator:

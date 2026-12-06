@@ -9,7 +9,7 @@ services:
       service: app
     # Override:
     build:
-      dockerfile: ./docker-images/openwebui/Dockerfile
+      dockerfile: ./docker-images/openwebui/app/Dockerfile
     dns: # Use internal DNS
       - 10.1.12.6
       - 10.1.10.6

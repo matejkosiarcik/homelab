@@ -9,7 +9,7 @@ services:
       service: app
     # Override:
     build:
-      dockerfile: ./docker-images/prometheus/Dockerfile
+      dockerfile: ./docker-images/prometheus/app/Dockerfile
     dns: # Use internal DNS
       - 10.1.12.6
       - 10.1.10.6

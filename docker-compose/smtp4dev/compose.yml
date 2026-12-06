@@ -9,7 +9,7 @@ services:
       service: app
     # Override:
     build:
-      dockerfile: ./docker-images/smtp4dev/Dockerfile
+      dockerfile: ./docker-images/smtp4dev/app/Dockerfile
     dns: # Use blackhole DNS
       - 10.1.12.7
       - 10.1.10.7
