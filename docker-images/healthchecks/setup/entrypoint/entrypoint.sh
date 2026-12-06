@@ -27,7 +27,7 @@ if ! timeout 60s sh -c '
     until healthcheck --endpoint "${1}" >"/dev/null" 2>&1; do
         sleep 1
     done
-' sh "{url: 'http://app:8000', noRedirect: true, status: '200,400'}"; then
+' sh "{url: 'http://app:8000/api/v3/status', noRedirect: true, status: '200,400'}"; then
     log ERROR 'Healthchecks app did not become available within 60 seconds'
     exit 1
 fi
