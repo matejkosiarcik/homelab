@@ -54,3 +54,6 @@ Each app container image should abide by the following rules:
     - Only `apache` should bind to ports `80,443`, and proxy requests to the app. This allows flexibility in
       conditionally proxying requests to different upstream containers given the request path, eg. proxy `/*` to app,
       but proxy `/metrics` into a dedicated prometheus-exporter container if the app does not have built-in support.
+- Secure communication:
+    - Enable and force HTTPS for inbound and outbound connections, and inside each app compose stack.
+    - Use mTLS for TCP connections, even inside the compose stack.
