@@ -9,7 +9,7 @@ services:
       service: app
     # Override:
     build:
-      dockerfile: ./docker-images/donetick/Dockerfile
+      dockerfile: ./docker-images/donetick/app/Dockerfile
     env_file:
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/app.env
     volumes:

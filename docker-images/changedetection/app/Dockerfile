@@ -34,12 +34,11 @@ RUN mkdir -p '/output' && \
 
 FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS entrypoint_build
 USER root
-WORKDIR /workdir/docker-images/adventurelog/frontend/entrypoint
+WORKDIR /workdir/docker-images/changedetection/app/entrypoint
 RUN apk add --no-cache binutils file
 COPY ./docker-images/.shared/entrypoint-go/ /workdir/docker-images/.shared/entrypoint-go/
-COPY ./docker-images/adventurelog/frontend/entrypoint/ /workdir/docker-images/adventurelog/frontend/entrypoint/
-RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
-    --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
+COPY ./docker-images/changedetection/app/entrypoint/ /workdir/docker-images/changedetection/app/entrypoint/
+RUN --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     mkdir -p '/output' && \
     CGO_ENABLED='0' GOOS='linux' go build -ldflags='-s -w -buildid=' -installsuffix cgo -o '/output/entrypoint' -buildvcs=false -trimpath '.' && \
     strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/output/entrypoint' && \
@@ -79,6 +78,7 @@ COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /etc/
 COPY --from=user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /etc/
 COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/
+COPY --from=entrypoint_build --chown=homelab:homelab --chmod=0100 /output/entrypoint /homelab/
 
 FROM scratch AS prefinal
 USER root
@@ -100,17 +100,17 @@ COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 
 ### Final ###
 
-FROM ghcr.io/seanmorley15/adventurelog-frontend:v0.14.0@sha256:f3f4642d8d09ebd04e23d54aa61f5892a5d6e20bd4285e34e1b761ee4935d23e AS final
+FROM dgtlmoon/changedetection.io:0.71.1@sha256:abac7e59b7dd891e25b4f9aba264335fc382c4bfd0fea57c33b0aca336784351 AS final
 USER root
 RUN rm -rf '/usr/share/zoneinfo'
 COPY --from=prefinal /output/ /
-COPY --from=entrypoint_build --chown=homelab:homelab --chmod=0100 /output/entrypoint /homelab/entrypoint
-ENV BODY_SIZE_LIMIT="Infinity" \
+ENV FETCH_WORKERS="4" \
     HOME="/home/homelab" \
-    HOMELAB_CONTAINER_NAME="adventurelog" \
+    HOMELAB_CONTAINER_NAME="changedetection" \
     HOMELAB_CONTAINER_VARIANT="default" \
+    LOGGER_LEVEL="WARNING" \
     PATH="/usr/bin:/bin:${PATH}" \
-    PUBLIC_SERVER_URL="http://app-backend:8000" \
+    PLAYWRIGHT_DRIVER_URL="ws://sockpuppetbrowser:3000" \
     TZ="UTC"
 ARG HOMELAB_APP_FULLNAME="placeholder" \
     HOMELAB_APP_SHORTNAME="placeholder" \
@@ -126,6 +126,6 @@ LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.vendor="Matej Kosiarcik" \
     org.opencontainers.image.version="1.0.0"
 USER homelab
-HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{url: 'http://localhost:3000'}" ]
+HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{url: 'http://localhost:5000'}" ]
 ENTRYPOINT [ "/homelab/entrypoint" ]
 CMD []

@@ -1,7 +1,7 @@
 # Go entrypoint helpers
 
 Each entrypoint has its own Go module and references this module using a local `replace` directive. Copy both modules
-into the Docker build stage with their relative paths intact, as in `docker-images/crossroad/Dockerfile`.
+into the Docker build stage with their relative paths intact, as in `docker-images/crossroad/app/Dockerfile`.
 
 - `logging.Info(message)` and `logging.Error(message)` write UTC timestamps, levels, and messages to stderr. Each line
   of a multiline message gets the same timestamp and level.

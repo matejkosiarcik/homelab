@@ -174,44 +174,44 @@ convert_image_full "${input_dir}/prebuild/unbound-blackhole.png" "${output_dir}/
 
 ### Crossroad ###
 
-output_dir="$(git rev-parse --show-toplevel)/docker-images/crossroad/icons/dockerstats"
+output_dir="$(git rev-parse --show-toplevel)/docker-images/crossroad/app/icons/dockerstats"
 prepare_output_dir "${output_dir}"
 convert_image_full "${input_dir}/prebuild/dockerstats.png" "${output_dir}/dockerstats.png"
 
-output_dir="$(git rev-parse --show-toplevel)/docker-images/crossroad/icons/dozzleagent"
+output_dir="$(git rev-parse --show-toplevel)/docker-images/crossroad/app/icons/dozzleagent"
 prepare_output_dir "${output_dir}"
 convert_image_full "${input_dir}/prebuild/dozzleagent.png" "${output_dir}/dozzleagent.png"
 
-output_dir="$(git rev-parse --show-toplevel)/docker-images/crossroad/icons/gatus"
+output_dir="$(git rev-parse --show-toplevel)/docker-images/crossroad/app/icons/gatus"
 prepare_output_dir "${output_dir}"
 convert_image_full "${input_dir}/other/gatus.png" "${output_dir}/gatus.png"
 
-output_dir="$(git rev-parse --show-toplevel)/docker-images/crossroad/icons/kiwix"
+output_dir="$(git rev-parse --show-toplevel)/docker-images/crossroad/app/icons/kiwix"
 prepare_output_dir "${output_dir}"
 convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/svg/kiwix.svg" "${output_dir}/kiwix.png"
 
-output_dir="$(git rev-parse --show-toplevel)/docker-images/crossroad/icons/nodeexporter"
+output_dir="$(git rev-parse --show-toplevel)/docker-images/crossroad/app/icons/nodeexporter"
 prepare_output_dir "${output_dir}"
 convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/svg/prometheus-node-exporter.svg" "${output_dir}/nodeexporter.png"
 
-output_dir="$(git rev-parse --show-toplevel)/docker-images/crossroad/icons/pihole"
+output_dir="$(git rev-parse --show-toplevel)/docker-images/crossroad/app/icons/pihole"
 prepare_output_dir "${output_dir}"
 convert_image_full "${input_dir}/gitman-repositories/organizr/plugins/images/tabs/pihole.png" "${output_dir}/pihole.png"
 
-output_dir="$(git rev-parse --show-toplevel)/docker-images/crossroad/icons/placeholder"
+output_dir="$(git rev-parse --show-toplevel)/docker-images/crossroad/app/icons/placeholder"
 prepare_output_dir "${output_dir}"
 convert_image_full "${input_dir}/gitman-repositories/kubernetes-community/icons/svg/resources/unlabeled/ns.svg" "${output_dir}/placeholder.png"
 
-output_dir="$(git rev-parse --show-toplevel)/docker-images/crossroad/icons/vnc"
+output_dir="$(git rev-parse --show-toplevel)/docker-images/crossroad/app/icons/vnc"
 prepare_output_dir "${output_dir}"
 convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/svg/novnc.svg" "${output_dir}/vnc.png"
 
-output_dir="$(git rev-parse --show-toplevel)/docker-images/crossroad/icons/unbound"
+output_dir="$(git rev-parse --show-toplevel)/docker-images/crossroad/app/icons/unbound"
 prepare_output_dir "${output_dir}"
 convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/svg/unbound.svg" "${output_dir}/unbound.png"
 convert_image_full "${input_dir}/prebuild/unbound-blackhole.png" "${output_dir}/unbound-blackhole.png"
 
-output_dir="$(git rev-parse --show-toplevel)/docker-images/crossroad/icons/uptimekuma"
+output_dir="$(git rev-parse --show-toplevel)/docker-images/crossroad/app/icons/uptimekuma"
 prepare_output_dir "${output_dir}"
 convert_image_full "${input_dir}/gitman-repositories/homer-icons/svg/uptime-kuma.svg" "${output_dir}/uptimekuma.png"
 

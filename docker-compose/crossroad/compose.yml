@@ -9,7 +9,7 @@ services:
       service: app
     # Override:
     build:
-      dockerfile: ./docker-images/crossroad/Dockerfile
+      dockerfile: ./docker-images/crossroad/app/Dockerfile
       args:
         CROSSROAD_TYPE: ${DOCKER_COMPOSE_CROSSROAD_TYPE}
     dns: # Use internal DNS

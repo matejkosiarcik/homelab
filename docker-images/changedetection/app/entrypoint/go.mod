@@ -1,4 +1,4 @@
-module homelab/adventurelog-frontend-entrypoint
+module homelab/changedetection-entrypoint
 
 go 1.27.4
 

@@ -17,22 +17,7 @@ RUN sh '/workdir/create-user.sh' && \
     pwconv && \
     passwd --lock homelab
 
-### BusyBox, empty directory, and empty file ###
-
-FROM busybox:1.38.0-uclibc@sha256:b2e35951f72501f6a99f1bf45bcfe6d4795be08c518c2f97d0ed2fe776958a3b AS busybox_source
-USER root
-WORKDIR /workdir
-RUN mkdir -p '/output/bin' && \
-    cp -a '/bin/busybox' '/output/bin/' && \
-    find '/output/bin' -type f -exec chmod 0111 {} \;
-
-FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS busybox
-USER root
-WORKDIR /workdir
-RUN apk add --no-cache --no-progress file binutils
-COPY --from=busybox_source /output/bin/ /output/bin/
-COPY ./docker-images/.shared/build-utils/validate-executable.sh /workdir/
-RUN find '/output/bin' -type f \( -exec sh '/workdir/validate-executable.sh' {} \; -o -exec false {} + \)
+### Empty directory and empty file ###
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_dir
 USER root
@@ -49,10 +34,10 @@ RUN mkdir -p '/output' && \
 
 FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS entrypoint_build
 USER root
-WORKDIR /workdir/docker-images/actualbudget/entrypoint
+WORKDIR /workdir/docker-images/donetick/app/entrypoint
 RUN apk add --no-cache binutils file
 COPY ./docker-images/.shared/entrypoint-go/ /workdir/docker-images/.shared/entrypoint-go/
-COPY ./docker-images/actualbudget/entrypoint/ /workdir/docker-images/actualbudget/entrypoint/
+COPY ./docker-images/donetick/app/entrypoint/ /workdir/docker-images/donetick/app/entrypoint/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     mkdir -p '/output' && \
@@ -85,14 +70,6 @@ RUN apk add --no-cache tzdata && \
     cp -L '/usr/share/zoneinfo/Etc/UTC' '/usr/share/zoneinfo/Etc/GMT' '/output/usr/share/zoneinfo/Etc/' && \
     cp -L '/usr/share/zoneinfo/Europe/Bratislava' '/usr/share/zoneinfo/Europe/Prague' '/output/usr/share/zoneinfo/Europe/'
 
-### App ###
-
-FROM actualbudget/actual-server:26.12.0@sha256:8d54b6672b0f006b24280899baa16feb84f68b4e79b14040aaaed4227ebe3316 AS actualbudget_app
-USER root
-WORKDIR /workdir
-RUN mkdir -p '/output/app' && \
-    cp -a '/app/.' '/output/app/'
-
 ### Prefinal ###
 
 FROM scratch AS homelab_dir
@@ -102,8 +79,6 @@ COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /etc/
 COPY --from=user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /etc/
 COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/
-COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/app/
-COPY --from=actualbudget_app --chown=homelab:homelab /output/app/ /homelab/app/
 
 FROM scratch AS prefinal
 USER root
@@ -125,20 +100,21 @@ COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 
 ### Final ###
 
-FROM gcr.io/distroless/nodejs26-debian13:latest@sha256:f85ef9442fcc1358b379e2dd37e1514e08f02cf3df92bb3f87be946c05507b0b AS final
+FROM donetick/donetick:v0.1.76-beta.12@sha256:d609fe30e66a6fadb72e8880d7f10e53f474bead84882ed63addb6d377c27a5e AS final
 USER root
-RUN --mount=type=bind,from=busybox,source=/output/bin/busybox,target=/tmp/busybox,readonly \
-    ["/tmp/busybox", "rm", "-rf", "/usr/share/zoneinfo"]
+RUN rm -rf '/usr/share/zoneinfo'
 COPY --from=prefinal /output/ /
 COPY --from=entrypoint_build --chown=homelab:homelab --chmod=0100 /output/entrypoint /homelab/entrypoint
-ENV ACTUAL_DATA_DIR="/homelab/data" \
-    ERR_ERL_UNEXPECTED_X_FORWARDED_FOR="false" \
+ENV DONETICK_DISABLE_SIGNUP="true" \
+    DT_ENV="selfhosted" \
+    DT_IS_USER_CREATION_DISABLED="true" \
+    DT_JWT_SECRET="" \
+    DT_SQLITE_PATH="/data/donetick.db" \
     HOME="/home/homelab" \
-    HOMELAB_CONTAINER_NAME="actualbudget" \
+    HOMELAB_CONTAINER_NAME="donetick" \
     HOMELAB_CONTAINER_VARIANT="default" \
-    PATH="/nodejs/bin:/usr/bin:/bin:${PATH}" \
+    PATH="/usr/bin:/bin:${PATH}" \
     TZ="UTC"
-WORKDIR /homelab/app
 ARG HOMELAB_APP_FULLNAME="placeholder" \
     HOMELAB_APP_SHORTNAME="placeholder" \
     LABEL_REVISION="unknown"
@@ -153,6 +129,6 @@ LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.vendor="Matej Kosiarcik" \
     org.opencontainers.image.version="1.0.0"
 USER homelab
-HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{url: 'http://localhost:5006'}" ]
+HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{url: 'http://localhost:2021'}" ]
 ENTRYPOINT [ "/homelab/entrypoint" ]
 CMD []

@@ -9,7 +9,7 @@ services:
       service: app
     # Override:
     build:
-      dockerfile: ./docker-images/actualbudget/Dockerfile
+      dockerfile: ./docker-images/actualbudget/app/Dockerfile
     init: false
     volumes:
       - ${DOCKER_COMPOSE_APP_PATH}/app-data/app/data:/homelab/data:rw

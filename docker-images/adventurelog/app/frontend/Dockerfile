@@ -34,10 +34,10 @@ RUN mkdir -p '/output' && \
 
 FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS entrypoint_build
 USER root
-WORKDIR /workdir/docker-images/donetick/entrypoint
+WORKDIR /workdir/docker-images/adventurelog/app/frontend/entrypoint
 RUN apk add --no-cache binutils file
 COPY ./docker-images/.shared/entrypoint-go/ /workdir/docker-images/.shared/entrypoint-go/
-COPY ./docker-images/donetick/entrypoint/ /workdir/docker-images/donetick/entrypoint/
+COPY ./docker-images/adventurelog/app/frontend/entrypoint/ /workdir/docker-images/adventurelog/app/frontend/entrypoint/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     mkdir -p '/output' && \
@@ -100,20 +100,17 @@ COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 
 ### Final ###
 
-FROM donetick/donetick:v0.1.76-beta.12@sha256:d609fe30e66a6fadb72e8880d7f10e53f474bead84882ed63addb6d377c27a5e AS final
+FROM ghcr.io/seanmorley15/adventurelog-frontend:v0.14.0@sha256:f3f4642d8d09ebd04e23d54aa61f5892a5d6e20bd4285e34e1b761ee4935d23e AS final
 USER root
 RUN rm -rf '/usr/share/zoneinfo'
 COPY --from=prefinal /output/ /
 COPY --from=entrypoint_build --chown=homelab:homelab --chmod=0100 /output/entrypoint /homelab/entrypoint
-ENV DONETICK_DISABLE_SIGNUP="true" \
-    DT_ENV="selfhosted" \
-    DT_IS_USER_CREATION_DISABLED="true" \
-    DT_JWT_SECRET="" \
-    DT_SQLITE_PATH="/data/donetick.db" \
+ENV BODY_SIZE_LIMIT="Infinity" \
     HOME="/home/homelab" \
-    HOMELAB_CONTAINER_NAME="donetick" \
+    HOMELAB_CONTAINER_NAME="adventurelog" \
     HOMELAB_CONTAINER_VARIANT="default" \
     PATH="/usr/bin:/bin:${PATH}" \
+    PUBLIC_SERVER_URL="http://app-backend:8000" \
     TZ="UTC"
 ARG HOMELAB_APP_FULLNAME="placeholder" \
     HOMELAB_APP_SHORTNAME="placeholder" \
@@ -129,6 +126,6 @@ LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.vendor="Matej Kosiarcik" \
     org.opencontainers.image.version="1.0.0"
 USER homelab
-HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{url: 'http://localhost:2021'}" ]
+HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{url: 'http://localhost:3000'}" ]
 ENTRYPOINT [ "/homelab/entrypoint" ]
 CMD []

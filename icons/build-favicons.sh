@@ -144,7 +144,7 @@ rm -f "${tmpdir}/renovatebot-16.png" "${tmpdir}/renovatebot-32.png"
 
 ## Crossroad ##
 
-output_dir="$(git rev-parse --show-toplevel)/docker-images/crossroad/favicon"
+output_dir="$(git rev-parse --show-toplevel)/docker-images/crossroad/app/favicon"
 prepare_output_dir "${output_dir}"
 convert_image_full "${tmpdir}/other/crossroads.svg" "${output_dir}/favicon.png"
 convert_image_draft 'magick -background none INPUT_FILE -resize 16x16 -density 1200 OUTPUT_FILE' "${tmpdir}/other/crossroads.svg" "${tmpdir}/crossroad-favicon-16.png"

@@ -50,6 +50,25 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_gitconfig
 RUN mkdir -p '/output' && \
     cp -a '/root/.gitconfig' '/output/.gitconfig'
 
+FROM node:26.14.0-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 AS npmconfig
+USER root
+WORKDIR /workdir
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_npmconfig_aptcache \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_npmconfig_aptlibcache \
+    apt-get update -qq && \
+    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
+        ca-certificates curl >'/dev/null' && \
+    rm -rf /var/lib/apt/lists/* && \
+    touch '/root/.npmrc'
+# TODO: Re-enable cache below:
+# COPY ./docker-images/.shared/anticache.txt /workdir/
+# RUN touch '/root/.npmrc' && \
+#     { curl --fail --silent https://npmcache.matejhome.com || exit 0; } && \
+#     npm config set proxy https://npmcache.matejhome.com && \
+#     npm config set https-proxy https://npmcache.matejhome.com
+RUN mkdir -p '/output' && \
+    cp -a '/root/.npmrc' '/output/.npmrc'
+
 ### Dependencies ###
 
 FROM python:3.15.2-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e AS gitman
@@ -106,11 +125,12 @@ RUN sh './validate-executable.sh' '/output/supercronic'
 
 FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS entrypoint_build
 USER root
-WORKDIR /workdir/docker-images/adventurelog/backend/entrypoint
+WORKDIR /workdir/docker-images/.shared/cron-utils/entrypoint
 RUN apk add --no-cache binutils file
 COPY ./docker-images/.shared/entrypoint-go/ /workdir/docker-images/.shared/entrypoint-go/
-COPY ./docker-images/adventurelog/backend/entrypoint/ /workdir/docker-images/adventurelog/backend/entrypoint/
-RUN --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
+COPY ./docker-images/.shared/cron-utils/entrypoint/ /workdir/docker-images/.shared/cron-utils/entrypoint/
+RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
+    --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     mkdir -p '/output' && \
     CGO_ENABLED='0' GOOS='linux' go build -ldflags='-s -w -buildid=' -installsuffix cgo -o '/output/entrypoint' -buildvcs=false -trimpath '.' && \
     strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/output/entrypoint' && \
@@ -143,16 +163,21 @@ RUN apk add --no-cache tzdata && \
 
 ### App ###
 
-FROM ghcr.io/seanmorley15/adventurelog-backend:v0.14.0@sha256:741a11ab16f53de555149f9750178873dd75b5ff1cb189fc6d55b577f26fbdc6 AS adventurelog_backend
+FROM node:26.14.0-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 AS nodejs_main_build
 USER root
 WORKDIR /workdir
-RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_apache_user_setup_aptcache \
-    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_apache_user_setup_aptlibcache \
-    apt-get update -qq && \
-    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
-        moreutils && \
-    rm -rf /var/lib/apt/lists/* && \
-    sed -E 's~^command=/usr/sbin/cron .+~command=supercronic /homelab/crontab.cron~' <'/etc/supervisor/conf.d/supervisord.conf' | sponge '/etc/supervisor/conf.d/supervisord.conf'
+COPY ./docker-images/data-optimization/app/package-lock.json ./docker-images/data-optimization/app/package.json /workdir/
+COPY --from=npmconfig /output/.npmrc /root/
+RUN --mount=type=cache,target=/root/.npm,sharing=shared,id=homelab_nodejs_npmcache \
+    NODE_OPTIONS=--dns-result-order=ipv4first npm ci --no-audit --no-fund --no-progress --no-save --loglevel=error --prefer-offline
+COPY ./docker-images/data-optimization/app/tsconfig.json /workdir/
+COPY ./docker-images/data-optimization/app/src/ /workdir/src/
+RUN npm run build && \
+    npx modclean --patterns default:safe --run --error-halt && \
+    npx node-prune && \
+    npm prune --production && \
+    mkdir -p '/output' && \
+    cp -a '/workdir/package.json' '/workdir/node_modules' '/workdir/dist' '/output/'
 
 ### Prefinal ###
 
@@ -163,8 +188,16 @@ COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /etc/
 COPY --from=user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /etc/
 COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/
-COPY --chown=homelab:homelab --chmod=0444 ./docker-images/adventurelog/backend/crontab.cron /homelab/
+COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/logs/
+COPY --from=nodejs_main_build --chown=homelab:homelab --chmod=0444 /output/package.json /homelab/
+COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/node_modules/
+COPY --from=nodejs_main_build --chown=homelab:homelab /output/node_modules/ /homelab/node_modules/
+COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/dist/
+COPY --from=nodejs_main_build --chown=homelab:homelab /output/dist/ /homelab/dist/
+COPY --chown=homelab:homelab --chmod=0555 ./docker-images/.shared/cron-utils/cron-wrapper.sh /homelab/
 COPY --from=entrypoint_build --chown=homelab:homelab --chmod=0100 /output/entrypoint /homelab/
+COPY --chown=homelab:homelab --chmod=0444 ./docker-images/data-optimization/app/crontab.cron /homelab/
+COPY --chown=homelab:homelab --chmod=0555 ./docker-images/data-optimization/app/main.sh /homelab/
 
 FROM scratch AS prefinal
 USER root
@@ -176,7 +209,6 @@ COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/etc/
 COPY --from=user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /output/etc/
 COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /output/etc/
 COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/home/
-COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/etc/supervisor/
 COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/share/zoneinfo/
 COPY --from=package_tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr/share/zoneinfo/
 COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/bin/
@@ -185,43 +217,25 @@ COPY --from=healthcheck_build --chown=0:0 --chmod=0111 /output/healthcheck /outp
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/home/homelab/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
-COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/etc/supervisor/conf.d/
-COPY --from=adventurelog_backend --chown=homelab:homelab /etc/supervisor/conf.d/ /output/etc/supervisor/conf.d/
 
 ### Final ###
 
-FROM ghcr.io/seanmorley15/adventurelog-backend:v0.14.0@sha256:741a11ab16f53de555149f9750178873dd75b5ff1cb189fc6d55b577f26fbdc6 AS final
+FROM node:26.14.0-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 AS final
 USER root
-RUN --mount=type=bind,from=prefinal,source=/etc/passwd,target=/etc/passwd,readonly \
-    --mount=type=bind,from=prefinal,source=/etc/group,target=/etc/group,readonly \
-    rm -rf '/usr/share/zoneinfo' && \
-    ln -sf '/run/supervisord.pid' '/code/supervisord.pid' && \
-    ln -sf '/run/supervisord.log' '/code/supervisord.log' && \
-    ln -sf '/run/scheduler.log' '/code/scheduler.log' && \
-    chown -R homelab:homelab '/code' '/var/log/nginx'
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_data_optimizer_final_aptcache \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_data_optimizer_final_aptlibcache \
+    apt-get update -qq && \
+    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
+        ghostscript imagemagick jq libreoffice && \
+    rm -rf /var/lib/apt/lists/* && \
+    rm -rf '/usr/share/zoneinfo'
 COPY --from=prefinal /output/ /
-ENV DEBUG="False" \
-    DISABLE_REGISTRATION="True" \
-    DJANGO_ADMIN_PASSWORD="" \
-    DJANGO_ADMIN_USERNAME="admin" \
-    EMAIL_BACKEND="email" \
-    EMAIL_HOST="smtp4dev.matejhome.com" \
-    EMAIL_PORT="25" \
-    EMAIL_USE_SSL="False" \
-    EMAIL_USE_TLS="False" \
-    HOME="/home/homelab" \
-    HOMELAB_CONTAINER_NAME="adventurelog" \
+WORKDIR /homelab
+ENV HOME="/home/homelab" \
+    HOMELAB_CONTAINER_NAME="homepage-widgets" \
     HOMELAB_CONTAINER_VARIANT="default" \
+    HOMELAB_CRON_SKIP_INITIAL="1" \
     PATH="/usr/bin:/bin:${PATH}" \
-    PGDATABASE="database" \
-    PGHOST="postgis" \
-    PGPASSWORD="" \
-    PGSSLCERT="/homelab/certs/postgres-client.crt" \
-    PGSSLKEY="/homelab/certs/postgres-client.key" \
-    PGSSLMODE="verify-full" \
-    PGSSLROOTCERT="/homelab/certs/postgres.crt" \
-    PGUSER="postgres" \
-    SECRET_KEY="" \
     TZ="UTC"
 ARG HOMELAB_APP_FULLNAME="placeholder" \
     HOMELAB_APP_SHORTNAME="placeholder" \
@@ -237,7 +251,6 @@ LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.vendor="Matej Kosiarcik" \
     org.opencontainers.image.version="1.0.0"
 USER homelab
-# Startup period a bit longer for initial migration - downloads stuff from github and sets up locations database
-HEALTHCHECK --interval=10s --start-period=3m --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{url: 'http://localhost:8000'}" ]
+HEALTHCHECK --interval=10s --start-period=10m --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{url: 'file:///homelab/tmpfs/status.txt', body: \"started\\n\"}", "--endpoint", "{url: 'process:///supercronic'}" ]
 ENTRYPOINT [ "/homelab/entrypoint" ]
 CMD []

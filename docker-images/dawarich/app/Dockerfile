@@ -34,11 +34,12 @@ RUN mkdir -p '/output' && \
 
 FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS entrypoint_build
 USER root
-WORKDIR /workdir/docker-images/changedetection/entrypoint
+WORKDIR /workdir/docker-images/dawarich/app/entrypoint
 RUN apk add --no-cache binutils file
 COPY ./docker-images/.shared/entrypoint-go/ /workdir/docker-images/.shared/entrypoint-go/
-COPY ./docker-images/changedetection/entrypoint/ /workdir/docker-images/changedetection/entrypoint/
-RUN --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
+COPY ./docker-images/dawarich/app/entrypoint/ /workdir/docker-images/dawarich/app/entrypoint/
+RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
+    --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     mkdir -p '/output' && \
     CGO_ENABLED='0' GOOS='linux' go build -ldflags='-s -w -buildid=' -installsuffix cgo -o '/output/entrypoint' -buildvcs=false -trimpath '.' && \
     strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/output/entrypoint' && \
@@ -63,11 +64,34 @@ RUN sh './validate-executable.sh' '/output/healthcheck'
 FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS package_tzdata
 USER root
 WORKDIR /workdir
+# NOTE: Dawarich requires full timezones info
 RUN apk add --no-cache tzdata && \
-    mkdir -p '/output/usr/share/zoneinfo/Etc' '/output/usr/share/zoneinfo/Europe' && \
-    cp -L '/usr/share/zoneinfo/UTC' '/usr/share/zoneinfo/GMT' '/usr/share/zoneinfo/CET' '/output/usr/share/zoneinfo/' && \
-    cp -L '/usr/share/zoneinfo/Etc/UTC' '/usr/share/zoneinfo/Etc/GMT' '/output/usr/share/zoneinfo/Etc/' && \
-    cp -L '/usr/share/zoneinfo/Europe/Bratislava' '/usr/share/zoneinfo/Europe/Prague' '/output/usr/share/zoneinfo/Europe/'
+    mkdir -p '/output/usr/share/zoneinfo' && \
+    cp -a '/usr/share/zoneinfo/.' '/output/usr/share/zoneinfo/'
+
+### App ###
+
+FROM freikin/dawarich:1.24.0@sha256:5634307e9c9a50abf86112dbda896ea20fc4116c51cf90e391b9c8633b563cf1 AS app
+USER root
+WORKDIR /workdir
+# hadolint ignore=DL3003
+RUN mkdir -p '/output/original/var/app/db' && \
+    cp -R '/var/app/db/.' '/output/original/var/app/db' && \
+    rm -rf '/var/app/db' && \
+    cd '/var/app' && \
+    (test -d '/var/app/vendor/bundle/ruby/4.0.0' || (printf 'Ruby directory not found.\n' >&2; exit 1)) && \
+    export PATH="/var/app/vendor/bundle/ruby/4.0.0/bin:${PATH}" && \
+    export BUNDLE_PATH="/var/app/vendor/bundle/ruby/4.0.0/gems" && \
+    bundle config set --local without 'test' && \
+    bundle config set --local with 'development' && \
+    bundle add 'prometheus_exporter' --skip-install && \
+    bundle install && \
+    bundle exec 'foreman' --version && \
+    bundle exec 'prometheus_exporter' --help >'/dev/null' && \
+    find './vendor/bundle/ruby' -path '*.*.*/cache/*.gem' -prune -exec rm -rf {} \; && \
+    rm -rf './tmp/cache' && \
+    mkdir -p '/output/var' && \
+    cp -a '/var/app' '/output/var/'
 
 ### Prefinal ###
 
@@ -78,6 +102,8 @@ COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /etc/
 COPY --from=user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /etc/
 COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/
+COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/original/
+COPY --from=app --chown=homelab:homelab /output/original/ /homelab/original/
 COPY --from=entrypoint_build --chown=homelab:homelab --chmod=0100 /output/entrypoint /homelab/
 
 FROM scratch AS prefinal
@@ -90,6 +116,7 @@ COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/etc/
 COPY --from=user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /output/etc/
 COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /output/etc/
 COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/home/
+COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/var/
 COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/share/zoneinfo/
 COPY --from=package_tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr/share/zoneinfo/
 COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/bin/
@@ -97,21 +124,49 @@ COPY --from=healthcheck_build --chown=0:0 --chmod=0111 /output/healthcheck /outp
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/home/homelab/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
+COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/var/app/
+COPY --from=app --chown=homelab:homelab /output/var/app/ /output/var/app/
 
 ### Final ###
 
-FROM dgtlmoon/changedetection.io:0.71.1@sha256:abac7e59b7dd891e25b4f9aba264335fc382c4bfd0fea57c33b0aca336784351 AS final
+FROM freikin/dawarich:1.24.0@sha256:5634307e9c9a50abf86112dbda896ea20fc4116c51cf90e391b9c8633b563cf1 AS final
 USER root
-RUN rm -rf '/usr/share/zoneinfo'
+RUN rm -rf '/usr/share/zoneinfo' '/var/app'
 COPY --from=prefinal /output/ /
-ENV FETCH_WORKERS="4" \
+ENV APPLICATION_HOSTS="localhost,::1,127.0.0.1" \
+    APPLICATION_PROTOCOL="http" \
+    BACKGROUND_PROCESSING_CONCURRENCY="1" \
+    BUNDLE_PATH="/var/app/vendor/bundle/ruby/4.0.0/gems" \
+    DATABASE_HOST="postgis" \
+    DATABASE_NAME="database" \
+    DATABASE_PASSWORD="" \
+    DATABASE_PORT="5432" \
+    DATABASE_USERNAME="postgres" \
+    DISABLE_TELEMETRY="true" \
     HOME="/home/homelab" \
-    HOMELAB_CONTAINER_NAME="changedetection" \
+    HOMELAB_CONTAINER_NAME="dawarich" \
     HOMELAB_CONTAINER_VARIANT="default" \
-    LOGGER_LEVEL="WARNING" \
-    PATH="/usr/bin:/bin:${PATH}" \
-    PLAYWRIGHT_DRIVER_URL="ws://sockpuppetbrowser:3000" \
-    TZ="UTC"
+    MIN_MINUTES_SPENT_IN_CITY="60" \
+    PATH="/usr/bin:/bin:/var/app/vendor/bundle/ruby/4.0.0/bin:${PATH}" \
+    PGSSLCERT="/homelab/certs/postgres-client.crt" \
+    PGSSLKEY="/homelab/certs/postgres-client.key" \
+    PGSSLMODE="verify-full" \
+    PGSSLROOTCERT="/homelab/certs/postgres.crt" \
+    PROMETHEUS_EXPORTER_ENABLED="true" \
+    PROMETHEUS_EXPORTER_HOST="0.0.0.0" \
+    PROMETHEUS_EXPORTER_PORT="9394" \
+    RAILS_ENV="production" \
+    RAILS_LOG_TO_STDOUT="true" \
+    REDIS_PASSWORD="" \
+    REDIS_URL="redis://redis:6379" \
+    SECRET_KEY_BASE="" \
+    SELF_HOSTED="true" \
+    SIDEKIQ_EMBEDDED="false" \
+    STORE_GEODATA="true" \
+    TIME_ZONE="Europe/Bratislava" \
+    TZ="UTC" \
+    WEB_CONCURRENCY="0" \
+    WEBUI_SECRET_KEY=""
 ARG HOMELAB_APP_FULLNAME="placeholder" \
     HOMELAB_APP_SHORTNAME="placeholder" \
     LABEL_REVISION="unknown"
@@ -126,6 +181,7 @@ LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.vendor="Matej Kosiarcik" \
     org.opencontainers.image.version="1.0.0"
 USER homelab
-HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{url: 'http://localhost:5000'}" ]
+# hadolint ignore=DL3025
+HEALTHCHECK --interval=10s --start-period=2m --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{url: 'http://localhost:3000/api/v1/health', bodyJSON: '.status == \"ok\"'}" ]
 ENTRYPOINT [ "/homelab/entrypoint" ]
 CMD []
