@@ -86,7 +86,7 @@ services:
       service: template
     # Override:
     build:
-      dockerfile: ./docker-images/apache/Dockerfile
+      dockerfile: ./docker-images/apache/app/Dockerfile
     container_name: ${DOCKER_COMPOSE_APP_SHORTNAME}-apache
     dns: # Use blackhole DNS
       - 10.1.12.7
@@ -111,7 +111,7 @@ services:
       service: template
     # Override:
     build:
-      dockerfile: ./docker-images/apache-prometheus-exporter/Dockerfile
+      dockerfile: ./docker-images/apache/prometheus-exporter/Dockerfile
     container_name: ${DOCKER_COMPOSE_APP_SHORTNAME}-apache-prometheus-exporter
     env_file:
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/apache-prometheus-exporter.env

@@ -9,7 +9,7 @@ services:
       service: app
     # Override:
     build:
-      dockerfile: ./docker-images/changedetection/Dockerfile
+      dockerfile: ./docker-images/changedetection/app/Dockerfile
     networks: # Internet access required for monitoring public websites
       - external-network
       - internal-network

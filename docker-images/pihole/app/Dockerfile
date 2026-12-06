@@ -43,10 +43,10 @@ RUN mkdir -p '/output' && \
 
 FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS entrypoint_build
 USER root
-WORKDIR /workdir/docker-images/pihole/app/entrypoint
+WORKDIR /workdir/placeholder.d/placeholder.d/entrypoint
 RUN apk add --no-cache binutils file
-COPY ./docker-images/.shared/entrypoint-go/ /workdir/docker-images/.shared/entrypoint-go/
-COPY ./docker-images/pihole/app/entrypoint/ /workdir/docker-images/pihole/app/entrypoint/
+COPY ./docker-images/.shared/entrypoint-go-utils/ /workdir/.shared/entrypoint-go-utils/
+COPY ./docker-images/pihole/app/entrypoint/main.go ./docker-images/pihole/app/entrypoint/go.mod ./docker-images/pihole/app/entrypoint/go.sum /workdir/placeholder.d/placeholder.d/entrypoint/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     mkdir -p '/output' && \
@@ -235,6 +235,6 @@ LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.vendor="Matej Kosiarcik" \
     org.opencontainers.image.version="1.0.0"
 USER homelab
-HEALTHCHECK --interval=10s --start-period=1m --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{url: 'http://localhost:80/admin'}", "--endpoint", "{url: 'https://localhost:443/admin', insecure: true, noRedirect: true}", "--endpoint", "{url: 'tcpl://localhost:53'}", "--endpoint", "{url: 'udpl://:53'}" ]
+HEALTHCHECK --interval=10s --start-period=1m --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{url: 'http://localhost:80/admin'}", "--endpoint", "{url: 'https://localhost:443/admin', insecure: true, noRedirect: true}", "--endpoint", "{url: 'tcpl://:53'}", "--endpoint", "{url: 'udpl://:53'}" ]
 ENTRYPOINT [ "/homelab/entrypoint" ]
 CMD []

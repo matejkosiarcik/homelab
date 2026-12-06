@@ -9,7 +9,7 @@ services:
       service: app
     # Override:
     build:
-      dockerfile: ./docker-images/ollama/Dockerfile
+      dockerfile: ./docker-images/ollama/app/Dockerfile
     volumes:
       - ${DOCKER_COMPOSE_APP_PATH}/app-data/app/data:/home/homelab/.ollama:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app/healthcheck:/homelab/logs/healthcheck:rw

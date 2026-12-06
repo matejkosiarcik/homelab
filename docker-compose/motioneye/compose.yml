@@ -9,7 +9,7 @@ services:
       service: app
     # Override:
     build:
-      dockerfile: ./docker-images/motioneye/Dockerfile
+      dockerfile: ./docker-images/motioneye/app/Dockerfile
     tmpfs:
       - /run:rw,async,noatime,nodiratime,nodev,noexec,nosuid,mode=1777,uid=${DOCKER_COMPOSE_UID},gid=${DOCKER_COMPOSE_GID} # TODO: Restrict the mode further
       - /var/log/motioneye:rw,async,noatime,nodiratime,nodev,noexec,nosuid,mode=1777,uid=${DOCKER_COMPOSE_UID},gid=${DOCKER_COMPOSE_GID} # TODO: Restrict the mode further

@@ -9,7 +9,7 @@ services:
       service: app
     # Override:
     build:
-      dockerfile: ./docker-images/dawarich/Dockerfile
+      dockerfile: ./docker-images/dawarich/app/Dockerfile
     container_name: ${DOCKER_COMPOSE_APP_SHORTNAME}-app-main
     env_file:
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/app.env
@@ -35,7 +35,7 @@ services:
       service: template
     # Override:
     build:
-      dockerfile: ./docker-images/dawarich/Dockerfile
+      dockerfile: ./docker-images/dawarich/app/Dockerfile
     container_name: ${DOCKER_COMPOSE_APP_SHORTNAME}-app-sidekiq
     env_file:
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/app.env

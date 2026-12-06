@@ -9,7 +9,7 @@ services:
       service: app
     # Override:
     build:
-      dockerfile: ./docker-images/tvheadend/Dockerfile
+      dockerfile: ./docker-images/tvheadend/app/Dockerfile
     dns: # Use blackhole DNS
       - 10.1.12.7
       - 10.1.10.7
