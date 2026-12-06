@@ -23,7 +23,7 @@ FROM busybox:1.38.0-uclibc@sha256:b2e35951f72501f6a99f1bf45bcfe6d4795be08c518c2f
 USER root
 WORKDIR /workdir
 RUN mkdir -p '/output/bin' && \
-    cp -a '/bin/busybox' '/bin/date' '/bin/sh' '/bin/mktemp' '/bin/rm' '/bin/sleep' '/bin/timeout' '/output/bin/' && \
+    cp -a '/bin/busybox' '/output/bin/' && \
     find '/output/bin' -type f -exec chmod 0111 {} \;
 
 FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS busybox
@@ -203,7 +203,6 @@ COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/home/
 COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/share/zoneinfo/
 COPY --from=package_tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr/share/zoneinfo/
 COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/bin/
-COPY --from=busybox --chown=0:0 /output/bin/ /output/usr/bin/
 COPY --from=stunnel_build --chown=0:0 --chmod=0111 /output/stunnel /output/usr/bin/stunnel
 COPY --from=healthcheck_build --chown=0:0 --chmod=0111 /output/healthcheck /output/usr/bin/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/home/homelab/

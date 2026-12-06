@@ -23,7 +23,7 @@ FROM busybox:1.38.0-uclibc@sha256:b2e35951f72501f6a99f1bf45bcfe6d4795be08c518c2f
 USER root
 WORKDIR /workdir
 RUN mkdir -p '/output/bin' && \
-    cp -a '/bin/busybox' '/bin/date' '/bin/grep' '/bin/sed' '/bin/sh' '/bin/mktemp' '/bin/rm' '/bin/sleep' '/bin/timeout' '/bin/wc' '/output/bin/' && \
+    cp -a '/bin/busybox' '/bin/date' '/bin/grep' '/bin/sed' '/bin/sh' '/bin/sleep' '/bin/timeout' '/bin/wc' '/output/bin/' && \
     find '/output/bin' -type f -exec chmod 0111 {} \;
 
 FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS busybox

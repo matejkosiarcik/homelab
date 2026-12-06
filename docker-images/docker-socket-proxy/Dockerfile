@@ -139,7 +139,7 @@ FROM linuxserver/socket-proxy:3.4.9@sha256:0d164a964d46a6981b97fd82809175f734872
 USER root
 WORKDIR /workdir
 RUN mkdir -p '/output/bin' '/output/lib' '/output/usr/bin' '/output/usr/lib' '/output/usr/sbin' && \
-    cp -a '/bin/busybox' '/bin/cat' '/bin/mkdir' '/bin/mktemp' '/bin/rm' '/bin/sed' '/bin/sh' '/bin/sleep' '/output/bin/' && \
+    cp -a '/bin/busybox' '/bin/cat' '/bin/mkdir' '/bin/sed' '/bin/sh' '/output/bin/' && \
     cp -a '/lib/ld-musl-'*'.so.'* '/lib/libc.musl-'*'.so.'* '/output/lib/' && \
     cp -a '/templates' '/output/' && \
     cp -a '/usr/sbin/haproxy' '/output/usr/bin/' && \
