@@ -97,10 +97,10 @@ RUN sh '/workdir/validate-executable.sh' '/output/stunnel'
 
 FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS entrypoint_build
 USER root
-WORKDIR /workdir/docker-images/docker-socket-proxy/entrypoint
+WORKDIR /workdir/docker-socket-proxy/entrypoint
 RUN apk add --no-cache binutils file
-COPY ./docker-images/.shared/entrypoint-go/ /workdir/docker-images/.shared/entrypoint-go/
-COPY ./docker-images/docker-socket-proxy/entrypoint/ /workdir/docker-images/docker-socket-proxy/entrypoint/
+COPY ./docker-images/.shared/entrypoint-go/ /workdir/.shared/entrypoint-go/
+COPY ./docker-images/docker-socket-proxy/entrypoint/ /workdir/docker-socket-proxy/entrypoint/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     mkdir -p '/output' && \

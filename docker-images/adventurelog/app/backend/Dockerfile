@@ -106,10 +106,10 @@ RUN sh './validate-executable.sh' '/output/supercronic'
 
 FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS entrypoint_build
 USER root
-WORKDIR /workdir/docker-images/adventurelog/app/backend/entrypoint
+WORKDIR /workdir/adventurelog/app/backend/entrypoint
 RUN apk add --no-cache binutils file
-COPY ./docker-images/.shared/entrypoint-go/ /workdir/docker-images/.shared/entrypoint-go/
-COPY ./docker-images/adventurelog/app/backend/entrypoint/ /workdir/docker-images/adventurelog/app/backend/entrypoint/
+COPY ./docker-images/.shared/entrypoint-go/ /workdir/.shared/entrypoint-go/
+COPY ./docker-images/adventurelog/app/backend/entrypoint/ /workdir/adventurelog/app/backend/entrypoint/
 RUN --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     mkdir -p '/output' && \
     CGO_ENABLED='0' GOOS='linux' go build -ldflags='-s -w -buildid=' -installsuffix cgo -o '/output/entrypoint' -buildvcs=false -trimpath '.' && \
