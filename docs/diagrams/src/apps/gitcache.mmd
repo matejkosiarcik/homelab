@@ -19,6 +19,7 @@ flowchart LR
         certificator("<div class='custom-node'><img src='../../../../icons/certificator.png' /><p>Certificator</p></div>")
         favicons("<div class='custom-node'><img src='../../../../icons/picture.png' /><p>Favicons</p></div>")
         postgres("<div class='custom-node'><img src='../../../../icons/postgres.png' /><p>Postgres</p></div>")
+        postgres_prometheus_exporter("<div class='custom-node'><img src='../../../../icons/postgres-prometheus-exporter.png' /><p>Postgres<br/>Prometheus<br/>exporter</p></div>")
         redis("<div class='custom-node'><img src='../../../../icons/redis.png' /><p>Redis</p></div>")
         redis_prometheus_exporter("<div class='custom-node'><img src='../../../../icons/redis-prometheus-exporter.png' /><p>Redis<br/>Prometheus<br/>exporter</p></div>")
         app("<div class='custom-node'><img src='../../../../icons/gitcache.png' /><p>Git Cache<br/>HTTP Server</p></div>")
@@ -27,6 +28,7 @@ flowchart LR
         inbound_interface -->|":80,443"| apache_proxy -->|"/*"| app
         apache_proxy -.-|"fs"| certificator
         apache_prometheus_exporter -.->|"/.apache/status"| apache_proxy -->|"/.apache/metrics"| apache_prometheus_exporter
+        apache_proxy -->|"/postgres/metrics"| postgres_prometheus_exporter -.->|"collect metrics"| postgres
         apache_proxy -->|"/redis/metrics"| redis_prometheus_exporter -.->|"collect metrics"| redis
         apache_proxy -->|"/favicon.{ico,png}"| favicons -.->|"Use"| app
         app -.->|"Store metadata"| redis

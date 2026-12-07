@@ -309,7 +309,9 @@ convert_image_full "${input_dir}/prebuild/rubygems-cloud.png" "${output_dir}/rub
 # Prometheus exporters
 convert_image_full "${input_dir}/prebuild/apache-prometheus-exporter.png" "${output_dir}/apache-prometheus-exporter.png"
 convert_image_full "${input_dir}/prebuild/pihole-prometheus-exporter.png" "${output_dir}/pihole-prometheus-exporter.png"
+convert_image_full "${input_dir}/prebuild/postgres-prometheus-exporter.png" "${output_dir}/postgres-prometheus-exporter.png"
 convert_image_full "${input_dir}/prebuild/redis-prometheus-exporter.png" "${output_dir}/redis-prometheus-exporter.png"
+convert_image_full "${input_dir}/prebuild/sql-prometheus-exporter.png" "${output_dir}/sql-prometheus-exporter.png"
 convert_image_full "${input_dir}/prebuild/squid-prometheus-exporter.png" "${output_dir}/squid-prometheus-exporter.png"
 
 ### Cleanup ###

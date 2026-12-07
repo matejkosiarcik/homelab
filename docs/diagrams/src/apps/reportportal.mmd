@@ -19,6 +19,7 @@ flowchart LR
         certificator("<div class='custom-node'><img src='../../../../icons/certificator.png' /><p>Certificator</p></div>")
         favicons("<div class='custom-node'><img src='../../../../icons/picture.png' /><p>Favicons</p></div>")
         postgres("<div class='custom-node'><img src='../../../../icons/postgres.png' /><p>Postgres</p></div>")
+        postgres_prometheus_exporter("<div class='custom-node'><img src='../../../../icons/postgres-prometheus-exporter.png' /><p>Postgres<br/>Prometheus<br/>exporter</p></div>")
         rabbitmq("<div class='custom-node'><img src='../../../../icons/rabbitmq.png' /><p>RabbitMQ</p></div>")
         opensearch("<div class='custom-node'><img src='../../../../icons/opensearch.png' /><p>Opensearch</p></div>")
         app_ui("<div class='custom-node'><img src='../../../../icons/reportportal.png' /><p>ReportPortal<br/>UI</p></div>")
@@ -46,6 +47,7 @@ flowchart LR
         placeholder_fs -.-|"fs"|  app_api & app_jobs & app_analyzer
         apache_proxy -.-|"fs"| certificator
         apache_prometheus_exporter -.->|"/.apache/status"| apache_proxy -->|"/.apache/metrics"| apache_prometheus_exporter
+        apache_proxy -->|"/postgres/metrics"| postgres_prometheus_exporter -.->|"collect metrics"| postgres
         apache_prometheus_exporter & app_ui & app_api & favicons ~~~ certificator
         apache_proxy -->|"/favicon.{ico,png}"| favicons -.->|"use"| app_ui
     end

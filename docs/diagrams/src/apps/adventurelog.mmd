@@ -21,6 +21,7 @@ flowchart LR
         app_frontend("<div class='custom-node'><img src='../../../../icons/adventurelog.png' /><p>AdventureLog<br/>frontend</p></div>")
         app_backend("<div class='custom-node'><img src='../../../../icons/adventurelog.png' /><p>AdventureLog<br/>backend</p></div>")
         postgis("<div class='custom-node'><img src='../../../../icons/postgres.png' /><p>Postgis</p></div>")
+        postgres_prometheus_exporter("<div class='custom-node'><img src='../../../../icons/postgres-prometheus-exporter.png' /><p>Postgres<br/>Prometheus<br/>exporter</p></div>")
         class app_frontend strong_border;
         class app_backend strong_border;
 
@@ -28,6 +29,7 @@ flowchart LR
         apache_proxy -->|"/{accounts,admin,media,static}/*"| app_backend
         apache_proxy -->|"/*"| app_frontend
         apache_prometheus_exporter -.->|"/.apache/status"| apache_proxy -->|"/.apache/metrics"| apache_prometheus_exporter
+        apache_proxy -->|"/postgres/metrics"| postgres_prometheus_exporter -.->|"collect metrics"| postgis
         apache_proxy -.-|"fs"| certificator
         apache_proxy -->|"/favicon.{ico,png}"| favicons -..->|use| app_frontend
         app_frontend -->|"use"| app_backend -->|"data"| postgis
