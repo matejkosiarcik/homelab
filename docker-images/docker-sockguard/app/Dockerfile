@@ -122,7 +122,7 @@ RUN mkdir -p '/output' && \
 
 ### App ###
 
-FROM codeswhat/sockguard:3.0.0@sha256:5c30287664fe38b127bf244bee21fe86dc70d8f4beb7c21690627daef3b5ed7a AS sockguard_app
+FROM codeswhat/sockguard:3.2.0@sha256:03e17afe404f8b7bcad39178e2ee62eaa450ca50a7ce1fef97a00a4e649dbb17 AS sockguard_app
 USER root
 WORKDIR /workdir
 RUN --mount=type=bind,from=busybox,source=/output/bin/busybox,target=/workdir/busybox,readonly \
