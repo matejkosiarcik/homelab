@@ -446,6 +446,8 @@ dawarich)
     decryptor_key="$(load_secret ".${app_full_name_key}.decryptor.secret_key" "dev=value=$(openssl rand -hex 16)")"
     postgis_password="$(load_secret ".${app_full_name_key}.postgis.user" dev=default)"
     redis_password="$(load_secret ".${app_full_name_key}.redis.user" dev=default)"
+    redis_prometheus_password="$(load_secret ".${app_full_name_key}.redis.prometheus_user" dev=default)"
+    redis_exporter_password="$(load_secret ".${app_full_name_key}.redis.exporter_user" dev=default)"
     matej_password="$(load_secret ".${app_full_name_key}.app.matej_user" dev=default)"
     matej_api_key="$(load_secret ".${app_full_name_key}.app.matej_api_key" dev=empty)"
     homelab_test_password="$(load_secret ".${app_full_name_key}.app.homelab_test_user" dev=default)"
@@ -474,6 +476,10 @@ dawarich)
 
     # Redis #
     printf 'REDIS_PASSWORD="%s"\n' "${redis_password}" >>"${initial_output}/redis.env"
+    printf 'REDIS_EXPORTER_PASSWORD="%s"\n' "${redis_exporter_password}" >>"${initial_output}/redis.env"
+    printf 'REDIS_PASSWORD="%s"\n' "${redis_exporter_password}" >>"${initial_output}/redis-prometheus-exporter.env"
+    write_http_auth_user prometheus "${redis_prometheus_password}" redis-prometheus
+    printf 'redis-prometheus,%s\n' "${redis_prometheus_password}" >>"${initial_output}/.secrets.csv"
     printf 'REDIS_PASSWORD="%s"\n' "${redis_password}" >>"${initial_output}/app.env"
     printf 'redis,%s\n' "${redis_password}" >>"${initial_output}/.secrets.csv"
 
@@ -492,6 +498,8 @@ dockercache)
     # Preload #
     http_secret="$(load_secret ".${app_full_name_key}.app.http_secret" "dev=value=$(openssl rand -hex 16)")"
     redis_password="$(load_secret ".${app_full_name_key}.redis.user" dev=default)"
+    redis_prometheus_password="$(load_secret ".${app_full_name_key}.redis.prometheus_user" dev=default)"
+    redis_exporter_password="$(load_secret ".${app_full_name_key}.redis.exporter_user" dev=default)"
 
     # App #
     printf 'REGISTRY_HTTP_SECRET="%s"\n' "${http_secret}" >>"${initial_output}/app.env"
@@ -500,6 +508,10 @@ dockercache)
 
     # Redis #
     printf 'REDIS_PASSWORD="%s"\n' "${redis_password}" >>"${initial_output}/redis.env"
+    printf 'REDIS_EXPORTER_PASSWORD="%s"\n' "${redis_exporter_password}" >>"${initial_output}/redis.env"
+    printf 'REDIS_PASSWORD="%s"\n' "${redis_exporter_password}" >>"${initial_output}/redis-prometheus-exporter.env"
+    write_http_auth_user prometheus "${redis_prometheus_password}" redis-prometheus
+    printf 'redis-prometheus,%s\n' "${redis_prometheus_password}" >>"${initial_output}/.secrets.csv"
     printf 'REDIS_PASSWORD="%s"\n' "${redis_password}" >>"${initial_output}/app.env"
     printf 'redis,%s\n' "${redis_password}" >>"${initial_output}/.secrets.csv"
 
@@ -762,6 +774,12 @@ gatus)
     printf 'PIHOLE_4__DOCKER_SOCKGUARD_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.pihole_4.docker_sockguard.prometheus_user' dev=real)" >>"${initial_output}/app.env"
     printf 'RENOVATEBOT__DOCKER_SOCKGUARD_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.renovatebot.docker_sockguard.prometheus_user' dev=real)" >>"${initial_output}/app.env"
 
+    # Redis metrics credentials #
+    printf 'DAWARICH__REDIS_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.dawarich.redis.prometheus_user' dev=real)" >>"${initial_output}/app.env"
+    printf 'DOCKERCACHE_DOCKERHUB__REDIS_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.dockercache_dockerhub.redis.prometheus_user' dev=real)" >>"${initial_output}/app.env"
+    printf 'GITCACHE_GITHUB__REDIS_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.gitcache_github.redis.prometheus_user' dev=real)" >>"${initial_output}/app.env"
+    printf 'NPMCACHE__REDIS_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.npmcache.redis.prometheus_user' dev=real)" >>"${initial_output}/app.env"
+
     # RunWisp metrics credentials #
     printf 'RENOVATEBOT__RUNWISP_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret ".renovatebot.runwisp.prometheus_user" dev=real)" >>"${initial_output}/app.env"
 
@@ -869,6 +887,8 @@ gitcache)
     # Preload #
     postgres_password="$(load_secret ".${app_full_name_key}.postgres.user" dev=default)"
     redis_password="$(load_secret ".${app_full_name_key}.redis.user" dev=default)"
+    redis_prometheus_password="$(load_secret ".${app_full_name_key}.redis.prometheus_user" dev=default)"
+    redis_exporter_password="$(load_secret ".${app_full_name_key}.redis.exporter_user" dev=default)"
 
     # App #
     printf 'PGPASSWORD="%s"\n' "${postgres_password}" >>"${initial_output}/app.env"
@@ -878,6 +898,10 @@ gitcache)
 
     # Redis #
     printf 'REDIS_PASSWORD="%s"\n' "${redis_password}" >>"${initial_output}/redis.env"
+    printf 'REDIS_EXPORTER_PASSWORD="%s"\n' "${redis_exporter_password}" >>"${initial_output}/redis.env"
+    printf 'REDIS_PASSWORD="%s"\n' "${redis_exporter_password}" >>"${initial_output}/redis-prometheus-exporter.env"
+    write_http_auth_user prometheus "${redis_prometheus_password}" redis-prometheus
+    printf 'redis-prometheus,%s\n' "${redis_prometheus_password}" >>"${initial_output}/.secrets.csv"
     printf 'REDIS_PASSWORD="%s"\n' "${redis_password}" >>"${initial_output}/app.env"
     printf 'redis,%s\n' "${redis_password}" >>"${initial_output}/.secrets.csv"
 
@@ -1321,9 +1345,15 @@ vnc)
 npmcache)
     # Preload #
     redis_password="$(load_secret ".${app_full_name_key}.redis.user" dev=default)"
+    redis_prometheus_password="$(load_secret ".${app_full_name_key}.redis.prometheus_user" dev=default)"
+    redis_exporter_password="$(load_secret ".${app_full_name_key}.redis.exporter_user" dev=default)"
 
     # Redis #
     printf 'REDIS_PASSWORD="%s"\n' "${redis_password}" >>"${initial_output}/redis.env"
+    printf 'REDIS_EXPORTER_PASSWORD="%s"\n' "${redis_exporter_password}" >>"${initial_output}/redis.env"
+    printf 'REDIS_PASSWORD="%s"\n' "${redis_exporter_password}" >>"${initial_output}/redis-prometheus-exporter.env"
+    write_http_auth_user prometheus "${redis_prometheus_password}" redis-prometheus
+    printf 'redis-prometheus,%s\n' "${redis_prometheus_password}" >>"${initial_output}/.secrets.csv"
     printf 'REDIS_PASSWORD="%s"\n' "${redis_password}" >>"${initial_output}/app.env"
     printf 'redis,%s\n' "${redis_password}" >>"${initial_output}/.secrets.csv"
 
@@ -1653,7 +1683,13 @@ prometheus)
     printf 'PIHOLE_4__DOCKER_SOCKGUARD_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.pihole_4.docker_sockguard.prometheus_user' dev=real)" >>"${initial_output}/app.env"
     printf 'RENOVATEBOT__DOCKER_SOCKGUARD_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.renovatebot.docker_sockguard.prometheus_user' dev=real)" >>"${initial_output}/app.env"
 
-    # RunWisp #
+    # Redis metrics credentials #
+    printf 'DAWARICH__REDIS_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.dawarich.redis.prometheus_user' dev=real)" >>"${initial_output}/app.env"
+    printf 'DOCKERCACHE_DOCKERHUB__REDIS_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.dockercache_dockerhub.redis.prometheus_user' dev=real)" >>"${initial_output}/app.env"
+    printf 'GITCACHE_GITHUB__REDIS_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.gitcache_github.redis.prometheus_user' dev=real)" >>"${initial_output}/app.env"
+    printf 'NPMCACHE__REDIS_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.npmcache.redis.prometheus_user' dev=real)" >>"${initial_output}/app.env"
+
+    # RunWisp metrics credentials #
     printf 'RENOVATEBOT__RUNWISP_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret ".renovatebot.runwisp.prometheus_user" dev=real)" >>"${initial_output}/app.env"
 
     # Other apps proxy metrics credentials #

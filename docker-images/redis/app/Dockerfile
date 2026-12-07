@@ -113,6 +113,7 @@ ENV HOME="/home/homelab" \
     HOMELAB_CONTAINER_VARIANT="default" \
     PATH="/usr/bin:/bin:${PATH}" \
     REDIS_PASSWORD="" \
+    REDIS_EXPORTER_PASSWORD="" \
     TZ="UTC"
 ARG HOMELAB_APP_FULLNAME="placeholder" \
     HOMELAB_APP_SHORTNAME="placeholder" \

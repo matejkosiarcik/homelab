@@ -3,6 +3,8 @@ app:
 
 apache:
   upstream-url:
+    - path: /redis/metrics
+      target: http://redis-prometheus-exporter:9121/metrics
     - path: /
       target: http://app:80
 
@@ -12,6 +14,9 @@ favicons:
 gatus:
   enabled: true
   endpoints:
+    - path: /redis/metrics
+      authentication:
+        basic: prometheus
     - path: /v2/_catalog
       conditions:
         - "[CONNECTED] == true"
@@ -24,6 +29,9 @@ healthchecks:
 prometheus:
   enabled: true
   endpoints:
+    - path: /redis/metrics
+      auth:
+        type: basic
     - path: /.apache/metrics
       auth:
         type: basic

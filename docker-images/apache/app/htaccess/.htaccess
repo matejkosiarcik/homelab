@@ -212,22 +212,6 @@ RewriteRule ^ /ui/ [L,R=307]
     </Else>
 </If>
 
-# Protect RunWisp metrics endpoint
-<If "%{HTTPS} == 'on' && %{REQUEST_URI} =~ m#^/runwisp/metrics$#">
-    AuthType Basic
-    AuthName Protected
-    AuthBasicProvider file
-    Require valid-user
-    <If "%{REQUEST_METHOD} =~ m#^(GET|HEAD|OPTIONS)$#">
-        # Allow readonly methods
-        AuthUserFile /homelab/users/runwisp-prometheus.htpasswd
-    </If>
-    <Else>
-        # Deny non-readonly methods
-        AuthUserFile /homelab/users/empty.htpasswd
-    </Else>
-</If>
-
 # Protect docker-sockguard merics endpoint
 <If "%{HTTPS} == 'on' && %{REQUEST_URI} =~ m#^/docker\-sockguard/metrics$#">
         AuthType Basic
@@ -237,6 +221,36 @@ RewriteRule ^ /ui/ [L,R=307]
     <If "%{REQUEST_METHOD} =~ m#^(GET|HEAD|OPTIONS)$#">
         # Allow readonly methods
         AuthUserFile /homelab/users/docker-sockguard-prometheus.htpasswd
+    </If>
+    <Else>
+        # Deny non-readonly methods
+        AuthUserFile /homelab/users/empty.htpasswd
+    </Else>
+</If>
+
+# Protect Redis metrics endpoint
+<If "%{HTTPS} == 'on' && %{REQUEST_URI} =~ m#(?i)^/redis/metrics$#">
+    AuthType Basic
+    AuthName Protected
+    AuthBasicProvider file
+    Require valid-user
+    <If "%{REQUEST_METHOD} =~ m#^(GET|HEAD|OPTIONS)$#">
+        AuthUserFile /homelab/users/redis-prometheus.htpasswd
+    </If>
+    <Else>
+        AuthUserFile /homelab/users/empty.htpasswd
+    </Else>
+</If>
+
+# Protect RunWisp metrics endpoint
+<If "%{HTTPS} == 'on' && %{REQUEST_URI} =~ m#^/runwisp/metrics$#">
+    AuthType Basic
+    AuthName Protected
+    AuthBasicProvider file
+    Require valid-user
+    <If "%{REQUEST_METHOD} =~ m#^(GET|HEAD|OPTIONS)$#">
+        # Allow readonly methods
+        AuthUserFile /homelab/users/runwisp-prometheus.htpasswd
     </If>
     <Else>
         # Deny non-readonly methods

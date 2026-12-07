@@ -231,6 +231,19 @@ services:
       - ${DOCKER_COMPOSE_APP_PATH}/app-data/redis/data:/data:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/redis/healthcheck:/homelab/logs/healthcheck:rw
 
+  redis-prometheus-exporter:
+    extends:
+      service: template
+    # Override:
+    build:
+      dockerfile: ./docker-images/redis/prometheus-exporter/Dockerfile
+    container_name: ${DOCKER_COMPOSE_APP_SHORTNAME}-redis-prometheus-exporter
+    env_file:
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/redis-prometheus-exporter.env
+    image: ${DOCKER_COMPOSE_APP_SHORTNAME}-redis-prometheus-exporter:latest
+    volumes:
+      - ${DOCKER_COMPOSE_APP_PATH}/app-logs/redis-prometheus-exporter/healthcheck:/homelab/logs/healthcheck:rw
+
   postgres:
     extends:
       service: template

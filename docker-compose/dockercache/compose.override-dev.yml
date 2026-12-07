@@ -14,6 +14,9 @@ services:
     ports:
       - 127.0.0.1:6379:6379
 
+  redis-prometheus-exporter:
+    <<: *common-service-options
+
   certificator:
     <<: *common-service-options
 
