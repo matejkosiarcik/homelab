@@ -17,7 +17,7 @@ RUN sh '/workdir/create-user.sh' && \
     pwconv && \
     passwd --lock homelab
 
-### BusyBox, empty directory, and empty file ###
+### BusyBox and empty directory ###
 
 FROM busybox:1.38.0-uclibc@sha256:b2e35951f72501f6a99f1bf45bcfe6d4795be08c518c2f97d0ed2fe776958a3b AS busybox_source
 USER root
@@ -49,7 +49,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_npmconfig
     apt-get update -qq && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
         ca-certificates curl >'/dev/null' && \
-    rm -rf '/var/lib/apt/lists/'* && \
+    rm -rf /var/lib/apt/lists/* && \
     touch '/root/.npmrc'
 # TODO: Re-enable cache below:
 # COPY ./docker-images/.shared/anticache.txt /workdir/
