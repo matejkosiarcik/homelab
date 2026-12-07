@@ -103,6 +103,7 @@ COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1755 /output/empty.d/ /homelab/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1755 /output/empty.d/ /homelab/original/
 COPY --from=app --chown=homelab:homelab /output/original/ /homelab/original/
+COPY --from=entrypoint_build --chown=0:0 --chmod=0100 /output/entrypoint /homelab/
 
 FROM scratch AS prefinal
 USER root
@@ -120,8 +121,7 @@ COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/bin/
 COPY --from=healthcheck_build --chown=0:0 --chmod=0111 /output/healthcheck /output/usr/bin/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1755 /output/empty.d/ /output/home/homelab/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1755 /output/empty.d/ /output/homelab/
-COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
-COPY --from=entrypoint_build --chown=0:0 --chmod=0100 /output/entrypoint /output/homelab/
+COPY --from=homelab_dir /homelab/ /output/homelab/
 
 ### Final ###
 

@@ -95,6 +95,7 @@ COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /etc/
 COPY --from=user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /etc/
 COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1755 /output/empty.d/ /homelab/
+COPY --from=entrypoint_build --chown=0:0 --chmod=0100 /output/entrypoint /homelab/
 
 FROM scratch AS prefinal
 USER root
@@ -112,7 +113,7 @@ COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/bin/
 COPY --from=healthcheck_build --chown=0:0 --chmod=0111 /output/healthcheck /output/usr/bin/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1755 /output/empty.d/ /output/home/homelab/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1755 /output/empty.d/ /output/homelab/
-COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
+COPY --from=homelab_dir /homelab/ /output/homelab/
 
 ### Final ###
 
@@ -120,7 +121,6 @@ FROM linuxserver/tvheadend:latest@sha256:989fd717b2b143b8861ab60c31053c1d3542368
 USER root
 RUN rm -rf '/usr/share/zoneinfo'
 COPY --from=prefinal /output/ /
-COPY --from=entrypoint_build --chown=0:0 --chmod=0100 /output/entrypoint /homelab/entrypoint
 ARG GID=1000 \
     UID=1000
 ENV HOMELAB_CONTAINER_NAME="tvheadend" \

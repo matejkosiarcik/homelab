@@ -170,6 +170,7 @@ COPY --from=app_build --chown=homelab:homelab /output/dist/ /homelab/dist/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/node_modules/
 COPY --from=app_build --chown=homelab:homelab /output/node_modules/ /homelab/node_modules/
 COPY --from=config_1 --chown=homelab:homelab --chmod=0444 /output/apps.json /output/users.json /homelab/
+COPY --from=entrypoint_build --chown=homelab:homelab --chmod=0100 /output/entrypoint /homelab/
 
 FROM scratch AS prefinal
 USER root
@@ -196,7 +197,6 @@ USER root
 RUN --mount=type=bind,from=busybox,source=/output/bin/busybox,target=/tmp/busybox,readonly \
     ["/tmp/busybox", "rm", "-rf", "/usr/share/zoneinfo"]
 COPY --from=prefinal /output/ /
-COPY --from=entrypoint_build --chown=homelab:homelab --chmod=0100 /output/entrypoint /homelab/entrypoint
 WORKDIR /homelab
 ENV GOTIFY_DEFAULTUSER_NAME="matej" \
     GOTIFY_DEFAULTUSER_PASS="" \

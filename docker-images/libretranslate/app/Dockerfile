@@ -120,6 +120,7 @@ COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/python-vendor/
 COPY --from=libretranslate_build --chown=homelab:homelab /output/python-vendor/ /homelab/python-vendor/
+COPY --from=entrypoint_build --chown=homelab:homelab --chmod=0100 /output/entrypoint /homelab/
 
 FROM scratch AS prefinal
 USER root
@@ -155,7 +156,6 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_libretran
     rm -rf /var/lib/apt/lists/* && \
     rm -rf '/usr/share/zoneinfo'
 COPY --from=prefinal /output/ /
-COPY --from=entrypoint_build --chown=homelab:homelab --chmod=0100 /output/entrypoint /homelab/entrypoint
 WORKDIR /homelab
 ENV HOME="/home/homelab" \
     HOMELAB_CONTAINER_NAME="libretranslate" \
