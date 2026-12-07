@@ -169,6 +169,8 @@ COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1755 /output/empty.d/ /homelab/
 COPY --from=app_config --chown=homelab:homelab --chmod=0444 /output/smb.conf /homelab/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1755 /output/empty.d/ /homelab/logs/samba/
+COPY --from=entrypoint_build --chown=0:0 --chmod=0100 /output/entrypoint /homelab/
+
 FROM scratch AS prefinal
 USER root
 WORKDIR /workdir
@@ -186,8 +188,7 @@ COPY --from=samba_exporter_build --chown=0:0 --chmod=0111 /output/samba_exporter
 COPY --from=healthcheck_build --chown=0:0 --chmod=0111 /output/healthcheck /output/usr/bin/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1755 /output/empty.d/ /output/home/homelab/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1755 /output/empty.d/ /output/homelab/
-COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
-COPY --from=entrypoint_build --chown=0:0 --chmod=0100 /output/entrypoint /output/homelab/
+COPY --from=homelab_dir /homelab/ /output/homelab/
 
 ### Final ###
 

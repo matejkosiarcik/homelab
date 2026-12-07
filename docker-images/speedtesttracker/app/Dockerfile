@@ -173,6 +173,7 @@ COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1755 /output/empty.d/ /homelab/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1755 /output/empty.d/ /homelab/crontabs/
 COPY --from=speedtesttracker_config --chown=homelab:homelab --chmod=0444 /output/crontabs/abc /homelab/crontabs/
+COPY --from=entrypoint_build --chown=0:0 --chmod=0100 /output/entrypoint /homelab/
 
 FROM scratch AS prefinal
 USER root
@@ -192,7 +193,7 @@ COPY --from=supercronic_build --chown=0:0 --chmod=0111 /output/supercronic /outp
 COPY --from=healthcheck_build --chown=0:0 --chmod=0111 /output/healthcheck /output/usr/bin/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1755 /output/empty.d/ /output/home/homelab/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1755 /output/empty.d/ /output/homelab/
-COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
+COPY --from=homelab_dir /homelab/ /output/homelab/
 COPY --chown=homelab:homelab --chmod=0555 ./docker-images/speedtesttracker/app/cron-run.sh /output/etc/s6-overlay/s6-rc.d/svc-cron/run
 
 ### Final ###
@@ -205,7 +206,6 @@ RUN --mount=type=bind,from=prefinal,source=/etc/passwd,target=/etc/passwd,readon
     chown -R homelab:homelab '/app' '/config' '/etc/logrotate.d' '/etc/crontabs' '/var/lib/nginx' && \
     ln -sf '/config/database.sqlite' '/app/www/database/database.sqlite'
 COPY --from=prefinal /output/ /
-COPY --from=entrypoint_build --chown=0:0 --chmod=0100 /output/entrypoint /homelab/entrypoint
 ARG GID=1000 \
     UID=1000
 ENV ADMIN_EMAIL="" \

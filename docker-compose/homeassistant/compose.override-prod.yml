@@ -8,6 +8,9 @@ services:
     volumes:
       - /run/dbus:/run/dbus:ro
 
+  app-setup:
+    <<: *common-service-options
+
   certificator:
     <<: *common-service-options
 

@@ -104,6 +104,7 @@ COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/app/
 COPY --from=actualbudget_app --chown=homelab:homelab /output/app/ /homelab/app/
+COPY --from=entrypoint_build --chown=homelab:homelab --chmod=0100 /output/entrypoint /homelab/
 
 FROM scratch AS prefinal
 USER root
@@ -130,7 +131,6 @@ USER root
 RUN --mount=type=bind,from=busybox,source=/output/bin/busybox,target=/tmp/busybox,readonly \
     ["/tmp/busybox", "rm", "-rf", "/usr/share/zoneinfo"]
 COPY --from=prefinal /output/ /
-COPY --from=entrypoint_build --chown=homelab:homelab --chmod=0100 /output/entrypoint /homelab/entrypoint
 ENV ACTUAL_DATA_DIR="/homelab/data" \
     ERR_ERL_UNEXPECTED_X_FORWARDED_FOR="false" \
     HOME="/home/homelab" \
