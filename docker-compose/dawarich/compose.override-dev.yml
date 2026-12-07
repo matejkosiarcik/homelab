@@ -32,6 +32,9 @@ services:
   decryptor:
     <<: *common-service-options
 
+  redis-prometheus-exporter:
+    <<: *common-service-options
+
   certificator:
     <<: *common-service-options
 

@@ -123,10 +123,10 @@ build_diagram() {
 log INFO "Building diagrams matching ${only_pattern}"
 printf '\n' >&2
 
-find src -name '*.mmd' | grep "${only_pattern}" | while IFS= read -r file; do
+find src -name '*.mmd' | grep "${only_pattern}" | sort --human-numeric-sort | while IFS= read -r file; do
     build_diagram "${file}"
 done
-find src -name '*.ts' -maxdepth 1 | grep "${only_pattern}" | while IFS= read -r file; do
+find src -name '*.ts' -maxdepth 1 | grep "${only_pattern}" | sort --human-numeric-sort | while IFS= read -r file; do
     build_diagram "${file}"
 done
 

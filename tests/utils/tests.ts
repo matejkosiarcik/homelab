@@ -28,6 +28,39 @@ export const sharedMetrics = {
         'runwisp_runs_total',
         'runwisp_task_active_runs',
     ] as const,
+    redis: [
+        'process_cpu_seconds_total',
+        'process_max_fds',
+        'process_open_fds',
+        'redis_active_clients',
+        'redis_async_loading',
+        'redis_backup_in_progress',
+        'redis_blocked_clients',
+        'redis_cluster_enabled',
+        'redis_commands_total',
+        'redis_connected_clients',
+        'redis_connections_received_total',
+        'redis_db_keys',
+        'redis_db_keys_expiring',
+        'redis_errors_total',
+        'redis_expired_keys_total',
+        'redis_hz',
+        'redis_instance_info',
+        'redis_max_clients',
+        'redis_process_id',
+        'redis_pubsub_channels',
+        'redis_pubsub_clients',
+        'redis_pubsub_patterns',
+        'redis_rdb_saves_total',
+        'redis_slowlog_commands_total',
+        'redis_start_time_seconds',
+        'redis_total_reads_processed',
+        'redis_total_watched_keys',
+        'redis_total_writes_processed',
+        'redis_unexpected_error_replies',
+        'redis_up',
+        'redis_uptime_in_seconds',
+    ] as const,
 };
 
 export function createDockerSockguardTests(url: string, invalidUsers: { username: string, passwordEnv: string }[]) {
@@ -575,4 +608,52 @@ export function createPrometheusTests(url: string, _options: { auth?: 'none' | '
             return [];
         }
     };
+}
+
+export function createRedisPrometheusTests(url: string) {
+    test('API: Redis metrics require authentication', async () => {
+        for (const path of ['/redis/metrics', '/REDIS/METRICS']) {
+            for (const auth of [undefined, { username: 'prometheus', password: faker.string.alphanumeric(24) }]) {
+                const response = await axios.get(`${url}${path}`, { ...( !!auth ? { auth: auth } : {}) });
+                expect(response.status, 'Response status').toBe(401);
+            }
+        }
+    });
+
+    test('API: Redis metrics contain an operational Redis target', async () => {
+        const response = await axios.get(`${url}/redis/metrics`, {
+            auth: { username: 'prometheus', password: getEnv(url, 'REDIS_PROMETHEUS_PASSWORD') },
+        });
+        expect(response.status, 'Response status').toBe(200);
+        expect(response.data as string).toMatch(/^redis_up(?:\{[^\n]*\})? 1$/m);
+    });
+
+    test('API: Redis metrics reject write methods', async () => {
+        const response = await axios.post(`${url}/redis/metrics`, undefined, {
+            auth: { username: 'prometheus', password: getEnv(url, 'REDIS_PROMETHEUS_PASSWORD') },
+        });
+        expect(response.status, 'Response status').toBe(401);
+    });
+
+    test('API: Redis prometheus metrics content', async () => {
+        const response = await test.step('Request metrics', async () => {
+            const response = await axios.get(`${url}/redis/metrics`, {
+                auth: {
+                    username: 'prometheus',
+                    password: getEnv(url, 'REDIS_PROMETHEUS_PASSWORD'),
+                },
+            });
+            expect(response.status, 'Response Status').toStrictEqual(200);
+            return response;
+        });
+
+        await test.step('Validate response', async () => {
+            const content = response.data as string;
+            await test.info().attach('metrics.txt', { contentType: 'text/plain', body: content });
+            const lines = content.split('\n');
+            for (const metric of sharedMetrics.redis) {
+                expect.soft(lines.find((line) => new RegExp(`^${metric}(?:[{ ]|$)`).test(line)), `Metric ${metric} should be present`).toBeDefined();
+            }
+        });
+    });
 }

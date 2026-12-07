@@ -86,10 +86,12 @@ rm -f './.secrets.env'
     printf 'DAWARICH__HOMELAB_TEST_PASSWORD=%s\n' "$(load_secret '.dawarich.app.homelab_test_user')"
     printf 'DAWARICH__MATEJ_API_KEY=%s\n' "$(load_secret '.dawarich.app.matej_api_key')"
     printf 'DAWARICH__MATEJ_PASSWORD=%s\n' "$(load_secret '.dawarich.app.matej_user')"
+    printf 'DAWARICH__REDIS_PROMETHEUS_PASSWORD=%s\n' "$(load_secret '.dawarich.redis.prometheus_user')"
     printf 'DAWARICH__PROXY_STATUS_PASSWORD=%s\n' "$(load_secret '.dawarich.apache.status_user')"
     printf 'DAWARICH__PROXY_PROMETHEUS_PASSWORD=%s\n' "$(load_secret '.dawarich.apache.prometheus_user')"
     printf 'DAWARICH__PROMETHEUS_PASSWORD=%s\n' "$(load_secret '.dawarich.app.prometheus_user')"
 
+    printf 'DOCKERCACHE_DOCKERHUB__REDIS_PROMETHEUS_PASSWORD=%s\n' "$(load_secret '.dockercache_dockerhub.redis.prometheus_user')"
     printf 'DOCKERCACHE_DOCKERHUB__PROXY_STATUS_PASSWORD=%s\n' "$(load_secret '.dockercache_dockerhub.apache.status_user')"
     printf 'DOCKERCACHE_DOCKERHUB__PROXY_PROMETHEUS_PASSWORD=%s\n' "$(load_secret '.dockercache_dockerhub.apache.prometheus_user')"
 
@@ -173,6 +175,7 @@ rm -f './.secrets.env'
     printf 'GATUS_2__PROXY_STATUS_PASSWORD=%s\n' "$(load_secret '.gatus_2.apache.status_user')"
     printf 'GATUS_2__PROXY_PROMETHEUS_PASSWORD=%s\n' "$(load_secret '.gatus_2.apache.prometheus_user')"
 
+    printf 'GITCACHE_GITHUB__REDIS_PROMETHEUS_PASSWORD=%s\n' "$(load_secret '.gitcache_github.redis.prometheus_user')"
     printf 'GITCACHE_GITHUB__PROXY_STATUS_PASSWORD=%s\n' "$(load_secret '.gitcache_github.apache.status_user')"
     printf 'GITCACHE_GITHUB__PROXY_PROMETHEUS_PASSWORD=%s\n' "$(load_secret '.gitcache_github.apache.prometheus_user')"
 
@@ -277,6 +280,7 @@ rm -f './.secrets.env'
     printf 'NODEEXPORTER_RASPBERRY_PI_4B_4G__PROXY_STATUS_PASSWORD=%s\n' "$(load_secret '.nodeexporter_raspberry_pi_4b_4g.apache.status_user')"
     printf 'NODEEXPORTER_RASPBERRY_PI_4B_4G__PROXY_PROMETHEUS_PASSWORD=%s\n' "$(load_secret '.nodeexporter_raspberry_pi_4b_4g.apache.prometheus_user')"
 
+    printf 'NPMCACHE__REDIS_PROMETHEUS_PASSWORD=%s\n' "$(load_secret '.npmcache.redis.prometheus_user')"
     printf 'NPMCACHE__PROXY_STATUS_PASSWORD=%s\n' "$(load_secret '.npmcache.apache.status_user')"
     printf 'NPMCACHE__PROXY_PROMETHEUS_PASSWORD=%s\n' "$(load_secret '.npmcache.apache.prometheus_user')"
 

@@ -34,6 +34,11 @@ services:
       file: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-compose/.shared/compose.yml
       service: postgres
 
+  redis-prometheus-exporter:
+    extends:
+      file: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-compose/.shared/compose.yml
+      service: redis-prometheus-exporter
+
   certificator:
     extends:
       file: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-compose/.shared/compose.yml
@@ -43,6 +48,9 @@ services:
     extends:
       file: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-compose/.shared/compose.yml
       service: apache
+    # Override:
+    volumes:
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/redis-prometheus.htpasswd:/homelab/users/redis-prometheus.htpasswd:ro
 
   apache-prometheus-exporter:
     extends:

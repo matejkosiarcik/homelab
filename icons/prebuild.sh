@@ -350,6 +350,21 @@ convert_image_draft 'magick -density 2000 -background none -bordercolor transpar
 convert_image_draft_2 'magick INPUT_FILE1 INPUT_FILE2 -gravity Center -geometry +325+225 -composite OUTPUT_FILE' "${tmpdir}/prometheus-background.png" "${tmpdir}/pihole.png" "${tmpdir}/pihole-prometheus-exporter.png"
 convert_image_full "${tmpdir}/pihole-prometheus-exporter.png" "${output_dir}/pihole-prometheus-exporter.png"
 
+# Postgres prometheus exporter
+convert_image_draft 'magick -density 2000 -background none -bordercolor transparent INPUT_FILE -resize 500x500 OUTPUT_FILE' "${input_dir}/gitman-repositories/dashboard-icons/svg/postgres.svg" "${tmpdir}/postgres-prometheus-exporter-foreground.png"
+convert_image_draft_2 'magick INPUT_FILE1 INPUT_FILE2 -gravity Center -geometry +260+220 -composite OUTPUT_FILE' "${tmpdir}/prometheus-background.png" "${tmpdir}/postgres-prometheus-exporter-foreground.png" "${tmpdir}/postgres-prometheus-exporter.png"
+convert_image_full "${tmpdir}/postgres-prometheus-exporter.png" "${output_dir}/postgres-prometheus-exporter.png"
+
+# Redis prometheus exporter
+convert_image_draft 'magick -density 2000 -background none -bordercolor transparent INPUT_FILE -resize 500x500 OUTPUT_FILE' "${input_dir}/gitman-repositories/dashboard-icons/svg/redis.svg" "${tmpdir}/redis-prometheus-exporter-foreground.png"
+convert_image_draft_2 'magick INPUT_FILE1 INPUT_FILE2 -gravity Center -geometry +260+220 -composite OUTPUT_FILE' "${tmpdir}/prometheus-background.png" "${tmpdir}/redis-prometheus-exporter-foreground.png" "${tmpdir}/redis-prometheus-exporter.png"
+convert_image_full "${tmpdir}/redis-prometheus-exporter.png" "${output_dir}/redis-prometheus-exporter.png"
+
+# SQL prometheus exporter
+convert_image_draft 'magick -density 2000 -background none -bordercolor transparent INPUT_FILE -resize 500x500 OUTPUT_FILE' "${input_dir}/gitman-repositories/kubernetes-community/icons/svg/resources/unlabeled/vol.svg" "${tmpdir}/sql-prometheus-exporter-foreground.png"
+convert_image_draft_2 'magick INPUT_FILE1 INPUT_FILE2 -gravity Center -geometry +260+220 -composite OUTPUT_FILE' "${tmpdir}/prometheus-background.png" "${tmpdir}/sql-prometheus-exporter-foreground.png" "${tmpdir}/sql-prometheus-exporter.png"
+convert_image_full "${tmpdir}/sql-prometheus-exporter.png" "${output_dir}/sql-prometheus-exporter.png"
+
 # Squid prometheus exporter
 convert_image_draft 'magick -density 2000 -background none -bordercolor transparent INPUT_FILE -resize 425x425 OUTPUT_FILE' "${output_dir}/squid.png" "${tmpdir}/squid.png"
 convert_image_draft_2 'magick INPUT_FILE1 INPUT_FILE2 -gravity Center -geometry +300+300 -composite OUTPUT_FILE' "${tmpdir}/prometheus-background.png" "${tmpdir}/squid.png" "${tmpdir}/squid-prometheus-exporter.png"
