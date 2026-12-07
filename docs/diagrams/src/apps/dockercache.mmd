@@ -20,11 +20,13 @@ flowchart LR
         favicons("<div class='custom-node'><img src='../../../../icons/picture.png' /><p>Favicons</p></div>")
         app("<div class='custom-node'><img src='../../../../icons/docker.png' /><p>Docker<br/>registry</p></div>")
         redis("<div class='custom-node'><img src='../../../../icons/redis.png' /><p>Redis</p></div>")
+        redis_prometheus_exporter("<div class='custom-node'><img src='../../../../icons/redis-prometheus-exporter.png' /><p>Redis<br/>Prometheus<br/>exporter</p></div>")
         class app strong_border;
 
         inbound_interface -->|":80,443"| apache_proxy -->|"/*"| app
         apache_proxy -.-|"fs"| certificator
         apache_prometheus_exporter -.->|"/.apache/status"| apache_proxy -->|"/.apache/metrics"| apache_prometheus_exporter
+        apache_proxy -->|"/redis/metrics"| redis_prometheus_exporter -.->|"collect metrics"| redis
         apache_proxy -->|"/favicon.{ico,png}"| favicons
         app -.->|"cache"| redis
     end

@@ -22,11 +22,13 @@ flowchart LR
         app("<div class='custom-node'><img src='../../../../icons/dawarich.png' /><p>Dawarich</p></div>")
         class app strong_border;
         redis("<div class='custom-node'><img src='../../../../icons/redis.png' /><p>Redis</p></div>")
+        redis_prometheus_exporter("<div class='custom-node'><img src='../../../../icons/redis-prometheus-exporter.png' /><p>Redis<br/>Prometheus<br/>exporter</p></div>")
         postgis("<div class='custom-node'><img src='../../../../icons/postgres.png' /><p>Postgis</p></div>")
         sidekiq("<div class='custom-node'><img src='../../../../icons/placeholder.png' /><p>Sidekiq</p></div>")
 
         inbound_interface -->|":80,443"| apache_proxy -->|"/*"| app
         apache_prometheus_exporter -.->|"/.apache/status"| apache_proxy -->|"/.apache/metrics"| apache_prometheus_exporter
+        apache_proxy -->|"/redis/metrics"| redis_prometheus_exporter -.->|"collect metrics"| redis
         apache_proxy -.-|"fs"| certificator
         apache_proxy -->|"/favicon.{ico,png}"| favicons
         app -.->|"data"| redis & postgis
