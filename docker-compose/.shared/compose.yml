@@ -229,9 +229,9 @@ services:
     volumes:
       - ${DOCKER_COMPOSE_APP_PATH}/app-data/redis/data:/data:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/redis/healthcheck:/homelab/logs/healthcheck:rw
-      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/redis-tls/server/ca.crt:/homelab/certs/redis-server/ca.crt:ro
-      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/redis-tls/server/server.crt:/homelab/certs/redis-server/server.crt:ro
-      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/redis-tls/server/server.key:/homelab/certs/redis-server/server.key:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/redis-server/ca.crt:/homelab/certs/redis-server/ca.crt:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/redis-server/server.crt:/homelab/certs/redis-server/server.crt:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/redis-server/server.key:/homelab/certs/redis-server/server.key:ro
 
   redis-prometheus-exporter:
     extends:
@@ -245,7 +245,7 @@ services:
     image: ${DOCKER_COMPOSE_APP_SHORTNAME}-redis-prometheus-exporter:latest
     volumes:
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/redis-prometheus-exporter/healthcheck:/homelab/logs/healthcheck:rw
-      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/redis-tls/server/ca.crt:/homelab/certs/redis-server/ca.crt:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/redis-server/ca.crt:/homelab/certs/redis-server/ca.crt:ro
 
   postgres:
     extends:
@@ -263,9 +263,9 @@ services:
     volumes:
       - ${DOCKER_COMPOSE_APP_PATH}/app-data/postgres/data:/var/lib/postgresql/data:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/postgres/healthcheck:/homelab/logs/healthcheck:rw
-      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/postgres-client/ca.crt:/homelab/certs/postgres-client/postgres-client-ca.crt:ro
-      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/postgres.crt:/homelab/certs/postgres-server/postgres.crt:ro
-      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/postgres.key:/homelab/certs/postgres-server/postgres.key:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/postgres-client/ca.crt:/homelab/certs/postgres-client/postgres-client-ca.crt:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/postgres-server/postgres.crt:/homelab/certs/postgres-server/postgres.crt:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/postgres-server/postgres.key:/homelab/certs/postgres-server/postgres.key:ro
 
   postgis:
     extends:
@@ -284,6 +284,6 @@ services:
       - ${DOCKER_COMPOSE_APP_PATH}/app-data/postgis/data:/var/lib/postgresql/data:rw
       # - ${DOCKER_COMPOSE_APP_PATH}/app-data/dawarich/shared:/var/shared:rw # TODO: Determine if necessary
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/postgis/healthcheck:/homelab/logs/healthcheck:rw
-      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/postgres-client/ca.crt:/homelab/certs/postgres-client/postgres-client-ca.crt:ro
-      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/postgres.crt:/homelab/certs/postgres-server/postgres.crt:ro
-      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/postgres.key:/homelab/certs/postgres-server/postgres.key:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/postgres-client/ca.crt:/homelab/certs/postgres-client/postgres-client-ca.crt:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/postgres-server/postgres.crt:/homelab/certs/postgres-server/postgres.crt:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/postgres-server/postgres.key:/homelab/certs/postgres-server/postgres.key:ro

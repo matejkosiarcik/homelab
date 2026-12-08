@@ -219,6 +219,7 @@ write_postgres_cert() {
     hostname="${1}"
     outdir="${2}"
 
+    mkdir -p "${outdir}"
     openssl req -new -x509 -newkey rsa:4096 -sha256 -days 3650 -nodes -text \
         -out "${outdir}/postgres.crt" \
         -keyout "${outdir}/postgres.key" \
@@ -279,8 +280,9 @@ write_mtls_cert_for_server() {
 write_mtls_cert_for_client() {
     client_hostname="${1}"
     outdir="${2}"
+    ca_dir="${3:-${outdir}}"
     tmpdir2="$(mktemp -d "${tmpdir}/mtls.XXXXXX")"
-    cp -R "${outdir}/." "${tmpdir2}/"
+    cp "${ca_dir}/ca.crt" "${ca_dir}/ca.key" "${tmpdir2}/"
 
     # Create the client key and certificate request
     openssl req -new -newkey rsa:4096 -noenc -sha256 \
@@ -2139,7 +2141,7 @@ esac
 
 case "${app_type}" in
 dawarich | dockercache | gitcache | npmcache)
-    redis_tls_dir="${initial_output}/redis-tls/server"
+    redis_tls_dir="${initial_output}/certs/redis-server"
     write_mtls_ca server redis "${redis_tls_dir}"
     write_mtls_cert_for_server redis "${redis_tls_dir}"
     ;;
@@ -2150,10 +2152,10 @@ esac
 
 case "${app_type}" in
 adventurelog | dawarich)
-    write_postgres_cert postgis "${initial_output}"
+    write_postgres_cert postgis "${initial_output}/certs/postgres-server"
     ;;
 gitcache | planka | reportportal)
-    write_postgres_cert postgres "${initial_output}"
+    write_postgres_cert postgres "${initial_output}/certs/postgres-server"
     ;;
 *)
     true
@@ -2162,12 +2164,13 @@ esac
 
 case "${app_type}" in
 adventurelog | dawarich | gitcache | planka | reportportal)
-    write_mtls_ca client postgres "${initial_output}/postgres-client"
-    write_mtls_cert_for_client postgres "${initial_output}/postgres-client"
+    postgres_client_ca_dir="${initial_output}/certs/postgres-client"
+    write_mtls_ca client postgres "${postgres_client_ca_dir}"
+    write_mtls_cert_for_client postgres "${postgres_client_ca_dir}/postgres" "${postgres_client_ca_dir}"
     if [ "${app_type}" = reportportal ]; then
         openssl pkcs8 -topk8 -inform PEM -outform DER -nocrypt \
-            -in "${initial_output}/postgres-client/client.key" \
-            -out "${initial_output}/postgres-client/client.pk8"
+            -in "${initial_output}/certs/postgres-client/postgres/client.key" \
+            -out "${initial_output}/certs/postgres-client/postgres/client.pk8"
     fi
     ;;
 *)
