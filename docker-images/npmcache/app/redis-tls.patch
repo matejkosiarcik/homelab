@@ -21,7 +21,7 @@
 +		fmt.Fprintln(os.Stderr, "Redis TLS is required")
 +		os.Exit(1)
 +	}
-+	ca, err := os.ReadFile(getEnvString("REDIS_CA_CERT", "/homelab/certs/redis/ca.crt"))
++	ca, err := os.ReadFile(getEnvString("REDIS_CA_CERT", "/homelab/certs/redis-server/ca.crt"))
 +	if err != nil {
 +		fmt.Fprintln(os.Stderr, err)
 +		os.Exit(1)

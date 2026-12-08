@@ -17,14 +17,14 @@ func run() error {
 	//     until healthcheck --endpoint "${1}" >"/dev/null" 2>&1; do
 	//         sleep 1
 	//     done
-	// ' sh '{url: "${REDIS_ADDR}", username: "${REDIS_USER}", password: "${REDIS_PASSWORD}", timeout: "5s", tlsServerCACert: "/homelab/certs/redis/ca.crt"}'; then
+	// ' sh '{url: "${REDIS_ADDR}", username: "${REDIS_USER}", password: "${REDIS_PASSWORD}", timeout: "5s", tlsServerCACert: "/homelab/certs/redis-server/ca.crt"}'; then
 	//     log ERROR 'Redis did not become available'
 	//     exit 1
 	// fi
 	logging.Info("Waiting for Redis")
 	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 	defer cancel()
-	endpoint := `{url: "${REDIS_ADDR}", username: "${REDIS_USER}", password: "${REDIS_PASSWORD}", timeout: "5s", tlsServerCACert: "/homelab/certs/redis/ca.crt"}`
+	endpoint := `{url: "${REDIS_ADDR}", username: "${REDIS_USER}", password: "${REDIS_PASSWORD}", timeout: "5s", tlsServerCACert: "/homelab/certs/redis-server/ca.crt"}`
 	if err := healthcheck.Until(ctx, time.Second, true, endpoint); err != nil {
 		return fmt.Errorf("Redis did not become available: %w", err)
 	}

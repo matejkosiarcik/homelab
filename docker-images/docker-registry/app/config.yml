@@ -35,7 +35,7 @@ redis:
     idletimeout: 60s
   tls:
     rootcas:
-      - /homelab/certs/redis/ca.crt
+      - /homelab/certs/redis-server/ca.crt
 
 storage:
   cache:

@@ -28,7 +28,7 @@ services:
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/postgres-client/client.crt:/homelab/certs/postgres-client/postgres-client.crt:ro
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/postgres-client/client.key:/homelab/certs/postgres-client/postgres-client.key:ro
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/postgres.crt:/homelab/certs/postgres-server/postgres.crt:ro
-      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/redis-tls/server/ca.crt:/homelab/certs/redis/ca.crt:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/redis-tls/server/ca.crt:/homelab/certs/redis-server/ca.crt:ro
 
   app-sidekiq:
     extends:
@@ -61,7 +61,7 @@ services:
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/postgres-client/client.crt:/homelab/certs/postgres-client/postgres-client.crt:ro
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/postgres-client/client.key:/homelab/certs/postgres-client/postgres-client.key:ro
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/postgres.crt:/homelab/certs/postgres-server/postgres.crt:ro
-      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/redis-tls/server/ca.crt:/homelab/certs/redis/ca.crt:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/redis-tls/server/ca.crt:/homelab/certs/redis-server/ca.crt:ro
 
   redis:
     extends:
