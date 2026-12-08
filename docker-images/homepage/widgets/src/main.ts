@@ -8,7 +8,7 @@ if (fs.existsSync('.env')) {
     dotevn.config({ path: '.env', quiet: true });
 }
 
-for (const envName of ['PROMETHEUS_PASSWORD', 'SMTP4DEV_PASSWORD']) {
+for (const envName of ['PROMETHEUS_PASSWORD', 'RENOVATEBOT_RUNWISP_VIEWER_API_TOKEN', 'SMTP4DEV_PASSWORD']) {
     if (!process.env[envName]) {
         Log.error(`Env ${envName} unset!`);
         process.exit(1);
