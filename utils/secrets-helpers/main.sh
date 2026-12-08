@@ -610,8 +610,9 @@ dozzle)
     printf '        password: %s\n' "$(cat "${tmpdir}/homelab-test-password-encrypted.txt")" >>"${initial_output}/dozzle-users.yml"
 
     # Dozzle-agent #
-    load_secret ".${app_full_name_key}.agent.key" "dev=real" | base64 -d >"${initial_output}/dozzle-key.pem"
-    load_secret ".${app_full_name_key}.agent.cert" "dev=real" | base64 -d >"${initial_output}/dozzle-cert.pem"
+    mkdir -p "${initial_output}/certs/dozzle"
+    load_secret ".${app_full_name_key}.agent.key" "dev=real" | base64 -d >"${initial_output}/certs/dozzle/key.pem"
+    load_secret ".${app_full_name_key}.agent.cert" "dev=real" | base64 -d >"${initial_output}/certs/dozzle/cert.pem"
 
     # Apache #
     write_default_proxy_users "${app_full_name_key}"
@@ -629,11 +630,12 @@ dozzleagent)
     docker_sockguard_prometheus_password="$(load_secret ".${app_full_name_key}.docker_sockguard.prometheus_user" dev=default)"
 
     # App #
+    mkdir -p "${initial_output}/certs/dozzle"
     openssl genpkey -algorithm RSA -out "${tmpdir}/key.pem" -pkeyopt rsa_keygen_bits:4096
     openssl req -new -sha256 -key "${tmpdir}/key.pem" -out "${tmpdir}/request.csr" -subj "/C=SK/ST=Slovakia/L=Bratislava/O=Homelab"
     openssl x509 -req -sha256 -in "${tmpdir}/request.csr" -signkey "${tmpdir}/key.pem" -out "${tmpdir}/cert.pem" -days 3650
-    load_secret ".dozzle.agent.key" "dev=value=$(base64 <"${tmpdir}/key.pem")" | base64 -d >"${initial_output}/dozzle-key.pem"
-    load_secret ".dozzle.agent.cert" "dev=value=$(base64 <"${tmpdir}/cert.pem")" | base64 -d >"${initial_output}/dozzle-cert.pem"
+    load_secret ".dozzle.agent.key" "dev=value=$(base64 <"${tmpdir}/key.pem")" | base64 -d >"${initial_output}/certs/dozzle/key.pem"
+    load_secret ".dozzle.agent.cert" "dev=value=$(base64 <"${tmpdir}/cert.pem")" | base64 -d >"${initial_output}/certs/dozzle/cert.pem"
     rm -f "${tmpdir}/key.pem" "${tmpdir}/request.csr" "${tmpdir}/cert.pem"
 
     # Docker Sockguard #
