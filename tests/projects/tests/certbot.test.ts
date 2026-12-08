@@ -27,28 +27,30 @@ test.describe(app.title, () => {
             createTcpTests(instance.url, [80, 443]);
             createFaviconTests(instance.url);
 
-            test(`API: HTTPS redirect for certificate`, async () => {
-                const response = await test.step('Request server', async () => {
-                    const response = await axios.get(`${instance.url.replace('https://', 'http://')}/files/download/certificate.tar.xz`, { maxRedirects: 0 });
-                    expect(response.status, 'Response Status').toStrictEqual(302);
-                    return response;
+            test(`API: HTTPS certificate redirects`, async () => {
+                await test.step.soft(`API: HTTPS redirect for certificate`, async () => {
+                    const response = await test.step('Request server', async () => {
+                        const response = await axios.get(`${instance.url.replace('https://', 'http://')}/files/download/certificate.tar.xz`, { maxRedirects: 0 });
+                        expect(response.status, 'Response Status').toStrictEqual(302);
+                        return response;
+                    });
+
+                    await test.step('Validate response', async () => {
+                        expect(response.headers['location'], 'Response Header Location').toStrictEqual(`${instance.url.replace('http://', 'https://')}/files/download/certificate.tar.xz`);
+                    });
                 });
 
-                await test.step('Validate response', async () => {
-                    expect(response.headers['location'], 'Response Header Location').toStrictEqual(`${instance.url.replace('http://', 'https://')}/files/download/certificate.tar.xz`);
-                });
-            });
+                await test.step.soft(`API: HTTPS redirect for random download subpath`, async () => {
+                    const randomSubpath = faker.string.alphanumeric(10);
+                    const response = await test.step('Request server', async () => {
+                        const response = await axios.get(`${instance.url.replace('https://', 'http://')}/files/download/${randomSubpath}`, { maxRedirects: 0 });
+                        expect(response.status, 'Response Status').toStrictEqual(302);
+                        return response;
+                    });
 
-            test(`API: HTTPS redirect for random download subpath`, async () => {
-                const randomSubpath = faker.string.alphanumeric(10);
-                const response = await test.step('Request server', async () => {
-                    const response = await axios.get(`${instance.url.replace('https://', 'http://')}/files/download/${randomSubpath}`, { maxRedirects: 0 });
-                    expect(response.status, 'Response Status').toStrictEqual(302);
-                    return response;
-                });
-
-                await test.step('Validate response', async () => {
-                    expect(response.headers['location'], 'Response Header Location').toStrictEqual(`${instance.url.replace('http://', 'https://')}/files/download/${randomSubpath}`);
+                    await test.step('Validate response', async () => {
+                        expect(response.headers['location'], 'Response Header Location').toStrictEqual(`${instance.url.replace('http://', 'https://')}/files/download/${randomSubpath}`);
+                    });
                 });
             });
 

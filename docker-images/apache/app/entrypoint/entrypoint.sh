@@ -25,7 +25,7 @@ export datetime_format
 # Check mounted directories for correct mode
 # shellcheck source=/dev/null
 . '/homelab/check-volume.sh'
-check_volume_directory 'ro' '/homelab/https-certs'
+check_volume_directory 'ro' '/homelab/certs/letsencrypt'
 check_volume_directory 'rw' '/homelab/logs/apache'
 check_volume_directory 'rw' '/homelab/logs/healthcheck'
 
@@ -126,7 +126,7 @@ export PROXY_PROMETHEUS_EXPORTER_URL
 log INFO 'Waiting for certificates before starting'
 if timeout 90s sh -c '
     set -euf
-    until [ -e "/homelab/https-certs/fullchain.pem" ]; do
+    until [ -e "/homelab/certs/letsencrypt/fullchain.pem" ]; do
         sleep 1
     done
 '; then
@@ -140,7 +140,7 @@ log INFO 'Certificates are available'
 sleep 1
 
 # Watch certificates in background
-inotifywait --monitor --event modify --format '%w%f' --include 'fullchain\.pem' '/homelab/https-certs' | while IFS= read -r _; do
+inotifywait --monitor --event modify --format '%w%f' --include 'fullchain\.pem' '/homelab/certs/letsencrypt' | while IFS= read -r _; do
     sleep 1
     log INFO 'Detected new certificates - Restarting apache'
     apachectl -k restart

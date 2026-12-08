@@ -24,7 +24,7 @@ if ! timeout 90s sh -c '
     until healthcheck --endpoint "${1}" >"/dev/null" 2>&1; do
         sleep 1
     done
-' sh '{url: "${REDIS_ADDR}", username: "${REDIS_USER}", password: "${REDIS_PASSWORD}", timeout: "5s"}'; then
+' sh '{url: "${REDIS_ADDR}", username: "${REDIS_USER}", password: "${REDIS_PASSWORD}", timeout: "5s", tlsServerCACert: "/homelab/certs/redis-server/ca.crt", tlsClientCert: "/homelab/certs/redis-client/prometheus-exporter/client.crt", tlsClientKey: "/homelab/certs/redis-client/prometheus-exporter/client.key"}'; then
     log ERROR 'Redis did not become available'
     exit 1
 fi

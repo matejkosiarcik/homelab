@@ -35,14 +35,14 @@ func run() error {
 	//     until healthcheck --endpoint "${1}" >"/dev/null" 2>&1; do
 	//         sleep 1
 	//     done
-	// ' sh '{url: "postgres://postgres/database", username: "postgres", password: "${DATABASE_PASSWORD}", tlsServerCACert: "/homelab/certs/postgres.crt", tlsClientCert: "/homelab/certs/postgres-client.crt", tlsClientKey: "/homelab/certs/postgres-client.key"}'; then
+	// ' sh '{url: "postgres://postgres/database", username: "postgres", password: "${DATABASE_PASSWORD}", tlsServerCACert: "/homelab/certs/postgres-server/postgres.crt", tlsClientCert: "/homelab/certs/postgres-client/postgres-client.crt", tlsClientKey: "/homelab/certs/postgres-client/postgres-client.key"}'; then
 	//     log ERROR 'PostgreSQL did not become available'
 	//     exit 1
 	// fi
 	logging.Info("Waiting for PostgreSQL")
 	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 	defer cancel()
-	if err := healthcheck.Until(ctx, time.Second, true, `{url: "postgres://postgres/database", username: "postgres", password: "${DATABASE_PASSWORD}", tlsServerCACert: "/homelab/certs/postgres.crt", tlsClientCert: "/homelab/certs/postgres-client.crt", tlsClientKey: "/homelab/certs/postgres-client.key"}`); err != nil {
+	if err := healthcheck.Until(ctx, time.Second, true, `{url: "postgres://postgres/database", username: "postgres", password: "${DATABASE_PASSWORD}", tlsServerCACert: "/homelab/certs/postgres-server/postgres.crt", tlsClientCert: "/homelab/certs/postgres-client/postgres-client.crt", tlsClientKey: "/homelab/certs/postgres-client/postgres-client.key"}`); err != nil {
 		return fmt.Errorf("PostgreSQL did not become available")
 	}
 

@@ -96,7 +96,7 @@ test.describe(app.title, () => {
                 });
             }
 
-            test('UI: Open', async ({ page }) => {
+            test('UI: Open app', async ({ page }) => {
                 await test.step('Open application', async () => {
                     await page.goto(instance.url);
                 });

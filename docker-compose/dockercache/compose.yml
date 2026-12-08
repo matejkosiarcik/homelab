@@ -23,8 +23,10 @@ services:
       - /homelab/tmpfs:rw,async,noatime,nodiratime,nodev,noexec,nosuid,mode=1700,uid=${DOCKER_COMPOSE_UID},gid=${DOCKER_COMPOSE_GID}
     volumes:
       - ${DOCKER_COMPOSE_APP_PATH}/app-data/app/data:/var/lib/registry:rw
-      - ${DOCKER_COMPOSE_APP_PATH}/app-data/redis/certs:/homelab/redis-certs:ro
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app/healthcheck:/homelab/logs/healthcheck:rw
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/redis-client/app/client.crt:/homelab/certs/redis-client/app/client.crt:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/redis-client/app/client.key:/homelab/certs/redis-client/app/client.key:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/redis-server/ca.crt:/homelab/certs/redis-server/ca.crt:ro
 
   redis:
     extends:

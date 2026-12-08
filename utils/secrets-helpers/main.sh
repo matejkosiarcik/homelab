@@ -105,14 +105,14 @@ load_secret() {
             openssl genpkey -algorithm RSA -out "${tmpdir_dozzle_agent_cert}/key.pem" -pkeyopt rsa_keygen_bits:4096
             openssl req -new -sha256 -key "${tmpdir_dozzle_agent_cert}/key.pem" -out "${tmpdir_dozzle_agent_cert}/request.csr" -subj "/C=SK/ST=Slovakia/L=Bratislava/O=Homelab"
             openssl x509 -req -sha256 -in "${tmpdir_dozzle_agent_cert}/request.csr" -signkey "${tmpdir_dozzle_agent_cert}/key.pem" -out "${tmpdir_dozzle_agent_cert}/cert.pem" -days 3650
-            main_secret="$(base64 <"${tmpdir_dozzle_agent_cert}/key.pem")"
+            main_secret="$(base64 -w 0 <"${tmpdir_dozzle_agent_cert}/key.pem")"
             rm -rf "${tmpdir_dozzle_agent_cert}"
         elif [ "${1}" = '.dozzle.agent.cert' ]; then
             tmpdir_dozzle_agent_cert="$(mktemp -d "${tmpdir}/dozzle-agent.XXXXXX")"
             openssl genpkey -algorithm RSA -out "${tmpdir_dozzle_agent_cert}/key.pem" -pkeyopt rsa_keygen_bits:4096
             openssl req -new -sha256 -key "${tmpdir_dozzle_agent_cert}/key.pem" -out "${tmpdir_dozzle_agent_cert}/request.csr" -subj "/C=SK/ST=Slovakia/L=Bratislava/O=Homelab"
             openssl x509 -req -sha256 -in "${tmpdir_dozzle_agent_cert}/request.csr" -signkey "${tmpdir_dozzle_agent_cert}/key.pem" -out "${tmpdir_dozzle_agent_cert}/cert.pem" -days 3650
-            main_secret="$(base64 <"${tmpdir_dozzle_agent_cert}/cert.pem")"
+            main_secret="$(base64 -w 0 <"${tmpdir_dozzle_agent_cert}/cert.pem")"
             rm -rf "${tmpdir_dozzle_agent_cert}"
         fi
     else
@@ -208,8 +208,6 @@ write_default_proxy_users() {
 write_certificator_users() {
     # No arguments
 
-    # TODO: Finalize which user to use for certificator->certbot
-
     certbot_certificator_password="$(load_secret '.certbot.app.certificator_user' dev=real)"
     printf 'CERTBOT_CERTIFICATOR_PASSWORD="%s"\n' "${certbot_certificator_password}" >>"${initial_output}/certificator.env"
 
@@ -221,6 +219,7 @@ write_postgres_cert() {
     hostname="${1}"
     outdir="${2}"
 
+    mkdir -p "${outdir}"
     openssl req -new -x509 -newkey rsa:4096 -sha256 -days 3650 -nodes -text \
         -out "${outdir}/postgres.crt" \
         -keyout "${outdir}/postgres.key" \
@@ -281,8 +280,9 @@ write_mtls_cert_for_server() {
 write_mtls_cert_for_client() {
     client_hostname="${1}"
     outdir="${2}"
+    ca_dir="${3:-${outdir}}"
     tmpdir2="$(mktemp -d "${tmpdir}/mtls.XXXXXX")"
-    cp -R "${outdir}/." "${tmpdir2}/"
+    cp "${ca_dir}/ca.crt" "${ca_dir}/ca.key" "${tmpdir2}/"
 
     # Create the client key and certificate request
     openssl req -new -newkey rsa:4096 -noenc -sha256 \
@@ -610,8 +610,9 @@ dozzle)
     printf '        password: %s\n' "$(cat "${tmpdir}/homelab-test-password-encrypted.txt")" >>"${initial_output}/dozzle-users.yml"
 
     # Dozzle-agent #
-    load_secret ".${app_full_name_key}.agent.key" "dev=real" | base64 -d >"${initial_output}/dozzle-key.pem"
-    load_secret ".${app_full_name_key}.agent.cert" "dev=real" | base64 -d >"${initial_output}/dozzle-cert.pem"
+    mkdir -p "${initial_output}/certs/dozzle"
+    load_secret ".${app_full_name_key}.agent.key" "dev=real" | base64 -d >"${initial_output}/certs/dozzle/key.pem"
+    load_secret ".${app_full_name_key}.agent.cert" "dev=real" | base64 -d >"${initial_output}/certs/dozzle/cert.pem"
 
     # Apache #
     write_default_proxy_users "${app_full_name_key}"
@@ -629,11 +630,12 @@ dozzleagent)
     docker_sockguard_prometheus_password="$(load_secret ".${app_full_name_key}.docker_sockguard.prometheus_user" dev=default)"
 
     # App #
+    mkdir -p "${initial_output}/certs/dozzle"
     openssl genpkey -algorithm RSA -out "${tmpdir}/key.pem" -pkeyopt rsa_keygen_bits:4096
     openssl req -new -sha256 -key "${tmpdir}/key.pem" -out "${tmpdir}/request.csr" -subj "/C=SK/ST=Slovakia/L=Bratislava/O=Homelab"
     openssl x509 -req -sha256 -in "${tmpdir}/request.csr" -signkey "${tmpdir}/key.pem" -out "${tmpdir}/cert.pem" -days 3650
-    load_secret ".dozzle.agent.key" "dev=value=$(base64 <"${tmpdir}/key.pem")" | base64 -d >"${initial_output}/dozzle-key.pem"
-    load_secret ".dozzle.agent.cert" "dev=value=$(base64 <"${tmpdir}/cert.pem")" | base64 -d >"${initial_output}/dozzle-cert.pem"
+    load_secret ".dozzle.agent.key" "dev=value=$(base64 -w 0 <"${tmpdir}/key.pem")" | base64 -d >"${initial_output}/certs/dozzle/key.pem"
+    load_secret ".dozzle.agent.cert" "dev=value=$(base64 -w 0 <"${tmpdir}/cert.pem")" | base64 -d >"${initial_output}/certs/dozzle/cert.pem"
     rm -f "${tmpdir}/key.pem" "${tmpdir}/request.csr" "${tmpdir}/cert.pem"
 
     # Docker Sockguard #
@@ -1081,6 +1083,7 @@ homepage)
 
     # Widgets
     printf 'PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.prometheus.app.homelab_viewer_user' dev=real)" >>"${initial_output}/widgets.env"
+    printf 'RENOVATEBOT_RUNWISP_VIEWER_API_TOKEN="%s"\n' "$(load_secret '.renovatebot.runwisp.viewer_api_token' dev=real)" >>"${initial_output}/widgets.env"
     printf 'SMTP4DEV_PASSWORD="%s"\n' "$(load_secret '.smtp4dev.app.homelab_viewer_user' dev=real)" >>"${initial_output}/widgets.env"
     ;;
 
@@ -1327,8 +1330,8 @@ vnc)
 
     # App - RSA keys #
     ssh-keygen -m pem -f "${tmpdir}/rsa_key.pem" -t rsa -N ""
-    load_secret ".${app_full_name_key}.wayvnc.rsa_private_key" "dev=value=$(base64 <"${tmpdir}/rsa_key.pem")" | base64 -d >"${initial_output}/rsa_key.pem"
-    load_secret ".${app_full_name_key}.wayvnc.rsa_public_key" "dev=value=$(base64 <"${tmpdir}/rsa_key.pem.pub")" | base64 -d >"${initial_output}/rsa_key.pem.pub"
+    load_secret ".${app_full_name_key}.wayvnc.rsa_private_key" "dev=value=$(base64 -w 0 <"${tmpdir}/rsa_key.pem")" | base64 -d >"${initial_output}/rsa_key.pem"
+    load_secret ".${app_full_name_key}.wayvnc.rsa_public_key" "dev=value=$(base64 -w 0 <"${tmpdir}/rsa_key.pem.pub")" | base64 -d >"${initial_output}/rsa_key.pem.pub"
     rm -f "${tmpdir}/rsa_key.pem" "${tmpdir}/rsa_key.pem.pub"
 
     # Apache #
@@ -1803,19 +1806,25 @@ renovatebot)
     fi
     runwisp_prometheus_password="$(load_secret ".${app_full_name_key}.runwisp.prometheus_user" dev=default)"
     docker_sockguard_prometheus_password="$(load_secret ".${app_full_name_key}.docker_sockguard.prometheus_user" dev=default)"
+    runwisp_api_token="$(load_secret ".${app_full_name_key}.runwisp.api_token" dev=default)"
+    runwisp_viewer_api_token="$(load_secret ".${app_full_name_key}.runwisp.viewer_api_token" dev=default)"
 
     # App #
     write_healthcheck_url "${app_full_name_machine}" app
     printf 'RENOVATE_TOKEN="%s"\n' "${renovate_token}" >>"${initial_output}/app.env"
+    printf 'renovate-token,%s\n' "${renovate_token}" >>"${initial_output}/.secrets.csv"
     printf 'RENOVATE_GITHUB_COM_TOKEN="%s"\n' "${github_token}" >>"${initial_output}/app.env"
+    printf 'github-token,%s\n' "${github_token}" >>"${initial_output}/.secrets.csv"
 
     # RunWisp #
     printf 'RUNWISP_PASSWORD="%s"\n' "${runwisp_admin_password}" >>"${initial_output}/runwisp.env"
     printf 'runwisp-admin,%s\n' "${runwisp_admin_password}" >>"${initial_output}/.secrets.csv"
     printf 'RUNWISP_VIEWER_PASSWORD="%s"\n' "${runwisp_viewer_password}" >>"${initial_output}/runwisp.env"
     printf 'runwisp-viewer,%s\n' "${runwisp_viewer_password}" >>"${initial_output}/.secrets.csv"
-    printf 'renovate-token,%s\n' "${renovate_token}" >>"${initial_output}/.secrets.csv"
-    printf 'github-token,%s\n' "${github_token}" >>"${initial_output}/.secrets.csv"
+    printf 'RUNWISP_API_TOKEN="%s"\n' "${runwisp_api_token}" >>"${initial_output}/runwisp.env"
+    printf 'runwisp-api-token,%s\n' "${runwisp_api_token}" >>"${initial_output}/.secrets.csv"
+    printf 'RUNWISP_VIEWER_API_TOKEN="%s"\n' "${runwisp_viewer_api_token}" >>"${initial_output}/runwisp.env"
+    printf 'runwisp-viewer-api-token,%s\n' "${runwisp_viewer_api_token}" >>"${initial_output}/.secrets.csv"
 
     write_http_auth_user prometheus "${docker_sockguard_prometheus_password}" docker-sockguard-prometheus
     printf 'docker-sockguard-prometheus,%s\n' "${docker_sockguard_prometheus_password}" >>"${initial_output}/.secrets.csv"
@@ -2034,18 +2043,65 @@ unificontroller)
     homelab_test_password="$(load_secret ".${app_full_name_key}.app.homelab_test_user" dev=default)"
     homelab_viewer_password="$(load_secret ".${app_full_name_key}.app.homelab_viewer_user" dev=default)"
     mongodb_password="$(load_secret ".${app_full_name_key}.mongodb.user" dev=default)"
+    passphrase="$(load_secret ".${app_full_name_key}.mongodb.passphrase" dev=default)"
+
+    if [ "${mode}" = 'prod' ]; then
+        unifi_domain="${DOCKER_COMPOSE_NETWORK_DOMAIN:-${app_domain}}"
+        unifi_ip="${DOCKER_COMPOSE_NETWORK_IP:-$(get_app_ip "${app_dir_path}")}"
+    else
+        unifi_domain="${DOCKER_COMPOSE_NETWORK_DOMAIN:-localhost}"
+        unifi_ip="${DOCKER_COMPOSE_NETWORK_IP:-127.0.0.1}"
+    fi
 
     # App #
     printf 'matej,%s\n' "${matej_password}" >>"${initial_output}/.secrets.csv"
     printf 'homelab-admin,%s\n' "${homelab_admin_password}" >>"${initial_output}/.secrets.csv"
     printf 'homelab-test,%s\n' "${homelab_test_password}" >>"${initial_output}/.secrets.csv"
     printf 'homelab-viewer,%s\n' "${homelab_viewer_password}" >>"${initial_output}/.secrets.csv"
+    printf 'mtls-passphrase,%s\n' "${passphrase}" >>"${initial_output}/.secrets.csv"
+    printf 'MTLS_PASSPHRASE="%s"\n' "${passphrase}" >>"${initial_output}/app.env"
+
+    # App certs
+    unifi_server_dir="${initial_output}/certs/unifi-server"
+    mkdir -p "${unifi_server_dir}"
+    unifi_tmpdir="$(mktemp -d "${tmpdir}/unifi.XXXXXX")"
+    openssl genrsa -out "${unifi_tmpdir}/ca.key" 4096
+    openssl req -x509 -new -nodes -key "${unifi_tmpdir}/ca.key" -sha256 -days 3651 \
+        -subj '/C=SK/ST=SK/L=Bratislava/O=Homelab/OU=Homelab/CN=Homelab' -out "${unifi_tmpdir}/ca.crt"
+    openssl req -new -newkey rsa:2048 -nodes -sha256 \
+        -subj "/CN=${unifi_domain}/OU=Homelab/O=Homelab/L=Bratislava/ST=SK/C=SK" \
+        -keyout "${unifi_tmpdir}/server.key" -out "${unifi_tmpdir}/server.csr"
+    printf '%s\n' "subjectAltName = DNS:${unifi_domain}, DNS:unifi, IP:${unifi_ip}" >"${unifi_tmpdir}/extfile.cnf"
+    openssl x509 -req -in "${unifi_tmpdir}/server.csr" \
+        -CA "${unifi_tmpdir}/ca.crt" -CAkey "${unifi_tmpdir}/ca.key" \
+        -CAserial "${unifi_tmpdir}/ca.srl" -CAcreateserial -out "${unifi_tmpdir}/server.crt" \
+        -days 3650 -sha256 -extfile "${unifi_tmpdir}/extfile.cnf"
+    openssl pkcs12 -export -name unifi -in "${unifi_tmpdir}/server.crt" \
+        -inkey "${unifi_tmpdir}/server.key" -certfile "${unifi_tmpdir}/ca.crt" \
+        -out "${unifi_tmpdir}/keystore" -passout 'pass:aircontrolenterprise'
+    load_secret ".${app_full_name_key}.app.keystore" dev=value="$(base64 -w 0 <"${unifi_tmpdir}/keystore")" | base64 -d >"${unifi_server_dir}/keystore"
+    test -s "${unifi_server_dir}/keystore" || {
+        printf "Failed to write keystore for unifi-controller\n"
+        exit 1
+    }
+    rm -rf "${unifi_tmpdir}"
 
     # MongoDB
     printf 'mongodb,%s\n' "${mongodb_password}" >>"${initial_output}/.secrets.csv"
     printf '%s' "${mongodb_password}" >>"${initial_output}/mongodb-password.txt"
     printf 'MONGO_PASSWORD="%s"\n' "${mongodb_password}" >>"${initial_output}/mongodb.env"
     printf 'MONGO_INITDB_ROOT_PASSWORD="%s"\n' "${mongodb_password}" >>"${initial_output}/mongodb.env"
+
+    # MongoDB certs
+    mongodb_server_dir="${initial_output}/certs/mongodb-server"
+    mongodb_client_dir="${initial_output}/certs/mongodb-client"
+    write_mtls_ca server mongodb "${mongodb_server_dir}"
+    write_mtls_cert_for_server mongodb "${mongodb_server_dir}"
+    cat "${mongodb_server_dir}/server.crt" "${mongodb_server_dir}/server.key" >"${mongodb_server_dir}/server.pem"
+    write_mtls_ca client mongodb "${mongodb_client_dir}"
+    write_mtls_cert_for_client unifi "${mongodb_client_dir}/unifi" "${mongodb_client_dir}"
+    write_mtls_cert_for_client mongodb-healthcheck "${mongodb_client_dir}/healthcheck" "${mongodb_client_dir}"
+    openssl pkcs12 -export -in "${mongodb_client_dir}/unifi/client.crt" -inkey "${mongodb_client_dir}/unifi/client.key" -out "${mongodb_client_dir}/unifi/client.p12" -passout "pass:${passphrase}"
 
     # Apache #
     write_default_proxy_users "${app_full_name_key}"
@@ -2140,11 +2196,32 @@ vikunja)
 esac
 
 case "${app_type}" in
+dawarich | dockercache | gitcache | npmcache)
+    redis_tls_dir="${initial_output}/certs/redis-server"
+    write_mtls_ca server redis "${redis_tls_dir}"
+    write_mtls_cert_for_server redis "${redis_tls_dir}"
+    redis_client_dir="${initial_output}/certs/redis-client"
+    write_mtls_ca client redis "${redis_client_dir}"
+    if [ "${app_type}" = dawarich ]; then
+        write_mtls_cert_for_client app-main "${redis_client_dir}/app-main" "${redis_client_dir}"
+        write_mtls_cert_for_client app-sidekiq "${redis_client_dir}/app-sidekiq" "${redis_client_dir}"
+    else
+        write_mtls_cert_for_client app "${redis_client_dir}/app" "${redis_client_dir}"
+    fi
+    write_mtls_cert_for_client healthcheck "${redis_client_dir}/healthcheck" "${redis_client_dir}"
+    write_mtls_cert_for_client prometheus-exporter "${redis_client_dir}/prometheus-exporter" "${redis_client_dir}"
+    ;;
+*)
+    true
+    ;;
+esac
+
+case "${app_type}" in
 adventurelog | dawarich)
-    write_postgres_cert postgis "${initial_output}"
+    write_postgres_cert postgis "${initial_output}/certs/postgres-server"
     ;;
 gitcache | planka | reportportal)
-    write_postgres_cert postgres "${initial_output}"
+    write_postgres_cert postgres "${initial_output}/certs/postgres-server"
     ;;
 *)
     true
@@ -2153,35 +2230,37 @@ esac
 
 case "${app_type}" in
 adventurelog | dawarich | gitcache | planka | reportportal)
-    write_mtls_ca client postgres "${initial_output}/postgres-client"
-    write_mtls_cert_for_client postgres "${initial_output}/postgres-client"
-    if [ "${app_type}" = reportportal ]; then
-        openssl pkcs8 -topk8 -inform PEM -outform DER -nocrypt \
-            -in "${initial_output}/postgres-client/client.key" \
-            -out "${initial_output}/postgres-client/client.pk8"
-    fi
-    ;;
-*)
-    true
-    ;;
-esac
+    postgres_client_ca_dir="${initial_output}/certs/postgres-client"
+    write_mtls_ca client postgres "${postgres_client_ca_dir}"
 
-case "${app_type}" in
-unificontroller)
-    passphrase="$(load_secret ".${app_full_name_key}.mongodb.passphrase" dev=default)"
-    printf 'mtls-passphrase,%s\n' "${passphrase}" >>"${initial_output}/.secrets.csv"
-    printf 'MTLS_PASSPHRASE="%s"\n' "${passphrase}" >>"${initial_output}/app.env"
+    case "${app_type}" in
+    adventurelog)
+        postgres_clients='app-backend'
+        ;;
+    dawarich)
+        postgres_clients='app-main app-sidekiq'
+        ;;
+    gitcache | planka)
+        postgres_clients='app'
+        ;;
+    reportportal)
+        postgres_clients='app-api app-jobs app-migrations'
+        ;;
+    *)
+        log ERROR "$(printf 'Unknown Postgres client for app "%s"' "${app_type}")"
+        exit 1
+        ;;
+    esac
 
-    mongodb_tls_dir="${initial_output}/mongodb-tls"
-    write_mtls_ca server mongodb "${mongodb_tls_dir}/server"
-    write_mtls_cert_for_server mongodb "${mongodb_tls_dir}/server"
-    cat "${mongodb_tls_dir}/server/server.crt" "${mongodb_tls_dir}/server/server.key" >"${mongodb_tls_dir}/server/server.pem"
-    write_mtls_ca client mongodb "${mongodb_tls_dir}/client"
-    write_mtls_cert_for_client unifi "${mongodb_tls_dir}/client"
-    mkdir -p "${mongodb_tls_dir}/healthcheck"
-    cp "${mongodb_tls_dir}/client/ca.crt" "${mongodb_tls_dir}/client/ca.key" "${mongodb_tls_dir}/healthcheck/"
-    write_mtls_cert_for_client mongodb-healthcheck "${mongodb_tls_dir}/healthcheck"
-    openssl pkcs12 -export -in "${mongodb_tls_dir}/client/client.crt" -inkey "${mongodb_tls_dir}/client/client.key" -out "${mongodb_tls_dir}/client/client.p12" -passout "pass:${passphrase}"
+    for postgres_client in ${postgres_clients}; do
+        postgres_client_dir="${postgres_client_ca_dir}/${postgres_client}"
+        write_mtls_cert_for_client postgres "${postgres_client_dir}" "${postgres_client_ca_dir}"
+        if [ "${app_type}" = reportportal ] && [ "${postgres_client}" != app-migrations ]; then
+            openssl pkcs8 -topk8 -inform PEM -outform DER -nocrypt \
+                -in "${postgres_client_dir}/client.key" \
+                -out "${postgres_client_dir}/client.pk8"
+        fi
+    done
     ;;
 *)
     true
@@ -2190,12 +2269,13 @@ esac
 
 case "${app_type}" in
 dockerstats | dozzleagent | ntfy | pihole | renovatebot)
-    mtls_server_dir='mtls/docker-socket-proxy/server'
-    mtls_client_dir='mtls/docker-sockguard/client/docker-socket-proxy'
+    mtls_server_dir='certs/docker-socket-proxy-server'
+    mtls_client_ca_dir='certs/docker-socket-proxy-client'
+    mtls_client_dir="${mtls_client_ca_dir}/docker-sockguard"
     write_mtls_ca server docker-socket-proxy "${initial_output}/${mtls_server_dir}"
     write_mtls_cert_for_server docker-socket-proxy "${initial_output}/${mtls_server_dir}"
-    write_mtls_ca client sockguard "${initial_output}/${mtls_client_dir}"
-    write_mtls_cert_for_client sockguard "${initial_output}/${mtls_client_dir}"
+    write_mtls_ca client sockguard "${initial_output}/${mtls_client_ca_dir}"
+    write_mtls_cert_for_client sockguard "${initial_output}/${mtls_client_dir}" "${initial_output}/${mtls_client_ca_dir}"
 
     case "${app_type}" in
     dockerstats | dozzleagent)
@@ -2212,12 +2292,13 @@ dockerstats | dozzleagent | ntfy | pihole | renovatebot)
         exit 1
         ;;
     esac
-    sockguard_server_dir='mtls/docker-sockguard/server'
-    sockguard_client_dir="mtls/${sockguard_client}/client/docker-sockguard"
+    sockguard_server_dir='certs/docker-sockguard-server'
+    sockguard_client_ca_dir='certs/docker-sockguard-client'
+    sockguard_client_dir="${sockguard_client_ca_dir}/${sockguard_client}"
     write_mtls_ca server docker-sockguard "${initial_output}/${sockguard_server_dir}"
     write_mtls_cert_for_server docker-sockguard "${initial_output}/${sockguard_server_dir}"
-    write_mtls_ca client "${sockguard_client}" "${initial_output}/${sockguard_client_dir}"
-    write_mtls_cert_for_client "$(get_app_short_name_machine "${app_dir_path}")-${sockguard_client}" "${initial_output}/${sockguard_client_dir}"
+    write_mtls_ca client "${sockguard_client}" "${initial_output}/${sockguard_client_ca_dir}"
+    write_mtls_cert_for_client "$(get_app_short_name_machine "${app_dir_path}")-${sockguard_client}" "${initial_output}/${sockguard_client_dir}" "${initial_output}/${sockguard_client_ca_dir}"
     ;;
 
 *)

@@ -6,6 +6,7 @@ import (
 	"os"
 	"time"
 
+	"homelab/entrypointutils/envsubst"
 	"homelab/entrypointutils/healthcheck"
 	"homelab/entrypointutils/logging"
 	"homelab/entrypointutils/process"
@@ -37,6 +38,32 @@ func run() error {
 
 	// log INFO 'Docker API is available'
 	logging.Info("Docker API is available")
+
+	// log INFO 'Rendering RunWisp config'
+	// config_in='/homelab/runwisp.toml'
+	// if [ -z "${RUNWISP_CONFIG:-}" ]; then
+	//     log ERROR 'RUNWISP_CONFIG is unset'
+	//     exit 1
+	// fi
+	// config_out="${RUNWISP_CONFIG}"
+	// envsubst -no-digit -no-unset -no-empty -i "${config_in}" -o "${config_out}" || {
+	//     log ERROR "$(printf 'An error happened during processing of %s to %s' "${config_in}" "${config_out}")"
+	//     exit 1
+	// }
+	// chmod 0600 "${config_out}"
+	// log INFO 'RunWisp config rendered successfully'
+	logging.Info("Rendering RunWisp config")
+	configPath := os.Getenv("RUNWISP_CONFIG")
+	if configPath == "" {
+		return fmt.Errorf("RUNWISP_CONFIG is unset")
+	}
+	if err := envsubst.RenderFile("/homelab/runwisp.toml", configPath); err != nil {
+		return err
+	}
+	if err := os.Chmod(configPath, 0o600); err != nil {
+		return fmt.Errorf("set RunWisp config permissions: %w", err)
+	}
+	logging.Info("RunWisp config rendered successfully")
 
 	// log INFO 'Validating RunWisp config'
 	// runwisp validate

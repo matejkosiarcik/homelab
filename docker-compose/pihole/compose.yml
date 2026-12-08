@@ -66,9 +66,6 @@ services:
     extends:
       file: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-compose/.shared/compose.yml
       service: docker-sockguard
-    # Override:
-    volumes:
-      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/mtls/app-setup/client/docker-sockguard/ca.crt:/homelab/tls-certs/server/docker-sockguard/client-ca.crt:ro
 
   docker-socket-proxy:
     extends:

@@ -64,53 +64,55 @@ export const sharedMetrics = {
 };
 
 export function createDockerSockguardTests(url: string, invalidUsers: { username: string, passwordEnv: string }[]) {
-    for (const user of invalidUsers) {
-        test(`API: Docker Sockguard metrics - invalid user ${user.username}`, async () => {
+    return test('API: Docker Sockguard metrics', async () => {
+        for (const user of invalidUsers) {
+            await test.step.soft(`API: Docker Sockguard metrics - invalid user ${user.username}`, async () => {
+                const response = await axios.get(`${url}/docker-sockguard/metrics`, {
+                    auth: {
+                        username: user.username,
+                        password: getEnv(url, user.passwordEnv),
+                    },
+                });
+                expect(response.status, 'Response Status').toStrictEqual(401);
+            });
+        }
+
+        await test.step.soft(`API: Docker Sockguard metrics - invalid random user`, async () => {
             const response = await axios.get(`${url}/docker-sockguard/metrics`, {
                 auth: {
-                    username: user.username,
-                    password: getEnv(url, user.passwordEnv),
+                    username: faker.string.alpha(10),
+                    password: faker.string.alpha(10),
                 },
             });
             expect(response.status, 'Response Status').toStrictEqual(401);
         });
-    }
 
-    test(`API: Docker Sockguard metrics - invalid random user`, async () => {
-        const response = await axios.get(`${url}/docker-sockguard/metrics`, {
-            auth: {
-                username: faker.string.alpha(10),
-                password: faker.string.alpha(10),
-            },
+        await test.step.soft('API: Docker Sockguard metrics - missing authentication', async () => {
+            const response = await axios.get(`${url}/docker-sockguard/metrics`);
+            expect(response.status, 'Response Status').toStrictEqual(401);
         });
-        expect(response.status, 'Response Status').toStrictEqual(401);
-    });
 
-    test('API: Docker Sockguard metrics - missing authentication', async () => {
-        const response = await axios.get(`${url}/docker-sockguard/metrics`);
-        expect(response.status, 'Response Status').toStrictEqual(401);
-    });
-
-    test('API: Docker Sockguard Prometheus metrics content', async () => {
-        const response = await test.step('Request server', async () => {
-            const response = await axios.get(`${url}/docker-sockguard/metrics`, {
-                auth: {
-                    username: 'prometheus',
-                    password: getEnv(url, 'DOCKER_SOCKGUARD_PROMETHEUS_PASSWORD'),
-                },
-                timeout: 15_000,
+        await test.step.soft('API: Docker Sockguard Prometheus metrics content', async () => {
+            const response = await test.step('Request server', async () => {
+                const response = await axios.get(`${url}/docker-sockguard/metrics`, {
+                    auth: {
+                        username: 'prometheus',
+                        password: getEnv(url, 'DOCKER_SOCKGUARD_PROMETHEUS_PASSWORD'),
+                    },
+                    timeout: 15_000,
+                });
+                expect(response.status, 'Response Status').toStrictEqual(200);
+                return response;
             });
-            expect(response.status, 'Response Status').toStrictEqual(200);
-            return response;
-        });
 
-        await test.step('Validate response', async () => {
-            const content = response.data as string;
-            await test.info().attach('docker-sockguard-metrics.txt', { contentType: 'text/plain', body: content });
-            const lines = content.split('\n');
-            for (const metric of sharedMetrics.dockerSockguard) {
-                expect.soft(lines.find((line) => new RegExp(`^${metric}(?:[{ ]|$)`).test(line)), `Metric ${metric} should be present`).toBeDefined();
-            }
+            await test.step('Validate response', async () => {
+                const content = response.data as string;
+                await test.info().attach('docker-sockguard-metrics.txt', { contentType: 'text/plain', body: content });
+                const lines = content.split('\n');
+                for (const metric of sharedMetrics.dockerSockguard) {
+                    expect.soft(lines.find((line) => new RegExp(`^${metric}(?:[{ ]|$)`).test(line)), `Metric ${metric} should be present`).toBeDefined();
+                }
+            });
         });
     });
 }
@@ -120,13 +122,18 @@ export function createTcpTests(url: string, _ports: number | number[], _options?
         title: _options?.title ?? '',
     };
     const ports = [_ports].flat();
-    return ports.map((port) => test(`TCP: Connect to port ${port}${options.title ? ` ${options.title}` : ''}`, async () => {
-        const host = url.replace(/^.*?:\/\//, '');
-        const socket = new net.Socket();
-        const promiseSocket = new PromiseSocket(socket);
-        await promiseSocket.connect(port, host);
-        await promiseSocket.end();
-    }));
+    return test(`TCP: Connect to ports${options.title ? ` ${options.title}` : ''}`, async () => {
+        test.setTimeout(test.info().timeout * Math.max(ports.length, 1));
+        for (const port of ports) {
+            await test.step.soft(`TCP: Connect to port ${port}${options.title ? ` ${options.title}` : ''}`, async () => {
+                const host = url.replace(/^.*?:\/\//, '');
+                const socket = new net.Socket();
+                const promiseSocket = new PromiseSocket(socket);
+                await promiseSocket.connect(port, host);
+                await promiseSocket.end();
+            });
+        }
+    });
 }
 
 export function createApiRootTest(url: string, _options?: { headers?: Record<string, string> | undefined, title?: string | undefined, status?: number | undefined } | undefined) {
@@ -158,8 +165,8 @@ export function createHttpToHttpsRedirectTests(url: string, _options?: { title?:
     };
     const port = url.match(/:(\d+)$/)?.[0] ?? '';
     const urlWithTrailingSlash = new URL(url).pathname === '/' || url.endsWith('/') ? url : `${url}/`;
-    return [
-        test(`API: Redirect HTTP${port} to HTTPS (root)${options.title ? ` - ${options.title}` : ''}`, async () => {
+    return test(`API: Redirect HTTP${port} to HTTPS${options.title ? ` - ${options.title}` : ''}`, async () => {
+        await test.step.soft(`API: Redirect HTTP${port} to HTTPS (root)${options.title ? ` - ${options.title}` : ''}`, async () => {
             const response = await test.step('Request server', async () => {
                 const response = await axios.get(url.replace('https://', 'http://'), { maxRedirects: 0 });
                 expect(response.status, 'Response Status').toStrictEqual(302);
@@ -169,9 +176,9 @@ export function createHttpToHttpsRedirectTests(url: string, _options?: { title?:
             await test.step('Validate response', async () => {
                 expect(response.headers['location'], 'Response header location').toStrictEqual(url.replace('http://', 'https://').replace(/:\d+$/, ''));
             });
-        }),
+        });
 
-        test(`API: Redirect HTTP${port} to HTTPS (root slash)${options.title ? ` - ${options.title}` : ''}`, async () => {
+        await test.step.soft(`API: Redirect HTTP${port} to HTTPS (root slash)${options.title ? ` - ${options.title}` : ''}`, async () => {
             const response = await test.step('Request server', async () => {
                 const response = await axios.get(`${url.replace('https://', 'http://')}/`, { maxRedirects: 0 });
                 expect(response.status, 'Response Status').toStrictEqual(302);
@@ -181,9 +188,9 @@ export function createHttpToHttpsRedirectTests(url: string, _options?: { title?:
             await test.step('Validate response', async () => {
                 expect(response.headers['location'], 'Response header location').toStrictEqual(urlWithTrailingSlash.replace('http://', 'https://').replace(/:\d+$/, ''));
             });
-        }),
+        });
 
-        test(`API: Redirect HTTP${port} to HTTPS (random subpage)${options.title ? ` - ${options.title}` : ''}`, async () => {
+        await test.step.soft(`API: Redirect HTTP${port} to HTTPS (random subpage)${options.title ? ` - ${options.title}` : ''}`, async () => {
             const subpage = `/${faker.string.alpha(10)}`;
             const response = await test.step('Request server', async () => {
                 const response = await axios.get(`${url.replace('https://', 'http://')}${subpage}`, { maxRedirects: 0 });
@@ -194,8 +201,8 @@ export function createHttpToHttpsRedirectTests(url: string, _options?: { title?:
             await test.step('Validate response', async () => {
                 expect(response.headers['location'], 'Response header location').toStrictEqual(`${url.replace('http://', 'https://').replace(/:\d+$/, '')}${subpage}`);
             });
-        }),
-    ];
+        });
+    });
 }
 
 export function createHttpsRootRedirectTest(url: string, targetPath: string) {
@@ -213,8 +220,8 @@ export function createHttpsRootRedirectTest(url: string, targetPath: string) {
 }
 
 export function createHttpsToHttpRedirectTests(url: string) {
-    return [
-        test('API: Redirect HTTPS to HTTP (root)', async () => {
+    return test('API: Redirect HTTPS to HTTP', async () => {
+        await test.step.soft('API: Redirect HTTPS to HTTP (root)', async () => {
             const response = await test.step('Request server', async () => {
                 const response = await axios.get(url.replace('http://', 'https://'), { maxRedirects: 0 });
                 expect(response.status, 'Response Status').toStrictEqual(302);
@@ -224,9 +231,9 @@ export function createHttpsToHttpRedirectTests(url: string) {
             await test.step('Validate response', async () => {
                 expect(response.headers['location'], 'Response header location').toStrictEqual(url.replace('https://', 'http://'));
             });
-        }),
+        });
 
-        test('API: Redirect HTTPS to HTTP (root slash)', async () => {
+        await test.step.soft('API: Redirect HTTPS to HTTP (root slash)', async () => {
             const response = await test.step('Request server', async () => {
                 const response = await axios.get(`${url.replace('http://', 'https://')}/`, { maxRedirects: 0 });
                 expect(response.status, 'Response Status').toStrictEqual(302);
@@ -236,9 +243,9 @@ export function createHttpsToHttpRedirectTests(url: string) {
             await test.step('Validate response', async () => {
                 expect(response.headers['location'], 'Response header location').toStrictEqual(url.replace('https://', 'http://'));
             });
-        }),
+        });
 
-        test('API: Redirect HTTPS to HTTP (random subpage)', async () => {
+        await test.step.soft('API: Redirect HTTPS to HTTP (random subpage)', async () => {
             const subpage = `/${faker.string.alpha(10)}`;
             const response = await test.step('Request server', async () => {
                 const response = await axios.get(`${url.replace('http://', 'https://')}${subpage}`, { maxRedirects: 0 });
@@ -249,8 +256,8 @@ export function createHttpsToHttpRedirectTests(url: string) {
             await test.step('Validate response', async () => {
                 expect(response.headers['location'], 'Response header location').toStrictEqual(`${url.replace('https://', 'http://')}${subpage}`);
             });
-        }),
-    ];
+        });
+    });
 }
 
 export function createFaviconTests(url: string, _options?: { headers?: Record<string, string> | undefined, title?: string | undefined } | undefined) {
@@ -258,8 +265,8 @@ export function createFaviconTests(url: string, _options?: { headers?: Record<st
         headers: _options?.headers ?? {},
         title: _options?.title ?? '',
     };
-    return [
-        test(`API: Get favicon.ico${options.title ? ` - ${options.title}` : ''}`, async () => {
+    return test(`API: Get favicons${options.title ? ` - ${options.title}` : ''}`, async () => {
+        await test.step.soft(`API: Get favicon.ico${options.title ? ` - ${options.title}` : ''}`, async () => {
             const response = await test.step('Request server', async () => {
                 const response = await axios.get(`${url}/favicon.ico`, {
                     headers: options.headers,
@@ -282,8 +289,8 @@ export function createFaviconTests(url: string, _options?: { headers?: Record<st
                     expect(faviconBuffer.length, `Favicon.ico image ${el[0]} decoded size should be nonzero`).toBeGreaterThan(1);
                 }
             });
-        }),
-        test(`API: Get favicon.png${options.title ? ` - ${options.title}` : ''}`, async () => {
+        });
+        await test.step.soft(`API: Get favicon.png${options.title ? ` - ${options.title}` : ''}`, async () => {
             const response = await test.step('Request server', async () => {
                 const response = await axios.get(`${url}/favicon.png`, {
                     headers: options.headers,
@@ -297,8 +304,8 @@ export function createFaviconTests(url: string, _options?: { headers?: Record<st
                 const faviconBuffer = await sharp(response.data).toFormat('raw').toBuffer();
                 expect(faviconBuffer.length, 'Favicon.png decoded size should be nonzero').toBeGreaterThan(1);
             });
-        }),
-    ];
+        });
+    });
 }
 
 export function createProxyTests(url: string, _options?: { redirect?: boolean | undefined; title?: string | undefined } | undefined) {
@@ -307,18 +314,16 @@ export function createProxyTests(url: string, _options?: { redirect?: boolean | 
         title: _options?.title ?? '',
     };
 
-    const output = [
-        test(`API: Proxy root${options.title ? ` - ${options.title}` : ''}`, async () => {
+    return test(`API: Proxy${options.title ? ` - ${options.title}` : ''}`, async () => {
+        await test.step.soft(`API: Proxy root${options.title ? ` - ${options.title}` : ''}`, async () => {
             await test.step('Request server', async () => {
                 const response = await axios.get(`${url}/.apache`);
                 expect(response.status, 'Response Status').toStrictEqual(200);
             });
-        }),
-    ];
+        });
 
-    if (options.redirect) {
-        output.push(
-            test(`API: Proxy redirect to HTTPS${options.title ? ` - ${options.title}` : ''}`, async () => {
+        if (options.redirect) {
+            await test.step.soft(`API: Proxy redirect to HTTPS${options.title ? ` - ${options.title}` : ''}`, async () => {
                 const response = await test.step('Request server', async () => {
                     const response = await axios.get(`${url.replace('https://', 'http://')}/.apache`, { maxRedirects: 0 });
                     expect(response.status, 'Response Status').toStrictEqual(302);
@@ -328,124 +333,122 @@ export function createProxyTests(url: string, _options?: { redirect?: boolean | 
                 await test.step('Validate response', async () => {
                     expect(response.headers['location'], 'Response header location').toStrictEqual(`${url.replace('http://', 'https://')}/.apache`);
                 });
-            }),
-        );
-    }
-
-    const proxyStatusVariants = [
-        {
-            title: 'no credentials',
-            auth: undefined as unknown as { username: string, password: string },
-            status: 401,
-        },
-        {
-            title: 'empty password',
-            auth: {
-                username: 'status',
-                password: '',
-            },
-            status: 401,
-        },
-        {
-            title: 'wrong password',
-            auth: {
-                username: 'status',
-                password: faker.string.alphanumeric(10),
-            },
-            status: 401,
-        },
-        {
-            title: 'wrong username/password',
-            auth: {
-                username: faker.string.alphanumeric(10),
-                password: faker.string.alphanumeric(10),
-            },
-            status: 401,
-        },
-        {
-            title: 'old username',
-            auth: {
-                username: 'proxy-status',
-                password: getEnv(url, 'PROXY_STATUS_PASSWORD'),
-            },
-            status: 401,
-        },
-        {
-            title: 'successful',
-            auth: {
-                username: 'status',
-                password: getEnv(url, 'PROXY_STATUS_PASSWORD'),
-            },
-            status: 200,
-        },
-    ];
-    output.push(...proxyStatusVariants.map((variant) => {
-        return test(`API: Proxy status (${variant.title})${options.title ? ` - ${options.title}` : ''}`, async () => {
-            await test.step('Request server', async () => {
-                const response = await axios.get(`${url}/.apache/status`, { auth: variant.auth });
-                expect(response.status, 'Response Status').toStrictEqual(variant.status);
             });
-        });
-    }));
+        }
 
-    const proxyPrometheusVariants = [
-        {
-            title: 'no credentials',
-            auth: undefined as unknown as { username: string, password: string },
-            status: 401,
-        },
-        {
-            title: 'empty password',
-            auth: {
-                username: 'prometheus',
-                password: '',
+        const proxyStatusVariants = [
+            {
+                title: 'no credentials',
+                auth: undefined as unknown as { username: string, password: string },
+                status: 401,
             },
-            status: 401,
-        },
-        {
-            title: 'wrong password',
-            auth: {
-                username: 'prometheus',
-                password: faker.string.alphanumeric(10),
+            {
+                title: 'empty password',
+                auth: {
+                    username: 'status',
+                    password: '',
+                },
+                status: 401,
             },
-            status: 401,
-        },
-        {
-            title: 'wrong username/password',
-            auth: {
-                username: faker.string.alphanumeric(10),
-                password: faker.string.alphanumeric(10),
+            {
+                title: 'wrong password',
+                auth: {
+                    username: 'status',
+                    password: faker.string.alphanumeric(10),
+                },
+                status: 401,
             },
-            status: 401,
-        },
-        {
-            title: 'old username',
-            auth: {
-                username: 'proxy-prometheus',
-                password: getEnv(url, 'PROXY_PROMETHEUS_PASSWORD'),
+            {
+                title: 'wrong username/password',
+                auth: {
+                    username: faker.string.alphanumeric(10),
+                    password: faker.string.alphanumeric(10),
+                },
+                status: 401,
             },
-            status: 401,
-        },
-        {
-            title: 'successful',
-            auth: {
-                username: 'prometheus',
-                password: getEnv(url, 'PROXY_PROMETHEUS_PASSWORD'),
+            {
+                title: 'old username',
+                auth: {
+                    username: 'proxy-status',
+                    password: getEnv(url, 'PROXY_STATUS_PASSWORD'),
+                },
+                status: 401,
             },
-            status: 200,
-        },
-    ];
-    output.push(...proxyPrometheusVariants.map((variant) => {
-        return test(`API: Proxy prometheus metrics (${variant.title})${options.title ? ` - ${options.title}` : ''}`, async () => {
-            await test.step('Request server', async () => {
-                const response = await axios.get(`${url}/.apache/metrics`, { auth: variant.auth });
-                expect(response.status, 'Response Status').toStrictEqual(variant.status);
+            {
+                title: 'successful',
+                auth: {
+                    username: 'status',
+                    password: getEnv(url, 'PROXY_STATUS_PASSWORD'),
+                },
+                status: 200,
+            },
+        ];
+        for (const variant of proxyStatusVariants) {
+            await test.step.soft(`API: Proxy status (${variant.title})${options.title ? ` - ${options.title}` : ''}`, async () => {
+                await test.step('Request server', async () => {
+                    const response = await axios.get(`${url}/.apache/status`, { auth: variant.auth });
+                    expect(response.status, 'Response Status').toStrictEqual(variant.status);
+                });
             });
-        });
-    }));
+        }
 
-    output.push(
-        test(`API: Proxy prometheus metrics content${options.title ? ` - ${options.title}` : ''}`, async () => {
+        const proxyPrometheusVariants = [
+            {
+                title: 'no credentials',
+                auth: undefined as unknown as { username: string, password: string },
+                status: 401,
+            },
+            {
+                title: 'empty password',
+                auth: {
+                    username: 'prometheus',
+                    password: '',
+                },
+                status: 401,
+            },
+            {
+                title: 'wrong password',
+                auth: {
+                    username: 'prometheus',
+                    password: faker.string.alphanumeric(10),
+                },
+                status: 401,
+            },
+            {
+                title: 'wrong username/password',
+                auth: {
+                    username: faker.string.alphanumeric(10),
+                    password: faker.string.alphanumeric(10),
+                },
+                status: 401,
+            },
+            {
+                title: 'old username',
+                auth: {
+                    username: 'proxy-prometheus',
+                    password: getEnv(url, 'PROXY_PROMETHEUS_PASSWORD'),
+                },
+                status: 401,
+            },
+            {
+                title: 'successful',
+                auth: {
+                    username: 'prometheus',
+                    password: getEnv(url, 'PROXY_PROMETHEUS_PASSWORD'),
+                },
+                status: 200,
+            },
+        ];
+        for (const variant of proxyPrometheusVariants) {
+            await test.step.soft(`API: Proxy prometheus metrics (${variant.title})${options.title ? ` - ${options.title}` : ''}`, async () => {
+                await test.step('Request server', async () => {
+                    const response = await axios.get(`${url}/.apache/metrics`, { auth: variant.auth });
+                    expect(response.status, 'Response Status').toStrictEqual(variant.status);
+                });
+            });
+        }
+
+        await test.step.soft(`API: Proxy prometheus metrics content${options.title ? ` - ${options.title}` : ''}`, async () => {
             const response = await test.step('Request server', async () => {
                 const response = await axios.get(`${url}/.apache/metrics`, {
                     auth: {
@@ -483,10 +486,8 @@ export function createProxyTests(url: string, _options?: { redirect?: boolean | 
                     expect(lines.find((el) => el.startsWith(metric)), `Metric ${metric}`).toBeDefined();
                 }
             });
-        }),
-    );
-
-    return output;
+        });
+    });
 }
 
 export function createPrometheusTests(url: string, _options: { auth?: 'none' | 'basic' | 'bearer' | undefined; path?: string | string[] | undefined; username?: string | undefined; token?: string | string[] } = {}) {
@@ -497,161 +498,177 @@ export function createPrometheusTests(url: string, _options: { auth?: 'none' | '
         passwordsOrTokens: _options.token ? [_options.token].flat() : [],
     };
 
-    switch (options.auth) {
-        case 'basic': {
-            if (options.passwordsOrTokens.length === 0) {
-                options.passwordsOrTokens.push(getEnv(url, `${options.username}_PASSWORD`));
-            }
-            const prometheusVariants = [
-                {
-                    title: 'no credentials',
-                    auth: undefined as unknown as { username: string, password: string },
-                    status: 401,
-                },
-                {
-                    title: 'wrong username and password',
-                    auth: {
-                        username: faker.string.alphanumeric(10),
-                        password: faker.string.alphanumeric(10),
+    return test(`API: Prometheus metrics with ${options.auth} auth`, async () => {
+        test.setTimeout(test.info().timeout * Math.max(options.path.length * (options.passwordsOrTokens.length + 3), 1));
+        switch (options.auth) {
+            case 'basic': {
+                if (options.passwordsOrTokens.length === 0) {
+                    options.passwordsOrTokens.push(getEnv(url, `${options.username}_PASSWORD`));
+                }
+                const prometheusVariants = [
+                    {
+                        title: 'no credentials',
+                        auth: undefined as unknown as { username: string, password: string },
+                        status: 401,
                     },
-                    status: 401,
-                },
-                {
-                    title: 'wrong password',
-                    auth: {
-                        username: options.username,
-                        password: faker.string.alphanumeric(10),
+                    {
+                        title: 'wrong username and password',
+                        auth: {
+                            username: faker.string.alphanumeric(10),
+                            password: faker.string.alphanumeric(10),
+                        },
+                        status: 401,
                     },
-                    status: 401,
-                },
-                ...options.passwordsOrTokens.map((password, index) => ({
-                    title: options.passwordsOrTokens.length === 1 ? 'successful' : `successful ${index + 1}`,
-                    auth: {
-                        username: options.username,
-                        password: password,
+                    {
+                        title: 'wrong password',
+                        auth: {
+                            username: options.username,
+                            password: faker.string.alphanumeric(10),
+                        },
+                        status: 401,
                     },
-                    status: 200,
-                })),
-            ];
-            return options.path.flatMap((path, index) => {
-                return prometheusVariants.map((variant) => test(`API: Prometheus metrics with Basic auth (${variant.title})${options.path.length > 1 ? ` path-${index + 1}` : ''}`, async () => {
-                    await test.step('Request server', async () => {
-                        const response = await axios.get(`${url}${path}`, { auth: variant.auth, timeout: 10_000 });
-                        expect(response.status, 'Response Status').toStrictEqual(variant.status);
-                    });
-                }));
-            });
-        }
-        case 'bearer': {
-            if (options.passwordsOrTokens.length === 0) {
-                options.passwordsOrTokens.push(getEnv(url, 'PROMETHEUS_BEARER_TOKEN'));
-            }
-            const prometheusVariants = [
-                {
-                    title: 'no credentials',
-                    auth: undefined as unknown as string,
-                    status: url.includes('minio') ? 403 : 401,
-                },
-                {
-                    title: 'wrong token',
-                    auth: faker.internet.jwt(),
-                    status: url.includes('minio') ? 403 : url.includes('healthchecks') ? 400 : 401,
-                },
-                ...options.passwordsOrTokens.map((token, index) => ({
-                    title: options.passwordsOrTokens.length === 1 ? 'successful' : `successful ${index + 1}`,
-                    auth: token,
-                    status: 200,
-                })),
-            ];
-            return options.path.flatMap((path, index) => {
-                return prometheusVariants.map((variant) => test(`API: Prometheus metrics with Bearer auth (${variant.title})${options.path.length > 1 ? ` path-${index + 1}` : ''}`, async () => {
-                    const headers: Record<string, string> = {};
-                    if (variant.auth) {
-                        headers['Authorization'] = `Bearer ${variant.auth}`;
+                    ...options.passwordsOrTokens.map((password, index) => ({
+                        title: options.passwordsOrTokens.length === 1 ? 'successful' : `successful ${index + 1}`,
+                        auth: {
+                            username: options.username,
+                            password: password,
+                        },
+                        status: 200,
+                    })),
+                ];
+                for (const [index, path] of options.path.entries()) {
+                    for (const variant of prometheusVariants) {
+                        await test.step.soft(`API: Prometheus metrics with Basic auth (${variant.title})${options.path.length > 1 ? ` path-${index + 1}` : ''}`, async () => {
+                            await test.step('Request server', async () => {
+                                const response = await axios.get(`${url}${path}`, { auth: variant.auth, timeout: 10_000 });
+                                expect(response.status, 'Response Status').toStrictEqual(variant.status);
+                            });
+                        });
                     }
+                }
+                break;
+            }
+            case 'bearer': {
+                if (options.passwordsOrTokens.length === 0) {
+                    options.passwordsOrTokens.push(getEnv(url, 'PROMETHEUS_BEARER_TOKEN'));
+                }
+                const prometheusVariants = [
+                    {
+                        title: 'no credentials',
+                        auth: undefined as unknown as string,
+                        status: url.includes('minio') ? 403 : 401,
+                    },
+                    {
+                        title: 'wrong token',
+                        auth: faker.internet.jwt(),
+                        status: url.includes('minio') ? 403 : url.includes('healthchecks') ? 400 : 401,
+                    },
+                    ...options.passwordsOrTokens.map((token, index) => ({
+                        title: options.passwordsOrTokens.length === 1 ? 'successful' : `successful ${index + 1}`,
+                        auth: token,
+                        status: 200,
+                    })),
+                ];
+                for (const [index, path] of options.path.entries()) {
+                    for (const variant of prometheusVariants) {
+                        await test.step.soft(`API: Prometheus metrics with Bearer auth (${variant.title})${options.path.length > 1 ? ` path-${index + 1}` : ''}`, async () => {
+                            const headers: Record<string, string> = {};
+                            if (variant.auth) {
+                                headers['Authorization'] = `Bearer ${variant.auth}`;
+                            }
 
-                    await test.step('Request server', async () => {
-                        const response = await axios.get(`${url}${path}`, { headers: headers });
-                        expect(response.status, 'Response Status').toStrictEqual(variant.status);
-                    });
-                }));
-            });
+                            await test.step('Request server', async () => {
+                                const response = await axios.get(`${url}${path}`, { headers: headers });
+                                expect(response.status, 'Response Status').toStrictEqual(variant.status);
+                            });
+                        });
+                    }
+                }
+                break;
+            }
+            case 'none': {
+                const prometheusVariants = [
+                    {
+                        title: 'successful',
+                        path: options.path,
+                        status: 200,
+                    },
+                    // {
+                    //     title: 'unsuccessful 1',
+                    //     path: `${options.path.slice(0, -1)}`,
+                    //     status: 403,
+                    // },
+                    // {
+                    //     title: 'unsuccessful 2',
+                    //     path: `${options.path}${faker.string.alpha(4)}`,
+                    //     status: 403,
+                    // },
+                ];
+                for (const [index, path] of options.path.entries()) {
+                    for (const variant of prometheusVariants) {
+                        await test.step.soft(`API: Prometheus metrics with No auth (${variant.title})${options.path.length > 1 ? ` path-${index + 1}` : ''}`, async () => {
+                            await test.step('Request server', async () => {
+                                const response = await axios.get(`${url}${path}`);
+                                expect(response.status, 'Response Status').toStrictEqual(variant.status);
+                            });
+                        });
+                    }
+                }
+                break;
+            }
+            default: {
+                break;
+            }
         }
-        case 'none': {
-            const prometheusVariants = [
-                {
-                    title: 'successful',
-                    path: options.path,
-                    status: 200,
-                },
-                // {
-                //     title: 'unsuccessful 1',
-                //     path: `${options.path.slice(0, -1)}`,
-                //     status: 403,
-                // },
-                // {
-                //     title: 'unsuccessful 2',
-                //     path: `${options.path}${faker.string.alpha(4)}`,
-                //     status: 403,
-                // },
-            ];
-            return options.path.flatMap((path, index) => {
-                return prometheusVariants.map((variant) => test(`API: Prometheus metrics with No auth (${variant.title})${options.path.length > 1 ? ` path-${index + 1}` : ''}`, async () => {
-                    await test.step('Request server', async () => {
-                        const response = await axios.get(`${url}${path}`);
-                        expect(response.status, 'Response Status').toStrictEqual(variant.status);
-                    });
-                }));
-            });
-        }
-        default: {
-            return [];
-        }
-    };
+    });
 }
 
 export function createRedisPrometheusTests(url: string) {
-    test('API: Redis metrics - missing authentication', async () => {
-        for (const path of ['/redis/metrics', '/REDIS/METRICS']) {
-            for (const auth of [undefined, { username: 'prometheus', password: faker.string.alphanumeric(24) }]) {
-                const response = await axios.get(`${url}${path}`, { ...( !!auth ? { auth: auth } : {}) });
-                expect(response.status, 'Response status').toBe(401);
+    return test('API: Redis prometheus metrics', async () => {
+        await test.step.soft('API: Redis metrics - missing authentication', async () => {
+            for (const path of ['/redis/metrics', '/REDIS/METRICS']) {
+                for (const auth of [undefined, { username: 'prometheus', password: faker.string.alphanumeric(24) }]) {
+                    await test.step.soft(`${path} - ${auth ? 'wrong password' : 'no credentials'}`, async () => {
+                        const response = await axios.get(`${url}${path}`, { ...( !!auth ? { auth: auth } : {}) });
+                        expect(response.status, 'Response status').toBe(401);
+                    });
+                }
             }
-        }
-    });
-
-    test('API: Redis metrics - invalid HTTP method', async () => {
-        const response = await axios.post(`${url}/redis/metrics`, undefined, {
-            auth: { username: 'prometheus', password: getEnv(url, 'REDIS_PROMETHEUS_PASSWORD') },
         });
-        expect(response.status, 'Response status').toBe(401);
-    });
 
-    test('API: Redis prometheus metrics content', async () => {
-        const response = await test.step('Request metrics', async () => {
-            const response = await axios.get(`${url}/redis/metrics`, {
-                auth: {
-                    username: 'prometheus',
-                    password: getEnv(url, 'REDIS_PROMETHEUS_PASSWORD'),
-                },
+        await test.step.soft('API: Redis metrics - invalid HTTP method', async () => {
+            const response = await axios.post(`${url}/redis/metrics`, undefined, {
+                auth: { username: 'prometheus', password: getEnv(url, 'REDIS_PROMETHEUS_PASSWORD') },
             });
-            expect(response.status, 'Response Status').toStrictEqual(200);
-            return response;
+            expect(response.status, 'Response status').toBe(401);
         });
 
-        await test.step('Validate response', async () => {
-            const content = response.data as string;
-            await test.info().attach('metrics.txt', { contentType: 'text/plain', body: content });
-            const lines = content.split('\n');
-            for (const metric of sharedMetrics.redis) {
-                expect.soft(lines.find((line) => new RegExp(`^${metric}(?:[{ ]|$)`).test(line)), `Metric ${metric} should be present`).toBeDefined();
-            }
+        await test.step.soft('API: Redis prometheus metrics content', async () => {
+            const response = await test.step('Request metrics', async () => {
+                const response = await axios.get(`${url}/redis/metrics`, {
+                    auth: {
+                        username: 'prometheus',
+                        password: getEnv(url, 'REDIS_PROMETHEUS_PASSWORD'),
+                    },
+                });
+                expect(response.status, 'Response Status').toStrictEqual(200);
+                return response;
+            });
+
+            await test.step('Validate response', async () => {
+                const content = response.data as string;
+                await test.info().attach('metrics.txt', { contentType: 'text/plain', body: content });
+                const lines = content.split('\n');
+                for (const metric of sharedMetrics.redis) {
+                    expect.soft(lines.find((line) => new RegExp(`^${metric}(?:[{ ]|$)`).test(line)), `Metric ${metric} should be present`).toBeDefined();
+                }
+            });
         });
     });
 }
 
 export function create404Tests(url: string, options: { html404: boolean, requireAuth: boolean }) {
-    test('API: Not found file', async () => {
+    return test('API: Not found file', async () => {
         const requestUrl = `${url}/${faker.string.alphanumeric(10)}`;
 
         if (options.requireAuth) {

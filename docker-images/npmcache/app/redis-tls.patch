@@ -1,0 +1,54 @@
+--- a/cli/main.go
++++ b/cli/main.go
+@@ -1,6 +1,8 @@
+ package cli
+ 
+ import (
++	"crypto/tls"
++	"crypto/x509"
+ 	"fmt"
+ 	"net/http"
+ 	"os"
+@@ -26,13 +28,37 @@
+ }
+ 
+ func getProxy() *npmproxy.Proxy {
++	options, err := redis.ParseURL(persistentOptions.RedisAddress)
++	if err != nil {
++		fmt.Fprintln(os.Stderr, err)
++		os.Exit(1)
++	}
++	if options.TLSConfig == nil {
++		fmt.Fprintln(os.Stderr, "Redis TLS is required")
++		os.Exit(1)
++	}
++	ca, err := os.ReadFile(getEnvString("REDIS_CA_CERT", "/homelab/certs/redis-server/ca.crt"))
++	if err != nil {
++		fmt.Fprintln(os.Stderr, err)
++		os.Exit(1)
++	}
++	options.TLSConfig.RootCAs = x509.NewCertPool()
++	if !options.TLSConfig.RootCAs.AppendCertsFromPEM(ca) {
++		fmt.Fprintln(os.Stderr, "Invalid Redis CA certificate")
++		os.Exit(1)
++	}
++	certificate, err := tls.LoadX509KeyPair("/homelab/certs/redis-client/app/client.crt", "/homelab/certs/redis-client/app/client.key")
++	if err != nil {
++		fmt.Fprintln(os.Stderr, err)
++		os.Exit(1)
++	}
++	options.TLSConfig.Certificates = []tls.Certificate{certificate}
++	options.DB = persistentOptions.RedisDatabase
++	options.Password = persistentOptions.RedisPassword
++
+ 	return &npmproxy.Proxy{
+ 		Database: npmproxy.DatabaseRedis{
+-			Client: redis.NewClient(&redis.Options{
+-				Addr:     persistentOptions.RedisAddress,
+-				DB:       persistentOptions.RedisDatabase,
+-				Password: persistentOptions.RedisPassword,
+-			}),
++			Client: redis.NewClient(options),
+ 		},
+ 		HttpClient: &http.Client{
+ 			Transport: http.DefaultTransport,

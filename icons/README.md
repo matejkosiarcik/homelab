@@ -20,6 +20,7 @@ The Icons are obtained from following locations:
     - Button: <https://commons.wikimedia.org/wiki/File:Perspective-Button-Stop-icon.png>
     - Crossroad: <https://commons.wikimedia.org/wiki/File:Circle-icons-crossroads.svg>
     - DW Service: <https://www.dwservice.net/en/home.html>
+    - Filesystem watcher: <https://pictogrammers.com/library/mdi/icon/folder-eye/> (Apache 2.0, recolored)
     - Gatus: <https://github.com/TwiN/gatus>
     - Graphics card: <https://www.flaticon.com/free-icon/graphic-card_4617578>
     - IoT: <https://www.flaticon.com/free-icon/iot_10355707>

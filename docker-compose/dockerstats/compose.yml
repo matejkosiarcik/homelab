@@ -12,17 +12,14 @@ services:
       dockerfile: ./docker-images/docker-stats-exporter/app/Dockerfile
     volumes:
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app/healthcheck:/homelab/logs/healthcheck:rw
-      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/mtls/docker-sockguard/server/ca.crt:/homelab/tls-certs/client/docker-sockguard/ca.pem:ro
-      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/mtls/app/client/docker-sockguard/client.crt:/homelab/tls-certs/client/docker-sockguard/cert.pem:ro
-      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/mtls/app/client/docker-sockguard/client.key:/homelab/tls-certs/client/docker-sockguard/key.pem:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/docker-sockguard-client/app/client.crt:/homelab/tls-certs/client/docker-sockguard/cert.pem:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/docker-sockguard-client/app/client.key:/homelab/tls-certs/client/docker-sockguard/key.pem:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/docker-sockguard-server/ca.crt:/homelab/tls-certs/client/docker-sockguard/ca.pem:ro
 
   docker-sockguard:
     extends:
       file: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-compose/.shared/compose.yml
       service: docker-sockguard
-    # Override:
-    volumes:
-      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/mtls/app/client/docker-sockguard/ca.crt:/homelab/tls-certs/server/docker-sockguard/client-ca.crt:ro
 
   docker-socket-proxy:
     extends:

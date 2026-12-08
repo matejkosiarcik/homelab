@@ -25,9 +25,12 @@ services:
       - ${DOCKER_COMPOSE_APP_PATH}/app-data/app/watched:/var/app/tmp/imports/watched:rw
       # - ${DOCKER_COMPOSE_APP_PATH}/app-data/postgis:/dawarich_db_data:rw # TODO: Determine if necessary
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app-main/healthcheck:/homelab/logs/healthcheck:rw
-      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/postgres.crt:/homelab/certs/postgres.crt:ro
-      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/postgres-client/client.crt:/homelab/certs/postgres-client.crt:ro
-      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/postgres-client/client.key:/homelab/certs/postgres-client.key:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/postgres-client/app-main/client.crt:/homelab/certs/postgres-client/postgres-client.crt:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/postgres-client/app-main/client.key:/homelab/certs/postgres-client/postgres-client.key:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/postgres-server/postgres.crt:/homelab/certs/postgres-server/postgres.crt:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/redis-client/app-main/client.crt:/homelab/certs/redis-client/app/client.crt:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/redis-client/app-main/client.key:/homelab/certs/redis-client/app/client.key:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/redis-server/ca.crt:/homelab/certs/redis-server/ca.crt:ro
 
   app-sidekiq:
     extends:
@@ -57,9 +60,12 @@ services:
       - ${DOCKER_COMPOSE_APP_PATH}/app-data/app/storage:/var/app/storage:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-data/app/watched:/var/app/tmp/imports/watched:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app-sidekiq/healthcheck:/homelab/logs/healthcheck:rw
-      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/postgres.crt:/homelab/certs/postgres.crt:ro
-      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/postgres-client/client.crt:/homelab/certs/postgres-client.crt:ro
-      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/postgres-client/client.key:/homelab/certs/postgres-client.key:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/postgres-client/app-sidekiq/client.crt:/homelab/certs/postgres-client/postgres-client.crt:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/postgres-client/app-sidekiq/client.key:/homelab/certs/postgres-client/postgres-client.key:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/postgres-server/postgres.crt:/homelab/certs/postgres-server/postgres.crt:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/redis-client/app-sidekiq/client.crt:/homelab/certs/redis-client/app/client.crt:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/redis-client/app-sidekiq/client.key:/homelab/certs/redis-client/app/client.key:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/redis-server/ca.crt:/homelab/certs/redis-server/ca.crt:ro
 
   redis:
     extends:

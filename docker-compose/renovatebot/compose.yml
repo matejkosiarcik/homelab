@@ -39,9 +39,9 @@ services:
     volumes:
       - ${DOCKER_COMPOSE_APP_PATH}/app-data/runwisp/data:/data:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/runwisp/healthcheck:/homelab/logs/healthcheck:rw
-      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/mtls/docker-sockguard/server/ca.crt:/homelab/tls-certs/client/docker-sockguard/ca.pem:ro
-      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/mtls/runwisp/client/docker-sockguard/client.crt:/homelab/tls-certs/client/docker-sockguard/cert.pem:ro
-      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/mtls/runwisp/client/docker-sockguard/client.key:/homelab/tls-certs/client/docker-sockguard/key.pem:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/docker-sockguard-client/runwisp/client.crt:/homelab/tls-certs/client/docker-sockguard/cert.pem:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/docker-sockguard-client/runwisp/client.key:/homelab/tls-certs/client/docker-sockguard/key.pem:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/docker-sockguard-server/ca.crt:/homelab/tls-certs/client/docker-sockguard/ca.pem:ro
 
   docker-sockguard:
     extends:
@@ -49,8 +49,6 @@ services:
       service: docker-sockguard
     environment:
       SOCKGUARD_UPSTREAM_HIJACK_INACTIVITY_TIMEOUT: 30m
-    volumes:
-      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/mtls/runwisp/client/docker-sockguard/ca.crt:/homelab/tls-certs/server/docker-sockguard/client-ca.crt:ro
 
   docker-socket-proxy:
     extends:

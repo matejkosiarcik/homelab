@@ -172,6 +172,7 @@ ENV HOME="/home/homelab" \
     NODE_OPTIONS="--dns-result-order=ipv4first" \
     PATH="/nodejs/bin:/usr/bin:/bin:${PATH}" \
     PROMETHEUS_PASSWORD="" \
+    RENOVATEBOT_RUNWISP_VIEWER_API_TOKEN="" \
     SMTP4DEV_PASSWORD="" \
     TZ="UTC"
 ARG HOMELAB_APP_FULLNAME="placeholder" \

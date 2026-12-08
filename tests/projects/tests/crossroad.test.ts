@@ -19,7 +19,7 @@ test.describe(app.title, () => {
             createTcpTests(instance.url, [80, 443]);
             createFaviconTests(instance.url);
 
-            test('UI: Open', async ({ page }) => {
+            test('UI: Open app', async ({ page }) => {
                 await test.step('Open application', async () => {
                     await page.goto(instance.url);
                 });

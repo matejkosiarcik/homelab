@@ -14,24 +14,35 @@ flowchart LR
 
     subgraph app_wrapper["App"]
         inbound_interface(" ")
-        apache_proxy("<div class='custom-node'><img src='../../../../icons/apache.png' /><p>Apache<br/>proxy</p></div>")
+        subgraph apache_container["Apache proxy container"]
+            apache_proxy("<div class='custom-node'><img src='../../../../icons/apache.png' /><p>Apache<br/>proxy</p></div>")
+            apache_certificate_watcher("<div class='custom-node'><img src='../../../../icons/filesystem-watcher.png' /><p>Certificate<br/>watcher</p></div>")
+            apache_certificate_watcher -.->|"restart"| apache_proxy
+        end
+        style apache_container fill:#ffffff00,stroke:#aabbccff,stroke-width:2px,rx:8px,ry:8px;
         apache_prometheus_exporter("<div class='custom-node'><img src='../../../../icons/apache-prometheus-exporter.png' /><p>Apache<br/>prometheus<br/>exporter</p></div>")
         certificator("<div class='custom-node'><img src='../../../../icons/certificator.png' /><p>Certificator</p></div>")
         favicons("<div class='custom-node'><img src='../../../../icons/picture.png' /><p>Favicons</p></div>")
-        app("<div class='custom-node'><img src='../../../../icons/samba.png' /><p>Samba</p></div>")
-        class app strong_border;
+        subgraph app["Samba"]
+            samba_smbd("<div class='custom-node'><img src='../../../../icons/samba.png' /><p>smbd</p></div>")
+            samba_statusd("<div class='custom-node'><img src='../../../../icons/samba.png' /><p>samba_statusd</p></div>")
+            samba_exporter("<div class='custom-node'><img src='../../../../icons/samba.png' /><p>samba_exporter</p></div>")
+            samba_exporter --> samba_statusd --> samba_smbd
+        end
+        style app fill:#ffffff00,stroke:#aabbccff,stroke-width:5px,rx:8px,ry:8px;
+
         filesystem("<div class='custom-node'><img src='../../../../icons/files.png' /><p>Filesystem</p></div>")
         class filesystem dashed_border;
         file_server("<div class='custom-node'><img src='../../../../icons/files.png' /><p>File<br/>server</p></div>")
 
-        inbound_interface -->|":139,445"| app
+        inbound_interface -->|":139,445"| samba_smbd
         inbound_interface -->|":80,443"| apache_proxy
-        apache_proxy -->|"/metrics"| app
+        apache_proxy -->|"/metrics"| samba_exporter
         apache_proxy -->|"/*"| file_server
         apache_prometheus_exporter -.->|"/.apache/status"| apache_proxy -->|"/.apache/metrics"| apache_prometheus_exporter
-        apache_proxy -.-|"fs"| certificator
+        apache_certificate_watcher -.-|"fs"| certificator
         apache_proxy -->|"/favicon.{ico,png}"| favicons
-        app ---|"read/write"| filesystem
+        samba_smbd ---|"read/write"| filesystem
 
         apache_prometheus_exporter ~~~ app
         favicons ~~~ certificator & file_server

@@ -20,8 +20,8 @@ import (
 )
 
 func prepareVolumes() error {
-	// check_volume_directory 'ro' '/homelab/https-certs'
-	if err := volume.CheckReadOnlyDirectory("/homelab/https-certs"); err != nil {
+	// check_volume_directory 'ro' '/homelab/certs/letsencrypt'
+	if err := volume.CheckReadOnlyDirectory("/homelab/certs/letsencrypt"); err != nil {
 		return err
 	}
 
@@ -162,12 +162,12 @@ func configureEnvironment() error {
 }
 
 func watchCertificates(ctx context.Context) {
-	// inotifywait --monitor --event modify --format '%w%f' --include 'fullchain\.pem' '/homelab/https-certs' | while IFS= read -r _; do
+	// inotifywait --monitor --event modify --format '%w%f' --include 'fullchain\.pem' '/homelab/certs/letsencrypt' | while IFS= read -r _; do
 	//     sleep 1
 	//     log INFO 'Detected new certificates - Restarting apache'
 	//     apachectl -k restart
 	// done &
-	watcher, err := fswatch.New("/homelab/https-certs", fswatch.Modify, false)
+	watcher, err := fswatch.New("/homelab/certs/letsencrypt", fswatch.Modify, false)
 	if err != nil {
 		logging.Error(err.Error())
 		return
@@ -213,7 +213,7 @@ func run() int {
 	// log INFO 'Waiting for certificates before starting'
 	// if timeout 90s sh -c '
 	//     set -euf
-	//     until [ -e "/homelab/https-certs/fullchain.pem" ]; do
+	//     until [ -e "/homelab/certs/letsencrypt/fullchain.pem" ]; do
 	//         sleep 1
 	//     done
 	// '; then
@@ -226,7 +226,7 @@ func run() int {
 	logging.Info("Waiting for certificates before starting")
 	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 	err := wait.Until(ctx, time.Second, func(context.Context) error {
-		_, err := os.Stat("/homelab/https-certs/fullchain.pem")
+		_, err := os.Stat("/homelab/certs/letsencrypt/fullchain.pem")
 		return err
 	})
 	cancel()
@@ -240,7 +240,7 @@ func run() int {
 	logging.Info("Certificates are available")
 	time.Sleep(time.Second)
 
-	// inotifywait --monitor --event modify --format '%w%f' --include 'fullchain\.pem' '/homelab/https-certs' | while IFS= read -r _; do
+	// inotifywait --monitor --event modify --format '%w%f' --include 'fullchain\.pem' '/homelab/certs/letsencrypt' | while IFS= read -r _; do
 	watchContext, stopWatch := context.WithCancel(context.Background())
 	defer stopWatch()
 	watchCertificates(watchContext)

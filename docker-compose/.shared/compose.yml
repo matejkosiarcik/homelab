@@ -77,7 +77,7 @@ services:
     tmpfs:
       - /homelab/tmpfs:rw,async,noatime,nodiratime,nodev,noexec,nosuid,mode=1700,uid=${DOCKER_COMPOSE_UID},gid=${DOCKER_COMPOSE_GID}
     volumes:
-      - ${DOCKER_COMPOSE_APP_PATH}/app-data/https-certs:/homelab/https-certs:rw
+      - ${DOCKER_COMPOSE_APP_PATH}/app-data/certs/letsencrypt:/homelab/certs/letsencrypt:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/certificator/cron:/homelab/logs/cron:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/certificator/healthcheck:/homelab/logs/healthcheck:rw
 
@@ -100,7 +100,7 @@ services:
       - /var/log/apache2:rw,async,noatime,nodiratime,nodev,noexec,nosuid,mode=1700,uid=${DOCKER_COMPOSE_UID},gid=${DOCKER_COMPOSE_GID}
       - /var/run/apache2:rw,async,noatime,nodiratime,nodev,noexec,nosuid,mode=1700,uid=${DOCKER_COMPOSE_UID},gid=${DOCKER_COMPOSE_GID}
     volumes:
-      - ${DOCKER_COMPOSE_APP_PATH}/app-data/https-certs:/homelab/https-certs:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-data/certs/letsencrypt:/homelab/certs/letsencrypt:ro
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/apache/default:/homelab/logs/apache:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/apache/healthcheck:/homelab/logs/healthcheck:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/proxy-prometheus.htpasswd:/homelab/users/proxy-prometheus.htpasswd:ro
@@ -131,11 +131,12 @@ services:
       - /homelab/tmpfs:rw,async,noatime,nodiratime,nodev,noexec,nosuid,mode=1700,uid=${DOCKER_COMPOSE_UID},gid=${DOCKER_COMPOSE_GID}
     volumes:
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/docker-sockguard/healthcheck:/homelab/logs/healthcheck:rw
-      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/mtls/docker-sockguard/server/server.crt:/homelab/tls-certs/server/docker-sockguard/server.crt:ro
-      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/mtls/docker-sockguard/server/server.key:/homelab/tls-certs/server/docker-sockguard/server.key:ro
-      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/mtls/docker-socket-proxy/server/ca.crt:/homelab/tls-certs/client/docker-socket-proxy/ca.pem:ro
-      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/mtls/docker-sockguard/client/docker-socket-proxy/client.crt:/homelab/tls-certs/client/docker-socket-proxy/cert.pem:ro
-      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/mtls/docker-sockguard/client/docker-socket-proxy/client.key:/homelab/tls-certs/client/docker-socket-proxy/key.pem:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/docker-socket-proxy-client/docker-sockguard/client.crt:/homelab/tls-certs/client/docker-socket-proxy/cert.pem:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/docker-socket-proxy-client/docker-sockguard/client.key:/homelab/tls-certs/client/docker-socket-proxy/key.pem:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/docker-socket-proxy-server/ca.crt:/homelab/tls-certs/client/docker-socket-proxy/ca.pem:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/docker-sockguard-client/ca.crt:/homelab/tls-certs/server/docker-sockguard/client-ca.crt:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/docker-sockguard-server/server.crt:/homelab/tls-certs/server/docker-sockguard/server.crt:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/docker-sockguard-server/server.key:/homelab/tls-certs/server/docker-sockguard/server.key:ro
 
   docker-socket-proxy:
     extends:
@@ -152,9 +153,9 @@ services:
       - /run:rw,async,noatime,nodiratime,nodev,noexec,nosuid,mode=1700,uid=${DOCKER_COMPOSE_UID},gid=${DOCKER_COMPOSE_GID}
     volumes:
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/docker-socket-proxy/healthcheck:/homelab/logs/healthcheck:rw
-      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/mtls/docker-socket-proxy/server/server.crt:/homelab/tls-certs/server/server.crt:ro
-      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/mtls/docker-socket-proxy/server/server.key:/homelab/tls-certs/server/server.key:ro
-      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/mtls/docker-sockguard/client/docker-socket-proxy/ca.crt:/homelab/tls-certs/server/client-ca.crt:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/docker-socket-proxy-client/ca.crt:/homelab/tls-certs/server/client-ca.crt:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/docker-socket-proxy-server/server.crt:/homelab/tls-certs/server/server.crt:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/docker-socket-proxy-server/server.key:/homelab/tls-certs/server/server.key:ro
       - /var/run/docker.sock:/var/run/docker.sock:ro
 
   docker-app-setup:
@@ -171,9 +172,9 @@ services:
       - /homelab/tmpfs:rw,async,noatime,nodiratime,nodev,noexec,nosuid,mode=1700,uid=${DOCKER_COMPOSE_UID},gid=${DOCKER_COMPOSE_GID}
     volumes:
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/docker-app-setup/healthcheck:/homelab/logs/healthcheck:rw
-      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/mtls/docker-sockguard/server/ca.crt:/homelab/tls-certs/client/docker-sockguard/ca.pem:ro
-      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/mtls/app-setup/client/docker-sockguard/client.crt:/homelab/tls-certs/client/docker-sockguard/cert.pem:ro
-      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/mtls/app-setup/client/docker-sockguard/client.key:/homelab/tls-certs/client/docker-sockguard/key.pem:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/docker-sockguard-client/app-setup/client.crt:/homelab/tls-certs/client/docker-sockguard/cert.pem:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/docker-sockguard-client/app-setup/client.key:/homelab/tls-certs/client/docker-sockguard/key.pem:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/docker-sockguard-server/ca.crt:/homelab/tls-certs/client/docker-sockguard/ca.pem:ro
 
   favicons:
     extends:
@@ -227,9 +228,14 @@ services:
     tmpfs:
       - /homelab/tmpfs:rw,async,noatime,nodiratime,nodev,noexec,nosuid,mode=1700,uid=${DOCKER_COMPOSE_UID},gid=${DOCKER_COMPOSE_GID}
     volumes:
-      - ${DOCKER_COMPOSE_APP_PATH}/app-data/redis/certs:/homelab/redis-certs:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-data/redis/data:/data:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/redis/healthcheck:/homelab/logs/healthcheck:rw
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/redis-client/ca.crt:/homelab/certs/redis-client/ca.crt:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/redis-client/healthcheck/client.crt:/homelab/certs/redis-client/healthcheck/client.crt:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/redis-client/healthcheck/client.key:/homelab/certs/redis-client/healthcheck/client.key:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/redis-server/ca.crt:/homelab/certs/redis-server/ca.crt:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/redis-server/server.crt:/homelab/certs/redis-server/server.crt:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/redis-server/server.key:/homelab/certs/redis-server/server.key:ro
 
   redis-prometheus-exporter:
     extends:
@@ -243,6 +249,9 @@ services:
     image: ${DOCKER_COMPOSE_APP_SHORTNAME}-redis-prometheus-exporter:latest
     volumes:
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/redis-prometheus-exporter/healthcheck:/homelab/logs/healthcheck:rw
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/redis-client/prometheus-exporter/client.crt:/homelab/certs/redis-client/prometheus-exporter/client.crt:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/redis-client/prometheus-exporter/client.key:/homelab/certs/redis-client/prometheus-exporter/client.key:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/redis-server/ca.crt:/homelab/certs/redis-server/ca.crt:ro
 
   postgres:
     extends:
@@ -260,9 +269,9 @@ services:
     volumes:
       - ${DOCKER_COMPOSE_APP_PATH}/app-data/postgres/data:/var/lib/postgresql/data:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/postgres/healthcheck:/homelab/logs/healthcheck:rw
-      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/postgres.crt:/homelab/certs/postgres.crt:ro
-      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/postgres.key:/homelab/certs/postgres.key:ro
-      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/postgres-client/ca.crt:/homelab/certs/postgres-client-ca.crt:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/postgres-client/ca.crt:/homelab/certs/postgres-client/postgres-client-ca.crt:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/postgres-server/postgres.crt:/homelab/certs/postgres-server/postgres.crt:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/postgres-server/postgres.key:/homelab/certs/postgres-server/postgres.key:ro
 
   postgis:
     extends:
@@ -281,6 +290,6 @@ services:
       - ${DOCKER_COMPOSE_APP_PATH}/app-data/postgis/data:/var/lib/postgresql/data:rw
       # - ${DOCKER_COMPOSE_APP_PATH}/app-data/dawarich/shared:/var/shared:rw # TODO: Determine if necessary
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/postgis/healthcheck:/homelab/logs/healthcheck:rw
-      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/postgres.crt:/homelab/certs/postgres.crt:ro
-      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/postgres.key:/homelab/certs/postgres.key:ro
-      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/postgres-client/ca.crt:/homelab/certs/postgres-client-ca.crt:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/postgres-client/ca.crt:/homelab/certs/postgres-client/postgres-client-ca.crt:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/postgres-server/postgres.crt:/homelab/certs/postgres-server/postgres.crt:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/postgres-server/postgres.key:/homelab/certs/postgres-server/postgres.key:ro

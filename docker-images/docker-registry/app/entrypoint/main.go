@@ -19,11 +19,6 @@ func run() error {
 		return err
 	}
 
-	// check_volume_directory 'ro' '/homelab/redis-certs'
-	if err := volume.CheckReadOnlyDirectory("/homelab/redis-certs"); err != nil {
-		return err
-	}
-
 	// check_volume_directory 'rw' '/homelab/logs/healthcheck'
 	if err := volume.CheckWritableDirectory("/homelab/logs/healthcheck"); err != nil {
 		return err
@@ -34,14 +29,14 @@ func run() error {
 	//     until healthcheck --endpoint "${1}" >"/dev/null" 2>&1; do
 	//         sleep 1
 	//     done
-	// ' sh '{url: "redis://redis", password: "${REDIS_PASSWORD}"}'; then
+	// ' sh '{url: "rediss://redis", password: "${REDIS_PASSWORD}", tlsServerCACert: "/homelab/certs/redis-server/ca.crt", tlsClientCert: "/homelab/certs/redis-client/app/client.crt", tlsClientKey: "/homelab/certs/redis-client/app/client.key"}'; then
 	//     log ERROR 'Redis did not become available'
 	//     exit 1
 	// fi
 	logging.Info("Waiting for Redis to be available")
 	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 	defer cancel()
-	if err := healthcheck.Until(ctx, time.Second, true, `{url: "redis://redis", password: "${REDIS_PASSWORD}"}`); err != nil {
+	if err := healthcheck.Until(ctx, time.Second, true, `{url: "rediss://redis", password: "${REDIS_PASSWORD}", tlsServerCACert: "/homelab/certs/redis-server/ca.crt", tlsClientCert: "/homelab/certs/redis-client/app/client.crt", tlsClientKey: "/homelab/certs/redis-client/app/client.key"}`); err != nil {
 		return fmt.Errorf("Redis did not become available")
 	}
 

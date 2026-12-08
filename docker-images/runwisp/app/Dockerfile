@@ -162,8 +162,11 @@ ARG HOMELAB_APP_EXTERNAL_URL="https://placeholder.matejhome.com" \
     HOMELAB_APP_SHORTNAME="placeholder" \
     HOMELAB_APP_TYPE="placeholder"
 COPY ./docker-images/runwisp/app/config/${HOMELAB_APP_TYPE}.toml /workdir/input/runwisp.toml
+# hadolint ignore=SC2016
 RUN mkdir -p '/workdir/config' && \
-    envsubst -no-digit -no-unset -no-empty -i '/workdir/input/runwisp.toml' -o '/workdir/config/runwisp.toml' && \
+    RUNWISP_API_TOKEN='${RUNWISP_API_TOKEN}' \
+    RUNWISP_VIEWER_API_TOKEN='${RUNWISP_VIEWER_API_TOKEN}' \
+        envsubst -no-digit -no-unset -no-empty -i '/workdir/input/runwisp.toml' -o '/workdir/config/runwisp.toml' && \
     mkdir -p '/output/config' && \
     cp -a '/workdir/config/runwisp.toml' '/output/config/runwisp.toml'
 
@@ -305,7 +308,7 @@ ENV DOCKER_CERT_PATH="/homelab/tls-certs/client/docker-sockguard" \
     HOMELAB_CONTAINER_NAME="runwisp" \
     HOMELAB_CONTAINER_VARIANT="default" \
     PATH="/usr/bin:/bin" \
-    RUNWISP_CONFIG="/homelab/runwisp.toml" \
+    RUNWISP_CONFIG="/homelab/tmpfs/runwisp.toml" \
     RUNWISP_DATA="/data" \
     RUNWISP_HOST="0.0.0.0" \
     RUNWISP_LOG_FORMAT="text" \

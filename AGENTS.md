@@ -3,6 +3,13 @@
 Follow the repository's established coding guidelines, standards, and conventions when making changes.
 Do not end comments with a period.
 
+## Build dependencies
+
+- Do not hardcode versions in Dockerfiles or other build scripts. Prefer the appropriate language package manager to
+  obtain project dependencies.
+- If a project is not available through a package manager, add a gitman dependency and use the cloned repository in the
+  Dockerfile to extract the latest available version.
+
 ## Converting entrypoints
 
 - Write readable Go entrypoints under `docker-images/<service>/entrypoint/` and keep the original `entrypoint.sh` shell

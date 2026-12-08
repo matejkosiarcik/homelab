@@ -22,13 +22,13 @@ func run() error {
 		return err
 	}
 
-	// REDIS_URL="redis://:${REDIS_PASSWORD}@redis:6379"
+	// REDIS_URL="rediss://:${REDIS_PASSWORD}@redis:6379"
 	// export REDIS_URL
 	password, ok := os.LookupEnv("REDIS_PASSWORD")
 	if !ok {
 		return fmt.Errorf("REDIS_PASSWORD unset")
 	}
-	if err := os.Setenv("REDIS_URL", "redis://:"+password+"@redis:6379"); err != nil {
+	if err := os.Setenv("REDIS_URL", "rediss://:"+password+"@redis:6379"); err != nil {
 		return err
 	}
 
@@ -37,21 +37,43 @@ func run() error {
 	//     until healthcheck --endpoint "${1}" --endpoint "${2}" >"/dev/null" 2>&1; do
 	//         sleep 1
 	//     done
-	// ' sh '{url: "postgres://${DATABASE_HOST}:${DATABASE_PORT}/${DATABASE_NAME}", username: "${DATABASE_USERNAME}", password: "${DATABASE_PASSWORD}", tlsServerCACert: "/homelab/certs/postgres.crt", tlsClientCert: "/homelab/certs/postgres-client.crt", tlsClientKey: "/homelab/certs/postgres-client.key"}' '{url: "redis://redis", password: "${REDIS_PASSWORD}"}'; then
+	// ' sh '{url: "postgres://${DATABASE_HOST}:${DATABASE_PORT}/${DATABASE_NAME}", username: "${DATABASE_USERNAME}", password: "${DATABASE_PASSWORD}", tlsServerCACert: "/homelab/certs/postgres-server/postgres.crt", tlsClientCert: "/homelab/certs/postgres-client/postgres-client.crt", tlsClientKey: "/homelab/certs/postgres-client/postgres-client.key"}' '{url: "rediss://redis", password: "${REDIS_PASSWORD}", tlsServerCACert: "/homelab/certs/redis-server/ca.crt", tlsClientCert: "/homelab/certs/redis-client/app/client.crt", tlsClientKey: "/homelab/certs/redis-client/app/client.key"}'; then
 	//     log ERROR 'PostgreSQL and Redis did not become available'
 	//     exit 1
 	// fi
 	logging.Info("Waiting for PostgreSQL and Redis")
 	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 	defer cancel()
-	postgres := `{url: "postgres://${DATABASE_HOST}:${DATABASE_PORT}/${DATABASE_NAME}", username: "${DATABASE_USERNAME}", password: "${DATABASE_PASSWORD}", tlsServerCACert: "/homelab/certs/postgres.crt", tlsClientCert: "/homelab/certs/postgres-client.crt", tlsClientKey: "/homelab/certs/postgres-client.key"}`
-	redis := `{url: "redis://redis", password: "${REDIS_PASSWORD}"}`
+	postgres := `{url: "postgres://${DATABASE_HOST}:${DATABASE_PORT}/${DATABASE_NAME}", username: "${DATABASE_USERNAME}", password: "${DATABASE_PASSWORD}", tlsServerCACert: "/homelab/certs/postgres-server/postgres.crt", tlsClientCert: "/homelab/certs/postgres-client/postgres-client.crt", tlsClientKey: "/homelab/certs/postgres-client/postgres-client.key"}`
+	redis := `{url: "rediss://redis", password: "${REDIS_PASSWORD}", tlsServerCACert: "/homelab/certs/redis-server/ca.crt", tlsClientCert: "/homelab/certs/redis-client/app/client.crt", tlsClientKey: "/homelab/certs/redis-client/app/client.key"}`
 	if err := healthcheck.Until(ctx, time.Second, true, postgres, redis); err != nil {
 		return fmt.Errorf("PostgreSQL and Redis did not become available")
 	}
 
 	// log INFO 'PostgreSQL and Redis are available'
 	logging.Info("PostgreSQL and Redis are available")
+
+	// if [ "${MODE}" = sidekiq ]; then
+	//     log INFO 'Waiting for Dawarich app'
+	//     if ! timeout 180s sh -c '
+	//         until healthcheck --endpoint "${1}" >"/dev/null" 2>&1; do
+	//             sleep 1
+	//         done
+	//     ' sh '{url: "http://app-main:3000/api/v1/health", bodyJSON: ".status == \"ok\""}'; then
+	//         log ERROR 'Dawarich app did not become available'
+	//         exit 1
+	//     fi
+	//     log INFO 'Dawarich app is available'
+	// fi
+	if os.Getenv("MODE") == "sidekiq" {
+		logging.Info("Waiting for Dawarich app")
+		appCtx, appCancel := context.WithTimeout(context.Background(), 180*time.Second)
+		defer appCancel()
+		if err := healthcheck.Until(appCtx, time.Second, true, `{url: "http://app-main:3000/api/v1/health", bodyJSON: '.status == "ok"'}`); err != nil {
+			return fmt.Errorf("Dawarich app did not become available")
+		}
+		logging.Info("Dawarich app is available")
+	}
 
 	// mkdir -p '/var/app/db'
 	// cp -R '/homelab/original/var/app/db/.' '/var/app/db'

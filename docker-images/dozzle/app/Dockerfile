@@ -145,10 +145,10 @@ USER root
 COPY --from=prefinal /output/ /
 ENV DOCKER_TLS_VERIFY="" \
     DOZZLE_AUTH_PROVIDER="simple" \
-    DOZZLE_CERT="/certs/dozzle-cert.pem" \
+    DOZZLE_CERT="/homelab/certs/dozzle/cert.pem" \
     DOZZLE_ENABLE_ACTIONS="false" \
     DOZZLE_HOSTNAME="Placeholder" \
-    DOZZLE_KEY="/certs/dozzle-key.pem" \
+    DOZZLE_KEY="/homelab/certs/dozzle/key.pem" \
     DOZZLE_REMOTE_AGENT="dozzleagent-odroid-h3.matejhome.com:7007,dozzleagent-odroid-h4-ultra.matejhome.com:7007,dozzleagent-raspberry-pi-4b-2g.matejhome.com:7007,dozzleagent-raspberry-pi-4b-4g.matejhome.com:7007" \
     HOME="/home/homelab" \
     HOMELAB_CONTAINER_NAME="dozzle" \

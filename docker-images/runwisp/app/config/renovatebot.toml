@@ -1,8 +1,10 @@
 [daemon]
-metrics_enabled  = true
-shutdown_timeout = "30s"
-timezone         = "Europe/Bratislava"
-external_url     = "${HOMELAB_APP_EXTERNAL_URL}/runwisp"
+metrics_enabled   = true
+shutdown_timeout  = "30s"
+timezone          = "Europe/Bratislava"
+external_url      = "${HOMELAB_APP_EXTERNAL_URL}/runwisp"
+api_tokens        = ["${RUNWISP_API_TOKEN}"]
+viewer_api_tokens = ["${RUNWISP_VIEWER_API_TOKEN}"]
 
 [defaults]
 keep_for     = "90d"

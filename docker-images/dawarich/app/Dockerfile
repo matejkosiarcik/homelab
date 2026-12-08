@@ -124,6 +124,7 @@ COPY --from=healthcheck_build --chown=0:0 --chmod=0111 /output/healthcheck /outp
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/home/homelab/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
+COPY --chown=homelab:homelab --chmod=0400 ./docker-images/dawarich/app/redis_tls.rb /output/homelab/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/var/app/
 COPY --from=app --chown=homelab:homelab /output/var/app/ /output/var/app/
 
@@ -136,6 +137,7 @@ COPY --from=prefinal /output/ /
 ENV APPLICATION_HOSTS="localhost,::1,127.0.0.1" \
     APPLICATION_PROTOCOL="http" \
     BACKGROUND_PROCESSING_CONCURRENCY="1" \
+    BUNDLE_GEMFILE="/var/app/Gemfile" \
     BUNDLE_PATH="/var/app/vendor/bundle/ruby/4.0.0/gems" \
     DATABASE_HOST="postgis" \
     DATABASE_NAME="database" \
@@ -148,17 +150,19 @@ ENV APPLICATION_HOSTS="localhost,::1,127.0.0.1" \
     HOMELAB_CONTAINER_VARIANT="default" \
     MIN_MINUTES_SPENT_IN_CITY="60" \
     PATH="/usr/bin:/bin:/var/app/vendor/bundle/ruby/4.0.0/bin:${PATH}" \
-    PGSSLCERT="/homelab/certs/postgres-client.crt" \
-    PGSSLKEY="/homelab/certs/postgres-client.key" \
+    PGSSLCERT="/homelab/certs/postgres-client/postgres-client.crt" \
+    PGSSLKEY="/homelab/certs/postgres-client/postgres-client.key" \
     PGSSLMODE="verify-full" \
-    PGSSLROOTCERT="/homelab/certs/postgres.crt" \
+    PGSSLROOTCERT="/homelab/certs/postgres-server/postgres.crt" \
     PROMETHEUS_EXPORTER_ENABLED="true" \
     PROMETHEUS_EXPORTER_HOST="0.0.0.0" \
     PROMETHEUS_EXPORTER_PORT="9394" \
     RAILS_ENV="production" \
     RAILS_LOG_TO_STDOUT="true" \
+    RUBYOPT="-rbundler/setup -r/homelab/redis_tls.rb" \
     REDIS_PASSWORD="" \
-    REDIS_URL="redis://redis:6379" \
+    REDIS_URL="rediss://redis:6379" \
+    SSL_CERT_FILE="/homelab/certs/redis-server/ca.crt" \
     SECRET_KEY_BASE="" \
     SELF_HOSTED="true" \
     SIDEKIQ_EMBEDDED="false" \

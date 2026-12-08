@@ -14,12 +14,22 @@ flowchart LR
 
     subgraph app_wrapper["App"]
         inbound_interface(" ")
-        apache_proxy("<div class='custom-node'><img src='../../../../icons/apache.png' /><p>Apache<br/>proxy</p></div>")
+        subgraph apache_container["Apache proxy container"]
+            apache_proxy("<div class='custom-node'><img src='../../../../icons/apache.png' /><p>Apache<br/>proxy</p></div>")
+            apache_certificate_watcher("<div class='custom-node'><img src='../../../../icons/filesystem-watcher.png' /><p>Certificate<br/>watcher</p></div>")
+            apache_certificate_watcher -.->|"restart"| apache_proxy
+        end
+        style apache_container fill:#ffffff00,stroke:#aabbccff,stroke-width:2px,rx:8px,ry:8px;
         apache_prometheus_exporter("<div class='custom-node'><img src='../../../../icons/apache-prometheus-exporter.png' /><p>Apache<br/>prometheus<br/>exporter</p></div>")
         app("<div class='custom-node'><img src='../../../../icons/dozzleagent.png' /><p>Dozzle<br/>agent</p></div>")
         class app strong_border;
         docker_sockguard("<div class='custom-node'><img src='../../../../icons/placeholder.png' /><p>Docker<br/>Sockguard</p></div>")
-        docker_socket_proxy("<div class='custom-node'><img src='../../../../icons/placeholder.png' /><p>Docker<br/>Socket<br/>proxy</p></div>")
+        subgraph docker_socket_proxy["Docker socket proxy container"]
+            docker_socket_stunnel("<div class='custom-node'><img src='../../../../icons/placeholder.png' /><p>stunnel</p></div>")
+            docker_socket_haproxy("<div class='custom-node'><img src='../../../../icons/placeholder.png' /><p>HAProxy</p></div>")
+            docker_socket_stunnel -->|"localhost:2376"| docker_socket_haproxy
+        end
+        style docker_socket_proxy fill:#ffffff00,stroke:#aabbccff,stroke-width:2px,rx:8px,ry:8px;
         file_server("<div class='custom-node'><img src='../../../../icons/files.png' /><p>File<br/>server</p></div>")
         docker("<div class='custom-node'><img src='../../../../icons/docker.png' /><p>Docker<br/>host</p></div>")
 
@@ -28,7 +38,8 @@ flowchart LR
         apache_proxy -->|"/*"| file_server
         apache_prometheus_exporter -.->|"/.apache/status"| apache_proxy -->|"/.apache/metrics"| apache_prometheus_exporter
         apache_proxy -->|"/docker-sockguard/metrics"| docker_sockguard
-        app -.->|"Docker TCP with mTLS"| docker_sockguard -.->|"Docker TCP with mTLS"| docker_socket_proxy -.->|"docker sock"| docker
+        app -.->|"Docker TCP with mTLS"| docker_sockguard -.->|"Docker TCP with mTLS"| docker_socket_stunnel
+        docker_socket_haproxy -.->|"docker sock"| docker
     end
 
     subgraph others_1["Others"]

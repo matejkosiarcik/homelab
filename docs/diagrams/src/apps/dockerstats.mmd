@@ -14,24 +14,39 @@ flowchart LR
 
     subgraph app_wrapper["App"]
         inbound_interface(" ")
-        apache_proxy("<div class='custom-node'><img src='../../../../icons/apache.png' /><p>Apache<br/>proxy</p></div>")
+        subgraph apache_container["Apache proxy container"]
+            apache_proxy("<div class='custom-node'><img src='../../../../icons/apache.png' /><p>Apache<br/>proxy</p></div>")
+            apache_certificate_watcher("<div class='custom-node'><img src='../../../../icons/filesystem-watcher.png' /><p>Certificate<br/>watcher</p></div>")
+            apache_certificate_watcher -.->|"restart"| apache_proxy
+        end
+        style apache_container fill:#ffffff00,stroke:#aabbccff,stroke-width:2px,rx:8px,ry:8px;
         apache_prometheus_exporter("<div class='custom-node'><img src='../../../../icons/apache-prometheus-exporter.png' /><p>Apache<br/>prometheus<br/>exporter</p></div>")
         certificator("<div class='custom-node'><img src='../../../../icons/certificator.png' /><p>Certificator</p></div>")
         favicons("<div class='custom-node'><img src='../../../../icons/picture.png' /><p>Favicons</p></div>")
-        app("<div class='custom-node'><img src='../../../../icons/dockerstats.png' /><p>Docker<br/>Stats<br/>Exporter</p></div>")
+        subgraph app["Docker Stats exporter container"]
+            docker_stats_exporter("<div class='custom-node'><img src='../../../../icons/dockerstats.png' /><p>Docker Stats<br/>exporter</p></div>")
+            docker_stats_stunnel("<div class='custom-node'><img src='../../../../icons/dockerstats.png' /><p>stunnel</p></div>")
+            docker_stats_exporter -->|"localhost:2376"| docker_stats_stunnel
+        end
+        style app fill:#ffffff00,stroke:#aabbccff,stroke-width:5px,rx:8px,ry:8px;
         docker_sockguard("<div class='custom-node'><img src='../../../../icons/placeholder.png' /><p>Docker<br/>Sockguard</p></div>")
-        docker_socket_proxy("<div class='custom-node'><img src='../../../../icons/placeholder.png' /><p>Docker<br/>Socket<br/>proxy</p></div>")
+        subgraph docker_socket_proxy["Docker socket proxy container"]
+            docker_socket_stunnel("<div class='custom-node'><img src='../../../../icons/placeholder.png' /><p>stunnel</p></div>")
+            docker_socket_haproxy("<div class='custom-node'><img src='../../../../icons/placeholder.png' /><p>HAProxy</p></div>")
+            docker_socket_stunnel -->|"localhost:2376"| docker_socket_haproxy
+        end
+        style docker_socket_proxy fill:#ffffff00,stroke:#aabbccff,stroke-width:2px,rx:8px,ry:8px;
         file_server("<div class='custom-node'><img src='../../../../icons/files.png' /><p>File<br/>server</p></div>")
         docker("<div class='custom-node'><img src='../../../../icons/docker.png' /><p>Docker<br/>host</p></div>")
-        class app strong_border;
 
         inbound_interface -->|":80,443"| apache_proxy
-        apache_proxy -->|"/metrics"| app
+        apache_proxy -->|"/metrics"| docker_stats_exporter
         apache_proxy -->|"/*"| file_server
-        apache_proxy -.-|"fs"| certificator
+        apache_certificate_watcher -.-|"fs"| certificator
         apache_prometheus_exporter -.->|"/.apache/status"| apache_proxy -->|"/.apache/metrics"| apache_prometheus_exporter
         apache_proxy -->|"/favicon.{ico,png}"| favicons
-        app -.->|"Docker TCP with mTLS"| docker_sockguard -.->|"Docker TCP with mTLS"| docker_socket_proxy -.->|"docker sock"| docker
+        docker_stats_stunnel -.->|"Docker TCP with mTLS"| docker_sockguard -.->|"Docker TCP with mTLS"| docker_socket_stunnel
+        docker_socket_haproxy -.->|"docker sock"| docker
         apache_proxy -->|"/docker-sockguard/metrics"| docker_sockguard
     end
 
