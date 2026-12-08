@@ -26,7 +26,7 @@ test.describe(app.title, () => {
             createApiRootTest(instance.url, { title: 'Unauthenticated', status: 401 });
             createTcpTests(instance.url, [53, 80, 443]);
             createFaviconTests(instance.url);
-            create404Tests(instance.url, { html404: true });
+            create404Tests(instance.url, { html404: true, requireAuth: true });
 
             const validUsers = [
                 {

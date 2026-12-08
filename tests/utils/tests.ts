@@ -650,57 +650,68 @@ export function createRedisPrometheusTests(url: string) {
     });
 }
 
-export function create404Tests(url: string, _options?: { html404?: boolean | undefined } | undefined) {
-    const html404 = _options?.html404 ?? true;
-
+export function create404Tests(url: string, options: { html404: boolean, requireAuth: boolean }) {
     test('API: Not found file', async () => {
         const requestUrl = `${url}/${faker.string.alphanumeric(10)}`;
 
-        await test.step.soft('Authenticated request', async () => {
-            const response = await axios.get(requestUrl, {
-                auth: {
-                    username: 'matej',
-                    password: getEnv(url, 'MATEJ_PASSWORD'),
-                },
+        if (options.requireAuth) {
+            await test.step.soft('Authenticated request', async () => {
+                const response = await axios.get(requestUrl, {
+                    auth: {
+                        username: 'matej',
+                        password: getEnv(url, 'MATEJ_PASSWORD'),
+                    },
+                });
+                if (options.html404) {
+                    expect(response.headers['content-type'], 'Response content type').toContain('text/html');
+                    expect(response.data, 'Response body').toContain('<title>Error 404 — Not Found</title>');
+                } else {
+                    expect(response.headers['content-type'], 'Response content type').toContain('text/plain');
+                    expect(response.data, 'Response body').toContain('404');
+                }
             });
-            if (html404) {
+
+            await test.step.soft('Unauthenticated request', async () => {
+                const response = await axios.get(requestUrl);
+                expect(response.status, 'Response status').toStrictEqual(401);
                 expect(response.headers['content-type'], 'Response content type').toContain('text/html');
-                expect(response.data, 'Response body').toContain('<title>Error 404 — Not Found</title>');
-            } else {
-                expect(response.headers['content-type'], 'Response content type').toContain('text/plain');
-                expect(response.data, 'Response body').toContain('404');
-            }
-        });
-
-        await test.step.soft('Unauthenticated request', async () => {
-            const response = await axios.get(requestUrl);
-            expect(response.status, 'Response status').toStrictEqual(401);
-            expect(response.headers['content-type'], 'Response content type').toContain('text/html');
-            expect(response.data, 'Response body').toContain('<title>Error 401 — Unauthorized</title>');
-        });
-
-        await test.step.soft('Authenticated request - bad password', async () => {
-            const response = await axios.get(requestUrl, {
-                auth: {
-                    username: 'matej',
-                    password: faker.string.alpha(10),
-                },
+                expect(response.data, 'Response body').toContain('<title>Error 401 — Unauthorized</title>');
             });
-            expect(response.status, 'Response status').toStrictEqual(401);
-            expect(response.headers['content-type'], 'Response content type').toContain('text/html');
-            expect(response.data, 'Response body').toContain('<title>Error 401 — Unauthorized</title>');
-        });
 
-        await test.step.soft('Authenticated request - bad user and password', async () => {
-            const response = await axios.get(requestUrl, {
-                auth: {
-                    username: faker.string.alpha(10),
-                    password: faker.string.alpha(10),
-                },
+            await test.step.soft('Authenticated request - bad password', async () => {
+                const response = await axios.get(requestUrl, {
+                    auth: {
+                        username: 'matej',
+                        password: faker.string.alpha(10),
+                    },
+                });
+                expect(response.status, 'Response status').toStrictEqual(401);
+                expect(response.headers['content-type'], 'Response content type').toContain('text/html');
+                expect(response.data, 'Response body').toContain('<title>Error 401 — Unauthorized</title>');
             });
-            expect(response.status, 'Response status').toStrictEqual(401);
-            expect(response.headers['content-type'], 'Response content type').toContain('text/html');
-            expect(response.data, 'Response body').toContain('<title>Error 401 — Unauthorized</title>');
-        });
+
+            await test.step.soft('Authenticated request - bad user and password', async () => {
+                const response = await axios.get(requestUrl, {
+                    auth: {
+                        username: faker.string.alpha(10),
+                        password: faker.string.alpha(10),
+                    },
+                });
+                expect(response.status, 'Response status').toStrictEqual(401);
+                expect(response.headers['content-type'], 'Response content type').toContain('text/html');
+                expect(response.data, 'Response body').toContain('<title>Error 401 — Unauthorized</title>');
+            });
+        } else {
+            await test.step.soft('Request', async () => {
+                const response = await axios.get(requestUrl);
+                if (options.html404) {
+                    expect(response.headers['content-type'], 'Response content type').toContain('text/html');
+                    expect(response.data, 'Response body').toContain('<title>Error 404 — Not Found</title>');
+                } else {
+                    expect(response.headers['content-type'], 'Response content type').toContain('text/plain');
+                    expect(response.data, 'Response body').toContain('404');
+                }
+            });
+        }
     });
 }

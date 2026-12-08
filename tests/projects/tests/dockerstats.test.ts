@@ -21,7 +21,7 @@ test.describe(app.title, () => {
             createTcpTests(instance.url, [80, 443]);
             createFaviconTests(instance.url);
             createDockerSockguardTests(instance.url, [{ username: 'homelab-viewer', passwordEnv: 'HOMELAB_VIEWER_PASSWORD' }]);
-            create404Tests(instance.url, { html404: true });
+            create404Tests(instance.url, { html404: true, requireAuth: true });
 
             const prometheusValidUsers = [
                 {

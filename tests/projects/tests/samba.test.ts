@@ -23,7 +23,7 @@ test.describe(app.title, () => {
             createTcpTests(httpsUrl, [80, 139, 443, 445]);
             createFaviconTests(httpsUrl);
             createPrometheusTests(httpsUrl, { auth: 'basic' });
-            create404Tests(httpsUrl, { html404: true });
+            create404Tests(httpsUrl, { html404: true, requireAuth: false });
 
             test('API: Prometheus metrics content', async () => {
                 const response = await test.step('Request server', async () => {

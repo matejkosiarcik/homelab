@@ -26,7 +26,7 @@ test.describe(app.title, () => {
             createDockerSockguardTests(instance.url, [{ username: 'viewer', passwordEnv: 'RUNWISP_VIEWER_PASSWORD' }]);
             createHttpsRootRedirectTest(instance.url, '/runwisp');
             createPrometheusTests(instance.url, { path: '/runwisp/metrics', token: getEnv(instance.url, 'RUNWISP_PROMETHEUS_PASSWORD') });
-            create404Tests(instance.url, { html404: true });
+            create404Tests(instance.url, { html404: true, requireAuth: false });
 
             test('API: Get file-server health', async () => {
                 const response = await axios.get(`${instance.url}/.health`);

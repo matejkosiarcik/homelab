@@ -27,7 +27,7 @@ test.describe(app.title, () => {
             });
             createTcpTests(instance.url, [80, 443]);
             createFaviconTests(instance.url);
-            create404Tests(instance.url, { html404: false });
+            create404Tests(instance.url, { html404: false, requireAuth: true });
 
             const validUsers = [
                 {
