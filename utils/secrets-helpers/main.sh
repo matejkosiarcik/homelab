@@ -2232,12 +2232,26 @@ case "${app_type}" in
 adventurelog | dawarich | gitcache | planka | reportportal)
     postgres_client_ca_dir="${initial_output}/certs/postgres-client"
     write_mtls_ca client postgres "${postgres_client_ca_dir}"
+
     case "${app_type}" in
-    adventurelog) postgres_clients='app-backend' ;;
-    dawarich) postgres_clients='app-main app-sidekiq' ;;
-    gitcache | planka) postgres_clients='app' ;;
-    reportportal) postgres_clients='app-api app-jobs app-migrations' ;;
+    adventurelog)
+        postgres_clients='app-backend'
+        ;;
+    dawarich)
+        postgres_clients='app-main app-sidekiq'
+        ;;
+    gitcache | planka)
+        postgres_clients='app'
+        ;;
+    reportportal)
+        postgres_clients='app-api app-jobs app-migrations'
+        ;;
+    *)
+        log ERROR "$(printf 'Unknown Postgres client for app "%s"' "${app_type}")"
+        exit 1
+        ;;
     esac
+
     for postgres_client in ${postgres_clients}; do
         postgres_client_dir="${postgres_client_ca_dir}/${postgres_client}"
         write_mtls_cert_for_client postgres "${postgres_client_dir}" "${postgres_client_ca_dir}"

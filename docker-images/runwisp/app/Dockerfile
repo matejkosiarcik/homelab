@@ -162,6 +162,7 @@ ARG HOMELAB_APP_EXTERNAL_URL="https://placeholder.matejhome.com" \
     HOMELAB_APP_SHORTNAME="placeholder" \
     HOMELAB_APP_TYPE="placeholder"
 COPY ./docker-images/runwisp/app/config/${HOMELAB_APP_TYPE}.toml /workdir/input/runwisp.toml
+# hadolint ignore=SC2016
 RUN mkdir -p '/workdir/config' && \
     RUNWISP_API_TOKEN='${RUNWISP_API_TOKEN}' \
     RUNWISP_VIEWER_API_TOKEN='${RUNWISP_VIEWER_API_TOKEN}' \
