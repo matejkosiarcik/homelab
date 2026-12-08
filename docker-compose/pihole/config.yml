@@ -24,7 +24,7 @@ gatus:
 
 healthchecks:
   - slug: certificator
-  - slug: update-gravity
+  - slug: update-blocklists
     schedule: "35 0 * * *"
 
 prometheus:
