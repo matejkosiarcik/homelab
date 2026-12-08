@@ -2,7 +2,9 @@ require 'openssl'
 require 'redis'
 require 'redis-client'
 
+# Configure mutual TLS for Dawarich Redis connections
 module HomelabRedisTLS
+  # Add a client certificate to Redis TLS connection parameters
   def self.client_params(params)
     (params || {}).merge(
       cert: OpenSSL::X509::Certificate.new(File.read('/homelab/certs/redis-client/app/client.crt')),
@@ -10,6 +12,7 @@ module HomelabRedisTLS
     )
   end
 
+  # Configure Redis gem connection options
   module RedisOptions
     def _parse_options(options)
       parsed = super
@@ -20,12 +23,13 @@ module HomelabRedisTLS
     end
   end
 
+  # Configure redis-client connection options
   module RedisClientOptions
     def initialize(**options)
       super
-      if host == 'redis' && ssl?
-        @ssl_params = HomelabRedisTLS.client_params(@ssl_params)
-      end
+      return unless host == 'redis' && ssl?
+
+      @ssl_params = HomelabRedisTLS.client_params(@ssl_params)
     end
   end
 end

@@ -124,7 +124,7 @@ COPY --from=healthcheck_build --chown=0:0 --chmod=0111 /output/healthcheck /outp
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/home/homelab/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
-COPY --chown=homelab:homelab --chmod=0400 ./docker-images/dawarich/app/redis-tls.rb /output/homelab/
+COPY --chown=homelab:homelab --chmod=0400 ./docker-images/dawarich/app/redis_tls.rb /output/homelab/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/var/app/
 COPY --from=app --chown=homelab:homelab /output/var/app/ /output/var/app/
 
@@ -159,7 +159,7 @@ ENV APPLICATION_HOSTS="localhost,::1,127.0.0.1" \
     PROMETHEUS_EXPORTER_PORT="9394" \
     RAILS_ENV="production" \
     RAILS_LOG_TO_STDOUT="true" \
-    RUBYOPT="-rbundler/setup -r/homelab/redis-tls.rb" \
+    RUBYOPT="-rbundler/setup -r/homelab/redis_tls.rb" \
     REDIS_PASSWORD="" \
     REDIS_URL="rediss://redis:6379" \
     SSL_CERT_FILE="/homelab/certs/redis-server/ca.crt" \
