@@ -30,7 +30,7 @@ else
 fi
 
 load_certificate='0'
-certificate_file='/homelab/https-certs/fullchain.pem'
+certificate_file='/homelab/certs/letsencrypt/fullchain.pem'
 if [ -e "${certificate_file}" ]; then
     if [ "$(openssl x509 -noout -subject -in "${certificate_file}" | sed -E 's~^.*CN\s*=\s*([a-zA-Z0-9*.]+).*$~\1~')" != "${subject_domain}" ]; then
         log INFO 'Loading certificate (previous certificate has wrong domain)'
@@ -62,9 +62,9 @@ get_dev_certificate() {
     openssl x509 -req -sha256 -days 365 -in "${tmpdir}/certificate.pem" -signkey "${tmpdir}/privkey.pem" -out "${tmpdir}/fullchain.pem"
 
     # Copy certificates to proper directory
-    mkdir -p '/homelab/https-certs'
-    find '/homelab/https-certs' -mindepth 1 -maxdepth 1 -exec rm -rf {} \;
-    find "${tmpdir}" -mindepth 1 -maxdepth 1 -type f -exec sh -c 'mv "${1}" "/homelab/https-certs/$(basename "${1}")"' - {} \;
+    mkdir -p '/homelab/certs/letsencrypt'
+    find '/homelab/certs/letsencrypt' -mindepth 1 -maxdepth 1 -exec rm -rf {} \;
+    find "${tmpdir}" -mindepth 1 -maxdepth 1 -type f -exec sh -c 'mv "${1}" "/homelab/certs/letsencrypt/$(basename "${1}")"' - {} \;
 
     # Cleanup
     rm -rf "${tmpdir}"
@@ -84,9 +84,9 @@ get_prod_certificate() {
     tar -xJf "${tmpdir}/certificate.tar.xz" -C "${tmpdir}/certs" --strip-components=1
 
     # Copy certificates to proper directory
-    mkdir -p '/homelab/https-certs'
-    find '/homelab/https-certs' -mindepth 1 -maxdepth 1 -exec rm -rf {} \;
-    find "${tmpdir}/certs" -mindepth 1 -maxdepth 1 -type f -exec sh -c 'mv "${1}" "/homelab/https-certs/$(basename "${1}")"' - {} \;
+    mkdir -p '/homelab/certs/letsencrypt'
+    find '/homelab/certs/letsencrypt' -mindepth 1 -maxdepth 1 -exec rm -rf {} \;
+    find "${tmpdir}/certs" -mindepth 1 -maxdepth 1 -type f -exec sh -c 'mv "${1}" "/homelab/certs/letsencrypt/$(basename "${1}")"' - {} \;
 
     # Cleanup
     rm -rf "${tmpdir}"
