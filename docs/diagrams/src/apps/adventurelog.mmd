@@ -14,25 +14,34 @@ flowchart LR
 
     subgraph app_wrapper["App"]
         inbound_interface(" ")
-        apache_proxy("<div class='custom-node'><img src='../../../../icons/apache.png' /><p>Apache<br/>proxy</p></div>")
+        subgraph apache_container["Apache proxy container"]
+            apache_proxy("<div class='custom-node'><img src='../../../../icons/apache.png' /><p>Apache<br/>proxy</p></div>")
+            apache_certificate_watcher("<div class='custom-node'><img src='../../../../icons/filesystem-watcher.png' /><p>Certificate<br/>watcher</p></div>")
+            apache_certificate_watcher -.->|"restart"| apache_proxy
+        end
+        style apache_container fill:#ffffff00,stroke:#aabbccff,stroke-width:2px,rx:8px,ry:8px;
         apache_prometheus_exporter("<div class='custom-node'><img src='../../../../icons/apache-prometheus-exporter.png' /><p>Apache<br/>prometheus<br/>exporter</p></div>")
         certificator("<div class='custom-node'><img src='../../../../icons/certificator.png' /><p>Certificator</p></div>")
         favicons("<div class='custom-node'><img src='../../../../icons/picture.png' /><p>Favicons</p></div>")
         app_frontend("<div class='custom-node'><img src='../../../../icons/adventurelog.png' /><p>AdventureLog<br/>frontend</p></div>")
-        app_backend("<div class='custom-node'><img src='../../../../icons/adventurelog.png' /><p>AdventureLog<br/>backend</p></div>")
+        subgraph app_backend["AdventureLog backend container"]
+            adventurelog_web("<div class='custom-node'><img src='../../../../icons/adventurelog.png' /><p>Web<br/>backend</p></div>")
+            adventurelog_worker("<div class='custom-node'><img src='../../../../icons/cronjob.png' /><p>Background jobs<br/>and scheduler</p></div>")
+            adventurelog_web -.->|"background jobs"| adventurelog_worker
+        end
+        style app_backend fill:#ffffff00,stroke:#aabbccff,stroke-width:5px,rx:8px,ry:8px;
         postgis("<div class='custom-node'><img src='../../../../icons/postgres.png' /><p>Postgis</p></div>")
         postgres_prometheus_exporter("<div class='custom-node'><img src='../../../../icons/postgres-prometheus-exporter.png' /><p>Postgres<br/>Prometheus<br/>exporter</p></div>")
         class app_frontend strong_border;
-        class app_backend strong_border;
 
         inbound_interface -->|":80,443"| apache_proxy
-        apache_proxy -->|"/{accounts,admin,media,static}/*"| app_backend
+        apache_proxy -->|"/{accounts,admin,media,static}/*"| adventurelog_web
         apache_proxy -->|"/*"| app_frontend
         apache_prometheus_exporter -.->|"/.apache/status"| apache_proxy -->|"/.apache/metrics"| apache_prometheus_exporter
         apache_proxy -->|"/postgres/metrics"| postgres_prometheus_exporter -.->|"collect metrics"| postgis
-        apache_proxy -.-|"fs"| certificator
+        apache_certificate_watcher -.-|"fs"| certificator
         apache_proxy -->|"/favicon.{ico,png}"| favicons -..->|use| app_frontend
-        app_frontend -->|"use"| app_backend -->|"data"| postgis
+        app_frontend -->|"use"| adventurelog_web -->|"data"| postgis
     end
 
     subgraph others_1["Others"]

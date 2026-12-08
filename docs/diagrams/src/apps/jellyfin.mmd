@@ -14,7 +14,12 @@ flowchart LR
 
     subgraph app_wrapper["App"]
         inbound_interface(" ")
-        apache_proxy("<div class='custom-node'><img src='../../../../icons/apache.png' /><p>Apache<br/>proxy</p></div>")
+        subgraph apache_container["Apache proxy container"]
+            apache_proxy("<div class='custom-node'><img src='../../../../icons/apache.png' /><p>Apache<br/>proxy</p></div>")
+            apache_certificate_watcher("<div class='custom-node'><img src='../../../../icons/filesystem-watcher.png' /><p>Certificate<br/>watcher</p></div>")
+            apache_certificate_watcher -.->|"restart"| apache_proxy
+        end
+        style apache_container fill:#ffffff00,stroke:#aabbccff,stroke-width:2px,rx:8px,ry:8px;
         apache_prometheus_exporter("<div class='custom-node'><img src='../../../../icons/apache-prometheus-exporter.png' /><p>Apache<br/>prometheus<br/>exporter</p></div>")
         certificator("<div class='custom-node'><img src='../../../../icons/certificator.png' /><p>Certificator</p></div>")
         favicons("<div class='custom-node'><img src='../../../../icons/picture.png' /><p>Favicons</p></div>")
@@ -25,7 +30,7 @@ flowchart LR
 
         inbound_interface -->|":80,443,8096"| apache_proxy -->|"/*"| app
         inbound_interface <-->|":7359/udp discovery"| app
-        apache_proxy -.-|"fs"| certificator
+        apache_certificate_watcher -.-|"fs"| certificator
         apache_prometheus_exporter -.->|"/.apache/status"| apache_proxy -->|"/.apache/metrics"| apache_prometheus_exporter
         apache_proxy -->|"/favicon.{ico,png}"| favicons -.->|"use"| app
         app -.->|"encode"| gpu
