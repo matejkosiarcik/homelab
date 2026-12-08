@@ -2073,7 +2073,10 @@ unificontroller)
         -inkey "${unifi_tmpdir}/server.key" -certfile "${unifi_tmpdir}/ca.crt" \
         -out "${unifi_tmpdir}/keystore" -passout 'pass:aircontrolenterprise'
     load_secret ".${app_full_name_key}.app.keystore" dev=value="$(base64 -w 0 <"${unifi_tmpdir}/keystore")" | base64 -d >"${unifi_server_dir}/keystore"
-    test -s "${unifi_server_dir}/keystore" || { printf "Failed to write keystore for unifi-controller\n"; exit 1; }
+    test -s "${unifi_server_dir}/keystore" || {
+        printf "Failed to write keystore for unifi-controller\n"
+        exit 1
+    }
     rm -rf "${unifi_tmpdir}"
 
     # MongoDB
