@@ -18,8 +18,8 @@ services:
       - /homelab/tmpfs:rw,async,noatime,nodiratime,nodev,noexec,nosuid,mode=1700,uid=${DOCKER_COMPOSE_UID},gid=${DOCKER_COMPOSE_GID}
     volumes:
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app-migrations/healthcheck:/homelab/logs/healthcheck:rw
-      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/postgres-client/postgres/client.crt:/homelab/certs/postgres-client/postgres-client.crt:ro
-      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/postgres-client/postgres/client.key:/homelab/certs/postgres-client/postgres-client.key:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/postgres-client/app-migrations/client.crt:/homelab/certs/postgres-client/postgres-client.crt:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/postgres-client/app-migrations/client.key:/homelab/certs/postgres-client/postgres-client.key:ro
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/postgres-server/postgres.crt:/homelab/certs/postgres-server/postgres.crt:ro
 
   app-ui:
@@ -61,9 +61,9 @@ services:
       - ${DOCKER_COMPOSE_APP_PATH}/app-data/app/data:/data/storage:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app-api/default:/var/log/reportportal:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app-api/healthcheck:/homelab/logs/healthcheck:rw
-      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/postgres-client/postgres/client.crt:/homelab/certs/postgres-client/postgres-client.crt:ro
-      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/postgres-client/postgres/client.key:/homelab/certs/postgres-client/postgres-client.key:ro
-      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/postgres-client/postgres/client.pk8:/homelab/certs/postgres-client/postgres-client.pk8:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/postgres-client/app-api/client.crt:/homelab/certs/postgres-client/postgres-client.crt:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/postgres-client/app-api/client.key:/homelab/certs/postgres-client/postgres-client.key:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/postgres-client/app-api/client.pk8:/homelab/certs/postgres-client/postgres-client.pk8:ro
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/postgres-server/postgres.crt:/homelab/certs/postgres-server/postgres.crt:ro
 
   app-jobs:
@@ -87,9 +87,9 @@ services:
     volumes:
       - ${DOCKER_COMPOSE_APP_PATH}/app-data/app/data:/data/storage:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app-jobs/healthcheck:/homelab/logs/healthcheck:rw
-      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/postgres-client/postgres/client.crt:/homelab/certs/postgres-client/postgres-client.crt:ro
-      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/postgres-client/postgres/client.key:/homelab/certs/postgres-client/postgres-client.key:ro
-      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/postgres-client/postgres/client.pk8:/homelab/certs/postgres-client/postgres-client.pk8:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/postgres-client/app-jobs/client.crt:/homelab/certs/postgres-client/postgres-client.crt:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/postgres-client/app-jobs/client.key:/homelab/certs/postgres-client/postgres-client.key:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/postgres-client/app-jobs/client.pk8:/homelab/certs/postgres-client/postgres-client.pk8:ro
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/postgres-server/postgres.crt:/homelab/certs/postgres-server/postgres.crt:ro
 
   app-analyzer:

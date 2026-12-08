@@ -18,8 +18,8 @@ services:
       - ${DOCKER_COMPOSE_APP_PATH}/app-data/app/data:/app/data:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app/default:/app/logs:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app/healthcheck:/homelab/logs/healthcheck:rw
-      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/postgres-client/postgres/client.crt:/homelab/certs/postgres-client/postgres-client.crt:ro
-      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/postgres-client/postgres/client.key:/homelab/certs/postgres-client/postgres-client.key:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/postgres-client/app/client.crt:/homelab/certs/postgres-client/postgres-client.crt:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/postgres-client/app/client.key:/homelab/certs/postgres-client/postgres-client.key:ro
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/postgres-server/postgres.crt:/homelab/certs/postgres-server/postgres.crt:ro
 
   certificator:
