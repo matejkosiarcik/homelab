@@ -71,7 +71,7 @@ RUN apk add --no-cache tzdata && \
 
 ### App ###
 
-FROM openwebui/open-webui:0.13.5@sha256:e0dc5a8bf5c71cadf339d1e7b9408b357da75fb2854f82cad57a1609fadf2a22 AS app
+FROM openwebui/open-webui:0.14.0@sha256:91698f9fdb11b70a07db780f95a1d4dd06ffdfa36a0830424bb0ff4312e12c10 AS app
 USER root
 WORKDIR /workdir
 RUN mkdir -p '/output/original/app/backend/open_webui/static' && \
@@ -111,7 +111,7 @@ COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /out
 
 ### Final ###
 
-FROM openwebui/open-webui:0.13.5@sha256:e0dc5a8bf5c71cadf339d1e7b9408b357da75fb2854f82cad57a1609fadf2a22 AS final
+FROM openwebui/open-webui:0.14.0@sha256:91698f9fdb11b70a07db780f95a1d4dd06ffdfa36a0830424bb0ff4312e12c10 AS final
 USER root
 RUN --mount=type=bind,from=prefinal,source=/etc/passwd,target=/etc/passwd,readonly \
     --mount=type=bind,from=prefinal,source=/etc/group,target=/etc/group,readonly \
