@@ -53,6 +53,28 @@ func run() error {
 	// log INFO 'PostgreSQL and Redis are available'
 	logging.Info("PostgreSQL and Redis are available")
 
+	// if [ "${MODE}" = sidekiq ]; then
+	//     log INFO 'Waiting for Dawarich app'
+	//     if ! timeout 180s sh -c '
+	//         until healthcheck --endpoint "${1}" >"/dev/null" 2>&1; do
+	//             sleep 1
+	//         done
+	//     ' sh '{url: "http://app-main:3000/api/v1/health", bodyJSON: ".status == \"ok\""}'; then
+	//         log ERROR 'Dawarich app did not become available'
+	//         exit 1
+	//     fi
+	//     log INFO 'Dawarich app is available'
+	// fi
+	if os.Getenv("MODE") == "sidekiq" {
+		logging.Info("Waiting for Dawarich app")
+		appCtx, appCancel := context.WithTimeout(context.Background(), 180*time.Second)
+		defer appCancel()
+		if err := healthcheck.Until(appCtx, time.Second, true, `{url: "http://app-main:3000/api/v1/health", bodyJSON: '.status == "ok"'}`); err != nil {
+			return fmt.Errorf("Dawarich app did not become available")
+		}
+		logging.Info("Dawarich app is available")
+	}
+
 	// mkdir -p '/var/app/db'
 	// cp -R '/homelab/original/var/app/db/.' '/var/app/db'
 	if err := files.CopyDirectoryContents("/homelab/original/var/app/db", "/var/app/db"); err != nil {

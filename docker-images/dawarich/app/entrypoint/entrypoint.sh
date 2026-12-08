@@ -46,6 +46,19 @@ if ! timeout 90s sh -c '
 fi
 log INFO 'PostgreSQL and Redis are available'
 
+if [ "${MODE}" = sidekiq ]; then
+    log INFO 'Waiting for Dawarich app'
+    if ! timeout 180s sh -c '
+        until healthcheck --endpoint "${1}" >"/dev/null" 2>&1; do
+            sleep 1
+        done
+    ' sh '{url: "http://app-main:3000/api/v1/health", bodyJSON: ".status == \"ok\""}'; then
+        log ERROR 'Dawarich app did not become available'
+        exit 1
+    fi
+    log INFO 'Dawarich app is available'
+fi
+
 # Copy files to real "/var/app/db"
 mkdir -p '/var/app/db'
 cp -R '/homelab/original/var/app/db/.' '/var/app/db'
