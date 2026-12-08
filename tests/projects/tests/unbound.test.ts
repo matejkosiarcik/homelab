@@ -4,7 +4,7 @@ import _ from 'lodash';
 import { expect, test } from '#/playwright/test.ts';
 import { apps } from '#/utils/apps.ts';
 import { axios } from '#/utils/axios.ts';
-import { createApiRootTest, createFaviconTests, createHttpToHttpsRedirectTests, createPrometheusTests, createProxyTests, createTcpTests } from '#/utils/tests.ts';
+import { create404Tests, createApiRootTest, createFaviconTests, createHttpToHttpsRedirectTests, createPrometheusTests, createProxyTests, createTcpTests } from '#/utils/tests.ts';
 import { dnsLookup, getAllHomelabDomains, getEnv, validators } from '#/utils/utils.ts';
 
 const app = apps.unbound;
@@ -26,13 +26,7 @@ test.describe(app.title, () => {
             createApiRootTest(instance.url, { title: 'Unauthenticated', status: 401 });
             createTcpTests(instance.url, [53, 80, 443]);
             createFaviconTests(instance.url);
-
-            test('API: Reject missing file-server path', async () => {
-                const response = await axios.get(`${instance.url}/${faker.string.alphanumeric(10)}`);
-                expect(response.status, 'Response status').toStrictEqual(404);
-                expect(response.headers['content-type'], 'Response content type').toContain('text/html');
-                expect(response.data, 'Response body').toContain('<title>Error 404 — Not Found</title>');
-            });
+            create404Tests(instance.url, { html404: true });
 
             const validUsers = [
                 {

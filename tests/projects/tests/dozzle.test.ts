@@ -103,7 +103,7 @@ test.describe(agentApp.title, () => {
             });
             createDockerSockguardTests(url, [{ username: 'status', passwordEnv: 'PROXY_STATUS_PASSWORD' }]);
 
-            test('API: Reject missing file-server path', async () => {
+            test('API: Not found file', async () => {
                 const response = await axios.get(`${url}/${faker.string.alphanumeric(10)}`);
                 expect(response.status, 'Response status').toStrictEqual(404);
                 expect(response.headers['content-type'], 'Response content type').toContain('text/html');

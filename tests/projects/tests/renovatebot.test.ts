@@ -2,7 +2,7 @@ import { faker } from '@faker-js/faker';
 import { expect, test } from '#/playwright/test.ts';
 import { apps } from '#/utils/apps.ts';
 import { axios } from '#/utils/axios.ts';
-import { createApiRootTest, createDockerSockguardTests, createFaviconTests, createHttpToHttpsRedirectTests, createHttpsRootRedirectTest, createPrometheusTests, createProxyTests, createTcpTests, sharedMetrics } from '#/utils/tests.ts';
+import { create404Tests, createApiRootTest, createDockerSockguardTests, createFaviconTests, createHttpToHttpsRedirectTests, createHttpsRootRedirectTest, createPrometheusTests, createProxyTests, createTcpTests, sharedMetrics } from '#/utils/tests.ts';
 import { getEnv } from '#/utils/utils.ts';
 import { createRunWispSession } from '../../utils/app-helpers/runwisp';
 
@@ -26,18 +26,12 @@ test.describe(app.title, () => {
             createDockerSockguardTests(instance.url, [{ username: 'viewer', passwordEnv: 'RUNWISP_VIEWER_PASSWORD' }]);
             createHttpsRootRedirectTest(instance.url, '/runwisp');
             createPrometheusTests(instance.url, { path: '/runwisp/metrics', token: getEnv(instance.url, 'RUNWISP_PROMETHEUS_PASSWORD') });
+            create404Tests(instance.url, { html404: true });
 
             test('API: Get file-server health', async () => {
                 const response = await axios.get(`${instance.url}/.health`);
                 expect(response.status, 'Response status').toStrictEqual(200);
                 expect(response.data, 'Response body').toStrictEqual('OK');
-            });
-
-            test('API: Reject missing file-server path', async () => {
-                const response = await axios.get(`${instance.url}/${faker.string.alphanumeric(10)}`);
-                expect(response.status, 'Response status').toStrictEqual(404);
-                expect(response.headers['content-type'], 'Response content type').toContain('text/html');
-                expect(response.data, 'Response body').toContain('<title>Error 404 — Not Found</title>');
             });
 
             test.describe('RunWisp', () => {

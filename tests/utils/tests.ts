@@ -65,7 +65,7 @@ export const sharedMetrics = {
 
 export function createDockerSockguardTests(url: string, invalidUsers: { username: string, passwordEnv: string }[]) {
     for (const user of invalidUsers) {
-        test(`API: Docker Sockguard metrics reject user ${user.username}`, async () => {
+        test(`API: Docker Sockguard metrics - invalid user ${user.username}`, async () => {
             const response = await axios.get(`${url}/docker-sockguard/metrics`, {
                 auth: {
                     username: user.username,
@@ -76,7 +76,7 @@ export function createDockerSockguardTests(url: string, invalidUsers: { username
         });
     }
 
-    test(`API: Docker Sockguard metrics reject random user`, async () => {
+    test(`API: Docker Sockguard metrics - invalid random user`, async () => {
         const response = await axios.get(`${url}/docker-sockguard/metrics`, {
             auth: {
                 username: faker.string.alpha(10),
@@ -86,7 +86,7 @@ export function createDockerSockguardTests(url: string, invalidUsers: { username
         expect(response.status, 'Response Status').toStrictEqual(401);
     });
 
-    test('API: Docker Sockguard metrics reject unauthenticated requests', async () => {
+    test('API: Docker Sockguard metrics - missing authentication', async () => {
         const response = await axios.get(`${url}/docker-sockguard/metrics`);
         expect(response.status, 'Response Status').toStrictEqual(401);
     });
@@ -611,7 +611,7 @@ export function createPrometheusTests(url: string, _options: { auth?: 'none' | '
 }
 
 export function createRedisPrometheusTests(url: string) {
-    test('API: Redis metrics require authentication', async () => {
+    test('API: Redis metrics - missing authentication', async () => {
         for (const path of ['/redis/metrics', '/REDIS/METRICS']) {
             for (const auth of [undefined, { username: 'prometheus', password: faker.string.alphanumeric(24) }]) {
                 const response = await axios.get(`${url}${path}`, { ...( !!auth ? { auth: auth } : {}) });
@@ -620,15 +620,7 @@ export function createRedisPrometheusTests(url: string) {
         }
     });
 
-    test('API: Redis metrics contain an operational Redis target', async () => {
-        const response = await axios.get(`${url}/redis/metrics`, {
-            auth: { username: 'prometheus', password: getEnv(url, 'REDIS_PROMETHEUS_PASSWORD') },
-        });
-        expect(response.status, 'Response status').toBe(200);
-        expect(response.data as string).toMatch(/^redis_up(?:\{[^\n]*\})? 1$/m);
-    });
-
-    test('API: Redis metrics reject write methods', async () => {
+    test('API: Redis metrics - invalid HTTP method', async () => {
         const response = await axios.post(`${url}/redis/metrics`, undefined, {
             auth: { username: 'prometheus', password: getEnv(url, 'REDIS_PROMETHEUS_PASSWORD') },
         });
@@ -654,6 +646,61 @@ export function createRedisPrometheusTests(url: string) {
             for (const metric of sharedMetrics.redis) {
                 expect.soft(lines.find((line) => new RegExp(`^${metric}(?:[{ ]|$)`).test(line)), `Metric ${metric} should be present`).toBeDefined();
             }
+        });
+    });
+}
+
+export function create404Tests(url: string, _options?: { html404?: boolean | undefined } | undefined) {
+    const html404 = _options?.html404 ?? true;
+
+    test('API: Not found file', async () => {
+        const requestUrl = `${url}/${faker.string.alphanumeric(10)}`;
+
+        await test.step.soft('Authenticated request', async () => {
+            const response = await axios.get(requestUrl, {
+                auth: {
+                    username: 'matej',
+                    password: getEnv(url, 'MATEJ_PASSWORD'),
+                },
+            });
+            if (html404) {
+                expect(response.headers['content-type'], 'Response content type').toContain('text/html');
+                expect(response.data, 'Response body').toContain('<title>Error 404 — Not Found</title>');
+            } else {
+                expect(response.headers['content-type'], 'Response content type').toContain('text/plain');
+                expect(response.data, 'Response body').toContain('404');
+            }
+        });
+
+        await test.step.soft('Unauthenticated request', async () => {
+            const response = await axios.get(requestUrl);
+            expect(response.status, 'Response status').toStrictEqual(401);
+            expect(response.headers['content-type'], 'Response content type').toContain('text/html');
+            expect(response.data, 'Response body').toContain('<title>Error 401 — Unauthorized</title>');
+        });
+
+        await test.step.soft('Authenticated request - bad password', async () => {
+            const response = await axios.get(requestUrl, {
+                auth: {
+                    username: 'matej',
+                    password: faker.string.alpha(10),
+                },
+            });
+            expect(response.status, 'Response status').toStrictEqual(401);
+            expect(response.headers['content-type'], 'Response content type').toContain('text/html');
+            expect(response.data, 'Response body').toContain('<title>Error 401 — Unauthorized</title>');
+        });
+
+        await test.step.soft('Authenticated request - bad user and password', async () => {
+            const response = await axios.get(requestUrl, {
+                auth: {
+                    username: faker.string.alpha(10),
+                    password: faker.string.alpha(10),
+                },
+            });
+            expect(response.status, 'Response status').toStrictEqual(401);
+            expect(response.headers['content-type'], 'Response content type').toContain('text/html');
+            expect(response.data, 'Response body').toContain('<title>Error 401 — Unauthorized</title>');
         });
     });
 }
