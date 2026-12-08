@@ -2140,6 +2140,17 @@ vikunja)
 esac
 
 case "${app_type}" in
+dawarich | dockercache | gitcache | npmcache)
+    redis_tls_dir="${initial_output}/redis-tls/server"
+    write_mtls_ca server redis "${redis_tls_dir}"
+    write_mtls_cert_for_server redis "${redis_tls_dir}"
+    ;;
+*)
+    true
+    ;;
+esac
+
+case "${app_type}" in
 adventurelog | dawarich)
     write_postgres_cert postgis "${initial_output}"
     ;;

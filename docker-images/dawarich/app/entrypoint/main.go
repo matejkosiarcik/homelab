@@ -22,13 +22,13 @@ func run() error {
 		return err
 	}
 
-	// REDIS_URL="redis://:${REDIS_PASSWORD}@redis:6379"
+	// REDIS_URL="rediss://:${REDIS_PASSWORD}@redis:6379"
 	// export REDIS_URL
 	password, ok := os.LookupEnv("REDIS_PASSWORD")
 	if !ok {
 		return fmt.Errorf("REDIS_PASSWORD unset")
 	}
-	if err := os.Setenv("REDIS_URL", "redis://:"+password+"@redis:6379"); err != nil {
+	if err := os.Setenv("REDIS_URL", "rediss://:"+password+"@redis:6379"); err != nil {
 		return err
 	}
 
@@ -37,7 +37,7 @@ func run() error {
 	//     until healthcheck --endpoint "${1}" --endpoint "${2}" >"/dev/null" 2>&1; do
 	//         sleep 1
 	//     done
-	// ' sh '{url: "postgres://${DATABASE_HOST}:${DATABASE_PORT}/${DATABASE_NAME}", username: "${DATABASE_USERNAME}", password: "${DATABASE_PASSWORD}", tlsServerCACert: "/homelab/certs/postgres.crt", tlsClientCert: "/homelab/certs/postgres-client.crt", tlsClientKey: "/homelab/certs/postgres-client.key"}' '{url: "redis://redis", password: "${REDIS_PASSWORD}"}'; then
+	// ' sh '{url: "postgres://${DATABASE_HOST}:${DATABASE_PORT}/${DATABASE_NAME}", username: "${DATABASE_USERNAME}", password: "${DATABASE_PASSWORD}", tlsServerCACert: "/homelab/certs/postgres.crt", tlsClientCert: "/homelab/certs/postgres-client.crt", tlsClientKey: "/homelab/certs/postgres-client.key"}' '{url: "rediss://redis", password: "${REDIS_PASSWORD}", tlsServerCACert: "/homelab/certs/redis/ca.crt"}'; then
 	//     log ERROR 'PostgreSQL and Redis did not become available'
 	//     exit 1
 	// fi
@@ -45,7 +45,7 @@ func run() error {
 	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 	defer cancel()
 	postgres := `{url: "postgres://${DATABASE_HOST}:${DATABASE_PORT}/${DATABASE_NAME}", username: "${DATABASE_USERNAME}", password: "${DATABASE_PASSWORD}", tlsServerCACert: "/homelab/certs/postgres.crt", tlsClientCert: "/homelab/certs/postgres-client.crt", tlsClientKey: "/homelab/certs/postgres-client.key"}`
-	redis := `{url: "redis://redis", password: "${REDIS_PASSWORD}"}`
+	redis := `{url: "rediss://redis", password: "${REDIS_PASSWORD}", tlsServerCACert: "/homelab/certs/redis/ca.crt"}`
 	if err := healthcheck.Until(ctx, time.Second, true, postgres, redis); err != nil {
 		return fmt.Errorf("PostgreSQL and Redis did not become available")
 	}

@@ -1,0 +1,32 @@
+location: gitman-repositories/
+sources:
+  - repo: https://github.com/pkgems/npm-cache-proxy.git
+    name: npm-cache-proxy
+    rev: master
+    type: git
+    params: --depth=1
+    sparse_paths:
+      -
+    links:
+      -
+    scripts:
+      -
+    patches:
+      -
+sources_locked:
+  - repo: https://github.com/pkgems/npm-cache-proxy.git
+    name: npm-cache-proxy
+    rev: fa1c796f3c2677e8c702d2fc8d1bc7ca44e4e185
+    type: git
+    params:
+    sparse_paths:
+      -
+    links:
+      -
+    scripts:
+      -
+    patches:
+      -
+default_group: ""
+groups:
+  -

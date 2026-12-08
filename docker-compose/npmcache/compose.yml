@@ -17,6 +17,7 @@ services:
       - internal-network
     volumes:
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app/healthcheck:/homelab/logs/healthcheck:rw
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/redis-tls/server/ca.crt:/homelab/certs/redis/ca.crt:ro
 
   redis:
     extends:

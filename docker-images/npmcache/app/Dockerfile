@@ -30,6 +30,26 @@ WORKDIR /workdir
 RUN mkdir -p '/output' && \
     touch '/output/empty.txt'
 
+### Build config ###
+
+FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS gitconfig
+USER root
+WORKDIR /workdir
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_gitconfig_aptcache \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_gitconfig_aptlibcache \
+    apt-get update -qq && \
+    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
+        ca-certificates curl >'/dev/null' && \
+    rm -rf /var/lib/apt/lists/* && \
+    printf '' >'/root/.gitconfig'
+# TODO: Re-enable cache below:
+# COPY ./docker-images/.shared/anticache.txt /workdir/
+# RUN printf '' >/root/.gitconfig && \
+#     { curl --fail --silent 'https://gitcache-github.matejhome.com' || exit 0; } && \
+#     git config --global 'url.https://gitcache-github.matejhome.com/.insteadOf' 'https://github.com/'
+RUN mkdir -p '/output' && \
+    cp -a '/root/.gitconfig' '/output/.gitconfig'
+
 ### Dependencies ###
 
 FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS entrypoint_build
@@ -45,6 +65,65 @@ RUN --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go
     chmod 0100 '/output/entrypoint'
 COPY ./docker-images/.shared/build-utils/validate-executable.sh '/workdir/'
 RUN sh '/workdir/validate-executable.sh' '/output/entrypoint'
+
+FROM python:3.15.2-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e AS gitman
+USER root
+WORKDIR /workdir
+COPY ./docker-images/.shared/dependencies/gitman/requirements.txt /workdir/
+ENV PIP_DISABLE_PIP_VERSION_CHECK="1" \
+    PIP_ROOT_USER_ACTION="ignore" \
+    PYTHONDONTWRITEBYTECODE="1"
+RUN --mount=type=cache,target=/root/.cache/pip,sharing=shared,id=homelab_python_pipcache \
+    python3 -m pip install --quiet --no-compile --require-hashes --requirement './requirements.txt' --target '/output/python-vendor'
+
+FROM python:3.15.2-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e AS ncp_gitman
+USER root
+WORKDIR /workdir
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_ncp_gitman_aptcache \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_ncp_gitman_aptlibcache \
+    apt-get update -qq && \
+    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
+        git retry >'/dev/null' && \
+    rm -rf /var/lib/apt/lists/*
+COPY --from=gitman /output/python-vendor/ /workdir/python-vendor/
+ENV GITMAN_CACHE="/root/.gitcache" \
+    PATH="/workdir/python-vendor/bin:${PATH}" \
+    PYTHONPATH="/workdir/python-vendor"
+COPY ./docker-images/npmcache/app/gitman.yml /workdir/
+COPY --from=gitconfig /output/.gitconfig /root/
+RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_gitcache \
+    retry --times=3 -- gitman install --quiet --fetch && \
+    if [ "$(git -C '/workdir/gitman-repositories/npm-cache-proxy' rev-parse --is-shallow-repository)" = 'true' ]; then \
+        retry --times=3 -- git -C '/workdir/gitman-repositories/npm-cache-proxy' fetch --unshallow origin; \
+    fi && \
+    tag="$(git -C '/workdir/gitman-repositories/npm-cache-proxy' tag --merged HEAD --list | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)" && \
+    version="${tag}" && \
+    test -n "${version}" && \
+    mkdir -p '/output' && \
+    printf '%s\n' "${version}" >'/output/npm-cache-proxy-version.txt' && \
+    rm -rf '/workdir/gitman-repositories/npm-cache-proxy/.git'
+
+FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS ncp_build
+USER root
+WORKDIR /workdir
+RUN apk add --no-cache binutils file git
+COPY ./docker-images/npmcache/app/redis-tls.patch /workdir/
+COPY --from=ncp_gitman /output/npm-cache-proxy-version.txt /workdir/
+RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
+    --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
+    version="$(cat '/workdir/npm-cache-proxy-version.txt')" && \
+    go mod download "github.com/pkgems/npm-cache-proxy@${version}" && \
+    source_dir="$(go list -m -f '{{.Dir}}' "github.com/pkgems/npm-cache-proxy@${version}")" && \
+    cp -R "${source_dir}/." /workdir/ && \
+    chmod -R u+w /workdir && \
+    git apply --check redis-tls.patch && \
+    git apply redis-tls.patch && \
+    mkdir -p /output && \
+    CGO_ENABLED='0' GOOS='linux' go build -mod=mod -ldflags='-s -w -buildid=' -installsuffix cgo -o '/output/ncp' -buildvcs=false -trimpath '.' && \
+    strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/output/ncp' && \
+    chmod 0111 '/output/ncp'
+COPY ./docker-images/.shared/build-utils/validate-executable.sh /workdir/
+RUN sh '/workdir/validate-executable.sh' '/output/ncp'
 
 FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS healthcheck_build
 USER root
@@ -94,25 +173,22 @@ COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/shar
 COPY --from=package_tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr/share/zoneinfo/
 COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/bin/
 COPY --from=healthcheck_build --chown=0:0 --chmod=0111 /output/healthcheck /output/usr/bin/
+COPY --from=ncp_build --chown=0:0 --chmod=0111 /output/ncp /output/usr/bin/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/home/homelab/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 
 ### Final ###
 
-FROM pkgems/npm-cache-proxy:1.3.5@sha256:475ae3f1d7fb4b0acd72a091da4d317d15825996f40b00cb3959de088c151417 AS final
+FROM gcr.io/distroless/static-debian13:latest@sha256:4c2cd1dee442c9a99924a378c7c126fac8fef14771579ef567c3f2bdd7a5122a AS final
 USER root
-RUN --mount=type=bind,from=prefinal,source=/etc/passwd,target=/etc/passwd,readonly \
-    --mount=type=bind,from=prefinal,source=/etc/group,target=/etc/group,readonly \
-    rm -rf '/usr/share/zoneinfo' && \
-    chown -R homelab:homelab '/srv/app' && \
-    mv '/srv/app/build' '/srv/app/ncp'
 COPY --from=prefinal /output/ /
-ENV HOME="/home/homelab" \
+ENV GIN_MODE="release" \
+    HOME="/home/homelab" \
     HOMELAB_CONTAINER_NAME="npmcache" \
     HOMELAB_CONTAINER_VARIANT="default" \
-    PATH="/usr/bin:/bin:/srv/app:${PATH}" \
-    REDIS_ADDRESS="redis:6379" \
+    PATH="/usr/bin:/bin:${PATH}" \
+    REDIS_ADDRESS="rediss://redis:6379" \
     REDIS_PASSWORD="" \
     TZ="UTC"
 ARG HOMELAB_APP_FULLNAME="placeholder" \

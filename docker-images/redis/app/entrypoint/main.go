@@ -10,10 +10,9 @@ import (
 )
 
 func run() error {
-	// check_volume_directory 'rw' '/homelab/redis-certs'
 	// check_volume_directory 'rw' '/data'
 	// check_volume_directory 'rw' '/homelab/logs/healthcheck'
-	if err := volume.CheckWritableDirectories("/homelab/redis-certs", "/data", "/homelab/logs/healthcheck"); err != nil {
+	if err := volume.CheckWritableDirectories("/data", "/homelab/logs/healthcheck"); err != nil {
 		return err
 	}
 

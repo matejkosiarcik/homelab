@@ -25,7 +25,6 @@ log() {
 . '/homelab/check-volume.sh'
 
 # Check mounted directories for correct mode
-check_volume_directory 'rw' '/homelab/redis-certs'
 check_volume_directory 'rw' '/data'
 check_volume_directory 'rw' '/homelab/logs/healthcheck'
 

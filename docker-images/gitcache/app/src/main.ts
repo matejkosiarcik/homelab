@@ -79,7 +79,8 @@ async function withConnectionTimeout<T>(timeout: number, connect: () => Promise<
 
 const redis = await waitForConnection('Redis', async (timeout) => {
     const client = createClient({
-        url: `redis://${config.redis.host}:${config.redis.port}`,
+        url: `rediss://${config.redis.host}:${config.redis.port}`,
+        socket: { tls: true, ca: fs.readFileSync('/homelab/certs/redis/ca.crt') },
         password: config.redis.password,
     });
     client.on('error', (err) => Log.error('Redis error:', err));

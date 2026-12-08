@@ -30,7 +30,7 @@ check_volume_directory 'rw' '/var/app/storage'
 check_volume_directory 'rw' '/var/app/tmp/imports/watched'
 check_volume_directory 'rw' '/homelab/logs/healthcheck'
 
-REDIS_URL="redis://:${REDIS_PASSWORD}@redis:6379"
+REDIS_URL="rediss://:${REDIS_PASSWORD}@redis:6379"
 export REDIS_URL
 
 # Wait for the database and Redis before starting either application process
@@ -40,7 +40,7 @@ if ! timeout 90s sh -c '
     until healthcheck --endpoint "${1}" --endpoint "${2}" >"/dev/null" 2>&1; do
         sleep 1
     done
-' sh '{url: "postgres://${DATABASE_HOST}:${DATABASE_PORT}/${DATABASE_NAME}", username: "${DATABASE_USERNAME}", password: "${DATABASE_PASSWORD}", tlsServerCACert: "/homelab/certs/postgres.crt", tlsClientCert: "/homelab/certs/postgres-client.crt", tlsClientKey: "/homelab/certs/postgres-client.key"}' '{url: "redis://redis", password: "${REDIS_PASSWORD}"}'; then
+' sh '{url: "postgres://${DATABASE_HOST}:${DATABASE_PORT}/${DATABASE_NAME}", username: "${DATABASE_USERNAME}", password: "${DATABASE_PASSWORD}", tlsServerCACert: "/homelab/certs/postgres.crt", tlsClientCert: "/homelab/certs/postgres-client.crt", tlsClientKey: "/homelab/certs/postgres-client.key"}' '{url: "rediss://redis", password: "${REDIS_PASSWORD}", tlsServerCACert: "/homelab/certs/redis/ca.crt"}'; then
     log ERROR 'PostgreSQL and Redis did not become available'
     exit 1
 fi
