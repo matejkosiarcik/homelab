@@ -16,7 +16,7 @@ sources:
 sources_locked:
   - repo: https://github.com/pkgforge-dev/ImageMagick-AppImage.git
     name: imagemagick-appimage
-    rev: a901e1da7deab168fce5a8c1c5b771e06565f75e
+    rev: 5372f0f48cf77d8dd99563300823bc70681d7288
     type: git
     params:
     sparse_paths:
