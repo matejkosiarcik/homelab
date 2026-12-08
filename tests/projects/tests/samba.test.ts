@@ -2,9 +2,8 @@ import _ from 'lodash';
 import { expect, test } from '#/playwright/test.ts';
 import { apps } from '#/utils/apps.ts';
 import { axios } from '#/utils/axios.ts';
-import { createApiRootTest, createFaviconTests, createHttpToHttpsRedirectTests, createPrometheusTests, createProxyTests, createTcpTests } from '#/utils/tests.ts';
+import { create404Tests, createApiRootTest, createFaviconTests, createHttpToHttpsRedirectTests, createPrometheusTests, createProxyTests, createTcpTests } from '#/utils/tests.ts';
 import { getEnv } from '#/utils/utils.ts';
-import { faker } from '@faker-js/faker';
 
 const app = apps.samba;
 
@@ -24,13 +23,7 @@ test.describe(app.title, () => {
             createTcpTests(httpsUrl, [80, 139, 443, 445]);
             createFaviconTests(httpsUrl);
             createPrometheusTests(httpsUrl, { auth: 'basic' });
-
-            test('API: Reject missing file-server path', async () => {
-                const response = await axios.get(`${httpsUrl}/${faker.string.alphanumeric(10)}`);
-                expect(response.status, 'Response status').toStrictEqual(404);
-                expect(response.headers['content-type'], 'Response content type').toContain('text/html');
-                expect(response.data, 'Response body').toContain('<title>Error 404 — Not Found</title>');
-            });
+            create404Tests(httpsUrl, { html404: true, requireAuth: false });
 
             test('API: Prometheus metrics content', async () => {
                 const response = await test.step('Request server', async () => {

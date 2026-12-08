@@ -6,7 +6,7 @@
 
 Kiwix:
 
-- Homepage: `https://kiwix.org` <!-- website 503 -->
+- Homepage: <https://kiwix.org> <!-- Website 503 --> <!-- markdown-link-check-disable-line -->
 - GitHub: <https://github.com/kiwix/kiwix-tools>
 - GHCR registry: <https://github.com/kiwix/kiwix-tools/pkgs/container/kiwix-serve>
 - Kiwix archives:

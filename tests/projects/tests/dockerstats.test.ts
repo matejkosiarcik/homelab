@@ -2,7 +2,7 @@ import { faker } from '@faker-js/faker';
 import { expect, test } from '#/playwright/test.ts';
 import { apps } from '#/utils/apps.ts';
 import { axios } from '#/utils/axios.ts';
-import { createDockerSockguardTests, createFaviconTests, createHttpToHttpsRedirectTests, createPrometheusTests, createProxyTests, createTcpTests } from '#/utils/tests.ts';
+import { create404Tests, createDockerSockguardTests, createFaviconTests, createHttpToHttpsRedirectTests, createPrometheusTests, createProxyTests, createTcpTests } from '#/utils/tests.ts';
 import { getEnv } from '#/utils/utils.ts';
 
 const app = apps.dockerstats;
@@ -21,13 +21,7 @@ test.describe(app.title, () => {
             createTcpTests(instance.url, [80, 443]);
             createFaviconTests(instance.url);
             createDockerSockguardTests(instance.url, [{ username: 'homelab-viewer', passwordEnv: 'HOMELAB_VIEWER_PASSWORD' }]);
-
-            test('API: Reject missing file-server path', async () => {
-                const response = await axios.get(`${instance.url}/${faker.string.alphanumeric(10)}`);
-                expect(response.status, 'Response status').toStrictEqual(404);
-                expect(response.headers['content-type'], 'Response content type').toContain('text/html');
-                expect(response.data, 'Response body').toContain('<title>Error 404 — Not Found</title>');
-            });
+            create404Tests(instance.url, { html404: true, requireAuth: true });
 
             const prometheusValidUsers = [
                 {

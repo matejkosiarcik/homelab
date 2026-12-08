@@ -25,16 +25,18 @@ The Icons are obtained from following locations:
     - IoT: <https://www.flaticon.com/free-icon/iot_10355707>
     - Line graph: <https://www.flaticon.com/free-icon/line-graph_8730904>
     - Litestream: <https://litestream.io>
-    - Odroid: `https://wiki.odroid.com` (server down)
+    - Odroid: <https://wiki.odroid.com> <!-- Server down --> <!-- markdown-link-check-disable-line -->
     - Open WebUI: <https://openwebui.com>
     - OpenRouter: <https://custom.typingmind.com/tools/model-icons/openrouterai>
     - Photos: <https://www.iconfinder.com/icons/1622830/gallery_landskape_mountains_nature_photo_picture_icon>
     - Picture (generic): <https://www.iconfinder.com/icons/9004736/image_photo_picture_gallery_icon>
+    - PostGIS: <https://gitea.osgeo.org/postgis/postgis.net/src/branch/website/static/brand.svg> <!-- Slow server - request timeout --> <!-- markdown-link-check-disable-line -->
     - Playwright: <https://playwright.dev>
-    - Raspberry Pi: `https://iconduck.com/icons/14184/raspberry-pi` (server down)
+    - Raspberry Pi: <https://iconduck.com/icons/14184/raspberry-pi> <!-- Server down --> <!-- markdown-link-check-disable-line -->
     - RenovateBot: <https://docs.renovatebot.com>
     - Reportportal: <https://reportportal.io>
     - RunWisp: <https://github.com/runwisp>
+    - SeaweedFS: <https://github.com/selfhst/icons/blob/main/svg/seaweedfs.svg> (CC BY 4.0, resized and combined with the Prometheus logo)
     - Smtp4dev: <https://github.com/rnwood/smtp4dev>
     - Squid: <https://github.com/squid-cache>
     - SSL Certificate: <https://www.flaticon.com/free-icon/ssl-certificate_6472048>

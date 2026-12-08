@@ -2,7 +2,7 @@ import { faker } from '@faker-js/faker';
 import { expect, test } from '#/playwright/test.ts';
 import { apps } from '#/utils/apps.ts';
 import { axios } from '#/utils/axios.ts';
-import { createApiRootTest, createFaviconTests, createHttpToHttpsRedirectTests, createPrometheusTests, createProxyTests, createTcpTests } from '#/utils/tests.ts';
+import { create404Tests, createApiRootTest, createFaviconTests, createHttpToHttpsRedirectTests, createPrometheusTests, createProxyTests, createTcpTests } from '#/utils/tests.ts';
 import { getEnv } from '#/utils/utils.ts';
 
 const app = apps.nodeexporter;
@@ -27,6 +27,7 @@ test.describe(app.title, () => {
             });
             createTcpTests(instance.url, [80, 443]);
             createFaviconTests(instance.url);
+            create404Tests(instance.url, { html404: false, requireAuth: true });
 
             const validUsers = [
                 {

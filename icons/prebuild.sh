@@ -339,36 +339,176 @@ convert_image_full "${tmpdir}/rubygems-cloud.png" "${output_dir}/rubygems-cloud.
 
 ## Prometheus exporters
 
-# Apache prometheus exporter
+# Apache Prometheus exporter
 cp "${tmpdir}/other/apache.svg" "${tmpdir}/apache.svg"
 convert_image_draft 'magick -density 2000 -background none -bordercolor transparent INPUT_FILE -resize 800x800 OUTPUT_FILE' "${tmpdir}/apache.svg" "${tmpdir}/apache.png"
 convert_image_draft_2 'magick INPUT_FILE1 INPUT_FILE2 -gravity Center -geometry "+325+150" -composite OUTPUT_FILE' "${tmpdir}/prometheus-background.png" "${tmpdir}/apache.png" "${tmpdir}/apache-prometheus-exporter.png"
 convert_image_full "${tmpdir}/apache-prometheus-exporter.png" "${output_dir}/apache-prometheus-exporter.png"
 
-# PiHole prometheus exporter
+# Btrfs Prometheus exporter
+convert_image_draft 'magick -density 2000 -background none -bordercolor transparent INPUT_FILE -trim +repage -resize 500x500 OUTPUT_FILE' "${tmpdir}/other/btrfs.svg" "${tmpdir}/btrfs-prometheus-exporter-foreground.png"
+convert_image_draft_2 'magick INPUT_FILE1 INPUT_FILE2 -gravity Center -geometry +260+220 -composite OUTPUT_FILE' "${tmpdir}/prometheus-background.png" "${tmpdir}/btrfs-prometheus-exporter-foreground.png" "${tmpdir}/btrfs-prometheus-exporter.png"
+convert_image_full "${tmpdir}/btrfs-prometheus-exporter.png" "${output_dir}/btrfs-prometheus-exporter.png"
+
+# Cassandra Prometheus exporter
+convert_image_draft 'magick -density 2000 -background none -bordercolor transparent INPUT_FILE -trim +repage -resize 500x500 OUTPUT_FILE' "${input_dir}/gitman-repositories/dashboard-icons/png/apache-cassandra.png" "${tmpdir}/cassandra-prometheus-exporter-foreground.png"
+convert_image_draft_2 'magick INPUT_FILE1 INPUT_FILE2 -gravity Center -geometry +260+220 -composite OUTPUT_FILE' "${tmpdir}/prometheus-background.png" "${tmpdir}/cassandra-prometheus-exporter-foreground.png" "${tmpdir}/cassandra-prometheus-exporter.png"
+convert_image_full "${tmpdir}/cassandra-prometheus-exporter.png" "${output_dir}/cassandra-prometheus-exporter.png"
+
+# Ceph Prometheus exporter
+convert_image_draft 'magick -density 2000 -background none -bordercolor transparent INPUT_FILE -trim +repage -resize 500x500 -background none -bordercolor none -border 12 \( +clone -channel A -morphology Dilate Diamond -morphology Dilate Diamond -morphology Dilate Diamond -morphology Dilate Diamond -morphology Dilate Diamond +channel -fill white -colorize 100 \) +swap -compose over -composite OUTPUT_FILE' "${input_dir}/gitman-repositories/dashboard-icons/png/ceph.png" "${tmpdir}/ceph-prometheus-exporter-foreground.png"
+convert_image_draft_2 'magick INPUT_FILE1 INPUT_FILE2 -gravity Center -geometry +260+220 -composite OUTPUT_FILE' "${tmpdir}/prometheus-background.png" "${tmpdir}/ceph-prometheus-exporter-foreground.png" "${tmpdir}/ceph-prometheus-exporter.png"
+convert_image_full "${tmpdir}/ceph-prometheus-exporter.png" "${output_dir}/ceph-prometheus-exporter.png"
+
+# ClickHouse Prometheus exporter
+convert_image_draft 'magick -density 2000 -background none -bordercolor transparent INPUT_FILE -trim +repage -resize 500x500 OUTPUT_FILE' "${input_dir}/gitman-repositories/dashboard-icons/png/clickhouse.png" "${tmpdir}/clickhouse-prometheus-exporter-foreground.png"
+convert_image_draft_2 'magick INPUT_FILE1 INPUT_FILE2 -gravity Center -geometry +260+220 -composite OUTPUT_FILE' "${tmpdir}/prometheus-background.png" "${tmpdir}/clickhouse-prometheus-exporter-foreground.png" "${tmpdir}/clickhouse-prometheus-exporter.png"
+convert_image_full "${tmpdir}/clickhouse-prometheus-exporter.png" "${output_dir}/clickhouse-prometheus-exporter.png"
+
+# CouchDB Prometheus exporter
+convert_image_draft 'magick -density 2000 -background none -bordercolor transparent INPUT_FILE -trim +repage -resize 500x500 -background none -bordercolor none -border 12 \( +clone -channel A -morphology Dilate Diamond -morphology Dilate Diamond -morphology Dilate Diamond -morphology Dilate Diamond -morphology Dilate Diamond +channel -fill white -colorize 100 \) +swap -compose over -composite OUTPUT_FILE' "${input_dir}/gitman-repositories/dashboard-icons/png/couchdb.png" "${tmpdir}/couchdb-prometheus-exporter-foreground.png"
+convert_image_draft_2 'magick INPUT_FILE1 INPUT_FILE2 -gravity Center -geometry +260+220 -composite OUTPUT_FILE' "${tmpdir}/prometheus-background.png" "${tmpdir}/couchdb-prometheus-exporter-foreground.png" "${tmpdir}/couchdb-prometheus-exporter.png"
+convert_image_full "${tmpdir}/couchdb-prometheus-exporter.png" "${output_dir}/couchdb-prometheus-exporter.png"
+
+# DuckDB Prometheus exporter
+convert_image_draft 'magick -density 2000 -background none -bordercolor transparent INPUT_FILE -trim +repage -resize 500x500 OUTPUT_FILE' "${input_dir}/gitman-repositories/devicon/icons/duckdb/duckdb-original.svg" "${tmpdir}/duckdb-prometheus-exporter-foreground.png"
+convert_image_draft_2 'magick INPUT_FILE1 INPUT_FILE2 -gravity Center -geometry +260+220 -composite OUTPUT_FILE' "${tmpdir}/prometheus-background.png" "${tmpdir}/duckdb-prometheus-exporter-foreground.png" "${tmpdir}/duckdb-prometheus-exporter.png"
+convert_image_full "${tmpdir}/duckdb-prometheus-exporter.png" "${output_dir}/duckdb-prometheus-exporter.png"
+
+# DynamoDB Prometheus exporter
+convert_image_draft 'magick -density 2000 -background none -bordercolor transparent INPUT_FILE -trim +repage -resize 500x500 OUTPUT_FILE' "${input_dir}/gitman-repositories/dashboard-icons/png/aws-dynamodb.png" "${tmpdir}/dynamodb-prometheus-exporter-foreground.png"
+convert_image_draft_2 'magick INPUT_FILE1 INPUT_FILE2 -gravity Center -geometry +260+220 -composite OUTPUT_FILE' "${tmpdir}/prometheus-background.png" "${tmpdir}/dynamodb-prometheus-exporter-foreground.png" "${tmpdir}/dynamodb-prometheus-exporter.png"
+convert_image_full "${tmpdir}/dynamodb-prometheus-exporter.png" "${output_dir}/dynamodb-prometheus-exporter.png"
+
+# Elasticsearch Prometheus exporter
+convert_image_draft 'magick -density 2000 -background none -bordercolor transparent INPUT_FILE -trim +repage -resize 500x500 OUTPUT_FILE' "${input_dir}/gitman-repositories/dashboard-icons/png/elasticsearch.png" "${tmpdir}/elasticsearch-prometheus-exporter-foreground.png"
+convert_image_draft_2 'magick INPUT_FILE1 INPUT_FILE2 -gravity Center -geometry +260+220 -composite OUTPUT_FILE' "${tmpdir}/prometheus-background.png" "${tmpdir}/elasticsearch-prometheus-exporter-foreground.png" "${tmpdir}/elasticsearch-prometheus-exporter.png"
+convert_image_full "${tmpdir}/elasticsearch-prometheus-exporter.png" "${output_dir}/elasticsearch-prometheus-exporter.png"
+
+# Etcd Prometheus exporter
+convert_image_draft 'magick -density 2000 -background none -bordercolor transparent INPUT_FILE -trim +repage -resize 500x500 OUTPUT_FILE' "${input_dir}/gitman-repositories/dashboard-icons/png/etcd.png" "${tmpdir}/etcd-prometheus-exporter-foreground.png"
+convert_image_draft_2 'magick INPUT_FILE1 INPUT_FILE2 -gravity Center -geometry +260+220 -composite OUTPUT_FILE' "${tmpdir}/prometheus-background.png" "${tmpdir}/etcd-prometheus-exporter-foreground.png" "${tmpdir}/etcd-prometheus-exporter.png"
+convert_image_full "${tmpdir}/etcd-prometheus-exporter.png" "${output_dir}/etcd-prometheus-exporter.png"
+
+# Filesystem Prometheus exporter
+convert_image_draft 'magick -density 2000 -background none -bordercolor transparent INPUT_FILE -trim +repage -resize 500x500 OUTPUT_FILE' "${input_dir}/gitman-repositories/dashboard-icons/png/files.png" "${tmpdir}/filesystem-prometheus-exporter-foreground.png"
+convert_image_draft_2 'magick INPUT_FILE1 INPUT_FILE2 -gravity Center -geometry +260+220 -composite OUTPUT_FILE' "${tmpdir}/prometheus-background.png" "${tmpdir}/filesystem-prometheus-exporter-foreground.png" "${tmpdir}/filesystem-prometheus-exporter.png"
+convert_image_full "${tmpdir}/filesystem-prometheus-exporter.png" "${output_dir}/filesystem-prometheus-exporter.png"
+
+# Garage Prometheus exporter
+convert_image_draft 'magick -density 2000 -background none -bordercolor transparent INPUT_FILE -trim +repage -resize 500x500 -background none -bordercolor none -border 12 \( +clone -channel A -morphology Dilate Diamond -morphology Dilate Diamond -morphology Dilate Diamond -morphology Dilate Diamond -morphology Dilate Diamond +channel -fill white -colorize 100 \) +swap -compose over -composite OUTPUT_FILE' "${input_dir}/gitman-repositories/dashboard-icons/png/garage.png" "${tmpdir}/garage-prometheus-exporter-foreground.png"
+convert_image_draft_2 'magick INPUT_FILE1 INPUT_FILE2 -gravity Center -geometry +260+220 -composite OUTPUT_FILE' "${tmpdir}/prometheus-background.png" "${tmpdir}/garage-prometheus-exporter-foreground.png" "${tmpdir}/garage-prometheus-exporter.png"
+convert_image_full "${tmpdir}/garage-prometheus-exporter.png" "${output_dir}/garage-prometheus-exporter.png"
+
+# InfluxDB Prometheus exporter
+convert_image_draft 'magick -density 2000 -background none -bordercolor transparent INPUT_FILE -trim +repage -resize 500x500 OUTPUT_FILE' "${input_dir}/gitman-repositories/dashboard-icons/png/influxdb.png" "${tmpdir}/influxdb-prometheus-exporter-foreground.png"
+convert_image_draft_2 'magick INPUT_FILE1 INPUT_FILE2 -gravity Center -geometry +260+220 -composite OUTPUT_FILE' "${tmpdir}/prometheus-background.png" "${tmpdir}/influxdb-prometheus-exporter-foreground.png" "${tmpdir}/influxdb-prometheus-exporter.png"
+convert_image_full "${tmpdir}/influxdb-prometheus-exporter.png" "${output_dir}/influxdb-prometheus-exporter.png"
+
+# MariaDB Prometheus exporter
+convert_image_draft 'magick -density 2000 -background none -bordercolor transparent INPUT_FILE -trim +repage -resize 500x500 OUTPUT_FILE' "${input_dir}/gitman-repositories/dashboard-icons/png/mariadb.png" "${tmpdir}/mariadb-prometheus-exporter-foreground.png"
+convert_image_draft_2 'magick INPUT_FILE1 INPUT_FILE2 -gravity Center -geometry +260+220 -composite OUTPUT_FILE' "${tmpdir}/prometheus-background.png" "${tmpdir}/mariadb-prometheus-exporter-foreground.png" "${tmpdir}/mariadb-prometheus-exporter.png"
+convert_image_full "${tmpdir}/mariadb-prometheus-exporter.png" "${output_dir}/mariadb-prometheus-exporter.png"
+
+# Memcached Prometheus exporter
+convert_image_draft 'magick -density 2000 -background none -bordercolor transparent INPUT_FILE -trim +repage -resize 500x500 OUTPUT_FILE' "${input_dir}/gitman-repositories/devicon/icons/memcached/memcached-original.svg" "${tmpdir}/memcached-prometheus-exporter-foreground.png"
+convert_image_draft_2 'magick INPUT_FILE1 INPUT_FILE2 -gravity Center -geometry +260+220 -composite OUTPUT_FILE' "${tmpdir}/prometheus-background.png" "${tmpdir}/memcached-prometheus-exporter-foreground.png" "${tmpdir}/memcached-prometheus-exporter.png"
+convert_image_full "${tmpdir}/memcached-prometheus-exporter.png" "${output_dir}/memcached-prometheus-exporter.png"
+
+# MinIO Prometheus exporter
+convert_image_draft 'magick -density 2000 -background none -bordercolor transparent INPUT_FILE -trim +repage -resize 500x500 -background none -bordercolor none -border 12 \( +clone -channel A -morphology Dilate Diamond -morphology Dilate Diamond -morphology Dilate Diamond -morphology Dilate Diamond -morphology Dilate Diamond +channel -fill white -colorize 100 \) +swap -compose over -composite OUTPUT_FILE' "${input_dir}/gitman-repositories/dashboard-icons/png/minio.png" "${tmpdir}/minio-prometheus-exporter-foreground.png"
+convert_image_draft_2 'magick INPUT_FILE1 INPUT_FILE2 -gravity Center -geometry +260+220 -composite OUTPUT_FILE' "${tmpdir}/prometheus-background.png" "${tmpdir}/minio-prometheus-exporter-foreground.png" "${tmpdir}/minio-prometheus-exporter.png"
+convert_image_full "${tmpdir}/minio-prometheus-exporter.png" "${output_dir}/minio-prometheus-exporter.png"
+
+# MongoDB Prometheus exporter
+convert_image_draft 'magick -density 2000 -background none -bordercolor transparent INPUT_FILE -trim +repage -resize 500x500 OUTPUT_FILE' "${input_dir}/gitman-repositories/dashboard-icons/png/mongodb.png" "${tmpdir}/mongodb-prometheus-exporter-foreground.png"
+convert_image_draft_2 'magick INPUT_FILE1 INPUT_FILE2 -gravity Center -geometry +260+220 -composite OUTPUT_FILE' "${tmpdir}/prometheus-background.png" "${tmpdir}/mongodb-prometheus-exporter-foreground.png" "${tmpdir}/mongodb-prometheus-exporter.png"
+convert_image_full "${tmpdir}/mongodb-prometheus-exporter.png" "${output_dir}/mongodb-prometheus-exporter.png"
+
+# MSSQL Prometheus exporter
+convert_image_draft 'magick -density 2000 -background none -bordercolor transparent INPUT_FILE -trim +repage -resize 500x500 -background none -bordercolor none -border 12 \( +clone -channel A -morphology Dilate Diamond -morphology Dilate Diamond -morphology Dilate Diamond -morphology Dilate Diamond -morphology Dilate Diamond +channel -fill white -colorize 100 \) +swap -compose over -composite OUTPUT_FILE' "${input_dir}/gitman-repositories/dashboard-icons/png/microsoft-sql-server.png" "${tmpdir}/mssql-prometheus-exporter-foreground.png"
+convert_image_draft_2 'magick INPUT_FILE1 INPUT_FILE2 -gravity Center -geometry +260+220 -composite OUTPUT_FILE' "${tmpdir}/prometheus-background.png" "${tmpdir}/mssql-prometheus-exporter-foreground.png" "${tmpdir}/mssql-prometheus-exporter.png"
+convert_image_full "${tmpdir}/mssql-prometheus-exporter.png" "${output_dir}/mssql-prometheus-exporter.png"
+
+# MySQL Prometheus exporter
+convert_image_draft 'magick -density 2000 -background none -bordercolor transparent INPUT_FILE -trim +repage -resize 500x500 -background none -bordercolor none -border 12 \( +clone -channel A -morphology Dilate Diamond -morphology Dilate Diamond -morphology Dilate Diamond -morphology Dilate Diamond -morphology Dilate Diamond +channel -fill white -colorize 100 \) +swap -compose over -composite OUTPUT_FILE' "${input_dir}/gitman-repositories/dashboard-icons/png/mysql.png" "${tmpdir}/mysql-prometheus-exporter-foreground.png"
+convert_image_draft_2 'magick INPUT_FILE1 INPUT_FILE2 -gravity Center -geometry +260+220 -composite OUTPUT_FILE' "${tmpdir}/prometheus-background.png" "${tmpdir}/mysql-prometheus-exporter-foreground.png" "${tmpdir}/mysql-prometheus-exporter.png"
+convert_image_full "${tmpdir}/mysql-prometheus-exporter.png" "${output_dir}/mysql-prometheus-exporter.png"
+
+# Neo4j Prometheus exporter
+convert_image_draft 'magick -density 2000 -background none -bordercolor transparent INPUT_FILE -trim +repage -resize 500x500 OUTPUT_FILE' "${input_dir}/gitman-repositories/dashboard-icons/png/neo4j.png" "${tmpdir}/neo4j-prometheus-exporter-foreground.png"
+convert_image_draft_2 'magick INPUT_FILE1 INPUT_FILE2 -gravity Center -geometry +260+220 -composite OUTPUT_FILE' "${tmpdir}/prometheus-background.png" "${tmpdir}/neo4j-prometheus-exporter-foreground.png" "${tmpdir}/neo4j-prometheus-exporter.png"
+convert_image_full "${tmpdir}/neo4j-prometheus-exporter.png" "${output_dir}/neo4j-prometheus-exporter.png"
+
+# OpenSearch Prometheus exporter
+convert_image_draft 'magick -density 2000 -background none -bordercolor transparent INPUT_FILE -trim +repage -resize 500x500 -background none -bordercolor none -border 12 \( +clone -channel A -morphology Dilate Diamond -morphology Dilate Diamond -morphology Dilate Diamond -morphology Dilate Diamond -morphology Dilate Diamond +channel -fill white -colorize 100 \) +swap -compose over -composite OUTPUT_FILE' "${input_dir}/gitman-repositories/dashboard-icons/png/opensearch.png" "${tmpdir}/opensearch-prometheus-exporter-foreground.png"
+convert_image_draft_2 'magick INPUT_FILE1 INPUT_FILE2 -gravity Center -geometry +260+220 -composite OUTPUT_FILE' "${tmpdir}/prometheus-background.png" "${tmpdir}/opensearch-prometheus-exporter-foreground.png" "${tmpdir}/opensearch-prometheus-exporter.png"
+convert_image_full "${tmpdir}/opensearch-prometheus-exporter.png" "${output_dir}/opensearch-prometheus-exporter.png"
+
+# Oracle Prometheus exporter
+convert_image_draft 'magick -density 2000 -background none -bordercolor transparent INPUT_FILE -trim +repage -resize 500x500 -background none -bordercolor none -border 12 \( +clone -channel A -morphology Dilate Diamond -morphology Dilate Diamond -morphology Dilate Diamond -morphology Dilate Diamond -morphology Dilate Diamond +channel -fill white -colorize 100 \) +swap -compose over -composite OUTPUT_FILE' "${input_dir}/gitman-repositories/dashboard-icons/png/oracle.png" "${tmpdir}/oracle-prometheus-exporter-foreground.png"
+convert_image_draft_2 'magick INPUT_FILE1 INPUT_FILE2 -gravity Center -geometry +260+220 -composite OUTPUT_FILE' "${tmpdir}/prometheus-background.png" "${tmpdir}/oracle-prometheus-exporter-foreground.png" "${tmpdir}/oracle-prometheus-exporter.png"
+convert_image_full "${tmpdir}/oracle-prometheus-exporter.png" "${output_dir}/oracle-prometheus-exporter.png"
+
+# PiHole Prometheus exporter
 convert_image_draft 'magick -density 2000 -background none -bordercolor transparent INPUT_FILE -resize 600x600 OUTPUT_FILE' "${input_dir}/gitman-repositories/organizr/plugins/images/tabs/pihole.png" "${tmpdir}/pihole.png"
 convert_image_draft_2 'magick INPUT_FILE1 INPUT_FILE2 -gravity Center -geometry +325+225 -composite OUTPUT_FILE' "${tmpdir}/prometheus-background.png" "${tmpdir}/pihole.png" "${tmpdir}/pihole-prometheus-exporter.png"
 convert_image_full "${tmpdir}/pihole-prometheus-exporter.png" "${output_dir}/pihole-prometheus-exporter.png"
 
-# Postgres prometheus exporter
+# PostGIS Prometheus exporter
+convert_image_draft 'magick -density 2000 -background none -bordercolor transparent INPUT_FILE -trim +repage -resize 500x500 OUTPUT_FILE' "${tmpdir}/other/postgis.svg" "${tmpdir}/postgis-prometheus-exporter-foreground.png"
+convert_image_draft_2 'magick INPUT_FILE1 INPUT_FILE2 -gravity Center -geometry +260+220 -composite OUTPUT_FILE' "${tmpdir}/prometheus-background.png" "${tmpdir}/postgis-prometheus-exporter-foreground.png" "${tmpdir}/postgis-prometheus-exporter.png"
+convert_image_full "${tmpdir}/postgis-prometheus-exporter.png" "${output_dir}/postgis-prometheus-exporter.png"
+
+# Postgres Prometheus exporter
 convert_image_draft 'magick -density 2000 -background none -bordercolor transparent INPUT_FILE -resize 500x500 OUTPUT_FILE' "${input_dir}/gitman-repositories/dashboard-icons/svg/postgres.svg" "${tmpdir}/postgres-prometheus-exporter-foreground.png"
 convert_image_draft_2 'magick INPUT_FILE1 INPUT_FILE2 -gravity Center -geometry +260+220 -composite OUTPUT_FILE' "${tmpdir}/prometheus-background.png" "${tmpdir}/postgres-prometheus-exporter-foreground.png" "${tmpdir}/postgres-prometheus-exporter.png"
 convert_image_full "${tmpdir}/postgres-prometheus-exporter.png" "${output_dir}/postgres-prometheus-exporter.png"
 
-# Redis prometheus exporter
+# Redis Prometheus exporter
 convert_image_draft 'magick -density 2000 -background none -bordercolor transparent INPUT_FILE -resize 500x500 OUTPUT_FILE' "${input_dir}/gitman-repositories/dashboard-icons/svg/redis.svg" "${tmpdir}/redis-prometheus-exporter-foreground.png"
 convert_image_draft_2 'magick INPUT_FILE1 INPUT_FILE2 -gravity Center -geometry +260+220 -composite OUTPUT_FILE' "${tmpdir}/prometheus-background.png" "${tmpdir}/redis-prometheus-exporter-foreground.png" "${tmpdir}/redis-prometheus-exporter.png"
 convert_image_full "${tmpdir}/redis-prometheus-exporter.png" "${output_dir}/redis-prometheus-exporter.png"
 
-# SQL prometheus exporter
+# S3 Prometheus exporter
+convert_image_draft 'magick -density 2000 -background none -bordercolor transparent INPUT_FILE -trim +repage -resize 500x500 OUTPUT_FILE' "${input_dir}/gitman-repositories/dashboard-icons/png/s3.png" "${tmpdir}/s3-prometheus-exporter-foreground.png"
+convert_image_draft_2 'magick INPUT_FILE1 INPUT_FILE2 -gravity Center -geometry +260+220 -composite OUTPUT_FILE' "${tmpdir}/prometheus-background.png" "${tmpdir}/s3-prometheus-exporter-foreground.png" "${tmpdir}/s3-prometheus-exporter.png"
+convert_image_full "${tmpdir}/s3-prometheus-exporter.png" "${output_dir}/s3-prometheus-exporter.png"
+
+# SeaweedFS Prometheus exporter
+convert_image_draft 'magick -density 2000 -background none -bordercolor transparent INPUT_FILE -trim +repage -resize 500x500 OUTPUT_FILE' "${tmpdir}/other/seaweedfs.svg" "${tmpdir}/seaweedfs-prometheus-exporter-foreground.png"
+convert_image_draft_2 'magick INPUT_FILE1 INPUT_FILE2 -gravity Center -geometry +260+220 -composite OUTPUT_FILE' "${tmpdir}/prometheus-background.png" "${tmpdir}/seaweedfs-prometheus-exporter-foreground.png" "${tmpdir}/seaweedfs-prometheus-exporter.png"
+convert_image_full "${tmpdir}/seaweedfs-prometheus-exporter.png" "${output_dir}/seaweedfs-prometheus-exporter.png"
+
+# SQL Prometheus exporter
 convert_image_draft 'magick -density 2000 -background none -bordercolor transparent INPUT_FILE -resize 500x500 OUTPUT_FILE' "${input_dir}/gitman-repositories/kubernetes-community/icons/svg/resources/unlabeled/vol.svg" "${tmpdir}/sql-prometheus-exporter-foreground.png"
 convert_image_draft_2 'magick INPUT_FILE1 INPUT_FILE2 -gravity Center -geometry +260+220 -composite OUTPUT_FILE' "${tmpdir}/prometheus-background.png" "${tmpdir}/sql-prometheus-exporter-foreground.png" "${tmpdir}/sql-prometheus-exporter.png"
 convert_image_full "${tmpdir}/sql-prometheus-exporter.png" "${output_dir}/sql-prometheus-exporter.png"
 
-# Squid prometheus exporter
+# SQLite Prometheus exporter
+convert_image_draft 'magick -density 2000 -background none -bordercolor transparent INPUT_FILE -trim +repage -resize 500x500 -background none -bordercolor none -border 12 \( +clone -channel A -morphology Dilate Diamond -morphology Dilate Diamond -morphology Dilate Diamond -morphology Dilate Diamond -morphology Dilate Diamond +channel -fill white -colorize 100 \) +swap -compose over -composite OUTPUT_FILE' "${input_dir}/gitman-repositories/dashboard-icons/png/sqlite.png" "${tmpdir}/sqlite-prometheus-exporter-foreground.png"
+convert_image_draft_2 'magick INPUT_FILE1 INPUT_FILE2 -gravity Center -geometry +260+220 -composite OUTPUT_FILE' "${tmpdir}/prometheus-background.png" "${tmpdir}/sqlite-prometheus-exporter-foreground.png" "${tmpdir}/sqlite-prometheus-exporter.png"
+convert_image_full "${tmpdir}/sqlite-prometheus-exporter.png" "${output_dir}/sqlite-prometheus-exporter.png"
+
+# Squid Prometheus exporter
 convert_image_draft 'magick -density 2000 -background none -bordercolor transparent INPUT_FILE -resize 425x425 OUTPUT_FILE' "${output_dir}/squid.png" "${tmpdir}/squid.png"
 convert_image_draft_2 'magick INPUT_FILE1 INPUT_FILE2 -gravity Center -geometry +300+300 -composite OUTPUT_FILE' "${tmpdir}/prometheus-background.png" "${tmpdir}/squid.png" "${tmpdir}/squid-prometheus-exporter.png"
 convert_image_full "${tmpdir}/squid-prometheus-exporter.png" "${output_dir}/squid-prometheus-exporter.png"
+
+# Supabase Prometheus exporter
+convert_image_draft 'magick -density 2000 -background none -bordercolor transparent INPUT_FILE -trim +repage -resize 500x500 OUTPUT_FILE' "${input_dir}/gitman-repositories/dashboard-icons/png/supabase.png" "${tmpdir}/supabase-prometheus-exporter-foreground.png"
+convert_image_draft_2 'magick INPUT_FILE1 INPUT_FILE2 -gravity Center -geometry +260+220 -composite OUTPUT_FILE' "${tmpdir}/prometheus-background.png" "${tmpdir}/supabase-prometheus-exporter-foreground.png" "${tmpdir}/supabase-prometheus-exporter.png"
+convert_image_full "${tmpdir}/supabase-prometheus-exporter.png" "${output_dir}/supabase-prometheus-exporter.png"
+
+# Valkey Prometheus exporter
+convert_image_draft 'magick -density 2000 -background none -bordercolor transparent INPUT_FILE -trim +repage -resize 500x500 OUTPUT_FILE' "${input_dir}/gitman-repositories/dashboard-icons/png/valkey.png" "${tmpdir}/valkey-prometheus-exporter-foreground.png"
+convert_image_draft_2 'magick INPUT_FILE1 INPUT_FILE2 -gravity Center -geometry +260+220 -composite OUTPUT_FILE' "${tmpdir}/prometheus-background.png" "${tmpdir}/valkey-prometheus-exporter-foreground.png" "${tmpdir}/valkey-prometheus-exporter.png"
+convert_image_full "${tmpdir}/valkey-prometheus-exporter.png" "${output_dir}/valkey-prometheus-exporter.png"
+
+# ZFS Prometheus exporter
+convert_image_draft 'magick -density 2000 -background none -bordercolor transparent INPUT_FILE -trim +repage -resize 500x500 OUTPUT_FILE' "${input_dir}/gitman-repositories/homer-icons/png/openzfs.png" "${tmpdir}/zfs-prometheus-exporter-foreground.png"
+convert_image_draft_2 'magick INPUT_FILE1 INPUT_FILE2 -gravity Center -geometry +260+220 -composite OUTPUT_FILE' "${tmpdir}/prometheus-background.png" "${tmpdir}/zfs-prometheus-exporter-foreground.png" "${tmpdir}/zfs-prometheus-exporter.png"
+convert_image_full "${tmpdir}/zfs-prometheus-exporter.png" "${output_dir}/zfs-prometheus-exporter.png"
 
 # Cleanup reused icons
 rm -f "${tmpdir}/cache.png" "${tmpdir}/cloud.png" "${tmpdir}/prometheus-background.png" "${tmpdir}/prometheus-alone.png" "${tmpdir}/squid.png"

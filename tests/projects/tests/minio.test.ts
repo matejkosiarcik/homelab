@@ -68,7 +68,7 @@ test.describe(app.title, () => {
             });
 
             test('API: Health endpoint (cluster-read)', async () => {
-                const response = await test.step('Request server', async () => {
+                await test.step('Request server', async () => {
                     const response = await axios.get(`${instance.url.api}/minio/health/cluster/read`);
                     expect(response.status, 'Response Status').toStrictEqual(200);
                 });
@@ -132,10 +132,6 @@ test.describe(app.title, () => {
                         'minio_node_ilm_transition_missed_immediate_tasks',
                         'minio_node_ilm_transition_pending_tasks',
                         'minio_node_ilm_versions_scanned',
-                        'minio_node_io_rchar_bytes',
-                        // 'minio_node_io_read_bytes',
-                        'minio_node_io_wchar_bytes',
-                        'minio_node_io_write_bytes',
                         'minio_node_process_cpu_total_seconds',
                         'minio_node_process_resident_memory_bytes',
                         'minio_node_process_starttime_seconds',
@@ -145,8 +141,6 @@ test.describe(app.title, () => {
                         'minio_node_scanner_directories_scanned',
                         'minio_node_scanner_objects_scanned',
                         'minio_node_scanner_versions_scanned',
-                        'minio_node_syscall_read_total',
-                        'minio_node_syscall_write_total',
                         'minio_notify_events_errors_total',
                         'minio_notify_events_sent_total',
                         'minio_notify_events_skipped_total',

@@ -61,7 +61,6 @@ rm -f './.secrets.env'
     printf 'ACTUALBUDGET__PROXY_STATUS_PASSWORD=%s\n' "$(load_secret '.actualbudget.apache.status_user')"
     printf 'ACTUALBUDGET__PROXY_PROMETHEUS_PASSWORD=%s\n' "$(load_secret '.actualbudget.apache.prometheus_user')"
 
-    printf 'ADVENTURELOG__MATEJ_PASSWORD=%s\n' "$(load_secret '.adventurelog.app.matej_user')"
     printf 'ADVENTURELOG__MONIKA_PASSWORD=%s\n' "$(load_secret '.adventurelog.app.monika_user')"
     printf 'ADVENTURELOG__HOMELAB_TEST_PASSWORD=%s\n' "$(load_secret '.adventurelog.app.homelab_test_user')"
     printf 'ADVENTURELOG__PROXY_STATUS_PASSWORD=%s\n' "$(load_secret '.adventurelog.apache.status_user')"

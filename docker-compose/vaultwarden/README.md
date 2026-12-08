@@ -4,7 +4,7 @@
 
 ## Docs
 
-- Install tutorial: `https://community.hetzner.com/tutorials/how-to-set-up-vaultwarden` (Note: frequent network errors)
+- Install tutorial: <https://community.hetzner.com/tutorials/how-to-set-up-vaultwarden> <!-- Frequent network errors --> <!-- markdown-link-check-disable-line -->
 - GitHub: <https://github.com/dani-garcia/vaultwarden>
 - DockerHub: <https://hub.docker.com/r/vaultwarden/server>
 

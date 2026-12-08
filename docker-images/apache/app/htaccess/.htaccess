@@ -58,7 +58,7 @@ RewriteRule ^ - [E=_PORT:,NE]
 RewriteCond %{REQUEST_URI} ^/\.apache(?:/.*)?$ [NC]
 RewriteCond %{HTTPS} on [NC]
 RewriteCond %{REQUEST_FILENAME} -d
-RewriteCond %{REQUEST_URI} !/$
+RewriteCond %{REQUEST_URI} !/$ [NC]
 RewriteRule ^ "%{REQUEST_URI}/" [L]
 
 # Decide if we should apply redirect
@@ -114,59 +114,59 @@ RewriteRule ^ "%{REQUEST_URI}/index.html" [L]
 # Specific redirect for PiHole: "/" -> "/admin"
 RewriteCond %{ENV:HOMELAB_APP_TYPE} ^(?:pihole|pihole\-blackhole)$ [NC]
 RewriteCond %{ENV:_REDIRECT_STATUS_SAFE_GET} true [NC]
-RewriteCond %{REQUEST_URI} ^/?$
+RewriteCond %{REQUEST_URI} ^/?$ [NC]
 RewriteRule ^ /admin [L,R=302]
 RewriteCond %{ENV:HOMELAB_APP_TYPE} ^(?:pihole|pihole\-blackhole)$ [NC]
 RewriteCond %{ENV:_REDIRECT_STATUS_SAFE_GET} !true [NC]
-RewriteCond %{REQUEST_URI} ^/?$
+RewriteCond %{REQUEST_URI} ^/?$ [NC]
 RewriteRule ^ /admin [L,R=307]
 
 # Specific redirect for Certbot: "/" -> "/files"
 RewriteCond %{ENV:HOMELAB_APP_TYPE} ^certbot$ [NC]
 RewriteCond %{ENV:_REDIRECT_STATUS_SAFE_GET} true [NC]
-RewriteCond %{REQUEST_URI} ^/?$
+RewriteCond %{REQUEST_URI} ^/?$ [NC]
 RewriteRule ^ /files [L,R=302]
 RewriteCond %{ENV:HOMELAB_APP_TYPE} ^certbot$ [NC]
 RewriteCond %{ENV:_REDIRECT_STATUS_SAFE_GET} !true [NC]
-RewriteCond %{REQUEST_URI} ^/?$
+RewriteCond %{REQUEST_URI} ^/?$ [NC]
 RewriteRule ^ /files [L,R=307]
 
 # Specific redirect for apps with primary RunWisp: "/" -> "/runwisp"
 RewriteCond %{ENV:HOMELAB_APP_TYPE} ^renovatebot$ [NC]
 RewriteCond %{ENV:_REDIRECT_STATUS_SAFE_GET} true [NC]
-RewriteCond %{REQUEST_URI} ^/?$
+RewriteCond %{REQUEST_URI} ^/?$ [NC]
 RewriteRule ^ /runwisp [L,R=302]
 RewriteCond %{ENV:HOMELAB_APP_TYPE} ^renovatebot$ [NC]
 RewriteCond %{ENV:_REDIRECT_STATUS_SAFE_GET} !true [NC]
-RewriteCond %{REQUEST_URI} ^/?$
+RewriteCond %{REQUEST_URI} ^/?$ [NC]
 RewriteRule ^ /runwisp [L,R=307]
 
 # Specific redirect for NoVNC: "/" -> "/vnc.html"
 RewriteCond %{ENV:HOMELAB_APP_TYPE} ^vnc$ [NC]
 RewriteCond %{ENV:_REDIRECT_STATUS_SAFE_GET} true [NC]
-RewriteCond %{REQUEST_URI} ^/?$
+RewriteCond %{REQUEST_URI} ^/?$ [NC]
 RewriteRule ^ /vnc.html [L,R=302]
 RewriteCond %{ENV:HOMELAB_APP_TYPE} ^vnc$ [NC]
 RewriteCond %{ENV:_REDIRECT_STATUS_SAFE_GET} !true [NC]
-RewriteCond %{REQUEST_URI} ^/?$
+RewriteCond %{REQUEST_URI} ^/?$ [NC]
 RewriteRule ^ /vnc.html [L,R=307]
 
 # Specific redirect for MinIO: "/ui" -> "/ui/" (necessary for login to work)
 RewriteCond %{ENV:HOMELAB_APP_TYPE} ^minio$ [NC]
 RewriteCond %{ENV:_REDIRECT_STATUS_SAFE_GET} true [NC]
-RewriteCond %{REQUEST_URI} ^/ui$
+RewriteCond %{REQUEST_URI} ^/ui$ [NC]
 RewriteRule ^ /ui/ [L,R=302]
 RewriteCond %{ENV:HOMELAB_APP_TYPE} ^minio$ [NC]
 RewriteCond %{ENV:_REDIRECT_STATUS_SAFE_GET} !true [NC]
-RewriteCond %{REQUEST_URI} ^/ui$
+RewriteCond %{REQUEST_URI} ^/ui$ [NC]
 RewriteRule ^ /ui/ [L,R=307]
 
 # Protect Apache proxy prometheus endpoint
-<If "%{HTTPS} == 'on' && %{REQUEST_URI} =~ m#^/\.apache(?:/.*)?$#">
-    <If "%{REQUEST_METHOD} =~ m#^(GET|HEAD|OPTIONS)$# && %{REQUEST_URI} =~ m#^/\.apache/*$#">
+<If "%{HTTPS} == 'on' && %{REQUEST_URI} =~ m#(?i)^/\.apache(?:/.*)?$#">
+    <If "%{REQUEST_METHOD} =~ m#^(GET|HEAD|OPTIONS)$# && %{REQUEST_URI} =~ m#(?i)^/\.apache/*$#">
         # Allow readonly methods for proxy prometheus handler
     </If>
-    <ElseIf "%{REQUEST_METHOD} =~ m#^(GET|HEAD|OPTIONS)$# && %{REQUEST_URI} =~ m#^/\.apache/metrics$#">
+    <ElseIf "%{REQUEST_METHOD} =~ m#^(GET|HEAD|OPTIONS)$# && %{REQUEST_URI} =~ m#(?i)^/\.apache/metrics$#">
         # Allow readonly methods for proxy prometheus handler
         AuthType Basic
         AuthName Protected
@@ -174,7 +174,7 @@ RewriteRule ^ /ui/ [L,R=307]
         Require valid-user
         AuthUserFile /homelab/users/proxy-prometheus.htpasswd
     </ElseIf>
-    <ElseIf "%{REQUEST_METHOD} =~ m#^(GET|HEAD|OPTIONS)$# && %{REQUEST_URI} =~ m#^/\.apache/status$#">
+    <ElseIf "%{REQUEST_METHOD} =~ m#^(GET|HEAD|OPTIONS)$# && %{REQUEST_URI} =~ m#(?i)^/\.apache/status$#">
         # Allow readonly methods for proxy status handler
         AuthType Basic
         AuthName Protected
@@ -182,7 +182,7 @@ RewriteRule ^ /ui/ [L,R=307]
         Require valid-user
         AuthUserFile /homelab/users/proxy-status.htpasswd
     </ElseIf>
-    <ElseIf "%{REQUEST_METHOD} =~ m#^(GET|HEAD|OPTIONS)$# && %{REQUEST_URI} =~ m#^/\.apache/errors/[0-9]+(?:/index\.html)?$#">
+    <ElseIf "%{REQUEST_METHOD} =~ m#^(GET|HEAD|OPTIONS)$# && %{REQUEST_URI} =~ m#(?i)^/\.apache/errors/[0-9]+(?:/index\.html)?$#">
         # Allow unprotected access to error pages for all readonly methods
         AuthType None
     </ElseIf>
@@ -197,7 +197,7 @@ RewriteRule ^ /ui/ [L,R=307]
 </If>
 
 # Protect prometheus /metrics endpoint
-<If "%{HTTPS} == 'on' && %{REQUEST_URI} =~ m#^/metrics$# && %{ENV:HOMELAB_APP_TYPE} =~ m#^(?:dawarich|dockerstats|glances|gatus|jellyfin|libretranslate|nodeexporter|pihole|renovatebot|samba|unbound|unbound\-blackhole)$#">
+<If "%{HTTPS} == 'on' && %{REQUEST_URI} =~ m#(?i)^/metrics$# && %{ENV:HOMELAB_APP_TYPE} =~ m#^(?:dawarich|dockerstats|glances|gatus|jellyfin|libretranslate|nodeexporter|pihole|renovatebot|samba|unbound|unbound\-blackhole)$#">
     AuthType Basic
     AuthName Protected
     AuthBasicProvider file
@@ -213,7 +213,7 @@ RewriteRule ^ /ui/ [L,R=307]
 </If>
 
 # Protect docker-sockguard merics endpoint
-<If "%{HTTPS} == 'on' && %{REQUEST_URI} =~ m#^/docker\-sockguard/metrics$#">
+<If "%{HTTPS} == 'on' && %{REQUEST_URI} =~ m#(?i)^/docker\-sockguard/metrics$#">
         AuthType Basic
     AuthName Protected
     AuthBasicProvider file
@@ -243,7 +243,7 @@ RewriteRule ^ /ui/ [L,R=307]
 </If>
 
 # Protect RunWisp metrics endpoint
-<If "%{HTTPS} == 'on' && %{REQUEST_URI} =~ m#^/runwisp/metrics$#">
+<If "%{HTTPS} == 'on' && %{REQUEST_URI} =~ m#(?i)^/runwisp/metrics$#">
     AuthType Basic
     AuthName Protected
     AuthBasicProvider file
@@ -260,16 +260,16 @@ RewriteRule ^ /ui/ [L,R=307]
 
 # Protect entire apps
 <If "%{HTTPS} == 'on' && %{ENV:HOMELAB_APP_TYPE} =~ m#^(?:certbot|dockerstats|gatus|kiwix|libretranslate|nodeexporter|ollama|prometheus|unbound|unbound-blackhole)$#">
-    <If "%{REQUEST_METHOD} =~ m#^(GET|HEAD|OPTIONS)$# && %{REQUEST_URI} =~ m#^/favicon\.(?:ico|png)$#">
+    <If "%{REQUEST_METHOD} =~ m#^(GET|HEAD|OPTIONS)$# && %{REQUEST_URI} =~ m#(?i)^/favicon\.(?:ico|png)$#">
         # Allow requests with readonly methods to safe locations without authentication
     </If>
-    <ElseIf "%{REQUEST_URI} =~ m#^/\.apache(?:/.*)?$#">
+    <ElseIf "%{REQUEST_URI} =~ m#(?i)^/\.apache(?:/.*)?$#">
         # Proxy endpoints are handled elsewhere
     </ElseIf>
-    <ElseIf "%{REQUEST_URI} =~ m#^/metrics$#">
+    <ElseIf "%{REQUEST_URI} =~ m#(?i)^/metrics$#">
         # Prometheus endpoint is handled elsewhere
     </ElseIf>
-    <ElseIf "%{REQUEST_URI} =~ m#^/docker\-sockguard/metrics$#">
+    <ElseIf "%{REQUEST_URI} =~ m#(?i)^/(docker\-sockguard|runwisp|redis)/metrics$#">
         # Docker SockGuard endpoint is handled elsewhere
     </ElseIf>
     <Else>
