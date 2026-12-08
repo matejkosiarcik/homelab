@@ -20,6 +20,12 @@ tasks:
     cmds:
       - python3 '{{.ROOT_DIR}}/../../../../utils/server-helpers/main.py' deploy {{.CLI_ARGS}}
 
+  redeploy:
+    desc: Deploy and always restart all apps
+    dir: "{{.USER_WORKING_DIR}}"
+    cmds:
+      - python3 '{{.ROOT_DIR}}/../../../../utils/server-helpers/main.py' deploy --always {{.CLI_ARGS}}
+
   install:
     desc: Global server install
     dir: "{{.USER_WORKING_DIR}}"

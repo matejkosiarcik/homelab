@@ -20,6 +20,12 @@ tasks:
     cmds:
       - python3 '{{.ROOT_DIR}}/../../../../../utils/app-helpers/main.py' deploy {{.CLI_ARGS}}
 
+  redeploy:
+    desc: Deploy and always restart current app
+    dir: "{{.USER_WORKING_DIR}}"
+    cmds:
+      - python3 '{{.ROOT_DIR}}/../../../../../utils/app-helpers/main.py' deploy --always {{.CLI_ARGS}}
+
   restart:
     desc: Restart current app
     dir: "{{.USER_WORKING_DIR}}"
