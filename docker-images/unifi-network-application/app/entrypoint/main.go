@@ -163,8 +163,7 @@ func run() error {
 	// java_bin="$(readlink -f "$(command -v java)")"
 	// cp "$(dirname "${java_bin}")/../lib/security/cacerts" '/run/mongodb-tls/truststore'
 	// chmod 0644 '/run/mongodb-tls/truststore'
-	// keytool -importcert -noprompt -alias homelab-mongodb -file '/homelab/certs/mongodb-server/ca.crt' \
-	//     -keystore '/run/mongodb-tls/truststore' -storepass changeit
+	// keytool -importcert -noprompt -alias homelab-mongodb -file '/homelab/certs/mongodb-server/ca.crt' -keystore '/run/mongodb-tls/truststore' -storepass changeit
 	if err := os.MkdirAll("/run/mongodb-tls", 0o777); err != nil {
 		return err
 	}

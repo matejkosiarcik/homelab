@@ -40,8 +40,7 @@ chmod 0755 '/run/mongodb-tls'
 java_bin="$(readlink -f "$(command -v java)")"
 cp "$(dirname "${java_bin}")/../lib/security/cacerts" '/run/mongodb-tls/truststore'
 chmod 0644 '/run/mongodb-tls/truststore'
-keytool -importcert -noprompt -alias homelab-mongodb -file '/homelab/certs/mongodb-server/ca.crt' \
-    -keystore '/run/mongodb-tls/truststore' -storepass changeit
+keytool -importcert -noprompt -alias homelab-mongodb -file '/homelab/certs/mongodb-server/ca.crt' -keystore '/run/mongodb-tls/truststore' -storepass changeit
 JAVA_TOOL_OPTIONS="${JAVA_TOOL_OPTIONS:-} -Djavax.net.ssl.trustStore=/run/mongodb-tls/truststore -Djavax.net.ssl.trustStorePassword=changeit -Djavax.net.ssl.keyStore=/homelab/certs/mongodb-client/unifi/client.p12 -Djavax.net.ssl.keyStoreType=PKCS12 -Djavax.net.ssl.keyStorePassword=${MTLS_PASSPHRASE}"
 export JAVA_TOOL_OPTIONS
 
