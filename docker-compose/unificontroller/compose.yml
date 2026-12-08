@@ -31,6 +31,7 @@ services:
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/mongodb-client/unifi/client.key:/homelab/certs/mongodb-client/unifi/client.key:ro
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/mongodb-client/unifi/client.p12:/homelab/certs/mongodb-client/unifi/client.p12:ro
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/mongodb-server/ca.crt:/homelab/certs/mongodb-server/ca.crt:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/unifi-server/keystore:/homelab/certs/unifi-server/keystore:ro
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/mongodb-password.txt:/homelab/mongodb-password.txt:ro
 
   mongodb:

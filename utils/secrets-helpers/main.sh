@@ -2036,18 +2036,62 @@ unificontroller)
     homelab_test_password="$(load_secret ".${app_full_name_key}.app.homelab_test_user" dev=default)"
     homelab_viewer_password="$(load_secret ".${app_full_name_key}.app.homelab_viewer_user" dev=default)"
     mongodb_password="$(load_secret ".${app_full_name_key}.mongodb.user" dev=default)"
+    passphrase="$(load_secret ".${app_full_name_key}.mongodb.passphrase" dev=default)"
+
+    if [ "${mode}" = 'prod' ]; then
+        unifi_domain="${DOCKER_COMPOSE_NETWORK_DOMAIN:-${app_domain}}"
+        unifi_ip="${DOCKER_COMPOSE_NETWORK_IP:-$(get_app_ip "${app_dir_path}")}"
+    else
+        unifi_domain="${DOCKER_COMPOSE_NETWORK_DOMAIN:-localhost}"
+        unifi_ip="${DOCKER_COMPOSE_NETWORK_IP:-127.0.0.1}"
+    fi
 
     # App #
     printf 'matej,%s\n' "${matej_password}" >>"${initial_output}/.secrets.csv"
     printf 'homelab-admin,%s\n' "${homelab_admin_password}" >>"${initial_output}/.secrets.csv"
     printf 'homelab-test,%s\n' "${homelab_test_password}" >>"${initial_output}/.secrets.csv"
     printf 'homelab-viewer,%s\n' "${homelab_viewer_password}" >>"${initial_output}/.secrets.csv"
+    printf 'mtls-passphrase,%s\n' "${passphrase}" >>"${initial_output}/.secrets.csv"
+    printf 'MTLS_PASSPHRASE="%s"\n' "${passphrase}" >>"${initial_output}/app.env"
+
+    # App certs
+    unifi_server_dir="${initial_output}/certs/unifi-server"
+    mkdir -p "${unifi_server_dir}"
+    unifi_tmpdir="$(mktemp -d "${tmpdir}/unifi.XXXXXX")"
+    openssl genrsa -out "${unifi_tmpdir}/ca.key" 4096
+    openssl req -x509 -new -nodes -key "${unifi_tmpdir}/ca.key" -sha256 -days 3651 \
+        -subj '/C=SK/ST=SK/L=Bratislava/O=Homelab/OU=Homelab/CN=Homelab' -out "${unifi_tmpdir}/ca.crt"
+    openssl req -new -newkey rsa:2048 -nodes -sha256 \
+        -subj "/CN=${unifi_domain}/OU=Homelab/O=Homelab/L=Bratislava/ST=SK/C=SK" \
+        -keyout "${unifi_tmpdir}/server.key" -out "${unifi_tmpdir}/server.csr"
+    printf '%s\n' "subjectAltName = DNS:${unifi_domain}, DNS:unifi, IP:${unifi_ip}" >"${unifi_tmpdir}/extfile.cnf"
+    openssl x509 -req -in "${unifi_tmpdir}/server.csr" \
+        -CA "${unifi_tmpdir}/ca.crt" -CAkey "${unifi_tmpdir}/ca.key" \
+        -CAserial "${unifi_tmpdir}/ca.srl" -CAcreateserial -out "${unifi_tmpdir}/server.crt" \
+        -days 3650 -sha256 -extfile "${unifi_tmpdir}/extfile.cnf"
+    openssl pkcs12 -export -name unifi -in "${unifi_tmpdir}/server.crt" \
+        -inkey "${unifi_tmpdir}/server.key" -certfile "${unifi_tmpdir}/ca.crt" \
+        -out "${unifi_tmpdir}/keystore" -passout 'pass:aircontrolenterprise'
+    load_secret ".${app_full_name_key}.app.keystore" dev=value="$(cat "${unifi_tmpdir}/keystore" | base64 -w 0)" | base64 -d >"${unifi_server_dir}/keystore"
+    test -s "${unifi_server_dir}/keystore" || { printf "Failed to write keystore for unifi-controller\n"; exit 1; }
+    rm -rf "${unifi_tmpdir}"
 
     # MongoDB
     printf 'mongodb,%s\n' "${mongodb_password}" >>"${initial_output}/.secrets.csv"
     printf '%s' "${mongodb_password}" >>"${initial_output}/mongodb-password.txt"
     printf 'MONGO_PASSWORD="%s"\n' "${mongodb_password}" >>"${initial_output}/mongodb.env"
     printf 'MONGO_INITDB_ROOT_PASSWORD="%s"\n' "${mongodb_password}" >>"${initial_output}/mongodb.env"
+
+    # MongoDB certs
+    mongodb_server_dir="${initial_output}/certs/mongodb-server"
+    mongodb_client_dir="${initial_output}/certs/mongodb-client"
+    write_mtls_ca server mongodb "${mongodb_server_dir}"
+    write_mtls_cert_for_server mongodb "${mongodb_server_dir}"
+    cat "${mongodb_server_dir}/server.crt" "${mongodb_server_dir}/server.key" >"${mongodb_server_dir}/server.pem"
+    write_mtls_ca client mongodb "${mongodb_client_dir}"
+    write_mtls_cert_for_client unifi "${mongodb_client_dir}/unifi" "${mongodb_client_dir}"
+    write_mtls_cert_for_client mongodb-healthcheck "${mongodb_client_dir}/healthcheck" "${mongodb_client_dir}"
+    openssl pkcs12 -export -in "${mongodb_client_dir}/unifi/client.crt" -inkey "${mongodb_client_dir}/unifi/client.key" -out "${mongodb_client_dir}/unifi/client.p12" -passout "pass:${passphrase}"
 
     # Apache #
     write_default_proxy_users "${app_full_name_key}"
@@ -2174,27 +2218,6 @@ adventurelog | dawarich | gitcache | planka | reportportal)
             -in "${initial_output}/certs/postgres-client/postgres/client.key" \
             -out "${initial_output}/certs/postgres-client/postgres/client.pk8"
     fi
-    ;;
-*)
-    true
-    ;;
-esac
-
-case "${app_type}" in
-unificontroller)
-    passphrase="$(load_secret ".${app_full_name_key}.mongodb.passphrase" dev=default)"
-    printf 'mtls-passphrase,%s\n' "${passphrase}" >>"${initial_output}/.secrets.csv"
-    printf 'MTLS_PASSPHRASE="%s"\n' "${passphrase}" >>"${initial_output}/app.env"
-
-    mongodb_server_dir="${initial_output}/certs/mongodb-server"
-    mongodb_client_dir="${initial_output}/certs/mongodb-client"
-    write_mtls_ca server mongodb "${mongodb_server_dir}"
-    write_mtls_cert_for_server mongodb "${mongodb_server_dir}"
-    cat "${mongodb_server_dir}/server.crt" "${mongodb_server_dir}/server.key" >"${mongodb_server_dir}/server.pem"
-    write_mtls_ca client mongodb "${mongodb_client_dir}"
-    write_mtls_cert_for_client unifi "${mongodb_client_dir}/unifi" "${mongodb_client_dir}"
-    write_mtls_cert_for_client mongodb-healthcheck "${mongodb_client_dir}/healthcheck" "${mongodb_client_dir}"
-    openssl pkcs12 -export -in "${mongodb_client_dir}/unifi/client.crt" -inkey "${mongodb_client_dir}/unifi/client.key" -out "${mongodb_client_dir}/unifi/client.p12" -passout "pass:${passphrase}"
     ;;
 *)
     true
