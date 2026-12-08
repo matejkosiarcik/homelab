@@ -1083,6 +1083,7 @@ homepage)
 
     # Widgets
     printf 'PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.prometheus.app.homelab_viewer_user' dev=real)" >>"${initial_output}/widgets.env"
+    printf 'RUNWISP_VIEWER_API_TOKEN="%s"\n' "$(load_secret '.renovatebot.runwisp.viewer_api_token' dev=real)" >>"${initial_output}/widgets.env"
     printf 'SMTP4DEV_PASSWORD="%s"\n' "$(load_secret '.smtp4dev.app.homelab_viewer_user' dev=real)" >>"${initial_output}/widgets.env"
     ;;
 
@@ -1805,19 +1806,25 @@ renovatebot)
     fi
     runwisp_prometheus_password="$(load_secret ".${app_full_name_key}.runwisp.prometheus_user" dev=default)"
     docker_sockguard_prometheus_password="$(load_secret ".${app_full_name_key}.docker_sockguard.prometheus_user" dev=default)"
+    runwisp_api_token="$(load_secret ".${app_full_name_key}.runwisp.api_token" dev=default)"
+    runwisp_viewer_api_token="$(load_secret ".${app_full_name_key}.runwisp.viewer_api_token" dev=default)"
 
     # App #
     write_healthcheck_url "${app_full_name_machine}" app
     printf 'RENOVATE_TOKEN="%s"\n' "${renovate_token}" >>"${initial_output}/app.env"
+    printf 'renovate-token,%s\n' "${renovate_token}" >>"${initial_output}/.secrets.csv"
     printf 'RENOVATE_GITHUB_COM_TOKEN="%s"\n' "${github_token}" >>"${initial_output}/app.env"
+    printf 'github-token,%s\n' "${github_token}" >>"${initial_output}/.secrets.csv"
 
     # RunWisp #
     printf 'RUNWISP_PASSWORD="%s"\n' "${runwisp_admin_password}" >>"${initial_output}/runwisp.env"
     printf 'runwisp-admin,%s\n' "${runwisp_admin_password}" >>"${initial_output}/.secrets.csv"
     printf 'RUNWISP_VIEWER_PASSWORD="%s"\n' "${runwisp_viewer_password}" >>"${initial_output}/runwisp.env"
     printf 'runwisp-viewer,%s\n' "${runwisp_viewer_password}" >>"${initial_output}/.secrets.csv"
-    printf 'renovate-token,%s\n' "${renovate_token}" >>"${initial_output}/.secrets.csv"
-    printf 'github-token,%s\n' "${github_token}" >>"${initial_output}/.secrets.csv"
+    printf 'RUNWISP_API_TOKEN="%s"\n' "${runwisp_api_token}" >>"${initial_output}/runwisp.env"
+    printf 'runwisp-api-token,%s\n' "${runwisp_api_token}" >>"${initial_output}/.secrets.csv"
+    printf 'RUNWISP_VIEWER_API_TOKEN="%s"\n' "${runwisp_viewer_api_token}" >>"${initial_output}/runwisp.env"
+    printf 'runwisp-viewer-api-token,%s\n' "${runwisp_viewer_api_token}" >>"${initial_output}/.secrets.csv"
 
     write_http_auth_user prometheus "${docker_sockguard_prometheus_password}" docker-sockguard-prometheus
     printf 'docker-sockguard-prometheus,%s\n' "${docker_sockguard_prometheus_password}" >>"${initial_output}/.secrets.csv"

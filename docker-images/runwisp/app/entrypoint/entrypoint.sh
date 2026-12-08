@@ -39,6 +39,20 @@ if ! timeout 90s sh -c '
 fi
 log INFO 'Docker API is available'
 
+log INFO 'Rendering RunWisp config'
+config_in='/homelab/runwisp.toml'
+config_out="${RUNWISP_CONFIG:-}"
+if [ -z "${config_out}" ]; then
+    log ERROR 'RUNWISP_CONFIG is unset'
+    exit 1
+fi
+envsubst -no-digit -no-unset -no-empty -i "${config_in}" -o "${config_out}" || {
+    log ERROR "$(printf 'An error happened during processing of %s to %s' "${config_in}" "${config_out}")"
+    exit 1
+}
+chmod 0600 "${config_out}"
+log INFO 'RunWisp config rendered successfully'
+
 log INFO 'Validating RunWisp config'
 runwisp validate
 log INFO 'RunWisp config is valid'
