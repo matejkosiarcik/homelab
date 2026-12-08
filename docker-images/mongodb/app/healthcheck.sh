@@ -38,7 +38,7 @@ if [ "${MONGO_MTLS_ENABLED:-false}" = 'true' ]; then
     export MONGO_PASSWORD
     # The healthcheck expands environment variables after parsing the endpoint
     # shellcheck disable=SC2016
-    exec healthcheck --endpoint '{url: "mongodb://mongodb:27017/${MONGO_DBNAME}", username: "${MONGO_USER}", password: "${MONGO_PASSWORD}", mongoAuthSource: "${MONGO_AUTHSOURCE}", tlsServerCACert: "/homelab/certs/mongodb-ca.crt", tlsClientCert: "/homelab/certs/mongodb-healthcheck.crt", tlsClientKey: "/homelab/certs/mongodb-healthcheck.key"}'
+    exec healthcheck --endpoint '{url: "mongodb://mongodb:27017/${MONGO_DBNAME}", username: "${MONGO_USER}", password: "${MONGO_PASSWORD}", mongoAuthSource: "${MONGO_AUTHSOURCE}", tlsServerCACert: "/homelab/certs/mongodb-server/ca.crt", tlsClientCert: "/homelab/certs/mongodb-client/healthcheck/client.crt", tlsClientKey: "/homelab/certs/mongodb-client/healthcheck/client.key"}'
 fi
 "${mongo_shell}" <<EOF
 use ${MONGO_AUTHSOURCE}

@@ -128,7 +128,7 @@ func run() error {
 	//     until healthcheck --endpoint "${1}" >"/dev/null" 2>&1; do
 	//         sleep 1
 	//     done
-	// ' sh '{url: "mongodb://${MONGO_HOST}:${MONGO_PORT}/${MONGO_DBNAME}", username: "${MONGO_USER}", password: "${MONGO_HEALTHCHECK_PASSWORD}", mongoAuthSource: "${MONGO_AUTHSOURCE}", tlsServerCACert: "/homelab/certs/mongodb-ca.crt", tlsClientCert: "/homelab/certs/mongodb-client.crt", tlsClientKey: "/homelab/certs/mongodb-client.key"}'; then
+	// ' sh '{url: "mongodb://${MONGO_HOST}:${MONGO_PORT}/${MONGO_DBNAME}", username: "${MONGO_USER}", password: "${MONGO_HEALTHCHECK_PASSWORD}", mongoAuthSource: "${MONGO_AUTHSOURCE}", tlsServerCACert: "/homelab/certs/mongodb-server/ca.crt", tlsClientCert: "/homelab/certs/mongodb-client/unifi/client.crt", tlsClientKey: "/homelab/certs/mongodb-client/unifi/client.key"}'; then
 	//     log ERROR 'MongoDB did not become available'
 	//     exit 1
 	// fi
@@ -145,7 +145,7 @@ func run() error {
 	}
 	logging.Info("Waiting for MongoDB")
 	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
-	err = healthcheck.Until(ctx, time.Second, true, `{url: "mongodb://${MONGO_HOST}:${MONGO_PORT}/${MONGO_DBNAME}", username: "${MONGO_USER}", password: "${MONGO_HEALTHCHECK_PASSWORD}", mongoAuthSource: "${MONGO_AUTHSOURCE}", tlsServerCACert: "/homelab/certs/mongodb-ca.crt", tlsClientCert: "/homelab/certs/mongodb-client.crt", tlsClientKey: "/homelab/certs/mongodb-client.key"}`)
+	err = healthcheck.Until(ctx, time.Second, true, `{url: "mongodb://${MONGO_HOST}:${MONGO_PORT}/${MONGO_DBNAME}", username: "${MONGO_USER}", password: "${MONGO_HEALTHCHECK_PASSWORD}", mongoAuthSource: "${MONGO_AUTHSOURCE}", tlsServerCACert: "/homelab/certs/mongodb-server/ca.crt", tlsClientCert: "/homelab/certs/mongodb-client/unifi/client.crt", tlsClientKey: "/homelab/certs/mongodb-client/unifi/client.key"}`)
 	cancel()
 	if err != nil {
 		return fmt.Errorf("MongoDB did not become available")
@@ -163,7 +163,7 @@ func run() error {
 	// java_bin="$(readlink -f "$(command -v java)")"
 	// cp "$(dirname "${java_bin}")/../lib/security/cacerts" '/run/mongodb-tls/truststore'
 	// chmod 0644 '/run/mongodb-tls/truststore'
-	// keytool -importcert -noprompt -alias homelab-mongodb -file '/homelab/certs/mongodb-ca.crt' \
+	// keytool -importcert -noprompt -alias homelab-mongodb -file '/homelab/certs/mongodb-server/ca.crt' \
 	//     -keystore '/run/mongodb-tls/truststore' -storepass changeit
 	if err := os.MkdirAll("/run/mongodb-tls", 0o777); err != nil {
 		return err
@@ -189,17 +189,17 @@ func run() error {
 	if err := os.Chmod("/run/mongodb-tls/truststore", 0o644); err != nil {
 		return err
 	}
-	if err := runCommand("", "keytool", "-importcert", "-noprompt", "-alias", "homelab-mongodb", "-file", "/homelab/certs/mongodb-ca.crt", "-keystore", "/run/mongodb-tls/truststore", "-storepass", "changeit"); err != nil {
+	if err := runCommand("", "keytool", "-importcert", "-noprompt", "-alias", "homelab-mongodb", "-file", "/homelab/certs/mongodb-server/ca.crt", "-keystore", "/run/mongodb-tls/truststore", "-storepass", "changeit"); err != nil {
 		return err
 	}
 
-	// JAVA_TOOL_OPTIONS="${JAVA_TOOL_OPTIONS:-} -Djavax.net.ssl.trustStore=/run/mongodb-tls/truststore -Djavax.net.ssl.trustStorePassword=changeit -Djavax.net.ssl.keyStore=/homelab/certs/mongodb-client.p12 -Djavax.net.ssl.keyStoreType=PKCS12 -Djavax.net.ssl.keyStorePassword=${MTLS_PASSPHRASE}"
+	// JAVA_TOOL_OPTIONS="${JAVA_TOOL_OPTIONS:-} -Djavax.net.ssl.trustStore=/run/mongodb-tls/truststore -Djavax.net.ssl.trustStorePassword=changeit -Djavax.net.ssl.keyStore=/homelab/certs/mongodb-client/unifi/client.p12 -Djavax.net.ssl.keyStoreType=PKCS12 -Djavax.net.ssl.keyStorePassword=${MTLS_PASSPHRASE}"
 	// export JAVA_TOOL_OPTIONS
 	passphrase, ok := os.LookupEnv("MTLS_PASSPHRASE")
 	if !ok {
 		return fmt.Errorf("MTLS_PASSPHRASE is unset")
 	}
-	options := os.Getenv("JAVA_TOOL_OPTIONS") + " -Djavax.net.ssl.trustStore=/run/mongodb-tls/truststore -Djavax.net.ssl.trustStorePassword=changeit -Djavax.net.ssl.keyStore=/homelab/certs/mongodb-client.p12 -Djavax.net.ssl.keyStoreType=PKCS12 -Djavax.net.ssl.keyStorePassword=" + passphrase
+	options := os.Getenv("JAVA_TOOL_OPTIONS") + " -Djavax.net.ssl.trustStore=/run/mongodb-tls/truststore -Djavax.net.ssl.trustStorePassword=changeit -Djavax.net.ssl.keyStore=/homelab/certs/mongodb-client/unifi/client.p12 -Djavax.net.ssl.keyStoreType=PKCS12 -Djavax.net.ssl.keyStorePassword=" + passphrase
 	if err := os.Setenv("JAVA_TOOL_OPTIONS", options); err != nil {
 		return err
 	}

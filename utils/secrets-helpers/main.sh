@@ -2186,16 +2186,15 @@ unificontroller)
     printf 'mtls-passphrase,%s\n' "${passphrase}" >>"${initial_output}/.secrets.csv"
     printf 'MTLS_PASSPHRASE="%s"\n' "${passphrase}" >>"${initial_output}/app.env"
 
-    mongodb_tls_dir="${initial_output}/mongodb-tls"
-    write_mtls_ca server mongodb "${mongodb_tls_dir}/server"
-    write_mtls_cert_for_server mongodb "${mongodb_tls_dir}/server"
-    cat "${mongodb_tls_dir}/server/server.crt" "${mongodb_tls_dir}/server/server.key" >"${mongodb_tls_dir}/server/server.pem"
-    write_mtls_ca client mongodb "${mongodb_tls_dir}/client"
-    write_mtls_cert_for_client unifi "${mongodb_tls_dir}/client"
-    mkdir -p "${mongodb_tls_dir}/healthcheck"
-    cp "${mongodb_tls_dir}/client/ca.crt" "${mongodb_tls_dir}/client/ca.key" "${mongodb_tls_dir}/healthcheck/"
-    write_mtls_cert_for_client mongodb-healthcheck "${mongodb_tls_dir}/healthcheck"
-    openssl pkcs12 -export -in "${mongodb_tls_dir}/client/client.crt" -inkey "${mongodb_tls_dir}/client/client.key" -out "${mongodb_tls_dir}/client/client.p12" -passout "pass:${passphrase}"
+    mongodb_server_dir="${initial_output}/certs/mongodb-server"
+    mongodb_client_dir="${initial_output}/certs/mongodb-client"
+    write_mtls_ca server mongodb "${mongodb_server_dir}"
+    write_mtls_cert_for_server mongodb "${mongodb_server_dir}"
+    cat "${mongodb_server_dir}/server.crt" "${mongodb_server_dir}/server.key" >"${mongodb_server_dir}/server.pem"
+    write_mtls_ca client mongodb "${mongodb_client_dir}"
+    write_mtls_cert_for_client unifi "${mongodb_client_dir}/unifi" "${mongodb_client_dir}"
+    write_mtls_cert_for_client mongodb-healthcheck "${mongodb_client_dir}/healthcheck" "${mongodb_client_dir}"
+    openssl pkcs12 -export -in "${mongodb_client_dir}/unifi/client.crt" -inkey "${mongodb_client_dir}/unifi/client.key" -out "${mongodb_client_dir}/unifi/client.p12" -passout "pass:${passphrase}"
     ;;
 *)
     true
