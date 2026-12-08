@@ -4,7 +4,6 @@ import { apps } from '#/utils/apps.ts';
 import { axios } from '#/utils/axios.ts';
 import { create404Tests, createApiRootTest, createFaviconTests, createHttpToHttpsRedirectTests, createPrometheusTests, createProxyTests, createTcpTests } from '#/utils/tests.ts';
 import { getEnv } from '#/utils/utils.ts';
-import { faker } from '@faker-js/faker';
 
 const app = apps.samba;
 
@@ -24,7 +23,7 @@ test.describe(app.title, () => {
             createTcpTests(httpsUrl, [80, 139, 443, 445]);
             createFaviconTests(httpsUrl);
             createPrometheusTests(httpsUrl, { auth: 'basic' });
-            create404Tests(instance.url, { html404: true });
+            create404Tests(httpsUrl, { html404: true });
 
             test('API: Prometheus metrics content', async () => {
                 const response = await test.step('Request server', async () => {
