@@ -48,6 +48,7 @@ log INFO 'PostgreSQL and Redis are available'
 
 if [ "${MODE}" = sidekiq ]; then
     log INFO 'Waiting for Dawarich app'
+    # shellcheck disable=SC2016
     if ! timeout 180s sh -c '
         until healthcheck --endpoint "${1}" >"/dev/null" 2>&1; do
             sleep 1
