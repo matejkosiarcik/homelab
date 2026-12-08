@@ -204,11 +204,13 @@ RUN tag="$(cat '/workdir/curl-tag.txt')" && \
 FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS package_tzdata
 USER root
 WORKDIR /workdir
-RUN apk add --no-cache tzdata && \
+RUN apk add --no-cache tzdata py3-tzdata && \
     mkdir -p '/output/usr/share/zoneinfo/Etc' '/output/usr/share/zoneinfo/Europe' && \
     cp -L '/usr/share/zoneinfo/UTC' '/usr/share/zoneinfo/GMT' '/usr/share/zoneinfo/CET' '/output/usr/share/zoneinfo/' && \
+    cp '/usr/share/zoneinfo/zone1970.tab' '/usr/share/zoneinfo/zone.tab' '/usr/share/zoneinfo/iso3166.tab' '/output/usr/share/zoneinfo/' && \
     cp -L '/usr/share/zoneinfo/Etc/UTC' '/usr/share/zoneinfo/Etc/GMT' '/output/usr/share/zoneinfo/Etc/' && \
-    cp -L '/usr/share/zoneinfo/Europe/Bratislava' '/usr/share/zoneinfo/Europe/Prague' '/output/usr/share/zoneinfo/Europe/'
+    cp -L '/usr/share/zoneinfo/Europe/Bratislava' '/usr/share/zoneinfo/Europe/Prague' '/output/usr/share/zoneinfo/Europe/' && \
+    cp /usr/lib/python3.*/site-packages/tzdata/zoneinfo/tzdata.zi '/output/usr/share/zoneinfo/'
 
 ### Prefinal ###
 
