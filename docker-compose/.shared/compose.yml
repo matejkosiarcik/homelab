@@ -134,6 +134,7 @@ services:
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/docker-socket-proxy-client/docker-sockguard/client.crt:/homelab/tls-certs/client/docker-socket-proxy/cert.pem:ro
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/docker-socket-proxy-client/docker-sockguard/client.key:/homelab/tls-certs/client/docker-socket-proxy/key.pem:ro
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/docker-socket-proxy-server/ca.crt:/homelab/tls-certs/client/docker-socket-proxy/ca.pem:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/docker-sockguard-client/ca.crt:/homelab/tls-certs/server/docker-sockguard/client-ca.crt:ro
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/docker-sockguard-server/server.crt:/homelab/tls-certs/server/docker-sockguard/server.crt:ro
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/docker-sockguard-server/server.key:/homelab/tls-certs/server/docker-sockguard/server.key:ro
 

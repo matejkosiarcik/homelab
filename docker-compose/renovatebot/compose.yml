@@ -49,8 +49,6 @@ services:
       service: docker-sockguard
     environment:
       SOCKGUARD_UPSTREAM_HIJACK_INACTIVITY_TIMEOUT: 30m
-    volumes:
-      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/docker-sockguard-client/ca.crt:/homelab/tls-certs/server/docker-sockguard/client-ca.crt:ro
 
   docker-socket-proxy:
     extends:
