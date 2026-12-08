@@ -46,7 +46,7 @@ func run() int {
 	// log INFO 'Checking Apache status endpoint availability'
 	logging.Info("Checking Apache status endpoint availability")
 
-	// if timeout 90s sh -c '
+	// if timeout 120s sh -c '
 	//     set -euf
 	//     until curl --fail --silent --show-error --insecure --max-time 5 --user "status:${PROXY_STATUS_PASSWORD}" --output "/dev/null" "https://${APACHE_STATUS_HOST}/.apache/status?auto"; do
 	//         sleep 1
@@ -63,7 +63,7 @@ func run() int {
 		logging.Error("Timeout error: Apache status endpoint did not become available")
 		return 1
 	}
-	deadline, cancel := context.WithTimeout(ctx, 90*time.Second)
+	deadline, cancel := context.WithTimeout(ctx, 120*time.Second)
 	client := httpcheck.NewClient(5*time.Second, true)
 	defer client.CloseIdleConnections()
 	err := wait.Until(deadline, time.Second, func(ctx context.Context) error {
