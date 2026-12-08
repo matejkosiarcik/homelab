@@ -69,7 +69,7 @@ test.describe(app.title, () => {
                 },
             ];
             for (const user of invalidUsers) {
-                test(`UI: Unsuccessful open - ${user.random ? 'Random user' : `User ${user.username}`}`, async ({ page }) => {
+                test(`UI: Unsuccessful app open - ${user.random ? 'Random user' : `User ${user.username}`}`, async ({ page }) => {
                     await test.step('Attempt open with invalid credentials', async () => {
                         await page.setExtraHTTPHeaders({ Authorization: `Basic ${Buffer.from(`${user.username}:${faker.string.alphanumeric(10)}`).toString('base64')}` });
                         await page.goto(instance.url);
@@ -93,7 +93,7 @@ test.describe(app.title, () => {
                 });
             }
 
-            test('UI: Unsuccessful open - No user', async ({ page }) => {
+            test('UI: Unsuccessful app open - No user', async ({ page }) => {
                 await test.step('Attempt open without credentials', async () => {
                     await page.goto(instance.url);
                 });

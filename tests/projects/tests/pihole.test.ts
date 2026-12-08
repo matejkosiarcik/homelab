@@ -17,8 +17,7 @@ test.describe(app.title, () => {
         }
 
         test.describe(instance.title, () => {
-            // Get domain for DNS server for a given variant
-            const instanceDomain = instance.url.replace(/^https?:\/\//, '');
+            const domain = instance.url.replace(/^https?:\/\//, '');
 
             createHttpToHttpsRedirectTests(instance.url);
             createProxyTests(instance.url);
@@ -31,7 +30,7 @@ test.describe(app.title, () => {
 
             test('DNS: example.com lookup', async () => {
                 const instanceIp = await (async () => {
-                    const instancesIps = await nodeDns.resolve(instanceDomain);
+                    const instancesIps = await nodeDns.resolve(domain);
                     expect(instancesIps, 'PiHole DNS address resolution').toHaveLength(1);
                     return instancesIps[0];
                 })();
@@ -65,7 +64,7 @@ test.describe(app.title, () => {
 
             test('DNS: self domain lookup', async () => {
                 const instanceIp = await (async () => {
-                    const instancesIps = await nodeDns.resolve(instanceDomain);
+                    const instancesIps = await nodeDns.resolve(domain);
                     expect(instancesIps, 'PiHole DNS address resolution').toHaveLength(1);
                     return instancesIps[0];
                 })();
@@ -73,15 +72,15 @@ test.describe(app.title, () => {
                 for (const transportVariant of ['tcp', 'udp'] as const) {
                     for (const ipVariant of ['A', 'AAAA'] as const) {
                         await test.step.soft(`Check self via ${transportVariant.toUpperCase()} ${ipVariant}`, async () => {
-                            const ips = await dnsLookupWithRetry(instanceDomain, transportVariant, ipVariant, instanceIp);
+                            const ips = await dnsLookupWithRetry(domain, transportVariant, ipVariant, instanceIp);
                             switch (ipVariant) {
                                 case 'A': {
-                                    expect(ips, `Domain ${instanceDomain} should be resolved`).not.toHaveLength(0);
-                                    expect(ips, `Domain ${instanceDomain} should be resolved exactly`).toContain(instanceIp);
+                                    expect(ips, `Domain ${domain} should be resolved`).not.toHaveLength(0);
+                                    expect(ips, `Domain ${domain} should be resolved exactly`).toContain(instanceIp);
                                     break;
                                 }
                                 case 'AAAA': {
-                                    expect(ips, `Domain ${instanceDomain} should not be resolved`).toHaveLength(0);
+                                    expect(ips, `Domain ${domain} should not be resolved`).toHaveLength(0);
                                     break;
                                 }
                             }
@@ -92,7 +91,7 @@ test.describe(app.title, () => {
 
             test('DNS: local unused domain', async () => {
                 const instanceIp = await (async () => {
-                    const instancesIps = await nodeDns.resolve(instanceDomain);
+                    const instancesIps = await nodeDns.resolve(domain);
                     expect(instancesIps, 'PiHole DNS address resolution').toHaveLength(1);
                     return instancesIps[0];
                 })();
@@ -110,7 +109,7 @@ test.describe(app.title, () => {
 
             test('DNS: Local domains lookup', async () => {
                 const instanceIp = await (async () => {
-                    const instanceIps = await nodeDns.resolve(instanceDomain);
+                    const instanceIps = await nodeDns.resolve(domain);
                     expect(instanceIps, 'PiHole DNS address resolution').toHaveLength(1);
                     return instanceIps[0];
                 })();

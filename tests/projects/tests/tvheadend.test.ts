@@ -98,7 +98,7 @@ test.describe.skip(app.title, () => {
                 },
             ];
             for (const user of invalidUsers) {
-                test(`UI: Unsuccessful open - ${user.random ? 'Random user' : `User ${user.username}`}`, async ({ browser }) => {
+                test(`UI: Unsuccessful app open - ${user.random ? 'Random user' : `User ${user.username}`}`, async ({ browser }) => {
                     const page = await browser.newPage({ httpCredentials: { username: user.username, password: faker.string.alpha(10) } });
 
                     await test.step('Attempt open with invalid credentials', async () => {

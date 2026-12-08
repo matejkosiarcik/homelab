@@ -90,21 +90,21 @@ test.describe(agentApp.title, () => {
         }
 
         test.describe(instance.title, () => {
-            const url = instance.url.replace('tcp://', 'https://');
+            const httpsUrl = instance.url.replace('tcp://', 'https://');
 
-            createHttpToHttpsRedirectTests(url);
-            createProxyTests(url);
-            createApiRootTest(url);
-            createTcpTests(url, [80, 443, 7007]);
-            createFaviconTests(url);
-            createPrometheusTests(url, {
+            createHttpToHttpsRedirectTests(httpsUrl);
+            createProxyTests(httpsUrl);
+            createApiRootTest(httpsUrl);
+            createTcpTests(httpsUrl, [80, 443, 7007]);
+            createFaviconTests(httpsUrl);
+            createPrometheusTests(httpsUrl, {
                 path: '/docker-sockguard/metrics',
-                token: getEnv(url, 'DOCKER_SOCKGUARD_PROMETHEUS_PASSWORD'),
+                token: getEnv(httpsUrl, 'DOCKER_SOCKGUARD_PROMETHEUS_PASSWORD'),
             });
-            createDockerSockguardTests(url, [{ username: 'status', passwordEnv: 'PROXY_STATUS_PASSWORD' }]);
+            createDockerSockguardTests(httpsUrl, [{ username: 'status', passwordEnv: 'PROXY_STATUS_PASSWORD' }]);
 
             test('API: Not found file', async () => {
-                const response = await axios.get(`${url}/${faker.string.alphanumeric(10)}`);
+                const response = await axios.get(`${httpsUrl}/${faker.string.alphanumeric(10)}`);
                 expect(response.status, 'Response status').toStrictEqual(404);
                 expect(response.headers['content-type'], 'Response content type').toContain('text/html');
                 expect(response.data, 'Response body').toContain('<title>Error 404 — Not Found</title>');

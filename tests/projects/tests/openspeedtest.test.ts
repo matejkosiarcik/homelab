@@ -18,7 +18,7 @@ test.describe(app.title, () => {
             createFaviconTests(instance.url);
             createApiRootTest(instance.url);
 
-            test('UI: Open', async ({ page }) => {
+            test('UI: Open app', async ({ page }) => {
                 await test.step('Open application', async () => {
                     await page.goto(instance.url);
                 });
