@@ -23,9 +23,9 @@ services:
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app/healthcheck:/homelab/logs/healthcheck:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/dozzle-cert.pem:/certs/dozzle-cert.pem:ro
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/dozzle-key.pem:/certs/dozzle-key.pem:ro
-      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/mtls/docker-sockguard/server/ca.crt:/homelab/tls-certs/client/docker-sockguard/ca.pem:ro
-      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/mtls/app/client/docker-sockguard/client.crt:/homelab/tls-certs/client/docker-sockguard/cert.pem:ro
-      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/mtls/app/client/docker-sockguard/client.key:/homelab/tls-certs/client/docker-sockguard/key.pem:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/docker-sockguard-client/app/client.crt:/homelab/tls-certs/client/docker-sockguard/cert.pem:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/docker-sockguard-client/app/client.key:/homelab/tls-certs/client/docker-sockguard/key.pem:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/docker-sockguard-server/ca.crt:/homelab/tls-certs/client/docker-sockguard/ca.pem:ro
       # Docker socket intentionally left out, as we are using docker-sockguard and docker-socket-proxy
 
   docker-sockguard:
@@ -37,7 +37,7 @@ services:
       SOCKGUARD_INSECURE_ALLOW_READ_EXFILTRATION: "true" # Required for container log streaming
     # Override:
     volumes:
-      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/mtls/app/client/docker-sockguard/ca.crt:/homelab/tls-certs/server/docker-sockguard/client-ca.crt:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/docker-sockguard-client/ca.crt:/homelab/tls-certs/server/docker-sockguard/client-ca.crt:ro
 
   docker-socket-proxy:
     extends:

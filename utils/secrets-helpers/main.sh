@@ -2202,12 +2202,13 @@ esac
 
 case "${app_type}" in
 dockerstats | dozzleagent | ntfy | pihole | renovatebot)
-    mtls_server_dir='mtls/docker-socket-proxy/server'
-    mtls_client_dir='mtls/docker-sockguard/client/docker-socket-proxy'
+    mtls_server_dir='certs/docker-socket-proxy-server'
+    mtls_client_ca_dir='certs/docker-socket-proxy-client'
+    mtls_client_dir="${mtls_client_ca_dir}/docker-sockguard"
     write_mtls_ca server docker-socket-proxy "${initial_output}/${mtls_server_dir}"
     write_mtls_cert_for_server docker-socket-proxy "${initial_output}/${mtls_server_dir}"
-    write_mtls_ca client sockguard "${initial_output}/${mtls_client_dir}"
-    write_mtls_cert_for_client sockguard "${initial_output}/${mtls_client_dir}"
+    write_mtls_ca client sockguard "${initial_output}/${mtls_client_ca_dir}"
+    write_mtls_cert_for_client sockguard "${initial_output}/${mtls_client_dir}" "${initial_output}/${mtls_client_ca_dir}"
 
     case "${app_type}" in
     dockerstats | dozzleagent)
@@ -2224,12 +2225,13 @@ dockerstats | dozzleagent | ntfy | pihole | renovatebot)
         exit 1
         ;;
     esac
-    sockguard_server_dir='mtls/docker-sockguard/server'
-    sockguard_client_dir="mtls/${sockguard_client}/client/docker-sockguard"
+    sockguard_server_dir='certs/docker-sockguard-server'
+    sockguard_client_ca_dir='certs/docker-sockguard-client'
+    sockguard_client_dir="${sockguard_client_ca_dir}/${sockguard_client}"
     write_mtls_ca server docker-sockguard "${initial_output}/${sockguard_server_dir}"
     write_mtls_cert_for_server docker-sockguard "${initial_output}/${sockguard_server_dir}"
-    write_mtls_ca client "${sockguard_client}" "${initial_output}/${sockguard_client_dir}"
-    write_mtls_cert_for_client "$(get_app_short_name_machine "${app_dir_path}")-${sockguard_client}" "${initial_output}/${sockguard_client_dir}"
+    write_mtls_ca client "${sockguard_client}" "${initial_output}/${sockguard_client_ca_dir}"
+    write_mtls_cert_for_client "$(get_app_short_name_machine "${app_dir_path}")-${sockguard_client}" "${initial_output}/${sockguard_client_dir}" "${initial_output}/${sockguard_client_ca_dir}"
     ;;
 
 *)
