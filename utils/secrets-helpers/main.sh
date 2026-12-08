@@ -105,14 +105,14 @@ load_secret() {
             openssl genpkey -algorithm RSA -out "${tmpdir_dozzle_agent_cert}/key.pem" -pkeyopt rsa_keygen_bits:4096
             openssl req -new -sha256 -key "${tmpdir_dozzle_agent_cert}/key.pem" -out "${tmpdir_dozzle_agent_cert}/request.csr" -subj "/C=SK/ST=Slovakia/L=Bratislava/O=Homelab"
             openssl x509 -req -sha256 -in "${tmpdir_dozzle_agent_cert}/request.csr" -signkey "${tmpdir_dozzle_agent_cert}/key.pem" -out "${tmpdir_dozzle_agent_cert}/cert.pem" -days 3650
-            main_secret="$(base64 <"${tmpdir_dozzle_agent_cert}/key.pem")"
+            main_secret="$(base64 -w 0 <"${tmpdir_dozzle_agent_cert}/key.pem")"
             rm -rf "${tmpdir_dozzle_agent_cert}"
         elif [ "${1}" = '.dozzle.agent.cert' ]; then
             tmpdir_dozzle_agent_cert="$(mktemp -d "${tmpdir}/dozzle-agent.XXXXXX")"
             openssl genpkey -algorithm RSA -out "${tmpdir_dozzle_agent_cert}/key.pem" -pkeyopt rsa_keygen_bits:4096
             openssl req -new -sha256 -key "${tmpdir_dozzle_agent_cert}/key.pem" -out "${tmpdir_dozzle_agent_cert}/request.csr" -subj "/C=SK/ST=Slovakia/L=Bratislava/O=Homelab"
             openssl x509 -req -sha256 -in "${tmpdir_dozzle_agent_cert}/request.csr" -signkey "${tmpdir_dozzle_agent_cert}/key.pem" -out "${tmpdir_dozzle_agent_cert}/cert.pem" -days 3650
-            main_secret="$(base64 <"${tmpdir_dozzle_agent_cert}/cert.pem")"
+            main_secret="$(base64 -w 0 <"${tmpdir_dozzle_agent_cert}/cert.pem")"
             rm -rf "${tmpdir_dozzle_agent_cert}"
         fi
     else
@@ -634,8 +634,8 @@ dozzleagent)
     openssl genpkey -algorithm RSA -out "${tmpdir}/key.pem" -pkeyopt rsa_keygen_bits:4096
     openssl req -new -sha256 -key "${tmpdir}/key.pem" -out "${tmpdir}/request.csr" -subj "/C=SK/ST=Slovakia/L=Bratislava/O=Homelab"
     openssl x509 -req -sha256 -in "${tmpdir}/request.csr" -signkey "${tmpdir}/key.pem" -out "${tmpdir}/cert.pem" -days 3650
-    load_secret ".dozzle.agent.key" "dev=value=$(base64 <"${tmpdir}/key.pem")" | base64 -d >"${initial_output}/certs/dozzle/key.pem"
-    load_secret ".dozzle.agent.cert" "dev=value=$(base64 <"${tmpdir}/cert.pem")" | base64 -d >"${initial_output}/certs/dozzle/cert.pem"
+    load_secret ".dozzle.agent.key" "dev=value=$(base64 -w 0 <"${tmpdir}/key.pem")" | base64 -d >"${initial_output}/certs/dozzle/key.pem"
+    load_secret ".dozzle.agent.cert" "dev=value=$(base64 -w 0 <"${tmpdir}/cert.pem")" | base64 -d >"${initial_output}/certs/dozzle/cert.pem"
     rm -f "${tmpdir}/key.pem" "${tmpdir}/request.csr" "${tmpdir}/cert.pem"
 
     # Docker Sockguard #
@@ -1329,8 +1329,8 @@ vnc)
 
     # App - RSA keys #
     ssh-keygen -m pem -f "${tmpdir}/rsa_key.pem" -t rsa -N ""
-    load_secret ".${app_full_name_key}.wayvnc.rsa_private_key" "dev=value=$(base64 <"${tmpdir}/rsa_key.pem")" | base64 -d >"${initial_output}/rsa_key.pem"
-    load_secret ".${app_full_name_key}.wayvnc.rsa_public_key" "dev=value=$(base64 <"${tmpdir}/rsa_key.pem.pub")" | base64 -d >"${initial_output}/rsa_key.pem.pub"
+    load_secret ".${app_full_name_key}.wayvnc.rsa_private_key" "dev=value=$(base64 -w 0 <"${tmpdir}/rsa_key.pem")" | base64 -d >"${initial_output}/rsa_key.pem"
+    load_secret ".${app_full_name_key}.wayvnc.rsa_public_key" "dev=value=$(base64 -w 0 <"${tmpdir}/rsa_key.pem.pub")" | base64 -d >"${initial_output}/rsa_key.pem.pub"
     rm -f "${tmpdir}/rsa_key.pem" "${tmpdir}/rsa_key.pem.pub"
 
     # Apache #
@@ -2072,7 +2072,7 @@ unificontroller)
     openssl pkcs12 -export -name unifi -in "${unifi_tmpdir}/server.crt" \
         -inkey "${unifi_tmpdir}/server.key" -certfile "${unifi_tmpdir}/ca.crt" \
         -out "${unifi_tmpdir}/keystore" -passout 'pass:aircontrolenterprise'
-    load_secret ".${app_full_name_key}.app.keystore" dev=value="$(cat "${unifi_tmpdir}/keystore" | base64 -w 0)" | base64 -d >"${unifi_server_dir}/keystore"
+    load_secret ".${app_full_name_key}.app.keystore" dev=value="$(base64 -w 0 <"${unifi_tmpdir}/keystore")" | base64 -d >"${unifi_server_dir}/keystore"
     test -s "${unifi_server_dir}/keystore" || { printf "Failed to write keystore for unifi-controller\n"; exit 1; }
     rm -rf "${unifi_tmpdir}"
 
