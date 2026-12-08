@@ -19,6 +19,8 @@ services:
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/postgres-client/postgres/client.crt:/homelab/certs/postgres-client/postgres-client.crt:ro
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/postgres-client/postgres/client.key:/homelab/certs/postgres-client/postgres-client.key:ro
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/postgres-server/postgres.crt:/homelab/certs/postgres-server/postgres.crt:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/redis-client/app/client.crt:/homelab/certs/redis-client/app/client.crt:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/redis-client/app/client.key:/homelab/certs/redis-client/app/client.key:ro
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/redis-server/ca.crt:/homelab/certs/redis-server/ca.crt:ro
 
   redis:

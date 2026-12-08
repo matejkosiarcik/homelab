@@ -2190,6 +2190,16 @@ dawarich | dockercache | gitcache | npmcache)
     redis_tls_dir="${initial_output}/certs/redis-server"
     write_mtls_ca server redis "${redis_tls_dir}"
     write_mtls_cert_for_server redis "${redis_tls_dir}"
+    redis_client_dir="${initial_output}/certs/redis-client"
+    write_mtls_ca client redis "${redis_client_dir}"
+    if [ "${app_type}" = dawarich ]; then
+        write_mtls_cert_for_client app-main "${redis_client_dir}/app-main" "${redis_client_dir}"
+        write_mtls_cert_for_client app-sidekiq "${redis_client_dir}/app-sidekiq" "${redis_client_dir}"
+    else
+        write_mtls_cert_for_client app "${redis_client_dir}/app" "${redis_client_dir}"
+    fi
+    write_mtls_cert_for_client healthcheck "${redis_client_dir}/healthcheck" "${redis_client_dir}"
+    write_mtls_cert_for_client prometheus-exporter "${redis_client_dir}/prometheus-exporter" "${redis_client_dir}"
     ;;
 *)
     true

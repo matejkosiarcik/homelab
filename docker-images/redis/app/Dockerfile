@@ -129,6 +129,6 @@ LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.vendor="Matej Kosiarcik" \
     org.opencontainers.image.version="1.0.0"
 USER homelab
-HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{url: 'rediss://redis:6379', password: '${REDIS_PASSWORD}', tlsServerCACert: '/homelab/certs/redis-server/ca.crt'}" ]
+HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{url: 'rediss://redis:6379', password: '${REDIS_PASSWORD}', tlsServerCACert: '/homelab/certs/redis-server/ca.crt', tlsClientCert: '/homelab/certs/redis-client/healthcheck/client.crt', tlsClientKey: '/homelab/certs/redis-client/healthcheck/client.key'}" ]
 ENTRYPOINT [ "/homelab/entrypoint" ]
 CMD []

@@ -1,14 +1,15 @@
 --- a/cli/main.go
 +++ b/cli/main.go
-@@ -1,6 +1,7 @@
+@@ -1,6 +1,8 @@
  package cli
  
  import (
++	"crypto/tls"
 +	"crypto/x509"
  	"fmt"
  	"net/http"
  	"os"
-@@ -26,13 +27,31 @@
+@@ -26,13 +28,37 @@
  }
  
  func getProxy() *npmproxy.Proxy {
@@ -31,6 +32,12 @@
 +		fmt.Fprintln(os.Stderr, "Invalid Redis CA certificate")
 +		os.Exit(1)
 +	}
++	certificate, err := tls.LoadX509KeyPair("/homelab/certs/redis-client/app/client.crt", "/homelab/certs/redis-client/app/client.key")
++	if err != nil {
++		fmt.Fprintln(os.Stderr, err)
++		os.Exit(1)
++	}
++	options.TLSConfig.Certificates = []tls.Certificate{certificate}
 +	options.DB = persistentOptions.RedisDatabase
 +	options.Password = persistentOptions.RedisPassword
 +

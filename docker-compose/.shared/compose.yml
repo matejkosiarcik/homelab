@@ -230,6 +230,9 @@ services:
     volumes:
       - ${DOCKER_COMPOSE_APP_PATH}/app-data/redis/data:/data:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/redis/healthcheck:/homelab/logs/healthcheck:rw
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/redis-client/ca.crt:/homelab/certs/redis-client/ca.crt:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/redis-client/healthcheck/client.crt:/homelab/certs/redis-client/healthcheck/client.crt:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/redis-client/healthcheck/client.key:/homelab/certs/redis-client/healthcheck/client.key:ro
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/redis-server/ca.crt:/homelab/certs/redis-server/ca.crt:ro
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/redis-server/server.crt:/homelab/certs/redis-server/server.crt:ro
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/redis-server/server.key:/homelab/certs/redis-server/server.key:ro
@@ -246,6 +249,8 @@ services:
     image: ${DOCKER_COMPOSE_APP_SHORTNAME}-redis-prometheus-exporter:latest
     volumes:
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/redis-prometheus-exporter/healthcheck:/homelab/logs/healthcheck:rw
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/redis-client/prometheus-exporter/client.crt:/homelab/certs/redis-client/prometheus-exporter/client.crt:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/redis-client/prometheus-exporter/client.key:/homelab/certs/redis-client/prometheus-exporter/client.key:ro
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/redis-server/ca.crt:/homelab/certs/redis-server/ca.crt:ro
 
   postgres:
