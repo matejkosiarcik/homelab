@@ -11,7 +11,7 @@ if ! timeout 90s sh -c '
     until healthcheck --endpoint "${1}" >"/dev/null" 2>&1; do
         sleep 1
     done
-' sh '{url: "postgres://${RP_PROBE_ADDRESS}", username: "${RP_DB_USER}", password: "${RP_DB_PASS}", tlsServerCACert: "/homelab/certs/postgres.crt", tlsClientCert: "/homelab/certs/postgres-client.crt", tlsClientKey: "/homelab/certs/postgres-client.key"}'; then
+' sh '{url: "postgres://${RP_PROBE_ADDRESS}", username: "${RP_DB_USER}", password: "${RP_DB_PASS}", tlsServerCACert: "/homelab/certs/postgres-server/postgres.crt", tlsClientCert: "/homelab/certs/postgres-client/postgres-client.crt", tlsClientKey: "/homelab/certs/postgres-client/postgres-client.key"}'; then
     printf '%s\n' 'PostgreSQL did not become available within 90 seconds' >&2
     exit 1
 fi

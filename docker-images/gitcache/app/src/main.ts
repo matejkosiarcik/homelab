@@ -34,9 +34,9 @@ const config = {
         port: 5432,
         user: 'postgres',
         ssl: {
-            ca: fs.readFileSync('/homelab/certs/postgres.crt', 'utf8'),
-            cert: fs.readFileSync('/homelab/certs/postgres-client.crt', 'utf8'),
-            key: fs.readFileSync('/homelab/certs/postgres-client.key', 'utf8'),
+            ca: fs.readFileSync('/homelab/certs/postgres-server/postgres.crt', 'utf8'),
+            cert: fs.readFileSync('/homelab/certs/postgres-client/postgres-client.crt', 'utf8'),
+            key: fs.readFileSync('/homelab/certs/postgres-client/postgres-client.key', 'utf8'),
         },
     },
     expirationInterval: 43_200, // 12 hours in seconds

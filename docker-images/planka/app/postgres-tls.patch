@@ -11,8 +11,8 @@
 -    ssl: resolveSsl(value, url),
 +    ssl: {
 +      ...(typeof upstreamSsl === 'object' && upstreamSsl !== null ? upstreamSsl : {}),
-+      cert: fs.readFileSync('/homelab/certs/postgres-client.crt'),
-+      key: fs.readFileSync('/homelab/certs/postgres-client.key'),
++      cert: fs.readFileSync('/homelab/certs/postgres-client/postgres-client.crt'),
++      key: fs.readFileSync('/homelab/certs/postgres-client/postgres-client.key'),
 +    },
      searchPath: resolveSearchPath(),
    };
