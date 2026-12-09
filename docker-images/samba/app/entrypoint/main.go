@@ -221,8 +221,8 @@ func run() error {
 		return err
 	}
 
-	// exec smbd --foreground --no-process-group --configfile="${samba_config_output_file}"
-	return process.Exec("smbd", "--foreground", "--no-process-group", "--configfile=/homelab/tmpfs/smb.conf")
+	// exec smbd --foreground --no-process-group --configfile="${samba_config_output_file}" --log-basename='/var/log/samba/'
+	return process.Exec("smbd", "--foreground", "--no-process-group", "--configfile=/homelab/tmpfs/smb.conf", "--log-basename=/var/log/samba/")
 }
 
 func main() {
