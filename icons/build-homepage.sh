@@ -67,8 +67,8 @@ prepare_output_dir "${output_dir}"
 ### Dashboard Icons ###
 
 convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/png/actual-budget.png" "${output_dir}/actualbudget.png"
-convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/png/bentopdf.png" "${output_dir}/bentopdf.png"
 convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/svg/adventure-log.svg" "${output_dir}/adventurelog.png"
+convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/png/bentopdf.png" "${output_dir}/bentopdf.png"
 convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/svg/beszel.svg" "${output_dir}/beszel.png"
 convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/svg/dawarich.svg" "${output_dir}/dawarich.png"
 convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/svg/donetick.svg" "${output_dir}/donetick.png"

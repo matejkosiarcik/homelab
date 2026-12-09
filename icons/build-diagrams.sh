@@ -71,10 +71,10 @@ convert_image_full "${input_dir}/gitman-repositories/bash-logo/assets/Logos/Icon
 ### Dashboard Icons ###
 
 convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/png/actual-budget.png" "${output_dir}/actualbudget.png"
-convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/png/bentopdf.png" "${output_dir}/bentopdf.png"
 convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/svg/adventure-log.svg" "${output_dir}/adventurelog.png"
 convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/svg/aws.svg" "${output_dir}/aws.png"
 convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/svg/azure.svg" "${output_dir}/azure.png"
+convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/png/bentopdf.png" "${output_dir}/bentopdf.png"
 convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/svg/beszel.svg" "${output_dir}/beszel.png"
 convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/svg/caddy.svg" "${output_dir}/caddy.png"
 convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/svg/cloudflare.svg" "${output_dir}/cloudflare.png"
