@@ -26,6 +26,12 @@ export const apps = {
             { url: 'https://adventurelog.matejhome.com', title: 'Main', },
         ],
     },
+    bentopdf: {
+        title: 'BentoPDF',
+        instances: [
+            { url: 'https://bentopdf.matejhome.com', title: 'Main' },
+        ],
+    },
     certbot: {
         title: 'Certbot',
         instances: [

@@ -582,6 +582,12 @@
         ping: adventurelog.matejhome.com
         icon: /icons/adventurelog.png
 
+    - BentoPDF:
+        description: PDF Toolkit
+        href: https://bentopdf.matejhome.com
+        ping: bentopdf.matejhome.com
+        icon: /icons/bentopdf.png
+
     - Certbot:
         description: Let's Encrypt Certificates
         href: https://certbot.matejhome.com

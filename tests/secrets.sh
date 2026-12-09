@@ -68,6 +68,9 @@ rm -f './.secrets.env'
     printf 'ADVENTURELOG_BACKEND__PROXY_STATUS_PASSWORD=%s\n' "$(load_secret '.adventurelog.apache.status_user')"
     printf 'ADVENTURELOG_BACKEND__PROXY_PROMETHEUS_PASSWORD=%s\n' "$(load_secret '.adventurelog.apache.prometheus_user')"
 
+    printf 'BENTOPDF__PROXY_STATUS_PASSWORD=%s\n' "$(load_secret '.bentopdf.apache.status_user')"
+    printf 'BENTOPDF__PROXY_PROMETHEUS_PASSWORD=%s\n' "$(load_secret '.bentopdf.apache.prometheus_user')"
+
     printf 'CERTBOT__MATEJ_PASSWORD=%s\n' "$(load_secret '.certbot.app.matej_user')"
     printf 'CERTBOT__HOMELAB_VIEWER_PASSWORD=%s\n' "$(load_secret '.certbot.app.homelab_viewer_user')"
     printf 'CERTBOT__HOMELAB_TEST_PASSWORD=%s\n' "$(load_secret '.certbot.app.homelab_test_user')"
