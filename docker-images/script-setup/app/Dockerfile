@@ -67,7 +67,7 @@ RUN mkdir -p '/output' && \
 
 ### Dependencies ###
 
-FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS entrypoint_build
+FROM golang:1.27.5-alpine@sha256:373193bcdbf03ded14f4fce730caddd5fd877bebf719d7829c50a75589e45c8d AS entrypoint_build
 USER root
 WORKDIR /workdir/placeholder.d/placeholder.d/entrypoint
 RUN apk add --no-cache binutils file
@@ -173,7 +173,7 @@ RUN tag="$(cat '/workdir/curl-tag.txt')" && \
     chmod 0111 '/output/curl' && \
     rm -rf "${tmpdir}"
 
-FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS healthcheck_build
+FROM golang:1.27.5-alpine@sha256:373193bcdbf03ded14f4fce730caddd5fd877bebf719d7829c50a75589e45c8d AS healthcheck_build
 USER root
 WORKDIR /workdir
 RUN apk add --no-cache binutils file
