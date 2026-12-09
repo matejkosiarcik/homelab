@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -58,6 +59,33 @@ func enableMongoTLS(path string) error {
 		return fmt.Errorf("Could not enable TLS in both MongoDB URIs")
 	}
 	return os.WriteFile(path, []byte(strings.Join(lines, "\n")), 0o666)
+}
+
+func installKeystore(source, destination string) error {
+	input, err := os.Open(source)
+	if err != nil {
+		return err
+	}
+	defer input.Close()
+
+	temporary, err := os.CreateTemp(filepath.Dir(destination), ".keystore-*")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(temporary.Name())
+
+	if _, err := io.Copy(temporary, input); err != nil {
+		_ = temporary.Close()
+		return err
+	}
+	if err := temporary.Chmod(0o644); err != nil {
+		_ = temporary.Close()
+		return err
+	}
+	if err := temporary.Close(); err != nil {
+		return err
+	}
+	return os.Rename(temporary.Name(), destination)
 }
 
 func run() error {
@@ -179,10 +207,7 @@ func run() error {
 	if err := os.MkdirAll("/config/data", 0o777); err != nil {
 		return err
 	}
-	if err := files.CopyFile("/homelab/certs/unifi-server/keystore", "/config/data/keystore"); err != nil {
-		return err
-	}
-	if err := os.Chmod("/config/data/keystore", 0o644); err != nil {
+	if err := installKeystore("/homelab/certs/unifi-server/keystore", "/config/data/keystore"); err != nil {
 		return err
 	}
 
