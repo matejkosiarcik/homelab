@@ -361,6 +361,18 @@ adventurelog)
     touch "${initial_output}/favicons.env"
     ;;
 
+bentopdf)
+    # Apache #
+    write_default_proxy_users "${app_full_name_key}"
+
+    # Certificator #
+    write_certificator_users
+    write_healthcheck_url "${app_full_name_machine}" certificator
+
+    # Favicons #
+    touch "${initial_output}/favicons.env"
+    ;;
+
 changedetection)
     # Preload #
     admin_password="$(load_secret ".${app_full_name_key}.app.admin_user" dev=default)"
@@ -788,6 +800,7 @@ gatus)
     # Other apps proxy metrics credentials #
     printf 'ACTUALBUDGET__PROXY_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.actualbudget.apache.prometheus_user' dev=real)" >>"${initial_output}/app.env"
     printf 'ADVENTURELOG__PROXY_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.adventurelog.apache.prometheus_user' dev=real)" >>"${initial_output}/app.env"
+    printf 'BENTOPDF__PROXY_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.bentopdf.apache.prometheus_user' dev=real)" >>"${initial_output}/app.env"
     printf 'CERTBOT__PROXY_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.certbot.apache.prometheus_user' dev=real)" >>"${initial_output}/app.env"
     printf 'CROSSROAD_DOCKERSTATS__PROXY_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.crossroad_dockerstats.apache.prometheus_user' dev=real)" >>"${initial_output}/app.env"
     printf 'CROSSROAD_DOZZLEAGENT__PROXY_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.crossroad_dozzleagent.apache.prometheus_user' dev=real)" >>"${initial_output}/app.env"
@@ -1698,6 +1711,7 @@ prometheus)
     # Other apps proxy metrics credentials #
     printf 'ACTUALBUDGET__PROXY_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.actualbudget.apache.prometheus_user' dev=real)" >>"${initial_output}/app.env"
     printf 'ADVENTURELOG__PROXY_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.adventurelog.apache.prometheus_user' dev=real)" >>"${initial_output}/app.env"
+    printf 'BENTOPDF__PROXY_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.bentopdf.apache.prometheus_user' dev=real)" >>"${initial_output}/app.env"
     printf 'CERTBOT__PROXY_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.certbot.apache.prometheus_user' dev=real)" >>"${initial_output}/app.env"
     printf 'CROSSROAD_DOCKERSTATS__PROXY_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.crossroad_dockerstats.apache.prometheus_user' dev=real)" >>"${initial_output}/app.env"
     printf 'CROSSROAD_DOZZLEAGENT__PROXY_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.crossroad_dozzleagent.apache.prometheus_user' dev=real)" >>"${initial_output}/app.env"
