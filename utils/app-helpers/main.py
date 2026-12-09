@@ -531,7 +531,8 @@ def run_main_command(command: str, main_config: MainConfig):
         "plain",
         "--jobs",
         str(max(cpu_count // 2, 1)),
-        "--set=*.output=type=docker,rewrite-timestamp=true",
+        "--set=*.output=type=docker",
+        # NOTE: Do not use "rewrite-timestamp=true", because the ballons the build time, especially on repeated (cached) builds
         "--provenance=false",
         *(["--print"] if main_config.is_dryrun else []),
         *(["--pull"] if main_config.is_pull else []),
