@@ -10,6 +10,8 @@ services:
     # Override:
     build:
       dockerfile: ./docker-images/bentopdf/app/Dockerfile
+    tmpfs:
+      - /etc/nginx/tmp:rw,async,noatime,nodiratime,nodev,noexec,nosuid,mode=1700,uid=${DOCKER_COMPOSE_UID},gid=${DOCKER_COMPOSE_GID}
     volumes:
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app/healthcheck:/homelab/logs/healthcheck:rw
 
