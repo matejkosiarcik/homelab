@@ -3,6 +3,10 @@
 Follow the repository's established coding guidelines, standards, and conventions when making changes.
 Do not end comments with a period.
 
+## JavaScript and TypeScript
+
+- Use Axios for API requests in Playwright tests and other Node.js scripts.
+
 ## Build dependencies
 
 - Do not hardcode versions in Dockerfiles or other build scripts. Prefer the appropriate language package manager to
