@@ -99,7 +99,7 @@ RUN apk add --no-cache tzdata && \
 
 ### App config ###
 
-FROM python:3.15.2-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e AS homelab_repository_current_config
+FROM python:3.15.3-slim@sha256:3d798c82cc312c95993cb79b1b22b02c838fc5fa6f43beb5cffe75d067cadc4e AS homelab_repository_current_config
 USER root
 WORKDIR /workdir
 COPY ./docker-images/.shared/build-utils/prepare-monitoring-inputs.py /workdir/
@@ -127,7 +127,7 @@ RUN mkdir -p '/workdir/config' '/workdir/config/FTL' && \
     mkdir -p '/output/config/' && \
     cp -a '/workdir/config/.' '/output/config/'
 
-FROM python:3.15.2-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e AS pihole_config_devices
+FROM python:3.15.3-slim@sha256:3d798c82cc312c95993cb79b1b22b02c838fc5fa6f43beb5cffe75d067cadc4e AS pihole_config_devices
 USER root
 WORKDIR /workdir
 COPY ./docker-images/pihole/app/clients-groups.csv ./docker-images/pihole/app/unfurl-clients-groups.py /workdir/
