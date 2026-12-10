@@ -202,6 +202,11 @@ ENV SITE_URL="${HOMELAB_APP_EXTERNAL_URL}"
 COPY ./docker-images/bentopdf/app/compress-zstd.mjs /workdir/compress-zstd.mjs
 RUN npm run build:all && \
     node '/workdir/compress-zstd.mjs' '/workdir/bentopdf/dist' && \
+    for file in '/workdir/bentopdf/dist/CHANGELOG.md' '/workdir/bentopdf/dist/.well-known/funding-manifest-urls' '/workdir/bentopdf/dist/_headers' '/workdir/bentopdf/dist/funding.json'; do \
+        rm -f "$file" "$file.br" "$file.gz" "$file.zst"; \
+    done && \
+    find '/workdir/bentopdf/dist' -type f \( -name '*.d.ts' -o -name '*.d.mts' -o -name '*.js.map' -o -name '*.mjs.map' -o -name '*.css.map' \) \
+        -exec sh -c 'for file do rm -f "$file" "$file.br" "$file.gz" "$file.zst"; done' sh {} + && \
     mkdir -p '/output/bentopdf' && \
     cp -a '/workdir/bentopdf/dist' '/workdir/bentopdf/nginx.conf' '/workdir/bentopdf/security-headers.conf' '/workdir/bentopdf/security-headers-docs.conf' '/output/bentopdf/'
 
