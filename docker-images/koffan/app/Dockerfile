@@ -101,7 +101,7 @@ COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 
 ### Final ###
 
-FROM ghcr.io/pansalut/koffan:v2.18.1@sha256:27a47c65c8fd6e6de2d210c600c1dd42ad93600515dfbcabe21d9ac9316f34b3 AS final
+FROM ghcr.io/pansalut/koffan:v2.20.0@sha256:c7181a53ddadc2b628d5b9b74ce484d75fb0400280260bb8ff7f90da031bbcd6 AS final
 USER root
 RUN rm -rf '/usr/share/zoneinfo'
 COPY --from=prefinal /output/ /
