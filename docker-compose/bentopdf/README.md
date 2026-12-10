@@ -6,7 +6,7 @@
 
 - Site: <https://www.bentopdf.com>
 - Self-hosting: <!-- textlint-disable -->
-  https://www.bentopdf.com/docs/self-hosting/docker
+  <https://www.bentopdf.com/docs/self-hosting/docker>
   <!-- textlint-enable -->
 - GitHub: <https://github.com/alam00000/bentopdf>
 
