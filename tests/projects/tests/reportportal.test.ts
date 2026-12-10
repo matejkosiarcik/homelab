@@ -21,9 +21,14 @@ test.describe(app.title, () => {
             createTcpTests(instance.url, [80, 443]);
             createFaviconTests(instance.url);
 
-            for (const service of ['api', 'jobs']) {
-                test(`API: ${service} health`, async () => {
-                    const response = await axios.get(`${instance.url}/${service}/health`);
+            for (const service of [
+                { name: 'UI', path: '/health' },
+                { name: 'API', path: '/api/health' },
+                { name: 'Jobs', path: '/jobs/health' },
+                { name: 'Analyzer', path: '/analyzer' },
+            ]) {
+                test(`${service.name}: health`, async () => {
+                    const response = await axios.get(`${instance.url}${service.path}`);
                     expect(response.status, 'Response status should be successful').toStrictEqual(200);
                 });
             }

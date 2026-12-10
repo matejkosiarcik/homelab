@@ -17,6 +17,8 @@ gatus:
   enabled: true
   authentication:
     basic: homelab-viewer
+  endpoints:
+    - path: /runwisp/health
 
 healthchecks:
   - slug: certificator
