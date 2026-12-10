@@ -44,7 +44,7 @@ sources_locked:
     name: apr-util
     rev: b55d16e62eacd366985b67a2393efb3960b6510f
     type: git
-    params: 
+    params:
     sparse_paths:
       -
     links:
@@ -57,7 +57,7 @@ sources_locked:
     name: apr
     rev: 1a53d88256d1791ad0f6ba3d499675090166bb50
     type: git
-    params: 
+    params:
     sparse_paths:
       -
     links:
