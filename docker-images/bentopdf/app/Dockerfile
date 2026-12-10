@@ -114,18 +114,20 @@ RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_g
     tag="$(git tag --merged HEAD --list 'release-*' | grep -E '^release-[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)" && \
     test -n "${tag}" && \
     git checkout --detach "${tag}" && \
-    rm -rf '/workdir/gitman-repositories/nginx/.git' '/workdir/gitman-repositories/ngx_brotli/.git' && \
+    rm -rf '/workdir/gitman-repositories/nginx/.git' '/workdir/gitman-repositories/ngx_brotli/.git' '/workdir/gitman-repositories/ngx_zstd/.git' && \
     mkdir -p '/output' && \
     mv '/workdir/gitman-repositories/nginx' '/output/nginx' && \
-    mv '/workdir/gitman-repositories/ngx_brotli' '/output/ngx_brotli'
+    mv '/workdir/gitman-repositories/ngx_brotli' '/output/ngx_brotli' && \
+    mv '/workdir/gitman-repositories/ngx_zstd' '/output/ngx_zstd'
 
 FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS nginx_build
 USER root
 WORKDIR /workdir/nginx
 RUN apk add --no-cache \
-        binutils brotli-dev brotli-static build-base ca-certificates file linux-headers openssl-dev openssl-libs-static pcre2-dev pcre2-static zlib-dev zlib-static
+        binutils brotli-dev brotli-static build-base ca-certificates file linux-headers openssl-dev openssl-libs-static pcre2-dev pcre2-static zlib-dev zlib-static zstd-dev zstd-static
 COPY --from=nginx_gitman /output/nginx/ /workdir/nginx/
 COPY --from=nginx_gitman /output/ngx_brotli/ /workdir/ngx_brotli/
+COPY --from=nginx_gitman /output/ngx_zstd/ /workdir/ngx_zstd/
 RUN mkdir -p '/workdir/ngx_brotli/deps/brotli/c/include' && \
     ln -s '/usr/include/brotli' '/workdir/ngx_brotli/deps/brotli/c/include/brotli' && \
     sh './auto/configure' \
@@ -155,6 +157,7 @@ RUN mkdir -p '/workdir/ngx_brotli/deps/brotli/c/include' && \
         --without-http_ssi_module \
         --without-http_memcached_module \
         --add-module=/workdir/ngx_brotli \
+        --add-module=/workdir/ngx_zstd \
         --with-cc-opt='-Os -fPIE -fstack-protector-strong -D_FORTIFY_SOURCE=2 -ffunction-sections -fdata-sections' \
         --with-ld-opt='-static-pie -Wl,-z,relro,-z,now,-z,noexecstack,--gc-sections' && \
     make -j"$(nproc)" && \
@@ -196,7 +199,9 @@ RUN --mount=type=cache,target=/root/.npm,sharing=shared,id=homelab_nodejs_npmcac
 COPY --from=bentopdf_gitman /output/bentopdf/ /workdir/bentopdf/
 ARG HOMELAB_APP_EXTERNAL_URL="https://bentopdf.localhost"
 ENV SITE_URL="${HOMELAB_APP_EXTERNAL_URL}"
+COPY ./docker-images/bentopdf/app/compress-zstd.mjs /workdir/compress-zstd.mjs
 RUN npm run build:all && \
+    node '/workdir/compress-zstd.mjs' '/workdir/bentopdf/dist' && \
     mkdir -p '/output/bentopdf' && \
     cp -a '/workdir/bentopdf/dist' '/workdir/bentopdf/nginx.conf' '/workdir/bentopdf/security-headers.conf' '/workdir/bentopdf/security-headers-docs.conf' '/output/bentopdf/'
 
