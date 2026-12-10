@@ -16,7 +16,7 @@ sources:
 sources_locked:
   - repo: https://github.com/stunnel/static-curl.git
     name: static-curl
-    rev: 42f2a97a52882304c10caa608cad5cce9c34b0c6
+    rev: f3cd793264660d76a3553d7eb69a1132036f00fa
     type: git
     params:
     sparse_paths:
