@@ -243,7 +243,7 @@ COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 
 ### Final ###
 
-FROM gcr.io/distroless/nodejs26-debian13:latest@sha256:f85ef9442fcc1358b379e2dd37e1514e08f02cf3df92bb3f87be946c05507b0b AS final
+FROM gcr.io/distroless/nodejs26-debian13:latest@sha256:a307edfda334371b461bf80568737212ebe54ce19db8d52a258b97b89d9350ed AS final
 USER root
 RUN --mount=type=bind,from=busybox,source=/output/bin/busybox,target=/tmp/busybox,readonly \
     ["/tmp/busybox", "rm", "-rf", "/usr/share/zoneinfo"]
