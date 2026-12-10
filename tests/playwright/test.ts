@@ -367,7 +367,7 @@ async function customTestStepSoft<T>(title: Parameters<(typeof customTest)['step
             }
 
             // Mark other errors as soft - the test continues, but it is marked as failed and all errors are listed in the report
-            expect.soft(_error, `Soft step "${title}" failed`).toBeUndefined();
+            expect.soft(_error, `Soft step "${title}" error should not be present`).toBeUndefined();
             // A failed soft step has no result, but the test must be allowed to continue
             return undefined as T;
         }

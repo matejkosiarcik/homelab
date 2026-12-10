@@ -36,8 +36,8 @@ test.describe(app.title, () => {
 
                 await test.step('Validate successful login', async () => {
                     await page.waitForURL(instance.url);
-                    await expect(page.locator('#root:has-text("Files")')).toBeVisible();
-                    await expect(page.locator('button:has-text("Create new file")')).toBeVisible();
+                    await expect(page.locator('#root:has-text("Files")'), 'Files page should be visible').toBeVisible();
+                    await expect(page.locator('button:has-text("Create new file")'), 'Create new file button should be visible').toBeVisible();
                 });
             });
 

@@ -42,32 +42,32 @@ test.describe(app.title, () => {
             test('API: Login subpage', async () => {
                 await test.step('Request server', async () => {
                     const response = await axios.get(`${instance.url}/login`);
-                    expect(response.status, 'Response Status').toStrictEqual(200);
-                    expect(response.headers['content-type'], 'Response content type').toMatch(/^text\/html(?:;\s*charset=.*)?$/i);
+                    expect(response.status, 'Response status should be successful').toStrictEqual(200);
+                    expect(response.headers['content-type'], 'Response header "Content-Type" should match expected value').toMatch(/^text\/html(?:;\s*charset=.*)?$/i);
                 });
             });
 
             test('API: Status endpoint', async () => {
                 const response = await test.step('Request server', async () => {
                     const response = await axios.get(`${instance.url}/api/v2/anon/info`);
-                    expect(response.status, 'Response Status').toStrictEqual(200);
+                    expect(response.status, 'Response status should be successful').toStrictEqual(200);
                     return response;
                 });
 
                 await test.step('Validate response', async () => {
                     const body = response.data as OmadaControllerStatusResponse;
-                    expect(body.errorCode, 'Response body .errorCode').toStrictEqual(0);
-                    expect(body.msg, 'Response body .msg').toStrictEqual('Success.');
-                    expect(body.result.controllerBasicVersion, 'Response body .result.controllerBasicVersion').toMatch(/\d+\.\d+\.\d+\.\d+/);
-                    expect(body.result.controllerVer, 'Response body .result.controllerVer').toMatch(/\d+\.\d+\.\d+\.\d+/);
-                    expect(body.result.apiVer, 'Response body .result.apiVer').toStrictEqual('3');
-                    expect(body.result.configured, 'Response body .result.configured').toStrictEqual(true);
-                    expect(body.result.type, 'Response body .result.type').toStrictEqual(1);
-                    expect(body.result.supportApp, 'Response body .result.supportApp').toStrictEqual(true);
-                    expect(body.result.omadacId, 'Response body .result.omadacId').toMatch(/[0-9a-f]+/);
-                    expect(body.result.registeredRoot, 'Response body .result.registeredRoot').toStrictEqual(true);
-                    expect(body.result.omadacCategory, 'Response body .result.omadacCategory').toMatch('advanced');
-                    expect(body.result.mspMode, 'Response body .result.mspMode').toStrictEqual(false);
+                    expect(body.errorCode, 'Response body .errorCode should equal expected value').toStrictEqual(0);
+                    expect(body.msg, 'Response body .msg should equal expected value').toStrictEqual('Success.');
+                    expect(body.result.controllerBasicVersion, 'Response body .result.controllerBasicVersion should match expected value').toMatch(/\d+\.\d+\.\d+\.\d+/);
+                    expect(body.result.controllerVer, 'Response body .result.controllerVer should match expected value').toMatch(/\d+\.\d+\.\d+\.\d+/);
+                    expect(body.result.apiVer, 'Response body .result.apiVer should equal expected value').toStrictEqual('3');
+                    expect(body.result.configured, 'Response body .result.configured should equal expected value').toStrictEqual(true);
+                    expect(body.result.type, 'Response body .result.type should equal expected value').toStrictEqual(1);
+                    expect(body.result.supportApp, 'Response body .result.supportApp should equal expected value').toStrictEqual(true);
+                    expect(body.result.omadacId, 'Response body .result.omadacId should match expected value').toMatch(/[0-9a-f]+/);
+                    expect(body.result.registeredRoot, 'Response body .result.registeredRoot should equal expected value').toStrictEqual(true);
+                    expect(body.result.omadacCategory, 'Response body .result.omadacCategory should match expected value').toMatch('advanced');
+                    expect(body.result.mspMode, 'Response body .result.mspMode should equal expected value').toStrictEqual(false);
                 });
             });
 
@@ -98,8 +98,8 @@ test.describe(app.title, () => {
 
                     await test.step('Validate successful login', async () => {
                         await page.waitForURL(`${instance.url}/#/dashboardGlobal`);
-                        await expect(page.locator('text="Site List"')).toBeVisible();
-                        await expect(page.locator('text="Home"')).toBeVisible();
+                        await expect(page.locator('text="Site List"'), 'Site List should be visible').toBeVisible();
+                        await expect(page.locator('text="Home"'), 'Home link should be visible').toBeVisible();
                     });
                 });
             }
@@ -129,7 +129,7 @@ test.describe(app.title, () => {
                     });
 
                     await test.step('Validate unsuccessful login', async () => {
-                        await expect(page.locator('.error-tips-content:has-text("Invalid username or password.")')).toBeVisible();
+                        await expect(page.locator('.error-tips-content:has-text("Invalid username or password.")'), 'Invalid credentials message should be visible').toBeVisible();
                         await expect(page, 'URL should not change').toHaveURL(originalUrl);
                     });
                 });

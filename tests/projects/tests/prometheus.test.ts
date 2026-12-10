@@ -60,7 +60,7 @@ test.describe(app.title, () => {
                                 Authorization: `Basic ${Buffer.from(`${user.username}:${getEnv(instance.url, `${user.username}_PASSWORD`)}`).toString('base64')}`,
                             },
                         });
-                        expect(response.status, 'Response Status').toStrictEqual(200);
+                        expect(response.status, 'Response status should be successful').toStrictEqual(200);
                     });
                 });
 
@@ -71,10 +71,10 @@ test.describe(app.title, () => {
                     });
 
                     await test.step('Validate application opened successfully', async () => {
-                        await expect(page.locator('#root header:has-text("Prometheus")')).toBeVisible({ timeout: 10_000 });
-                        await expect(page.locator('#root header a:has-text("Query")')).toBeVisible();
-                        await expect(page.locator('#root header a:has-text("Alerts")')).toBeVisible();
-                        await expect(page.locator('#root header button:has-text("Status")')).toBeVisible();
+                        await expect(page.locator('#root header:has-text("Prometheus")'), 'Prometheus header should be visible').toBeVisible({ timeout: 10_000 });
+                        await expect(page.locator('#root header a:has-text("Query")'), 'Query link should be visible').toBeVisible();
+                        await expect(page.locator('#root header a:has-text("Alerts")'), 'Alerts link should be visible').toBeVisible();
+                        await expect(page.locator('#root header button:has-text("Status")'), 'Status button should be visible').toBeVisible();
                     });
                 });
             }
@@ -97,7 +97,7 @@ test.describe(app.title, () => {
                                 password: faker.string.alphanumeric(10),
                             },
                         });
-                        expect(response.status, 'Response Status').toStrictEqual(401);
+                        expect(response.status, 'Response status should be unsuccessful').toStrictEqual(401);
                     });
                 });
 
@@ -109,7 +109,7 @@ test.describe(app.title, () => {
                                 password: '',
                             },
                         });
-                        expect(response.status, 'Response Status').toStrictEqual(401);
+                        expect(response.status, 'Response status should be unsuccessful').toStrictEqual(401);
                     });
                 });
 
@@ -120,7 +120,7 @@ test.describe(app.title, () => {
                     });
 
                     await test.step('Validate access is denied', async () => {
-                        await expect(page.locator('#root header:has-text("Prometheus")')).not.toBeVisible();
+                        await expect(page.locator('#root header:has-text("Prometheus")'), 'Prometheus header should not be visible').not.toBeVisible();
                     });
                 });
 
@@ -131,7 +131,7 @@ test.describe(app.title, () => {
                     });
 
                     await test.step('Validate access is denied', async () => {
-                        await expect(page.locator('#root header:has-text("Prometheus")')).not.toBeVisible();
+                        await expect(page.locator('#root header:has-text("Prometheus")'), 'Prometheus header should not be visible').not.toBeVisible();
                     });
                 });
             }
@@ -139,7 +139,7 @@ test.describe(app.title, () => {
             test('API: Unsuccessful get root - No user', async () => {
                 await test.step('Request server', async () => {
                     const response = await axios.get(instance.url);
-                    expect(response.status, 'Response Status').toStrictEqual(401);
+                    expect(response.status, 'Response status should be unsuccessful').toStrictEqual(401);
                 });
             });
 
@@ -149,7 +149,7 @@ test.describe(app.title, () => {
                 });
 
                 await test.step('Validate access is denied', async () => {
-                    await expect(page.locator('#root header:has-text("Prometheus")')).not.toBeVisible();
+                    await expect(page.locator('#root header:has-text("Prometheus")'), 'Prometheus header should not be visible').not.toBeVisible();
                 });
             });
 
@@ -161,7 +161,7 @@ test.describe(app.title, () => {
                             password: getEnv(instance.url, 'HOMELAB_VIEWER_PASSWORD'),
                         },
                     });
-                    expect(response.status, 'Response Status').toStrictEqual(200);
+                    expect(response.status, 'Response status should be successful').toStrictEqual(200);
                 });
             });
 
@@ -173,7 +173,7 @@ test.describe(app.title, () => {
                             password: getEnv(instance.url, 'PROMETHEUS_PASSWORD'),
                         },
                     });
-                    expect(response.status, 'Response Status').toStrictEqual(200);
+                    expect(response.status, 'Response status should be successful').toStrictEqual(200);
                     return response;
                 });
 

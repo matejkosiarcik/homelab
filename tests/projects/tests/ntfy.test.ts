@@ -25,13 +25,13 @@ test.describe(app.title, () => {
             test('API: Health endpoint', async () => {
                 const response = await test.step('Request server', async () => {
                     const response = await axios.get(`${instance.url}/v1/health`);
-                    expect(response.status, 'Response Status').toStrictEqual(200);
+                    expect(response.status, 'Response status should be successful').toStrictEqual(200);
                     return response;
                 });
 
                 await test.step('Validate response', async () => {
                     const body = response.data as { healthy: boolean, role: string };
-                    expect(body, 'Response healthy').toStrictEqual({ healthy: true, role: 'active' });
+                    expect(body, 'Response health should equal expected value').toStrictEqual({ healthy: true, role: 'active' });
                 });
             });
 
@@ -41,7 +41,7 @@ test.describe(app.title, () => {
                 });
 
                 await test.step('Validate application opened successfully', async () => {
-                    await expect(page.locator('text="All notifications"').first()).toBeVisible({ timeout: 5000 });
+                    await expect(page.locator('text="All notifications"').first(), 'All notifications heading should be visible').toBeVisible({ timeout: 5000 });
                 });
             });
 
@@ -74,7 +74,7 @@ test.describe(app.title, () => {
 
                     await test.step('Validate successful login', async () => {
                         await page.waitForURL(`${instance.url}/test`);
-                        await expect(page.locator('.MuiFormControl-root input[placeholder="Type a message here"]')).toBeVisible();
+                        await expect(page.locator('.MuiFormControl-root input[placeholder="Type a message here"]'), 'Message input should be visible').toBeVisible();
                     });
                 });
 
@@ -103,11 +103,11 @@ test.describe(app.title, () => {
 
                     await test.step('Validate successful login', async () => {
                         await page.waitForURL(`${instance.url}/test`);
-                        await expect(page.locator('.MuiFormControl-root input[placeholder="Type a message here"]')).toBeVisible();
+                        await expect(page.locator('.MuiFormControl-root input[placeholder="Type a message here"]'), 'Message input should be visible').toBeVisible();
                     });
 
                     await test.step('Send notification', async () => {
-                        await expect(page.locator(`.MuiCardContent-root:has-text("${notification}")`)).not.toBeVisible();
+                        await expect(page.locator(`.MuiCardContent-root:has-text("${notification}")`), 'Notification should not be visible').not.toBeVisible();
                         const response = await axios.request({
                             auth: {
                                 username: 'homelab-publisher',
@@ -118,16 +118,16 @@ test.describe(app.title, () => {
                             method: 'POST',
                             url: `${instance.url}/test`,
                         });
-                        expect(response.status, 'Response Status').toStrictEqual(200);
+                        expect(response.status, 'Response status should be successful').toStrictEqual(200);
                     });
 
                     await test.step('Validate notification', async () => {
-                        await expect(notificationItem).toBeVisible();
+                        await expect(notificationItem, 'Notification should be visible').toBeVisible();
                     });
 
                     await test.step('Dismiss notification', async () => {
                         await notificationItem.getByRole('button', { name: 'Delete' }).click({ noWaitAfter: true });
-                        await expect(notificationItem).not.toBeVisible();
+                        await expect(notificationItem, 'Notification should not be visible').not.toBeVisible();
                     });
                 });
             }
@@ -163,7 +163,7 @@ test.describe(app.title, () => {
                     });
 
                     await test.step('Validate unsuccessful login', async () => {
-                        await expect(page.locator('.MuiDialog-container')).toContainText(`User ${user.username} not authorized`);
+                        await expect(page.locator('.MuiDialog-container'), 'Authorization dialog should contain the unauthorized user message').toContainText(`User ${user.username} not authorized`);
                         await expect(page, 'URL should not change').toHaveURL(originalUrl);
                     });
                 });
@@ -192,7 +192,7 @@ test.describe(app.title, () => {
                             method: 'POST',
                             url: `${instance.url}/test`,
                         });
-                        expect(response.status, 'Response Status').toStrictEqual(401);
+                        expect(response.status, 'Response status should be unsuccessful').toStrictEqual(401);
                     });
                 });
             }

@@ -31,7 +31,7 @@ test.describe(app.title, () => {
                             password: getEnv(instance.url, 'PROMETHEUS_PASSWORD'),
                         },
                     });
-                    expect(response.status, 'Response Status').toStrictEqual(200);
+                    expect(response.status, 'Response status should be successful').toStrictEqual(200);
                     return response;
                 });
 
@@ -60,12 +60,12 @@ test.describe(app.title, () => {
             test('API: Health endpoint', async () => {
                 const response = await test.step('Request server', async () => {
                     const response = await axios.get(`${instance.url}/health`);
-                    expect(response.status, 'Response Status').toStrictEqual(200);
+                    expect(response.status, 'Response status should be successful').toStrictEqual(200);
                     return response;
                 });
 
                 await test.step('Validate response', async () => {
-                    expect(response.data, 'Response body').toStrictEqual('Healthy');
+                    expect(response.data, 'Response body should equal expected value').toStrictEqual('Healthy');
                 });
             });
 
@@ -99,7 +99,7 @@ test.describe(app.title, () => {
 
                     await test.step('Validate successful login', async () => {
                         await page.waitForURL(`${instance.url}/web/#/home`);
-                        await expect(page.locator('#indexPage.homePage')).toBeVisible();
+                        await expect(page.locator('#indexPage.homePage'), 'Home page should be visible').toBeVisible();
                         // TODO: Re-enable this after TVheadend
                         // await expect(page.locator('a[aria-label="Live TV"]')).toBeVisible();
                     });
@@ -132,7 +132,7 @@ test.describe(app.title, () => {
                     });
 
                     await test.step('Validate unsuccessful login', async () => {
-                        await expect(page.locator('.toast:has-text("Invalid username or password.")')).toBeVisible();
+                        await expect(page.locator('.toast:has-text("Invalid username or password.")'), 'Invalid credentials message should be visible').toBeVisible();
                         await expect(page, 'URL should not change').toHaveURL(originalUrl);
                     });
                 });

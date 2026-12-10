@@ -24,13 +24,13 @@ test.describe(app.title, () => {
             test('API: Health endpoint', async () => {
                 const response = await test.step('Request server', async () => {
                     const response = await axios.get(`${instance.url}/health`);
-                    expect(response.status, 'Response Status').toStrictEqual(200);
+                    expect(response.status, 'Response status should be successful').toStrictEqual(200);
                     return response;
                 });
 
                 await test.step('Validate response', async () => {
                     const body = response.data as { database: string, health: string};
-                    expect(body, 'Response Content').toStrictEqual({ database: 'green', health: 'green' });
+                    expect(body, 'Response Content should equal expected value').toStrictEqual({ database: 'green', health: 'green' });
                 });
             });
 
@@ -47,8 +47,8 @@ test.describe(app.title, () => {
                     await test.step('Open login', async () => {
                         await page.goto(instance.url);
                         await page.waitForURL(`${instance.url}/#/login`);
-                        await expect(page.locator('form#login-form')).toBeVisible();
-                        await expect(page.getByRole('heading', { name: 'All Messages'})).not.toBeVisible();
+                        await expect(page.locator('form#login-form'), 'Login form should be visible').toBeVisible();
+                        await expect(page.getByRole('heading', { name: 'All Messages'}), 'All Messages heading should not be visible').not.toBeVisible();
                     });
 
                     await test.step('Login', async () => {
@@ -59,8 +59,8 @@ test.describe(app.title, () => {
 
                     await test.step('Validate successful login', async () => {
                         await page.waitForURL(`${instance.url}/#/`);
-                        await expect(page.locator('form#login-form')).not.toBeVisible();
-                        await expect(page.getByRole('heading', { name: 'All Messages'})).toBeVisible();
+                        await expect(page.locator('form#login-form'), 'Login form should not be visible').not.toBeVisible();
+                        await expect(page.getByRole('heading', { name: 'All Messages'}), 'All Messages heading should be visible').toBeVisible();
                     });
                 });
             }
@@ -79,8 +79,8 @@ test.describe(app.title, () => {
                     await test.step('Open login', async () => {
                         await page.goto(instance.url);
                         await page.waitForURL(`${instance.url}/#/login`);
-                        await expect(page.locator('form#login-form')).toBeVisible();
-                        await expect(page.locator('#notistack-snackbar:has-text("Login failed")')).not.toBeVisible();
+                        await expect(page.locator('form#login-form'), 'Login form should be visible').toBeVisible();
+                        await expect(page.locator('#notistack-snackbar:has-text("Login failed")'), 'Login failed message should not be visible').not.toBeVisible();
                     });
 
                     await test.step('Attempt login', async () => {
@@ -90,7 +90,7 @@ test.describe(app.title, () => {
                     });
 
                     await test.step('Validate unsuccessful login', async () => {
-                        await expect(page.locator('#notistack-snackbar:has-text("Login failed")')).toBeVisible();
+                        await expect(page.locator('#notistack-snackbar:has-text("Login failed")'), 'Login failed message should be visible').toBeVisible();
                     });
                 });
             }

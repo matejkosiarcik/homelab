@@ -40,7 +40,7 @@ test.describe(app.title, () => {
 
                     await test.step('Validate successful login', async () => {
                         await page.waitForURL(`${instance.url}`);
-                        await expect(page.locator('ul.services-list li.service').first()).toBeVisible();
+                        await expect(page.locator('ul.services-list li.service').first(), 'Service list should be visible').toBeVisible();
                     });
                 });
             }
@@ -63,9 +63,9 @@ test.describe(app.title, () => {
                     });
 
                     await test.step('Validate unsuccessful login', async () => {
-                        await expect(page.locator('text="Invalid password. Please try again."')).toBeVisible();
+                        await expect(page.locator('text="Invalid password. Please try again."'), 'Invalid password message should be visible').toBeVisible();
                         await page.waitForURL(`${instance.url}/auth/signin?callbackUrl=${encodeURIComponent(instance.url + '/')}&error=CredentialsSignin`);
-                        expect(page.url(), 'URL should contain error code').toContain('error=CredentialsSignin');
+                        expect(page.url(), 'URL should contain expected value').toContain('error=CredentialsSignin');
                     });
                 });
             }
@@ -73,12 +73,12 @@ test.describe(app.title, () => {
             test('API: Get healthcheck', async () => {
                 const response = await test.step('Request server', async () => {
                     const response = await axios.get(`${instance.url}/api/healthcheck`);
-                    expect(response.status, 'Response Status').toStrictEqual(200);
+                    expect(response.status, 'Response status should be successful').toStrictEqual(200);
                     return response;
                 });
 
                 await test.step('Validate response', async () => {
-                    expect(response.data, 'Response Content').toStrictEqual('up');
+                    expect(response.data, 'Response Content should equal expected value').toStrictEqual('up');
                 });
             });
         });

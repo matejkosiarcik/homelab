@@ -37,40 +37,40 @@ test.describe(app.title, () => {
                         },
                         maxRedirects: 0,
                     });
-                    expect(response.status, 'Response Status').toStrictEqual(307);
+                    expect(response.status, 'Response status should equal expected value').toStrictEqual(307);
                     return response;
                 });
 
                 await test.step('Validate response', async () => {
-                    expect(response.headers['location'], 'Response header location').toStrictEqual(instance.url.ui);
+                    expect(response.headers['location'], 'Response header "Location" should equal expected value').toStrictEqual(instance.url.ui);
                 });
             });
 
             test('API: Get UI', async () => {
                 await test.step('Request server', async () => {
                     const response = await axios.get(instance.url.ui);
-                    expect(response.status, 'Response Status').toStrictEqual(200);
+                    expect(response.status, 'Response status should be successful').toStrictEqual(200);
                 });
             });
 
             test('API: Health endpoint (live)', async () => {
                 await test.step('Request server', async () => {
                     const response = await axios.get(`${instance.url.api}/minio/health/live`);
-                    expect(response.status, 'Response Status').toStrictEqual(200);
+                    expect(response.status, 'Response status should be successful').toStrictEqual(200);
                 });
             });
 
             test('API: Health endpoint (cluster)', async () => {
                 await test.step('Request server', async () => {
                     const response = await axios.get(`${instance.url.api}/minio/health/cluster`);
-                    expect(response.status, 'Response Status').toStrictEqual(200);
+                    expect(response.status, 'Response status should be successful').toStrictEqual(200);
                 });
             });
 
             test('API: Health endpoint (cluster-read)', async () => {
                 await test.step('Request server', async () => {
                     const response = await axios.get(`${instance.url.api}/minio/health/cluster/read`);
-                    expect(response.status, 'Response Status').toStrictEqual(200);
+                    expect(response.status, 'Response status should be successful').toStrictEqual(200);
                 });
             });
 
@@ -81,7 +81,7 @@ test.describe(app.title, () => {
                             Authorization: `Bearer ${getEnv(instance.url.api, 'PROMETHEUS_BEARER_TOKEN')}`,
                         },
                     });
-                    expect(response.status, 'Response Status').toStrictEqual(200);
+                    expect(response.status, 'Response status should be successful').toStrictEqual(200);
                     return response;
                 });
 
@@ -196,8 +196,8 @@ test.describe(app.title, () => {
 
                     await test.step('Validate successful login', async () => {
                         await page.waitForURL(`${instance.url.ui}/browser/*`);
-                        await expect(page.locator('#root .menuItems')).toBeVisible();
-                        await expect(page.locator('main.mainPage .page-header:has-text("Object Browser")')).toBeVisible();
+                        await expect(page.locator('#root .menuItems'), 'Navigation menu should be visible').toBeVisible();
+                        await expect(page.locator('main.mainPage .page-header:has-text("Object Browser")'), 'Object Browser heading should be visible').toBeVisible();
                     });
                 });
             }
@@ -226,7 +226,7 @@ test.describe(app.title, () => {
                     });
 
                     await test.step('Validate unsuccessful login', async () => {
-                        await expect(page.locator('.messageTruncation:has-text("invalid Login.")')).toBeVisible();
+                        await expect(page.locator('.messageTruncation:has-text("invalid Login.")'), 'Invalid login message should be visible').toBeVisible();
                         await expect(page, 'URL should not change').toHaveURL(originalUrl);
                     });
                 });

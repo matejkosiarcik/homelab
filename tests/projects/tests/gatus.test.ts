@@ -39,15 +39,15 @@ test.describe(app.title, () => {
                         await page.setExtraHTTPHeaders({ Authorization: `Basic ${Buffer.from(`${user.username}:${getEnv(instance.url, `${user.username}_PASSWORD`)}`).toString('base64')}` });
                         await page.goto(instance.url);
                         try {
-                            await expect(page.locator('.animate-spin')).toBeVisible({ timeout: 4000 });
+                            await expect(page.locator('.animate-spin'), 'Loading spinner should be visible').toBeVisible({ timeout: 4000 });
                         } catch {
                             // Ignore error
                         }
-                        await expect(page.locator('.animate-spin')).not.toBeVisible({ timeout: 20_000 });
+                        await expect(page.locator('.animate-spin'), 'Loading spinner should not be visible').not.toBeVisible({ timeout: 20_000 });
                     });
 
                     await test.step('Validate application opened successfully', async () => {
-                        await expect(page.locator('#app .endpoint-group').first()).toBeVisible();
+                        await expect(page.locator('#app .endpoint-group').first(), 'Endpoint group should be visible').toBeVisible();
                     });
                 });
 
@@ -59,7 +59,7 @@ test.describe(app.title, () => {
                                 password: getEnv(instance.url, `${user.username}_PASSWORD`),
                             },
                         });
-                        expect(response.status, 'Response Status').toStrictEqual(200);
+                        expect(response.status, 'Response status should be successful').toStrictEqual(200);
                     });
                 });
 
@@ -71,7 +71,7 @@ test.describe(app.title, () => {
                                 password: getEnv(instance.url, `${user.username}_PASSWORD`),
                             },
                         });
-                        expect(response.status, 'Response Status').toStrictEqual(200);
+                        expect(response.status, 'Response status should be successful').toStrictEqual(200);
                     });
                 });
             }
@@ -93,7 +93,7 @@ test.describe(app.title, () => {
                     });
 
                     await test.step('Validate access is denied', async () => {
-                        await expect(page.locator('#app .endpoint-group').first()).not.toBeVisible();
+                        await expect(page.locator('#app .endpoint-group').first(), 'Endpoint group should not be visible').not.toBeVisible();
                     });
                 });
 
@@ -104,7 +104,7 @@ test.describe(app.title, () => {
                     });
 
                     await test.step('Validate access is denied', async () => {
-                        await expect(page.locator('#app .endpoint-group').first()).not.toBeVisible();
+                        await expect(page.locator('#app .endpoint-group').first(), 'Endpoint group should not be visible').not.toBeVisible();
                     });
                 });
 
@@ -116,7 +116,7 @@ test.describe(app.title, () => {
                                 password: faker.string.alphanumeric(10),
                             },
                         });
-                        expect(response.status, 'Response Status').toStrictEqual(401);
+                        expect(response.status, 'Response status should be unsuccessful').toStrictEqual(401);
                     });
                 });
             }
@@ -127,7 +127,7 @@ test.describe(app.title, () => {
                 });
 
                 await test.step('Validate access is denied', async () => {
-                    await expect(page.locator('#app .endpoint-group').first()).not.toBeVisible();
+                    await expect(page.locator('#app .endpoint-group').first(), 'Endpoint group should not be visible').not.toBeVisible();
                 });
             });
 
@@ -139,7 +139,7 @@ test.describe(app.title, () => {
                             password: getEnv(instance.url, 'PROMETHEUS_PASSWORD'),
                         },
                     });
-                    expect(response.status, 'Response Status').toStrictEqual(200);
+                    expect(response.status, 'Response status should be successful').toStrictEqual(200);
                     return response;
                 });
 

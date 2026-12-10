@@ -22,8 +22,8 @@ test.describe(app.title, () => {
             test('API: Login subpage', async () => {
                 await test.step('Request server', async () => {
                     const response = await axios.get(`${instance.url}/login`);
-                    expect(response.status, 'Response Status').toStrictEqual(200);
-                    expect(response.headers['content-type'], 'Response content type').toMatch(/^text\/html(?:;\s*charset=.*)?$/i);
+                    expect(response.status, 'Response status should be successful').toStrictEqual(200);
+                    expect(response.headers['content-type'], 'Response header "Content-Type" should match expected value').toMatch(/^text\/html(?:;\s*charset=.*)?$/i);
                 });
             });
 

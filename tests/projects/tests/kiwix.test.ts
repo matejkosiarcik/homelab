@@ -45,7 +45,7 @@ test.describe(app.title, () => {
 
                     await test.step('Validate application opened successfully', async () => {
                         await page.waitForURL(`${instance.url}/#lang=eng`);
-                        await expect(page.locator('.book__list .book').first()).toBeVisible();
+                        await expect(page.locator('.book__list .book').first(), 'Book list should be visible').toBeVisible();
                     });
                 });
 
@@ -56,7 +56,7 @@ test.describe(app.title, () => {
                                 Authorization: `Basic ${Buffer.from(`${user.username}:${getEnv(instance.url, `${user.username}_PASSWORD`)}`).toString('base64')}`,
                             },
                         });
-                        expect(response.status, 'Response Status').toStrictEqual(200);
+                        expect(response.status, 'Response status should be successful').toStrictEqual(200);
                     });
                 });
             }
@@ -78,7 +78,7 @@ test.describe(app.title, () => {
                     });
 
                     await test.step('Validate access is denied', async () => {
-                        await expect(page.locator('.book__list .book').first()).not.toBeVisible();
+                        await expect(page.locator('.book__list .book').first(), 'Book list should not be visible').not.toBeVisible();
                     });
                 });
 
@@ -89,7 +89,7 @@ test.describe(app.title, () => {
                                 Authorization: `Basic ${Buffer.from(`${user.username}:${faker.string.alphanumeric(10)}`).toString('base64')}`,
                             },
                         });
-                        expect(response.status, 'Response Status').toStrictEqual(401);
+                        expect(response.status, 'Response status should be unsuccessful').toStrictEqual(401);
                     });
                 });
             }
@@ -100,7 +100,7 @@ test.describe(app.title, () => {
                 });
 
                 await test.step('Validate access is denied', async () => {
-                    await expect(page.locator('.book__list .book').first()).not.toBeVisible();
+                    await expect(page.locator('.book__list .book').first(), 'Book list should not be visible').not.toBeVisible();
                 });
             });
         });

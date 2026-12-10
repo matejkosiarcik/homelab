@@ -49,7 +49,7 @@ test.describe(app.title, () => {
                                 password: getEnv(instance.url, `${user.username}_PASSWORD`),
                             },
                         });
-                        expect(response.status, 'Response Status').toStrictEqual(200);
+                        expect(response.status, 'Response status should be successful').toStrictEqual(200);
                         return response;
                     });
 
@@ -58,12 +58,12 @@ test.describe(app.title, () => {
                         expect(body.models, 'Response models').toBeInstanceOf(Array);
                         expect(body.models.length, 'Response models length').toBeGreaterThan(0);
                         for (const model of body.models) {
-                            expect(model.name, 'Response model name').toMatch(/^[\w.-]+:[\w.-]+$/);
-                            expect(model.model, 'Response model model').toMatch(/^[\w.-]+:[\w.-]+$/);
-                            expect(model.modified_at, 'Response model modified_at').toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d+Z$/);
+                            expect(model.name, 'Response model name should match expected value').toMatch(/^[\w.-]+:[\w.-]+$/);
+                            expect(model.model, 'Response model model should match expected value').toMatch(/^[\w.-]+:[\w.-]+$/);
+                            expect(model.modified_at, 'Response model modified_at should match expected value').toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d+Z$/);
                             expect(model.size, 'Response model size').toBeGreaterThan(0);
-                            expect(model.digest, 'Response model digest').toMatch(/^[\da-f]+$/);
-                            expect(model.details, 'Response model details').toBeDefined();
+                            expect(model.digest, 'Response model digest should match expected value').toMatch(/^[\da-f]+$/);
+                            expect(model.details, 'Response model details should be present').toBeDefined();
                             expect(model.capabilities, 'Response model capabilities').toBeInstanceOf(Array);
                         }
                     });
@@ -89,7 +89,7 @@ test.describe(app.title, () => {
                             },
                             validateStatus: () => true,
                         });
-                        expect(response.status, 'Response Status').toStrictEqual(401);
+                        expect(response.status, 'Response status should be unsuccessful').toStrictEqual(401);
                     });
                 });
             }

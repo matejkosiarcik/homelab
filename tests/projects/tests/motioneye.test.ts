@@ -50,8 +50,8 @@ test.describe.skip(app.title, () => {
 
                     await test.step('Validate successful login', async () => {
                         await page.waitForURL(`${instance.url}/`);
-                        await expect(page.locator('img.camera')).toBeVisible();
-                        await expect(page.locator('.settings-top-bar .icon.settings-button')).toBeVisible();
+                        await expect(page.locator('img.camera'), 'Camera image should be visible').toBeVisible();
+                        await expect(page.locator('.settings-top-bar .icon.settings-button'), 'Settings button should be visible').toBeVisible();
                     });
                 });
 
@@ -69,8 +69,8 @@ test.describe.skip(app.title, () => {
 
                     await test.step('Validate successful login', async () => {
                         await page.waitForURL(`${instance.url}/picture/1/frame/`);
-                        await expect(page.locator('.admin .icon.settings-button')).not.toBeVisible();
-                        await expect(page.locator('img.camera')).toBeVisible();
+                        await expect(page.locator('.admin .icon.settings-button'), 'Admin settings button should not be visible').not.toBeVisible();
+                        await expect(page.locator('img.camera'), 'Camera image should be visible').toBeVisible();
                     });
                 });
 
@@ -82,7 +82,7 @@ test.describe.skip(app.title, () => {
                         });
 
                         await test.step('Validate stream', async () => {
-                            await expect(page.locator('body > img')).toBeVisible({ timeout: 5000 });
+                            await expect(page.locator('body > img'), 'Camera image should be visible').toBeVisible({ timeout: 5000 });
                         });
                     });
                 }
@@ -109,7 +109,7 @@ test.describe.skip(app.title, () => {
 
                     await test.step('Validate unsuccessful login', async () => {
                         await page.waitForURL(`${instance.url}/`);
-                        await expect(page.locator('.login-dialog-error:has-text("Invalid credentials.")')).toBeVisible();
+                        await expect(page.locator('.login-dialog-error:has-text("Invalid credentials.")'), 'Invalid credentials message should be visible').toBeVisible();
                     });
                 });
 
@@ -127,7 +127,7 @@ test.describe.skip(app.title, () => {
 
                     await test.step('Validate unsuccessful login', async () => {
                         await page.waitForURL(`${instance.url}/picture/1/frame/`);
-                        await expect(page.locator('.login-dialog-error:has-text("Invalid credentials.")')).toBeVisible();
+                        await expect(page.locator('.login-dialog-error:has-text("Invalid credentials.")'), 'Invalid credentials message should be visible').toBeVisible();
                     });
                 });
 
@@ -139,7 +139,7 @@ test.describe.skip(app.title, () => {
                                 password: faker.string.alpha(10),
                             },
                         });
-                        expect(response.status, 'Response Status').toStrictEqual(401);
+                        expect(response.status, 'Response status should be unsuccessful').toStrictEqual(401);
                     });
                 });
             }
@@ -147,20 +147,20 @@ test.describe.skip(app.title, () => {
             test(`API: Unsuccessful stream open - No user`, async () => {
                 await test.step('Request server', async () => {
                     const response = await axios.get(`${instance.url}/stream`);
-                    expect(response.status, 'Response Status').toStrictEqual(401);
+                    expect(response.status, 'Response status should be unsuccessful').toStrictEqual(401);
                 });
             });
 
             test(`API: Unsuccessful snapshot open - No user`, async () => {
                 const response = await test.step('Request server', async () => {
                     const response = await axios.get(`${instance.url}/picture/1/current`);
-                    expect(response.status, 'Response Status').toStrictEqual(403);
+                    expect(response.status, 'Response status should be unsuccessful').toStrictEqual(403);
                     return response;
                 });
 
                 await test.step('Validate response', async () => {
                     const body = response.data as MotioneyeError;
-                    expect(body).toStrictEqual({ error: 'unauthorized', prompt: false });
+                    expect(body, 'Response body should equal expected value').toStrictEqual({ error: 'unauthorized', prompt: false });
                 });
             });
         });

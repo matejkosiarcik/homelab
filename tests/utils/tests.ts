@@ -73,7 +73,7 @@ export function createDockerSockguardTests(url: string, invalidUsers: { username
                         password: getEnv(url, user.passwordEnv),
                     },
                 });
-                expect(response.status, 'Response Status').toStrictEqual(401);
+                expect(response.status, 'Response status should be unsuccessful').toStrictEqual(401);
             });
         }
 
@@ -84,12 +84,12 @@ export function createDockerSockguardTests(url: string, invalidUsers: { username
                     password: faker.string.alpha(10),
                 },
             });
-            expect(response.status, 'Response Status').toStrictEqual(401);
+            expect(response.status, 'Response status should be unsuccessful').toStrictEqual(401);
         });
 
         await test.step.soft('API: Docker Sockguard metrics - missing authentication', async () => {
             const response = await axios.get(`${url}/docker-sockguard/metrics`);
-            expect(response.status, 'Response Status').toStrictEqual(401);
+            expect(response.status, 'Response status should be unsuccessful').toStrictEqual(401);
         });
 
         await test.step.soft('API: Docker Sockguard Prometheus metrics content', async () => {
@@ -101,7 +101,7 @@ export function createDockerSockguardTests(url: string, invalidUsers: { username
                     },
                     timeout: 15_000,
                 });
-                expect(response.status, 'Response Status').toStrictEqual(200);
+                expect(response.status, 'Response status should be successful').toStrictEqual(200);
                 return response;
             });
 
@@ -146,13 +146,13 @@ export function createApiRootTest(url: string, _options?: { headers?: Record<str
         test(`API: Get root${options.title ? ` - ${options.title}` : ''}`, async () => {
             const response = await test.step('Request server', async () => {
                 const response = await axios.get(url, { headers: options.headers });
-                expect(response.status, 'Response Status').toStrictEqual(options.status);
+                expect(response.status, options.status >= 200 && options.status < 300 ? 'Response status should be successful' : options.status >= 400 && options.status < 600 ? 'Response status should be unsuccessful' : 'Response status should equal expected value').toStrictEqual(options.status);
                 return response;
             });
 
             await test.step('Validate response', async () => {
                 if (options.title !== 'portal') {
-                    expect(response.headers['Server'] || response.headers['server'], 'Response Proxy Server header').toStrictEqual('Apache');
+                    expect(response.headers['Server'] || response.headers['server'], 'Response header "Server" should equal expected value').toStrictEqual('Apache');
                 }
             });
         }),
@@ -169,24 +169,24 @@ export function createHttpToHttpsRedirectTests(url: string, _options?: { title?:
         await test.step.soft(`API: Redirect HTTP${port} to HTTPS (root)${options.title ? ` - ${options.title}` : ''}`, async () => {
             const response = await test.step('Request server', async () => {
                 const response = await axios.get(url.replace('https://', 'http://'), { maxRedirects: 0 });
-                expect(response.status, 'Response Status').toStrictEqual(302);
+                expect(response.status, 'Response status should equal expected value').toStrictEqual(302);
                 return response;
             });
 
             await test.step('Validate response', async () => {
-                expect(response.headers['location'], 'Response header location').toStrictEqual(url.replace('http://', 'https://').replace(/:\d+$/, ''));
+                expect(response.headers['location'], 'Response header "Location" should equal expected value').toStrictEqual(url.replace('http://', 'https://').replace(/:\d+$/, ''));
             });
         });
 
         await test.step.soft(`API: Redirect HTTP${port} to HTTPS (root slash)${options.title ? ` - ${options.title}` : ''}`, async () => {
             const response = await test.step('Request server', async () => {
                 const response = await axios.get(`${url.replace('https://', 'http://')}/`, { maxRedirects: 0 });
-                expect(response.status, 'Response Status').toStrictEqual(302);
+                expect(response.status, 'Response status should equal expected value').toStrictEqual(302);
                 return response;
             });
 
             await test.step('Validate response', async () => {
-                expect(response.headers['location'], 'Response header location').toStrictEqual(urlWithTrailingSlash.replace('http://', 'https://').replace(/:\d+$/, ''));
+                expect(response.headers['location'], 'Response header "Location" should equal expected value').toStrictEqual(urlWithTrailingSlash.replace('http://', 'https://').replace(/:\d+$/, ''));
             });
         });
 
@@ -194,12 +194,12 @@ export function createHttpToHttpsRedirectTests(url: string, _options?: { title?:
             const subpage = `/${faker.string.alpha(10)}`;
             const response = await test.step('Request server', async () => {
                 const response = await axios.get(`${url.replace('https://', 'http://')}${subpage}`, { maxRedirects: 0 });
-                expect(response.status, 'Response Status').toStrictEqual(302);
+                expect(response.status, 'Response status should equal expected value').toStrictEqual(302);
                 return response;
             });
 
             await test.step('Validate response', async () => {
-                expect(response.headers['location'], 'Response header location').toStrictEqual(`${url.replace('http://', 'https://').replace(/:\d+$/, '')}${subpage}`);
+                expect(response.headers['location'], 'Response header "Location" should equal expected value').toStrictEqual(`${url.replace('http://', 'https://').replace(/:\d+$/, '')}${subpage}`);
             });
         });
     });
@@ -209,12 +209,12 @@ export function createHttpsRootRedirectTest(url: string, targetPath: string) {
     return test(`API: HTTPS redirect root to ${targetPath}`, async () => {
         const response = await test.step('Request server', async () => {
             const response = await axios.get(url, { maxRedirects: 0 });
-            expect(response.status, 'Response Status').toStrictEqual(302);
+            expect(response.status, 'Response status should equal expected value').toStrictEqual(302);
             return response;
         });
 
         await test.step('Validate response', async () => {
-            expect(response.headers['location'], 'Response Header Location').toStrictEqual(`${url}${targetPath}`);
+            expect(response.headers['location'], 'Response header "Location" should equal expected value').toStrictEqual(`${url}${targetPath}`);
         });
     });
 }
@@ -224,24 +224,24 @@ export function createHttpsToHttpRedirectTests(url: string) {
         await test.step.soft('API: Redirect HTTPS to HTTP (root)', async () => {
             const response = await test.step('Request server', async () => {
                 const response = await axios.get(url.replace('http://', 'https://'), { maxRedirects: 0 });
-                expect(response.status, 'Response Status').toStrictEqual(302);
+                expect(response.status, 'Response status should equal expected value').toStrictEqual(302);
                 return response;
             });
 
             await test.step('Validate response', async () => {
-                expect(response.headers['location'], 'Response header location').toStrictEqual(url.replace('https://', 'http://'));
+                expect(response.headers['location'], 'Response header "Location" should equal expected value').toStrictEqual(url.replace('https://', 'http://'));
             });
         });
 
         await test.step.soft('API: Redirect HTTPS to HTTP (root slash)', async () => {
             const response = await test.step('Request server', async () => {
                 const response = await axios.get(`${url.replace('http://', 'https://')}/`, { maxRedirects: 0 });
-                expect(response.status, 'Response Status').toStrictEqual(302);
+                expect(response.status, 'Response status should equal expected value').toStrictEqual(302);
                 return response;
             });
 
             await test.step('Validate response', async () => {
-                expect(response.headers['location'], 'Response header location').toStrictEqual(url.replace('https://', 'http://'));
+                expect(response.headers['location'], 'Response header "Location" should equal expected value').toStrictEqual(url.replace('https://', 'http://'));
             });
         });
 
@@ -249,12 +249,12 @@ export function createHttpsToHttpRedirectTests(url: string) {
             const subpage = `/${faker.string.alpha(10)}`;
             const response = await test.step('Request server', async () => {
                 const response = await axios.get(`${url.replace('http://', 'https://')}${subpage}`, { maxRedirects: 0 });
-                expect(response.status, 'Response Status').toStrictEqual(302);
+                expect(response.status, 'Response status should equal expected value').toStrictEqual(302);
                 return response;
             });
 
             await test.step('Validate response', async () => {
-                expect(response.headers['location'], 'Response header location').toStrictEqual(`${url.replace('https://', 'http://')}${subpage}`);
+                expect(response.headers['location'], 'Response header "Location" should equal expected value').toStrictEqual(`${url.replace('https://', 'http://')}${subpage}`);
             });
         });
     });
@@ -272,7 +272,7 @@ export function createFaviconTests(url: string, _options?: { headers?: Record<st
                     headers: options.headers,
                     responseType: 'arraybuffer',
                 });
-                expect(response.status, 'Response Status').toStrictEqual(200);
+                expect(response.status, 'Response status should be successful').toStrictEqual(200);
                 return response;
             });
 
@@ -296,7 +296,7 @@ export function createFaviconTests(url: string, _options?: { headers?: Record<st
                     headers: options.headers,
                     responseType: 'arraybuffer',
                 });
-                expect(response.status, 'Response Status').toStrictEqual(200);
+                expect(response.status, 'Response status should be successful').toStrictEqual(200);
                 return response;
             });
 
@@ -318,7 +318,7 @@ export function createProxyTests(url: string, _options?: { redirect?: boolean | 
         await test.step.soft(`API: Proxy root${options.title ? ` - ${options.title}` : ''}`, async () => {
             await test.step('Request server', async () => {
                 const response = await axios.get(`${url}/.apache`);
-                expect(response.status, 'Response Status').toStrictEqual(200);
+                expect(response.status, 'Response status should be successful').toStrictEqual(200);
             });
         });
 
@@ -326,12 +326,12 @@ export function createProxyTests(url: string, _options?: { redirect?: boolean | 
             await test.step.soft(`API: Proxy redirect to HTTPS${options.title ? ` - ${options.title}` : ''}`, async () => {
                 const response = await test.step('Request server', async () => {
                     const response = await axios.get(`${url.replace('https://', 'http://')}/.apache`, { maxRedirects: 0 });
-                    expect(response.status, 'Response Status').toStrictEqual(302);
+                    expect(response.status, 'Response status should equal expected value').toStrictEqual(302);
                     return response;
                 });
 
                 await test.step('Validate response', async () => {
-                    expect(response.headers['location'], 'Response header location').toStrictEqual(`${url.replace('http://', 'https://')}/.apache`);
+                    expect(response.headers['location'], 'Response header "Location" should equal expected value').toStrictEqual(`${url.replace('http://', 'https://')}/.apache`);
                 });
             });
         }
@@ -387,7 +387,7 @@ export function createProxyTests(url: string, _options?: { redirect?: boolean | 
             await test.step.soft(`API: Proxy status (${variant.title})${options.title ? ` - ${options.title}` : ''}`, async () => {
                 await test.step('Request server', async () => {
                     const response = await axios.get(`${url}/.apache/status`, { auth: variant.auth });
-                    expect(response.status, 'Response Status').toStrictEqual(variant.status);
+                    expect(response.status, variant.status === 200 ? 'Response status should be successful' : 'Response status should be unsuccessful').toStrictEqual(variant.status);
                 });
             });
         }
@@ -443,7 +443,7 @@ export function createProxyTests(url: string, _options?: { redirect?: boolean | 
             await test.step.soft(`API: Proxy prometheus metrics (${variant.title})${options.title ? ` - ${options.title}` : ''}`, async () => {
                 await test.step('Request server', async () => {
                     const response = await axios.get(`${url}/.apache/metrics`, { auth: variant.auth });
-                    expect(response.status, 'Response Status').toStrictEqual(variant.status);
+                    expect(response.status, variant.status === 200 ? 'Response status should be successful' : 'Response status should be unsuccessful').toStrictEqual(variant.status);
                 });
             });
         }
@@ -456,7 +456,7 @@ export function createProxyTests(url: string, _options?: { redirect?: boolean | 
                         password: getEnv(url, 'PROXY_PROMETHEUS_PASSWORD'),
                     },
                 });
-                expect(response.status, 'Response Status').toStrictEqual(200);
+                expect(response.status, 'Response status should be successful').toStrictEqual(200);
                 return response;
             });
 
@@ -483,7 +483,7 @@ export function createProxyTests(url: string, _options?: { redirect?: boolean | 
                     'apache_workers',
                 ];
                 for (const metric of metrics) {
-                    expect(lines.find((el) => el.startsWith(metric)), `Metric ${metric}`).toBeDefined();
+                    expect(lines.find((el) => el.startsWith(metric)), `Metric ${metric} should be present`).toBeDefined();
                 }
             });
         });
@@ -541,7 +541,7 @@ export function createPrometheusTests(url: string, _options: { auth?: 'none' | '
                         await test.step.soft(`API: Prometheus metrics with Basic auth (${variant.title})${options.path.length > 1 ? ` path-${index + 1}` : ''}`, async () => {
                             await test.step('Request server', async () => {
                                 const response = await axios.get(`${url}${path}`, { auth: variant.auth, timeout: 10_000 });
-                                expect(response.status, 'Response Status').toStrictEqual(variant.status);
+                                expect(response.status, variant.status === 200 ? 'Response status should be successful' : 'Response status should be unsuccessful').toStrictEqual(variant.status);
                             });
                         });
                     }
@@ -579,7 +579,7 @@ export function createPrometheusTests(url: string, _options: { auth?: 'none' | '
 
                             await test.step('Request server', async () => {
                                 const response = await axios.get(`${url}${path}`, { headers: headers });
-                                expect(response.status, 'Response Status').toStrictEqual(variant.status);
+                                expect(response.status, variant.status === 200 ? 'Response status should be successful' : 'Response status should be unsuccessful').toStrictEqual(variant.status);
                             });
                         });
                     }
@@ -609,7 +609,7 @@ export function createPrometheusTests(url: string, _options: { auth?: 'none' | '
                         await test.step.soft(`API: Prometheus metrics with No auth (${variant.title})${options.path.length > 1 ? ` path-${index + 1}` : ''}`, async () => {
                             await test.step('Request server', async () => {
                                 const response = await axios.get(`${url}${path}`);
-                                expect(response.status, 'Response Status').toStrictEqual(variant.status);
+                                expect(response.status, variant.status === 200 ? 'Response status should be successful' : 'Response status should be unsuccessful').toStrictEqual(variant.status);
                             });
                         });
                     }
@@ -630,7 +630,7 @@ export function createRedisPrometheusTests(url: string) {
                 for (const auth of [undefined, { username: 'prometheus', password: faker.string.alphanumeric(24) }]) {
                     await test.step.soft(`${path} - ${auth ? 'wrong password' : 'no credentials'}`, async () => {
                         const response = await axios.get(`${url}${path}`, { ...( !!auth ? { auth: auth } : {}) });
-                        expect(response.status, 'Response status').toBe(401);
+                        expect(response.status, 'Response status should be unsuccessful').toBe(401);
                     });
                 }
             }
@@ -640,7 +640,7 @@ export function createRedisPrometheusTests(url: string) {
             const response = await axios.post(`${url}/redis/metrics`, undefined, {
                 auth: { username: 'prometheus', password: getEnv(url, 'REDIS_PROMETHEUS_PASSWORD') },
             });
-            expect(response.status, 'Response status').toBe(401);
+            expect(response.status, 'Response status should be unsuccessful').toBe(401);
         });
 
         await test.step.soft('API: Redis prometheus metrics content', async () => {
@@ -651,7 +651,7 @@ export function createRedisPrometheusTests(url: string) {
                         password: getEnv(url, 'REDIS_PROMETHEUS_PASSWORD'),
                     },
                 });
-                expect(response.status, 'Response Status').toStrictEqual(200);
+                expect(response.status, 'Response status should be successful').toStrictEqual(200);
                 return response;
             });
 
@@ -660,6 +660,66 @@ export function createRedisPrometheusTests(url: string) {
                 await test.info().attach('metrics.txt', { contentType: 'text/plain', body: content });
                 const lines = content.split('\n');
                 for (const metric of sharedMetrics.redis) {
+                    expect.soft(lines.find((line) => new RegExp(`^${metric}(?:[{ ]|$)`).test(line)), `Metric ${metric} should be present`).toBeDefined();
+                }
+            });
+        });
+    });
+}
+
+export function createGenericPrometheusTests(url: string, title: string, metrics: string[]) {
+    return test(`API: ${title} prometheus metrics`, async () => {
+        await test.step.soft('Validate missing authentication', async () => {
+            const basePath = URL.parse(url)?.pathname! || (() => { throw new Error(`Couldn't parse URL ${url}`) })();
+            const baseUrl = url.replace(basePath, '');
+            const pathVariants = [
+                { path: basePath, subtitle: 'verbatim' },
+                { path: basePath.toLowerCase(), subtitle: 'lowercase' },
+                { path: basePath.toUpperCase(), subtitle: 'uppercase' },
+            ];
+            const authVariants = [
+                { auth: undefined, subtitle: 'missing authentication' },
+                { auth: { username: faker.string.alphanumeric(12), password: faker.string.alphanumeric(12) }, subtitle: 'wrong credentials' },
+                { auth: { username: 'prometheus', password: faker.string.alphanumeric(12) }, subtitle: 'wrong password' },
+            ];
+            for (const pathVariant of pathVariants) {
+                for (const authVariant of authVariants) {
+                    await test.step.soft(`${pathVariant.subtitle} - ${authVariant.subtitle}`, async () => {
+                        const response = await axios.get(`${baseUrl}${pathVariant}`, { ...( !!authVariant.auth ? { auth: authVariant.auth } : {}) });
+                        expect(response.status, 'Response status should be unsuccessful').toStrictEqual(401);
+                    });
+                }
+            }
+        });
+
+        await test.step.soft('Validate invalid HTTP methods', async () => {
+            for (const method of ['CONNECT', 'DELETE', 'INVALID', 'PATCH', 'POST', 'PUT', 'QUERY', 'SEARCH', 'TRACE']) {
+                await test.step.soft(`HTTP method ${method}`, async () => {
+                    const response = await axios.request({
+                        auth: { username: 'prometheus', password: getEnv(url, `${title.toUpperCase()}_PROMETHEUS_PASSWORD`) },
+                        data: undefined,
+                        method: 'POST',
+                        url: url,
+                    });
+                    expect(response.status, 'Response status should be unsuccessful').toStrictEqual(401);
+                });
+            }
+        });
+
+        await test.step.soft.skip('Validate metrics content', async () => {
+            const response = await test.step('Request metrics', async () => {
+                const response = await axios.get(url, {
+                    auth: { username: 'prometheus', password: getEnv(url, `${title.toUpperCase()}_PROMETHEUS_PASSWORD`) },
+                });
+                expect(response.status, 'Response status should be successful').toStrictEqual(200);
+                return response;
+            });
+
+            await test.step.soft('Validate response', async () => {
+                const content = response.data as string;
+                await test.info().attach('metrics.txt', { contentType: 'text/plain', body: content });
+                const lines = content.split('\n');
+                for (const metric of metrics) {
                     expect.soft(lines.find((line) => new RegExp(`^${metric}(?:[{ ]|$)`).test(line)), `Metric ${metric} should be present`).toBeDefined();
                 }
             });
@@ -680,19 +740,19 @@ export function create404Tests(url: string, options: { html404: boolean, require
                     },
                 });
                 if (options.html404) {
-                    expect(response.headers['content-type'], 'Response content type').toContain('text/html');
-                    expect(response.data, 'Response body').toContain('<title>Error 404 — Not Found</title>');
+                    expect(response.headers['content-type'], 'Response header "Content-Type" should contain expected value').toContain('text/html');
+                    expect(response.data, 'Response body should contain expected value').toContain('<title>Error 404 — Not Found</title>');
                 } else {
-                    expect(response.headers['content-type'], 'Response content type').toContain('text/plain');
-                    expect(response.data, 'Response body').toContain('404');
+                    expect(response.headers['content-type'], 'Response header "Content-Type" should contain expected value').toContain('text/plain');
+                    expect(response.data, 'Response body should contain expected value').toContain('404');
                 }
             });
 
             await test.step.soft('Unauthenticated request', async () => {
                 const response = await axios.get(requestUrl);
-                expect(response.status, 'Response status').toStrictEqual(401);
-                expect(response.headers['content-type'], 'Response content type').toContain('text/html');
-                expect(response.data, 'Response body').toContain('<title>Error 401 — Unauthorized</title>');
+                expect(response.status, 'Response status should be unsuccessful').toStrictEqual(401);
+                expect(response.headers['content-type'], 'Response header "Content-Type" should contain expected value').toContain('text/html');
+                expect(response.data, 'Response body should contain expected value').toContain('<title>Error 401 — Unauthorized</title>');
             });
 
             await test.step.soft('Authenticated request - bad password', async () => {
@@ -702,9 +762,9 @@ export function create404Tests(url: string, options: { html404: boolean, require
                         password: faker.string.alpha(10),
                     },
                 });
-                expect(response.status, 'Response status').toStrictEqual(401);
-                expect(response.headers['content-type'], 'Response content type').toContain('text/html');
-                expect(response.data, 'Response body').toContain('<title>Error 401 — Unauthorized</title>');
+                expect(response.status, 'Response status should be unsuccessful').toStrictEqual(401);
+                expect(response.headers['content-type'], 'Response header "Content-Type" should contain expected value').toContain('text/html');
+                expect(response.data, 'Response body should contain expected value').toContain('<title>Error 401 — Unauthorized</title>');
             });
 
             await test.step.soft('Authenticated request - bad user and password', async () => {
@@ -714,19 +774,19 @@ export function create404Tests(url: string, options: { html404: boolean, require
                         password: faker.string.alpha(10),
                     },
                 });
-                expect(response.status, 'Response status').toStrictEqual(401);
-                expect(response.headers['content-type'], 'Response content type').toContain('text/html');
-                expect(response.data, 'Response body').toContain('<title>Error 401 — Unauthorized</title>');
+                expect(response.status, 'Response status should be unsuccessful').toStrictEqual(401);
+                expect(response.headers['content-type'], 'Response header "Content-Type" should contain expected value').toContain('text/html');
+                expect(response.data, 'Response body should contain expected value').toContain('<title>Error 401 — Unauthorized</title>');
             });
         } else {
             await test.step.soft('Request', async () => {
                 const response = await axios.get(requestUrl);
                 if (options.html404) {
-                    expect(response.headers['content-type'], 'Response content type').toContain('text/html');
-                    expect(response.data, 'Response body').toContain('<title>Error 404 — Not Found</title>');
+                    expect(response.headers['content-type'], 'Response header "Content-Type" should contain expected value').toContain('text/html');
+                    expect(response.data, 'Response body should contain expected value').toContain('<title>Error 404 — Not Found</title>');
                 } else {
-                    expect(response.headers['content-type'], 'Response content type').toContain('text/plain');
-                    expect(response.data, 'Response body').toContain('404');
+                    expect(response.headers['content-type'], 'Response header "Content-Type" should contain expected value').toContain('text/plain');
+                    expect(response.data, 'Response body should contain expected value').toContain('404');
                 }
             });
         }

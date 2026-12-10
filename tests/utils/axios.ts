@@ -240,7 +240,7 @@ export function createAxios(axiosConfig?: CreateAxiosDefaults | undefined): Axio
                     },
                 });
 
-                Log.error(`Axios request failed: ${error.message?.replaceAll(/^/gm, '- ')}\n- ${error.stack?.replaceAll(/^/gm, '- ')}\n- Started: ${startedDate?.toISOString()}\n- Ended: ${endedDate.toISOString()}\n- Total time: ${formatDuration(totalTime)}\n- Request URL: ${URL.parse(request.url ?? '', request.baseURL ?? '')}\n- Response Status: ${error.response?.status}`);
+                Log.error(`Axios request failed: ${error.message?.replaceAll(/^/gm, '- ')}\n- ${error.stack?.replaceAll(/^/gm, '- ')}\n- Started: ${startedDate?.toISOString()}\n- Ended: ${endedDate.toISOString()}\n- Total time: ${formatDuration(totalTime)}\n- Request URL: ${URL.parse(request.url ?? '', request.baseURL ?? '')}\n- Response status: ${error.response?.status}`);
             } else if (_error instanceof Error) {
                 const error = _error as Error;
                 Log.error(`Axios request failed: ${error.message}\n${error.stack}`);

@@ -8,8 +8,8 @@ import (
 )
 
 func run() error {
-	// exec '/nodejs/bin/node' '/homelab/dist/main.js'
-	return process.Exec("/nodejs/bin/node", "/homelab/dist/main.js")
+	// exec nginx -e stderr -g 'daemon off;'
+	return process.Exec("nginx", "-e", "stderr", "-g", "daemon off;")
 }
 
 func main() {

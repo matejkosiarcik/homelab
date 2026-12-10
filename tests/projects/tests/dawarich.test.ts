@@ -34,10 +34,10 @@ test.describe(app.title, () => {
                         headers: key ? { Authorization: `Bearer ${key}` } : {},
                         params: { start_at: '1970-01-01', end_at: '1970-01-02', per_page: 1 },
                     });
-                    expect(response.status, 'Response status').toBe(variant.status);
+                    expect(response.status, variant.status === 200 ? 'Response status should be successful' : 'Response status should be unsuccessful').toBe(variant.status);
                     if (variant.status === 200) {
                         expect(Array.isArray(response.data), 'Response body should be an array of points').toBeTruthy();
-                        expect(response.data, 'Response body should be an empty array').toStrictEqual([]);
+                        expect(response.data, 'Response body should equal expected value').toStrictEqual([]);
                     }
                 });
             }
@@ -64,7 +64,7 @@ test.describe(app.title, () => {
 
                     await test.step('Validate successful login', async () => {
                         await page.waitForURL(`${instance.url}/map/v2`);
-                        await expect(page.locator('#maps-maplibre-container')).toBeVisible();
+                        await expect(page.locator('#maps-maplibre-container'), 'Map should be visible').toBeVisible();
                     });
                 });
             }
@@ -91,7 +91,7 @@ test.describe(app.title, () => {
                     });
 
                     await test.step('Validate unsuccessful login', async () => {
-                        await expect(page.locator('#flash-messages')).toContainText('Invalid email or password.');
+                        await expect(page.locator('#flash-messages'), 'Flash message should contain the invalid credentials message').toContainText('Invalid email or password.');
                         await expect(page, 'URL Should not change').toHaveURL(`${instance.url}/users/sign_in`);
                     });
                 });
@@ -105,7 +105,7 @@ test.describe(app.title, () => {
                             password: getEnv(instance.url, 'PROMETHEUS_PASSWORD'),
                         },
                     });
-                    expect(response.status, 'Response Status').toStrictEqual(200);
+                    expect(response.status, 'Response status should be successful').toStrictEqual(200);
                     return response;
                 });
 

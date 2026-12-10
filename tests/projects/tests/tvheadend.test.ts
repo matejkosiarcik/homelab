@@ -33,15 +33,15 @@ test.describe.skip(app.title, () => {
             test('API: Info', async () => {
                 const response = await test.step('Request server', async () => {
                     const response = await axios.get(`${instance.url}/api/serverinfo`);
-                    expect(response.status, 'Response Status').toStrictEqual(200);
+                    expect(response.status, 'Response status should be successful').toStrictEqual(200);
                     return response;
                 });
 
                 await test.step('Validate response', async () => {
                     const body = response.data as TvheadendServerInfoResponse;
                     expect(body.api_version, 'API Version').toBeGreaterThan(0);
-                    expect(body.sw_version, 'SW Version').toMatch(/.+/);
-                    expect(body.name, 'Name').toMatch(/.+/);
+                    expect(body.sw_version, 'SW Version should match expected value').toMatch(/.+/);
+                    expect(body.name, 'Name should match expected value').toMatch(/.+/);
                     expect(body.capabilities, 'Capabilities').not.toHaveLength(0);
                 });
             });
@@ -53,7 +53,7 @@ test.describe.skip(app.title, () => {
 
                 await test.step('Validate login prompt is visible', async () => {
                     await page.waitForURL(`${instance.url}/extjs.html`);
-                    await expect(page.locator('.x-tab-panel-header .x-tab-extra-comp:has-text("(login)")')).toBeVisible({ timeout: 10_000 });
+                    await expect(page.locator('.x-tab-panel-header .x-tab-extra-comp:has-text("(login)")'), 'Login indicator should be visible').toBeVisible({ timeout: 10_000 });
                 });
             });
 
@@ -75,7 +75,7 @@ test.describe.skip(app.title, () => {
                     await test.step('Open application', async () => {
                         await page.goto(instance.url);
                         await page.waitForURL(`${instance.url}/extjs.html`);
-                        await expect(page.locator('.x-tab-panel-header .x-tab-extra-comp:has-text("(login)")')).toBeVisible({ timeout: 10_000 });
+                        await expect(page.locator('.x-tab-panel-header .x-tab-extra-comp:has-text("(login)")'), 'Login indicator should be visible').toBeVisible({ timeout: 10_000 });
                     });
 
                     await test.step('Open user session', async () => {
@@ -83,7 +83,7 @@ test.describe.skip(app.title, () => {
                     });
 
                     await test.step('Validate user session is active', async () => {
-                        await expect(page.locator(`.x-tab-panel-header .x-tab-strip-text:has-text("Logged in as ${user.username}")`)).toBeVisible({ timeout: 10_000 });
+                        await expect(page.locator(`.x-tab-panel-header .x-tab-strip-text:has-text("Logged in as ${user.username}")`), 'Logged-in user indicator should be visible').toBeVisible({ timeout: 10_000 });
                     });
                 });
             }
@@ -104,12 +104,12 @@ test.describe.skip(app.title, () => {
                     await test.step('Attempt open with invalid credentials', async () => {
                         await page.goto(instance.url);
                         await page.waitForURL(`${instance.url}/extjs.html`);
-                        await expect(page.locator('.x-tab-panel-header .x-tab-extra-comp:has-text("(login)")')).toBeVisible({ timeout: 10_000 });
+                        await expect(page.locator('.x-tab-panel-header .x-tab-extra-comp:has-text("(login)")'), 'Login indicator should be visible').toBeVisible({ timeout: 10_000 });
                         await page.locator('.x-tab-panel-header .x-tab-extra-comp:has-text("(login)")').click({ noWaitAfter: true, timeout: 5000 });
                     });
 
                     await test.step('Validate access is denied', async () => {
-                        await expect(page.locator('body h1:has-text("403 Forbidden")')).toBeVisible();
+                        await expect(page.locator('body h1:has-text("403 Forbidden")'), 'Forbidden message should be visible').toBeVisible();
                     });
                 });
             }

@@ -17,35 +17,107 @@ RUN sh '/workdir/create-user.sh' && \
     pwconv && \
     passwd --lock homelab
 
-### BusyBox, empty directory, and empty file ###
-
-FROM busybox:1.38.0-uclibc@sha256:b2e35951f72501f6a99f1bf45bcfe6d4795be08c518c2f97d0ed2fe776958a3b AS busybox_source
-USER root
-WORKDIR /workdir
-RUN mkdir -p '/output/bin' && \
-    cp -a '/bin/busybox' '/output/bin/' && \
-    find '/output/bin' -type f -exec chmod 0111 {} \;
-
-FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS busybox
-USER root
-WORKDIR /workdir
-RUN apk add --no-cache --no-progress file binutils
-COPY --from=busybox_source /output/bin/ /output/bin/
-COPY ./docker-images/.shared/build-utils/validate-executable.sh /workdir/
-RUN find '/output/bin' -type f \( -exec sh '/workdir/validate-executable.sh' {} \; -o -exec false {} + \)
+### Empty directory ###
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_dir
 USER root
 WORKDIR /workdir
 RUN mkdir -p '/output/empty.d'
 
-FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_file
+### Build config ###
+
+FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS gitconfig
 USER root
 WORKDIR /workdir
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_gitconfig_aptcache \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_gitconfig_aptlibcache \
+    apt-get update -qq && \
+    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
+        ca-certificates curl >'/dev/null' && \
+    rm -rf /var/lib/apt/lists/* && \
+    printf '' >'/root/.gitconfig'
+# TODO: Re-enable cache below
+# COPY ./docker-images/.shared/anticache.txt /workdir/
+# RUN printf '' >/root/.gitconfig && \
+#     { curl --fail --silent 'https://gitcache-github.matejhome.com' || exit 0; } && \
+#     git config --global 'url.https://gitcache-github.matejhome.com/.insteadOf' 'https://github.com/'
 RUN mkdir -p '/output' && \
-    touch '/output/empty.txt'
+    cp -a '/root/.gitconfig' '/output/.gitconfig'
 
-### Build config ###
+FROM --platform=$BUILDPLATFORM python:3.15.2-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e AS gitman
+USER root
+WORKDIR /workdir
+COPY ./docker-images/.shared/dependencies/gitman/requirements.txt /workdir/
+ENV PIP_DISABLE_PIP_VERSION_CHECK="1" \
+    PIP_ROOT_USER_ACTION="ignore" \
+    PYTHONDONTWRITEBYTECODE="1"
+RUN --mount=type=cache,target=/root/.cache/pip,sharing=shared,id=homelab_python_pipcache \
+    python3 -m pip install --quiet --no-compile --require-hashes --requirement './requirements.txt' --target '/output/python-vendor'
+
+### Nginx ###
+
+FROM --platform=$BUILDPLATFORM python:3.15.2-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e AS nginx_gitman
+USER root
+WORKDIR /workdir
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_nginx_gitman_aptcache \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_nginx_gitman_aptlibcache \
+    apt-get update -qq && \
+    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
+        git retry >'/dev/null' && \
+    rm -rf /var/lib/apt/lists/*
+COPY --from=gitman /output/python-vendor/ /workdir/python-vendor/
+ENV GITMAN_CACHE="/root/.gitcache" \
+    PATH="/workdir/python-vendor/bin:${PATH}" \
+    PYTHONPATH="/workdir/python-vendor"
+COPY ./docker-images/file-server/app/nginx/gitman.yml /workdir/
+COPY --from=gitconfig /output/.gitconfig /root/
+RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_gitcache \
+    retry --times=3 -- gitman install --quiet --fetch
+WORKDIR /workdir/gitman-repositories/nginx
+RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_gitcache \
+    if [ "$(git rev-parse --is-shallow-repository)" = 'true' ]; then \
+        retry --times=3 -- git fetch --unshallow --tags origin; \
+    else \
+        retry --times=3 -- git fetch --tags origin; \
+    fi && \
+    tag="$(git tag --merged HEAD --list 'release-*' | grep -E '^release-[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)" && \
+    test -n "${tag}" && \
+    git checkout --detach "${tag}" && \
+    rm -rf '/workdir/gitman-repositories/nginx/.git' && \
+    mkdir -p '/output' && \
+    mv '/workdir/gitman-repositories/nginx' '/output/nginx'
+
+FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS nginx_build
+USER root
+WORKDIR /workdir/nginx
+RUN apk add --no-cache \
+        binutils build-base file linux-headers pcre2-dev pcre2-static zlib-dev zlib-static
+COPY --from=nginx_gitman /output/nginx/ /workdir/nginx/
+RUN sh './auto/configure' \
+        --prefix=/etc/nginx \
+        --conf-path=/etc/nginx/nginx.conf \
+        --sbin-path=/usr/sbin/nginx \
+        --pid-path=/tmp/nginx.pid \
+        --lock-path=/tmp/nginx.lock \
+        --error-log-path=/dev/stderr \
+        --http-log-path=/dev/stdout \
+        --http-client-body-temp-path=/tmp/client_temp \
+        --http-proxy-temp-path=/tmp/proxy_temp \
+        --http-fastcgi-temp-path=/tmp/fastcgi_temp \
+        --http-uwsgi-temp-path=/tmp/uwsgi_temp \
+        --http-scgi-temp-path=/tmp/scgi_temp \
+        --without-http_autoindex_module \
+        --without-http_ssi_module \
+        --without-http_memcached_module \
+        --with-cc-opt='-Os -fPIE -fstack-protector-strong -D_FORTIFY_SOURCE=2 -ffunction-sections -fdata-sections' \
+        --with-ld-opt='-static-pie -Wl,-z,relro,-z,now,-z,noexecstack,--gc-sections' && \
+    make -j"$(nproc)" && \
+    mkdir -p '/output/usr/sbin' && \
+    cp 'objs/nginx' '/output/usr/sbin/nginx' && \
+    strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/output/usr/sbin/nginx' && \
+    chmod 0111 '/output/usr/sbin/nginx'
+COPY ./docker-images/.shared/build-utils/validate-executable.sh /workdir/
+RUN sh '/workdir/validate-executable.sh' '/output/usr/sbin/nginx' --pie
 
 FROM node:26.15.0-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818 AS npmconfig
 USER root
@@ -106,7 +178,7 @@ RUN --mount=type=cache,target=/root/.npm,sharing=shared,id=homelab_nodejs_npmcac
         true; done && \
         rm --recursive --force "${tmpdir}" && \
     true; fi
-COPY ./docker-images/file-server/app/errors/eleventy.config.js ./docker-images/file-server/app/errors/postcss.config.js ./docker-images/file-server/app/errors/terser.json ./docker-images/file-server/app/errors/vite.config.ts ./docker-images/file-server/app/errors/tsconfig.json /workdir/
+COPY ./docker-images/file-server/app/errors/eleventy.config.js ./docker-images/file-server/app/errors/generate-mime-types.js ./docker-images/file-server/app/errors/postcss.config.js ./docker-images/file-server/app/errors/terser.json ./docker-images/file-server/app/errors/vite.config.ts ./docker-images/file-server/app/errors/tsconfig.json /workdir/
 COPY ./docker-images/file-server/app/errors/src/ /workdir/src/
 COPY ./docker-images/.shared/html-errors/_includes/ /workdir/src/_includes/
 RUN if [ "$(uname -m)" = 'x86_64' ] && ! grep --quiet --word-regexp 'avx2' '/proc/cpuinfo'; then \
@@ -114,6 +186,8 @@ RUN if [ "$(uname -m)" = 'x86_64' ] && ! grep --quiet --word-regexp 'avx2' '/pro
     true; else \
         npm run build && \
     true; fi && \
+    mkdir -p '/output' && \
+    node './generate-mime-types.js' >'/output/mime.types' && \
     npx modclean --patterns default:safe --run --error-halt && \
     npx node-prune && \
     npm prune --production && \
@@ -163,23 +237,6 @@ RUN apk add --no-cache tzdata && \
 
 ### App ###
 
-FROM node:26.15.0-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818 AS nodejs_build
-USER root
-WORKDIR /workdir
-COPY ./docker-images/file-server/app/package-lock.json ./docker-images/file-server/app/package.json /workdir/
-COPY --from=npmconfig /output/.npmrc /root/
-RUN --mount=type=cache,target=/root/.npm,sharing=shared,id=homelab_nodejs_npmcache \
-    NODE_OPTIONS=--dns-result-order=ipv4first npm ci --no-audit --no-fund --no-progress --no-save --loglevel=error --prefer-offline
-COPY ./docker-images/file-server/app/tsconfig.json /workdir/
-COPY ./docker-images/file-server/app/src/ /workdir/src/
-RUN npm run build && \
-    npx modclean --patterns default:safe --run --error-halt && \
-    npx node-prune && \
-    npm prune --production
-COPY --from=errors_build /output/404/index.html /workdir/dist/404.html
-RUN mkdir -p '/output' && \
-    cp -a '/workdir/package.json' '/workdir/node_modules' '/workdir/dist' '/output/'
-
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS copy_paths
 USER root
 WORKDIR /workdir
@@ -224,11 +281,8 @@ COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /etc/
 COPY --from=user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /etc/
 COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/
-COPY --from=nodejs_build --chown=homelab:homelab --chmod=0444 /output/package.json /homelab/
-COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/node_modules/
-COPY --from=nodejs_build --chown=homelab:homelab /output/node_modules/ /homelab/node_modules/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/dist/
-COPY --from=nodejs_build --chown=homelab:homelab /output/dist/ /homelab/dist/
+COPY --from=errors_build --chown=homelab:homelab --chmod=0444 /output/404/index.html /homelab/dist/404.html
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/www/
 COPY --from=copy_paths --chown=homelab:homelab /output/www/ /homelab/www/
 COPY --from=entrypoint_build --chown=homelab:homelab --chmod=0100 /output/entrypoint /homelab/
@@ -243,27 +297,30 @@ COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/etc/
 COPY --from=user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /output/etc/
 COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /output/etc/
 COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/home/
+COPY --from=empty_dir --chown=0:0 --chmod=1777 /output/empty.d/ /output/tmp/
 COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/share/zoneinfo/
 COPY --from=package_tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr/share/zoneinfo/
 COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/bin/
 COPY --from=healthcheck_build --chown=0:0 --chmod=0111 /output/healthcheck /output/usr/bin/
+COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/etc/nginx/
+COPY --from=errors_build --chown=0:0 --chmod=0444 /output/mime.types /output/etc/nginx/
+COPY --chown=0:0 --chmod=0444 ./docker-images/file-server/app/nginx/nginx.conf /output/etc/nginx/
+COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/sbin/
+COPY --from=nginx_build --chown=0:0 --chmod=0111 /output/usr/sbin/nginx /output/usr/sbin/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/home/homelab/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 
 ### Final ###
 
-FROM gcr.io/distroless/nodejs26-debian13:latest@sha256:a307edfda334371b461bf80568737212ebe54ce19db8d52a258b97b89d9350ed AS final
+FROM scratch AS final
 USER root
-RUN --mount=type=bind,from=busybox,source=/output/bin/busybox,target=/tmp/busybox,readonly \
-    ["/tmp/busybox", "rm", "-rf", "/usr/share/zoneinfo"]
 COPY --from=prefinal /output/ /
 WORKDIR /homelab
 ENV HOME="/home/homelab" \
     HOMELAB_CONTAINER_NAME="file-server" \
     HOMELAB_CONTAINER_VARIANT="default" \
-    NODE_OPTIONS="--dns-result-order=ipv4first" \
-    PATH="/nodejs/bin:/usr/bin:/bin:${PATH}" \
+    PATH="/usr/sbin:/usr/bin:/bin" \
     TZ="UTC"
 ARG HOMELAB_APP_FULLNAME="placeholder" \
     HOMELAB_APP_SHORTNAME="placeholder" \

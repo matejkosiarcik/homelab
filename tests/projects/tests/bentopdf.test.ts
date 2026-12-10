@@ -25,8 +25,8 @@ test.describe(app.title, () => {
                 await test.step.soft('Cross-origin isolation headers', async () => {
                     const response = await axios.get(instance.url);
                     expect(response.status, 'Response status should be successful').toStrictEqual(200);
-                    expect(response.headers['cross-origin-opener-policy']).toStrictEqual('same-origin');
-                    expect(response.headers['cross-origin-embedder-policy']).toMatch(/^(require-corp|credentialless)$/);
+                    expect(response.headers['cross-origin-opener-policy'], 'Response header "Cross-Origin-Opener-Policy" should equal expected value').toStrictEqual('same-origin');
+                    expect(response.headers['cross-origin-embedder-policy'], 'Response header "Cross-Origin-Embedder-Policy" should match expected value').toMatch(/^(require-corp|credentialless)$/);
                 });
             });
 
@@ -42,7 +42,7 @@ test.describe(app.title, () => {
                 const originalResponse = await test.step.soft('Identity', async () => {
                     const response = await request('identity');
                     expect(response.status, 'Response status should be successful').toStrictEqual(200);
-                    expect(response.headers['content-encoding'], 'Response header "content-encoding" should be undefined').toBeUndefined();
+                    expect(response.headers['content-encoding'], 'Response header "Content-Encoding" should not be present').toBeUndefined();
                     expect(response.data, 'Response data should be non-empty').toBeTruthy();
                     return response;
                 });
@@ -55,19 +55,19 @@ test.describe(app.title, () => {
                     await test.step.soft(`Encoding ${encoding}`, async () => {
                         const response = await request(encoding);
                         expect(response.status, 'Response status should be successful').toStrictEqual(200);
-                        expect(response.headers['content-encoding'], 'Response header "content-encoding" should match expected value').toStrictEqual(encoding);
-                        expect(response.headers['vary'], 'Response header "vary" should match expected value').toMatch(/accept-encoding/i);
+                        expect(response.headers['content-encoding'], 'Response header "Content-Encoding" should equal expected value').toStrictEqual(encoding);
+                        expect(response.headers['vary'], 'Response header "Vary" should match expected value').toMatch(/accept-encoding/i);
                         expect(decompress(response.data), 'Decompressed data should be non-empty').toBeTruthy();
-                        expect(decompress(response.data), 'Decompressed data should be equal to original data').toStrictEqual(originalResponse?.data);
+                        expect(decompress(response.data), 'Decompressed data should equal expected value').toStrictEqual(originalResponse?.data);
                     });
                 }
 
                 await test.step.soft('Fallback encoding', async () => {
                     const response = await request('zstd;q=0, gzip');
                     expect(response.status, 'Response status should be successful').toStrictEqual(200);
-                    expect(response.headers['content-encoding'], 'Response header "content-encoding" should match expected value').toStrictEqual('gzip');
+                    expect(response.headers['content-encoding'], 'Response header "Content-Encoding" should equal expected value').toStrictEqual('gzip');
                     expect(gunzipSync(response.data), 'Decompressed data should be non-empty').toBeTruthy();
-                    expect(gunzipSync(response.data), 'Decompressed data should be equal to original data').toStrictEqual(originalResponse?.data);
+                    expect(gunzipSync(response.data), 'Decompressed data should equal expected value').toStrictEqual(originalResponse?.data);
                 });
             });
 
@@ -77,14 +77,14 @@ test.describe(app.title, () => {
                 });
 
                 await test.step('Validate application opened successfully', async () => {
-                    await expect(page.locator('#tool-grid').locator('a').first()).toBeVisible({ timeout: 15000 });
-                    expect(await page.evaluate(() => crossOriginIsolated)).toBe(true);
+                    await expect(page.locator('#tool-grid').locator('a').first(), 'PDF tool link should be visible').toBeVisible({ timeout: 15000 });
+                    expect(await page.evaluate(() => crossOriginIsolated), 'Page should be cross-origin isolated').toBe(true);
                 });
             });
 
             test('UI: Open PDF merge tool', async ({ page }) => {
                 await page.goto(`${instance.url}/merge-pdf`);
-                await expect(page.locator('#tool-uploader')).toBeVisible();
+                await expect(page.locator('#tool-uploader'), 'Tool uploader should be visible').toBeVisible();
             });
         });
     }

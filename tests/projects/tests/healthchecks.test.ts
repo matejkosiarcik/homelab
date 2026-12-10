@@ -57,7 +57,7 @@ test.describe(app.title, () => {
                             Authorization: `Bearer ${getEnv(instance.url, 'API_KEY_READONLY')}`,
                         },
                     });
-                    expect(response.status, 'Response Status').toStrictEqual(200);
+                    expect(response.status, 'Response status should be successful').toStrictEqual(200);
                     return response;
                 });
 
@@ -82,12 +82,12 @@ test.describe(app.title, () => {
             test('API: Status endpoint', async () => {
                 const response = await test.step('Request server', async () => {
                     const response = await axios.get(`${instance.url}/api/v3/status`);
-                    expect(response.status, 'Response Status').toStrictEqual(200);
+                    expect(response.status, 'Response status should be successful').toStrictEqual(200);
                     return response;
                 });
 
                 await test.step('Validate response', async () => {
-                    expect(response.data, 'Response body').toStrictEqual('OK');
+                    expect(response.data, 'Response body should equal expected value').toStrictEqual('OK');
                 });
             });
 
@@ -121,7 +121,7 @@ test.describe(app.title, () => {
                     }
                     await test.step('Request server', async () => {
                         const response = await axios.get(`${instance.url}/api/v3/checks`, { headers: headers });
-                        expect(response.status, 'Response Status').toStrictEqual(variant.status);
+                        expect(response.status, variant.status === 200 ? 'Response status should be successful' : 'Response status should be unsuccessful').toStrictEqual(variant.status);
                     });
                 });
 
@@ -132,7 +132,7 @@ test.describe(app.title, () => {
                     }
                     await test.step('Request server', async () => {
                         const response = await axios.get(`${instance.url}/api/v3/badges`, { headers: headers });
-                        expect(response.status, 'Response Status').toStrictEqual(variant.status);
+                        expect(response.status, variant.status === 200 ? 'Response status should be successful' : 'Response status should be unsuccessful').toStrictEqual(variant.status);
                     });
                 });
 
@@ -144,7 +144,7 @@ test.describe(app.title, () => {
                     }
                     await test.step('Request server', async () => {
                         const response = await axios.get(`${instance.url}/api/v3/channels`, { headers: headers });
-                        expect(response.status, 'Response Status').toStrictEqual(variant.status);
+                        expect(response.status, variant.status === 200 ? 'Response status should be successful' : 'Response status should be unsuccessful').toStrictEqual(variant.status);
                     });
                 });
             }
@@ -169,7 +169,7 @@ test.describe(app.title, () => {
 
                     await test.step('Validate successful login', async () => {
                         await page.waitForURL(/\/projects\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/checks\/?$/);
-                        await expect(page.locator('table#checks-table .checks-row').first()).toBeVisible();
+                        await expect(page.locator('table#checks-table .checks-row').first(), 'Checks table row should be visible').toBeVisible();
                     });
                 });
             }
@@ -199,7 +199,7 @@ test.describe(app.title, () => {
 
                     await test.step('Validate unsuccessful login', async () => {
                         await page.waitForURL(/\/accounts\/login\/?$/);
-                        await expect(page.locator('.text-danger:has-text("Incorrect email or password.")')).toBeVisible();
+                        await expect(page.locator('.text-danger:has-text("Incorrect email or password.")'), 'Invalid credentials message should be visible').toBeVisible();
                         await expect(page, 'URL should not change').toHaveURL(originalUrl);
                     });
                 });

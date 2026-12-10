@@ -26,12 +26,12 @@ test.describe.skip(app.title, () => {
                 test('API: Health endpoint', async () => {
                     const response = await test.step('Request server', async () => {
                         const response = await axios.get(`${instance.url}/alive`);
-                        expect(response.status, 'Response Status').toStrictEqual(200);
+                        expect(response.status, 'Response status should be successful').toStrictEqual(200);
                         return response;
                     });
 
                     await test.step('Validate response', async () => {
-                        expect(response.data, 'Response should be valid datetime').toMatch(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d+Z/);
+                        expect(response.data, 'Response datetime should match expected value').toMatch(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d+Z/);
                     });
                 });
             });
@@ -88,7 +88,7 @@ test.describe.skip(app.title, () => {
                     });
 
                     await test.step('Validate unsuccessful login', async () => {
-                        await expect(page.locator('bit-error:has-text("Invalid master password")')).toBeVisible();
+                        await expect(page.locator('bit-error:has-text("Invalid master password")'), 'Invalid master password message should be visible').toBeVisible();
                         await expect(page, 'URL should not change').toHaveURL(originalUrl);
                     });
                 });

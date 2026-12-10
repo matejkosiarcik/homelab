@@ -25,19 +25,19 @@ test.describe(app.title, () => {
                 });
 
                 await test.step('Validate application opened successfully', async () => {
-                    await expect(page.locator('ul.services-list li.service').first()).toBeVisible();
+                    await expect(page.locator('ul.services-list li.service').first(), 'Service list should be visible').toBeVisible();
                 });
             });
 
             test('API: Get healthcheck', async () => {
                 const response = await test.step('Request server', async () => {
                     const response = await axios.get(`${instance.url}/api/healthcheck`);
-                    expect(response.status, 'Response Status').toStrictEqual(200);
+                    expect(response.status, 'Response status should be successful').toStrictEqual(200);
                     return response;
                 });
 
                 await test.step('Validate response', async () => {
-                    expect(response.data, 'Response Content').toStrictEqual('up');
+                    expect(response.data, 'Response Content should equal expected value').toStrictEqual('up');
                 });
             });
         });

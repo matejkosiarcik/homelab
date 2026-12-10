@@ -25,14 +25,14 @@ test.describe(app.title, () => {
             test('API: Service info', async () => {
                 const response = await test.step('Request server', async () => {
                     const response = await axios.get(`${instance.url}/api/v1/info`);
-                    expect(response.status, 'Response Status').toStrictEqual(200);
+                    expect(response.status, 'Response status should be successful').toStrictEqual(200);
                     return response;
                 });
 
                 await test.step('Validate response', async () => {
                     const body = response.data as { version: string, frontend_url: string };
-                    expect(body.version, 'Response version').toMatch(/^v\d+\.\d+\.\d+$/);
-                    expect(body.frontend_url, 'Response frontend_url').toStrictEqual(`${instance.url}/`);
+                    expect(body.version, 'Response version should match expected value').toMatch(/^v\d+\.\d+\.\d+$/);
+                    expect(body.frontend_url, 'Response frontend_url should equal expected value').toStrictEqual(`${instance.url}/`);
                 });
             });
 
@@ -44,7 +44,7 @@ test.describe(app.title, () => {
                             password: getEnv(instance.url, 'PROMETHEUS_PASSWORD'),
                         },
                     });
-                    expect(response.status, 'Response Status').toStrictEqual(200);
+                    expect(response.status, 'Response status should be successful').toStrictEqual(200);
                     return response;
                 });
 
@@ -79,7 +79,7 @@ test.describe(app.title, () => {
                     await test.step('Open login', async () => {
                         await page.goto(instance.url);
                         await page.waitForURL(`${instance.url}/login`);
-                        await expect(page.locator('form#loginform')).toBeVisible();
+                        await expect(page.locator('form#loginform'), 'Login form should be visible').toBeVisible();
                     });
 
                     await test.step('Login', async () => {
@@ -89,7 +89,7 @@ test.describe(app.title, () => {
                     });
 
                     await test.step('Validate successful login', async () => {
-                        await expect(page.locator('aside li .project-menu-title:has-text("Inbox")')).toBeVisible();
+                        await expect(page.locator('aside li .project-menu-title:has-text("Inbox")'), 'Inbox project should be visible').toBeVisible();
                     });
                 });
             }
@@ -108,7 +108,7 @@ test.describe(app.title, () => {
                     const originalUrl = await test.step('Open login', async () => {
                         await page.goto(instance.url);
                         await page.waitForURL(`${instance.url}/login`);
-                        await expect(page.locator('form#loginform')).toBeVisible();
+                        await expect(page.locator('form#loginform'), 'Login form should be visible').toBeVisible();
                         return page.url();
                     });
 
@@ -120,7 +120,7 @@ test.describe(app.title, () => {
                             await page.locator('form#loginform button[type="button"]:has-text("Login")').click({ noWaitAfter: true });
 
                             try {
-                                await expect(page.locator('.message:has-text("Wrong username or password.")')).toBeVisible();
+                                await expect(page.locator('.message:has-text("Wrong username or password.")'), 'Invalid credentials message should be visible').toBeVisible();
                                 await expect(page, 'URL should not change').toHaveURL(originalUrl);
                             } catch {
                                 continue;
@@ -130,7 +130,7 @@ test.describe(app.title, () => {
                     });
 
                     await test.step('Validate unsuccessful login', async () => {
-                        await expect(page.locator('.message:has-text("Wrong username or password.")')).toBeVisible();
+                        await expect(page.locator('.message:has-text("Wrong username or password.")'), 'Invalid credentials message should be visible').toBeVisible();
                         await expect(page, 'URL should not change').toHaveURL(originalUrl);
                     });
                 });

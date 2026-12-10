@@ -70,7 +70,7 @@ test.describe(app.title, () => {
                     });
 
                     await test.step('Validate application opened successfully', async () => {
-                        await expect(page.locator('#tab-messages')).toBeVisible({ timeout: 5000 });
+                        await expect(page.locator('#tab-messages'), 'Messages tab should be visible').toBeVisible({ timeout: 5000 });
                     });
                 });
 
@@ -82,7 +82,7 @@ test.describe(app.title, () => {
                                 password: getEnv(instance.url, `${user.username}_PASSWORD`),
                             },
                         });
-                        expect(response.status, 'Response Status').toStrictEqual(200);
+                        expect(response.status, 'Response status should be successful').toStrictEqual(200);
                     });
                 });
             }
@@ -108,7 +108,7 @@ test.describe(app.title, () => {
                     });
 
                     await test.step('Validate access is denied', async () => {
-                        await expect(page.locator('#tab-messages')).not.toBeVisible({ timeout: 5000 });
+                        await expect(page.locator('#tab-messages'), 'Messages tab should not be visible').not.toBeVisible({ timeout: 5000 });
                     });
                 });
 
@@ -121,7 +121,7 @@ test.describe(app.title, () => {
                             },
                             validateStatus: () => true,
                         });
-                        expect(response.status, 'Response Status').toStrictEqual(401);
+                        expect(response.status, 'Response status should be unsuccessful').toStrictEqual(401);
                     });
                 });
 
@@ -134,7 +134,7 @@ test.describe(app.title, () => {
                             },
                             validateStatus: () => true,
                         });
-                        expect(response.status, 'Response Status').toStrictEqual(401);
+                        expect(response.status, 'Response status should be unsuccessful').toStrictEqual(401);
                     });
                 });
             }
@@ -149,7 +149,7 @@ test.describe(app.title, () => {
                 });
 
                 await test.step('Validate access is denied', async () => {
-                    await expect(page.locator('#tab-messages')).not.toBeVisible({ timeout: 5000 });
+                    await expect(page.locator('#tab-messages'), 'Messages tab should not be visible').not.toBeVisible({ timeout: 5000 });
                 });
             });
 
@@ -161,22 +161,22 @@ test.describe(app.title, () => {
                             password: getEnv(instance.url, 'HOMELAB_TEST_PASSWORD'),
                         },
                     });
-                    expect(response.status, 'Response Status').toStrictEqual(200);
+                    expect(response.status, 'Response status should be successful').toStrictEqual(200);
                     return response;
                 });
 
                 await test.step('Validate response', async () => {
                     const data = response.data as Smtp4devResponse;
-                    expect(typeof data.currentPage, 'Data currentPage should be number').toStrictEqual('number');
-                    expect(typeof data.firstRowOnPage, 'Data firstRowOnPage should be number').toStrictEqual('number');
-                    expect(typeof data.lastRowOnPage, 'Data lastRowOnPage should be number').toStrictEqual('number');
-                    expect(typeof data.pageCount, 'Data pageCount should be number').toStrictEqual('number');
-                    expect(typeof data.pageSize, 'Data pageSize should be number').toStrictEqual('number');
-                    expect(typeof data.rowCount, 'Data rowCount should be number').toStrictEqual('number');
+                    expect(typeof data.currentPage, 'Data currentPage type should equal expected value').toStrictEqual('number');
+                    expect(typeof data.firstRowOnPage, 'Data firstRowOnPage type should equal expected value').toStrictEqual('number');
+                    expect(typeof data.lastRowOnPage, 'Data lastRowOnPage type should equal expected value').toStrictEqual('number');
+                    expect(typeof data.pageCount, 'Data pageCount type should equal expected value').toStrictEqual('number');
+                    expect(typeof data.pageSize, 'Data pageSize type should equal expected value').toStrictEqual('number');
+                    expect(typeof data.rowCount, 'Data rowCount type should equal expected value').toStrictEqual('number');
                     expect(data.results, 'Data results should be array').toBeInstanceOf(Array);
-                    expect(data.currentPage, 'Data results should be array').toStrictEqual(1);
+                    expect(data.currentPage, 'Data currentPage array status should equal expected value').toStrictEqual(1);
                     expect(data.lastRowOnPage, 'Data results should be array').toBeGreaterThanOrEqual(data.firstRowOnPage - 1);
-                    expect(data.pageSize, 'Data results should be array').toStrictEqual(10);
+                    expect(data.pageSize, 'Data pageSize array status should equal expected value').toStrictEqual(10);
                 });
             });
         });

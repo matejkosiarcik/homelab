@@ -22,12 +22,12 @@ test.describe(app.title, () => {
             test('API: Get healthcheck', async () => {
                 const response = await test.step('Request server', async () => {
                     const response = await axios.get(`${instance.url}/.health`);
-                    expect(response.status, 'Response status').toStrictEqual(200);
+                    expect(response.status, 'Response status should be successful').toStrictEqual(200);
                     return response;
                 });
 
                 await test.step('Validate response', async () => {
-                    expect(response.data, 'Response body').toStrictEqual('OK');
+                    expect(response.data, 'Response body should equal expected value').toStrictEqual('OK');
                 });
             });
 
@@ -38,11 +38,11 @@ test.describe(app.title, () => {
                 });
 
                 await test.step('login', async () => {
-                    await expect(page).toHaveTitle('PreBudget | Log in');
-                    await expect(page.locator('form.login-form')).toBeVisible();
-                    await expect(page.locator('input[name="username"]')).toBeVisible();
-                    await expect(page.locator('input[name="password"]')).toBeVisible();
-                    await expect(page.locator('button[type="submit"]:has-text("Log in")')).toBeVisible();
+                    await expect(page, 'Page title should identify the login page').toHaveTitle('PreBudget | Log in');
+                    await expect(page.locator('form.login-form'), 'Login form should be visible').toBeVisible();
+                    await expect(page.locator('input[name="username"]'), 'Username input should be visible').toBeVisible();
+                    await expect(page.locator('input[name="password"]'), 'Password input should be visible').toBeVisible();
+                    await expect(page.locator('button[type="submit"]:has-text("Log in")'), 'Login button should be visible').toBeVisible();
                 });
 
                 await test.step('Validate successful login', async () => {
