@@ -10,9 +10,9 @@ FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672
 USER root
 WORKDIR /workdir
 COPY --from=user_setup_base /etc/group /etc/passwd /etc/
+COPY ./docker-images/.shared/build-utils/create-user.sh /workdir/
 ARG GID=1000 \
     UID=1000
-COPY ./docker-images/.shared/build-utils/create-user.sh /workdir/
 RUN sh '/workdir/create-user.sh' && \
     pwconv && \
     passwd --lock homelab

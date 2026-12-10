@@ -1,0 +1,26 @@
+app:
+  name: BentoPDF
+
+apache:
+  upstream-url:
+    - path: /
+      target: http://app:8080
+
+favicons:
+  default: /images/favicon-no-bg.svg
+
+gatus:
+  enabled: true
+  conditions:
+    - "[CONNECTED] == true"
+    - "[STATUS] == 200"
+
+healthchecks:
+  - slug: certificator
+
+prometheus:
+  enabled: true
+  endpoints:
+    - path: /.apache/metrics
+      auth:
+        type: basic

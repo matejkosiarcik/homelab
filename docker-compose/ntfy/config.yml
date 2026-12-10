@@ -23,6 +23,11 @@ gatus:
       authentication:
         basic: prometheus
     - path: /v1/health
+      conditions:
+        - "[CONNECTED] == true"
+        - "[STATUS] == 200"
+        - "[BODY].healthy == true"
+        - "[CERTIFICATE_EXPIRATION] > 600h"
 
 healthchecks:
   - slug: certificator

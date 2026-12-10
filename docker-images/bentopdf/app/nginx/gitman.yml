@@ -1,0 +1,84 @@
+location: gitman-repositories/
+sources:
+  - repo: https://github.com/nginx/nginx.git
+    name: nginx
+    rev: master
+    type: git
+    params: --depth=1
+    sparse_paths:
+      -
+    links:
+      -
+    scripts:
+      -
+    patches:
+      -
+  - repo: https://github.com/google/ngx_brotli.git
+    name: ngx_brotli
+    rev: master
+    type: git
+    params: --depth=1
+    sparse_paths:
+      -
+    links:
+      -
+    scripts:
+      -
+    patches:
+      -
+  - repo: https://github.com/myguard-labs/nginx-zstd-module.git
+    name: ngx_zstd
+    rev: master
+    type: git
+    params: --depth=1
+    sparse_paths:
+      -
+    links:
+      -
+    scripts:
+      -
+    patches:
+      -
+sources_locked:
+  - repo: https://github.com/nginx/nginx.git
+    name: nginx
+    rev: e9b917e3736f8088f5e950cd118a9767760cb3b4
+    type: git
+    params:
+    sparse_paths:
+      -
+    links:
+      -
+    scripts:
+      -
+    patches:
+      -
+  - repo: https://github.com/google/ngx_brotli.git
+    name: ngx_brotli
+    rev: 53e0fb55f250f48fe80c0ddbf6c0f7103cdbaae1
+    type: git
+    params:
+    sparse_paths:
+      -
+    links:
+      -
+    scripts:
+      -
+    patches:
+      -
+  - repo: https://github.com/myguard-labs/nginx-zstd-module.git
+    name: ngx_zstd
+    rev: 28570f34a0fb7485e5354db9e0cf064b1b43dfa8
+    type: git
+    params:
+    sparse_paths:
+      -
+    links:
+      -
+    scripts:
+      -
+    patches:
+      -
+default_group: ""
+groups:
+  -

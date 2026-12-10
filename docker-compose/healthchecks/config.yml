@@ -13,6 +13,10 @@ gatus:
   enabled: true
   endpoints:
     - path: /api/v3/status
+      conditions:
+        - "[CONNECTED] == true"
+        - "[STATUS] == any(200,400)"
+        - "[CERTIFICATE_EXPIRATION] > 600h"
     - path: /projects/${HEALTHCHECKS__PROMETHEUS_PROJECT}/metrics
       authentication:
         bearer: PROMETHEUS_TOKEN

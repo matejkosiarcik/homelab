@@ -17,6 +17,11 @@ gatus:
       - 6789
   endpoints:
     - path: /status
+      conditions:
+        - "[CONNECTED] == true"
+        - "[STATUS] == 200"
+        - "[BODY].meta.up == true"
+        - "[CERTIFICATE_EXPIRATION] > 600h"
     - path: :8080
       protocol: http
       insecure: true

@@ -12,6 +12,10 @@ favicons:
 
 gatus:
   enabled: true
+  endpoints:
+    - path: /vnc_lite.html
+      authentication:
+        basic: matej
 
 healthchecks:
   - slug: certificator

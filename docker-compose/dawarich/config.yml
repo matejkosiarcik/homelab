@@ -21,6 +21,12 @@ favicons:
 gatus:
   enabled: true
   endpoints:
+    - path: /api/v1/health
+      conditions:
+        - "[CONNECTED] == true"
+        - "[STATUS] == 200"
+        - "[BODY].status == ok"
+        - "[CERTIFICATE_EXPIRATION] > 600h"
     - path: /redis/metrics
       authentication:
         basic: prometheus

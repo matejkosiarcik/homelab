@@ -13,6 +13,7 @@ favicons:
 gatus:
   enabled: true
   endpoints:
+    - path: /api/v1/info
     - path: /api/v1/metrics
       authentication:
         basic: prometheus

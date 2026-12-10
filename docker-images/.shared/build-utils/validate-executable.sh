@@ -23,8 +23,8 @@ log() {
     done >&2
 }
 
-if [ "${#}" -lt 1 ]; then
-    log ERROR 'Usage: validate-executable.sh EXECUTABLE'
+if [ "${#}" -lt 1 ] || [ "${#}" -gt 2 ] || { [ "${#}" -eq 2 ] && [ "${2}" != '--pie' ]; }; then
+    log ERROR 'Usage: validate-executable.sh EXECUTABLE [--pie]'
     exit 1
 fi
 
@@ -70,6 +70,10 @@ if ! elf_header="$(readelf -h "${1}" 2>&1)"; then
 fi
 if ! printf '%s\n' "${elf_header}" | grep -Eq 'Type:[[:space:]]+(EXEC|DYN)([[:space:]]|$)' || ! printf '%s\n' "${executable_info}" | grep -qi 'executable'; then
     log ERROR "Executable is not an ELF executable: ${1}"
+    exit 1
+fi
+if [ "${2:-}" = '--pie' ] && ! printf '%s\n' "${elf_header}" | grep -Eq 'Type:[[:space:]]+DYN([[:space:]]|$)'; then
+    log ERROR "Executable is not position independent: ${1}"
     exit 1
 fi
 if ! section_headers="$(readelf -SW "${1}" 2>&1)"; then

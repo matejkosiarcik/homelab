@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
 import { faker } from '@faker-js/faker';
-import { test as baseTest } from '@playwright/test';
+import { test as baseTest, type TestStepInfo } from '@playwright/test';
 import { expect as baseExpect } from '#/playwright/expect.ts';
 import { extendBrowser, extendContext, extendPage, testArtifactDirectory } from '#/playwright/utils.ts';
 import type { OverridenBrowser, OverridenContext, OverridenPage } from '#/types/playwright.d.ts';
@@ -339,11 +339,11 @@ const customTest = baseTest.extend<{
 customTest.expect = customExpect;
 
 // Custom `test.step.soft()`
-async function customTestStepSoft(title: Parameters<(typeof customTest)['step']>[0], callback: Parameters<(typeof customTest)['step']>[1], options?: Parameters<(typeof customTest)['step']>[2]): Promise<void> {
-    await customTest.step(title, async () => {
+async function customTestStepSoft<T>(title: Parameters<(typeof customTest)['step']>[0], callback: (step: TestStepInfo) => T | Promise<T>, options?: Parameters<(typeof customTest)['step']>[2]): Promise<T | undefined> {
+    return await customTest.step(title, async () => {
         try {
-            await customTest.step(title, async (testStepInfo) => {
-                await callback(testStepInfo);
+            return await customTest.step(title, async (testStepInfo) => {
+                return await callback(testStepInfo);
             }, { ...(options ?? {}), box: true });
         } catch (_error) {
             // Playwright's errors don't have proper name, but the name of the class is in the constructor
@@ -368,6 +368,8 @@ async function customTestStepSoft(title: Parameters<(typeof customTest)['step']>
 
             // Mark other errors as soft - the test continues, but it is marked as failed and all errors are listed in the report
             expect.soft(_error, `Soft step "${title}" failed`).toBeUndefined();
+            // A failed soft step has no result, but the test must be allowed to continue
+            return undefined as T;
         }
     }, { box: true });
 }
