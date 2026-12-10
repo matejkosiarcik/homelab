@@ -24,7 +24,7 @@ test.describe(app.title, () => {
                 });
 
                 await test.step('Validate application opened successfully', async () => {
-                    await expect(page.locator('#OpenSpeedtest')).toBeVisible({ timeout: 5000 });
+                    await expect(page.locator('#OpenSpeedtest'), 'Speed test interface should be visible').toBeVisible({ timeout: 5000 });
                 });
             });
         });

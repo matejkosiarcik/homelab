@@ -43,7 +43,7 @@ test.describe(app.title, () => {
 
                     await test.step('Validate application opened successfully', async () => {
                         await page.waitForURL(`${instance.url}/vnc.html`);
-                        await expect(page.locator('button#noVNC_connect_button').first()).toBeVisible();
+                        await expect(page.locator('button#noVNC_connect_button').first(), 'Connect button should be visible').toBeVisible();
                     });
                 });
 
@@ -77,7 +77,7 @@ test.describe(app.title, () => {
 
                     await test.step('Validate access is denied', async () => {
                         await page.waitForURL(`${instance.url}/vnc.html`);
-                        await expect(page.locator('button#noVNC_connect_button').first()).not.toBeVisible();
+                        await expect(page.locator('button#noVNC_connect_button').first(), 'Connect button should not be visible').not.toBeVisible();
                     });
                 });
 
@@ -100,7 +100,7 @@ test.describe(app.title, () => {
 
                 await test.step('Validate access is denied', async () => {
                     await page.waitForURL(`${instance.url}/vnc.html`);
-                    await expect(page.locator('button#noVNC_connect_button').first()).not.toBeVisible();
+                    await expect(page.locator('button#noVNC_connect_button').first(), 'Connect button should not be visible').not.toBeVisible();
                 });
             });
         });

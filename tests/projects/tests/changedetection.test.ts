@@ -33,10 +33,10 @@ test.describe(app.title, () => {
 
                 await test.step('Validate successful login', async () => {
                     await page.waitForURL(instance.url);
-                    await expect(page.locator('#new-watch-form')).toBeVisible();
-                    await expect(page.locator('table.watch-table td.last-checked').first()).toBeVisible();
+                    await expect(page.locator('#new-watch-form'), 'New watch form should be visible').toBeVisible();
+                    await expect(page.locator('table.watch-table td.last-checked').first(), 'Last checked table cell should be visible').toBeVisible();
                     await page.goto(`${instance.url}/settings#general`);
-                    await expect(page).toHaveURL(`${instance.url}/settings#general`);
+                    await expect(page, 'URL should point to the general settings page').toHaveURL(`${instance.url}/settings#general`);
                 });
             });
 

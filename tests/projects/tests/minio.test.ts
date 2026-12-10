@@ -42,7 +42,7 @@ test.describe(app.title, () => {
                 });
 
                 await test.step('Validate response', async () => {
-                    expect(response.headers['location'], 'Response header location').toStrictEqual(instance.url.ui);
+                    expect(response.headers['location'], 'Response header "Location" should match expected value').toStrictEqual(instance.url.ui);
                 });
             });
 
@@ -196,8 +196,8 @@ test.describe(app.title, () => {
 
                     await test.step('Validate successful login', async () => {
                         await page.waitForURL(`${instance.url.ui}/browser/*`);
-                        await expect(page.locator('#root .menuItems')).toBeVisible();
-                        await expect(page.locator('main.mainPage .page-header:has-text("Object Browser")')).toBeVisible();
+                        await expect(page.locator('#root .menuItems'), 'Navigation menu should be visible').toBeVisible();
+                        await expect(page.locator('main.mainPage .page-header:has-text("Object Browser")'), 'Object Browser heading should be visible').toBeVisible();
                     });
                 });
             }
@@ -226,7 +226,7 @@ test.describe(app.title, () => {
                     });
 
                     await test.step('Validate unsuccessful login', async () => {
-                        await expect(page.locator('.messageTruncation:has-text("invalid Login.")')).toBeVisible();
+                        await expect(page.locator('.messageTruncation:has-text("invalid Login.")'), 'Invalid login message should be visible').toBeVisible();
                         await expect(page, 'URL should not change').toHaveURL(originalUrl);
                     });
                 });

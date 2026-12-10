@@ -43,7 +43,7 @@ test.describe(app.title, () => {
                 await test.step('Request server', async () => {
                     const response = await axios.get(`${instance.url}/login`);
                     expect(response.status, 'Response status should be successful').toStrictEqual(200);
-                    expect(response.headers['content-type'], 'Response content type').toMatch(/^text\/html(?:;\s*charset=.*)?$/i);
+                    expect(response.headers['content-type'], 'Response header "Content-Type" should match expected value').toMatch(/^text\/html(?:;\s*charset=.*)?$/i);
                 });
             });
 
@@ -98,8 +98,8 @@ test.describe(app.title, () => {
 
                     await test.step('Validate successful login', async () => {
                         await page.waitForURL(`${instance.url}/#/dashboardGlobal`);
-                        await expect(page.locator('text="Site List"')).toBeVisible();
-                        await expect(page.locator('text="Home"')).toBeVisible();
+                        await expect(page.locator('text="Site List"'), 'Site List should be visible').toBeVisible();
+                        await expect(page.locator('text="Home"'), 'Home link should be visible').toBeVisible();
                     });
                 });
             }
@@ -129,7 +129,7 @@ test.describe(app.title, () => {
                     });
 
                     await test.step('Validate unsuccessful login', async () => {
-                        await expect(page.locator('.error-tips-content:has-text("Invalid username or password.")')).toBeVisible();
+                        await expect(page.locator('.error-tips-content:has-text("Invalid username or password.")'), 'Invalid credentials message should be visible').toBeVisible();
                         await expect(page, 'URL should not change').toHaveURL(originalUrl);
                     });
                 });

@@ -63,7 +63,7 @@ test.describe(app.title, () => {
                     });
 
                     await test.step('Validate successful login', async () => {
-                        await expect(page.locator('button[aria-label="Profile"]')).toBeVisible({ timeout: 6000 });
+                        await expect(page.locator('button[aria-label="Profile"]'), 'Profile button should be visible').toBeVisible({ timeout: 6000 });
                     });
                 });
             }
@@ -94,8 +94,8 @@ test.describe(app.title, () => {
                     });
 
                     await test.step('Validate unsuccessful login', async () => {
-                        await expect(page.locator('.login-content-box:has-text("Login failed")')).toBeVisible();
-                        await expect(page.locator('.login-content-box:has-text("Invalid username or password")')).toBeVisible();
+                        await expect(page.locator('.login-content-box:has-text("Login failed")'), 'Login failed message should be visible').toBeVisible();
+                        await expect(page.locator('.login-content-box:has-text("Invalid username or password")'), 'Invalid credentials message should be visible').toBeVisible();
                         await expect(page, 'URL should not change').toHaveURL(originalUrl);
                     });
                 });

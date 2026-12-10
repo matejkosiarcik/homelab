@@ -68,7 +68,7 @@ test.describe(app.title, () => {
                     await test.step('Open login', async () => {
                         await page.goto(instance.url);
                         await page.waitForURL(`${instance.url}/dashboard`);
-                        await expect(page.locator('.form-container form')).toBeVisible();
+                        await expect(page.locator('.form-container form'), 'Login form should be visible').toBeVisible();
                     });
 
                     await test.step('Login', async () => {
@@ -78,8 +78,8 @@ test.describe(app.title, () => {
                     });
 
                     await test.step('Validate successful login', async () => {
-                        await expect(page.locator('.form-container form')).not.toBeVisible();
-                        await expect(page.getByRole('heading', { name: 'Quick Stats'})).toBeVisible();
+                        await expect(page.locator('.form-container form'), 'Login form should not be visible').not.toBeVisible();
+                        await expect(page.getByRole('heading', { name: 'Quick Stats'}), 'Quick Stats heading should be visible').toBeVisible();
                     });
                 });
             }
@@ -95,8 +95,8 @@ test.describe(app.title, () => {
                     await test.step('Open login', async () => {
                         await page.goto(instance.url);
                         await page.waitForURL(`${instance.url}/dashboard`);
-                        await expect(page.locator('.form-container form')).toBeVisible();
-                        await expect(page.getByRole('alert', { name: 'Incorrect username or password.' })).not.toBeVisible();
+                        await expect(page.locator('.form-container form'), 'Login form should be visible').toBeVisible();
+                        await expect(page.getByRole('alert', { name: 'Incorrect username or password.' }), 'Invalid credentials message should not be visible').not.toBeVisible();
                     });
 
                     await test.step('Attempt login', async () => {
@@ -106,7 +106,7 @@ test.describe(app.title, () => {
                     });
 
                     await test.step('Validate unsuccessful login', async () => {
-                        await expect(page.locator('[role="alert"]:has-text("Incorrect username or password.")')).toBeVisible();
+                        await expect(page.locator('[role="alert"]:has-text("Incorrect username or password.")'), 'Invalid credentials message should be visible').toBeVisible();
                     });
                 });
             }

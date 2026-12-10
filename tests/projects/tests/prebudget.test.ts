@@ -38,11 +38,11 @@ test.describe(app.title, () => {
                 });
 
                 await test.step('login', async () => {
-                    await expect(page).toHaveTitle('PreBudget | Log in');
-                    await expect(page.locator('form.login-form')).toBeVisible();
-                    await expect(page.locator('input[name="username"]')).toBeVisible();
-                    await expect(page.locator('input[name="password"]')).toBeVisible();
-                    await expect(page.locator('button[type="submit"]:has-text("Log in")')).toBeVisible();
+                    await expect(page, 'Page title should identify the login page').toHaveTitle('PreBudget | Log in');
+                    await expect(page.locator('form.login-form'), 'Login form should be visible').toBeVisible();
+                    await expect(page.locator('input[name="username"]'), 'Username input should be visible').toBeVisible();
+                    await expect(page.locator('input[name="password"]'), 'Password input should be visible').toBeVisible();
+                    await expect(page.locator('button[type="submit"]:has-text("Log in")'), 'Login button should be visible').toBeVisible();
                 });
 
                 await test.step('Validate successful login', async () => {

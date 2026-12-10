@@ -58,10 +58,10 @@ test.describe(app.title, () => {
 
                     await test.step('Validate successful login', async () => {
                         await page.waitForURL(`${instance.url}/admin`);
-                        await expect(page.locator('header h1:has-text("Dashboard")')).toBeVisible();
-                        await expect(page.locator('main .fi-section-header-heading:has-text("Download")')).toBeVisible();
-                        await expect(page.locator('main .fi-section-header-heading:has-text("Upload")')).toBeVisible();
-                        await expect(page.locator('main .fi-section-header-heading:has-text("Ping")')).toBeVisible();
+                        await expect(page.locator('header h1:has-text("Dashboard")'), 'Dashboard heading should be visible').toBeVisible();
+                        await expect(page.locator('main .fi-section-header-heading:has-text("Download")'), 'Download heading should be visible').toBeVisible();
+                        await expect(page.locator('main .fi-section-header-heading:has-text("Upload")'), 'Upload heading should be visible').toBeVisible();
+                        await expect(page.locator('main .fi-section-header-heading:has-text("Ping")'), 'Ping heading should be visible').toBeVisible();
                     });
                 });
             }
@@ -90,7 +90,7 @@ test.describe(app.title, () => {
                     });
 
                     await test.step('Validate unsuccessful login', async () => {
-                        await expect(page.locator('.fi-fo-field-wrp-error-message:has-text("These credentials do not match our records.")')).toBeVisible();
+                        await expect(page.locator('.fi-fo-field-wrp-error-message:has-text("These credentials do not match our records.")'), 'Invalid credentials message should be visible').toBeVisible();
                         await expect(page, 'URL should not change').toHaveURL(originalUrl);
                     });
                 });

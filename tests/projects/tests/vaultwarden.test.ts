@@ -88,7 +88,7 @@ test.describe.skip(app.title, () => {
                     });
 
                     await test.step('Validate unsuccessful login', async () => {
-                        await expect(page.locator('bit-error:has-text("Invalid master password")')).toBeVisible();
+                        await expect(page.locator('bit-error:has-text("Invalid master password")'), 'Invalid master password message should be visible').toBeVisible();
                         await expect(page, 'URL should not change').toHaveURL(originalUrl);
                     });
                 });

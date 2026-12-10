@@ -64,7 +64,7 @@ test.describe(app.title, () => {
 
                     await test.step('Validate successful login', async () => {
                         await page.waitForURL(`${instance.url}/map/v2`);
-                        await expect(page.locator('#maps-maplibre-container')).toBeVisible();
+                        await expect(page.locator('#maps-maplibre-container'), 'Map should be visible').toBeVisible();
                     });
                 });
             }
@@ -91,7 +91,7 @@ test.describe(app.title, () => {
                     });
 
                     await test.step('Validate unsuccessful login', async () => {
-                        await expect(page.locator('#flash-messages')).toContainText('Invalid email or password.');
+                        await expect(page.locator('#flash-messages'), 'Flash message should contain the invalid credentials message').toContainText('Invalid email or password.');
                         await expect(page, 'URL Should not change').toHaveURL(`${instance.url}/users/sign_in`);
                     });
                 });

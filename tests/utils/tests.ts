@@ -152,7 +152,7 @@ export function createApiRootTest(url: string, _options?: { headers?: Record<str
 
             await test.step('Validate response', async () => {
                 if (options.title !== 'portal') {
-                    expect(response.headers['Server'] || response.headers['server'], 'Response Proxy Server header').toStrictEqual('Apache');
+                    expect(response.headers['Server'] || response.headers['server'], 'Response header "Server" should match expected value').toStrictEqual('Apache');
                 }
             });
         }),
@@ -174,7 +174,7 @@ export function createHttpToHttpsRedirectTests(url: string, _options?: { title?:
             });
 
             await test.step('Validate response', async () => {
-                expect(response.headers['location'], 'Response header location').toStrictEqual(url.replace('http://', 'https://').replace(/:\d+$/, ''));
+                expect(response.headers['location'], 'Response header "Location" should match expected value').toStrictEqual(url.replace('http://', 'https://').replace(/:\d+$/, ''));
             });
         });
 
@@ -186,7 +186,7 @@ export function createHttpToHttpsRedirectTests(url: string, _options?: { title?:
             });
 
             await test.step('Validate response', async () => {
-                expect(response.headers['location'], 'Response header location').toStrictEqual(urlWithTrailingSlash.replace('http://', 'https://').replace(/:\d+$/, ''));
+                expect(response.headers['location'], 'Response header "Location" should match expected value').toStrictEqual(urlWithTrailingSlash.replace('http://', 'https://').replace(/:\d+$/, ''));
             });
         });
 
@@ -199,7 +199,7 @@ export function createHttpToHttpsRedirectTests(url: string, _options?: { title?:
             });
 
             await test.step('Validate response', async () => {
-                expect(response.headers['location'], 'Response header location').toStrictEqual(`${url.replace('http://', 'https://').replace(/:\d+$/, '')}${subpage}`);
+                expect(response.headers['location'], 'Response header "Location" should match expected value').toStrictEqual(`${url.replace('http://', 'https://').replace(/:\d+$/, '')}${subpage}`);
             });
         });
     });
@@ -229,7 +229,7 @@ export function createHttpsToHttpRedirectTests(url: string) {
             });
 
             await test.step('Validate response', async () => {
-                expect(response.headers['location'], 'Response header location').toStrictEqual(url.replace('https://', 'http://'));
+                expect(response.headers['location'], 'Response header "Location" should match expected value').toStrictEqual(url.replace('https://', 'http://'));
             });
         });
 
@@ -241,7 +241,7 @@ export function createHttpsToHttpRedirectTests(url: string) {
             });
 
             await test.step('Validate response', async () => {
-                expect(response.headers['location'], 'Response header location').toStrictEqual(url.replace('https://', 'http://'));
+                expect(response.headers['location'], 'Response header "Location" should match expected value').toStrictEqual(url.replace('https://', 'http://'));
             });
         });
 
@@ -254,7 +254,7 @@ export function createHttpsToHttpRedirectTests(url: string) {
             });
 
             await test.step('Validate response', async () => {
-                expect(response.headers['location'], 'Response header location').toStrictEqual(`${url.replace('https://', 'http://')}${subpage}`);
+                expect(response.headers['location'], 'Response header "Location" should match expected value').toStrictEqual(`${url.replace('https://', 'http://')}${subpage}`);
             });
         });
     });
@@ -331,7 +331,7 @@ export function createProxyTests(url: string, _options?: { redirect?: boolean | 
                 });
 
                 await test.step('Validate response', async () => {
-                    expect(response.headers['location'], 'Response header location').toStrictEqual(`${url.replace('http://', 'https://')}/.apache`);
+                    expect(response.headers['location'], 'Response header "Location" should match expected value').toStrictEqual(`${url.replace('http://', 'https://')}/.apache`);
                 });
             });
         }
@@ -740,10 +740,10 @@ export function create404Tests(url: string, options: { html404: boolean, require
                     },
                 });
                 if (options.html404) {
-                    expect(response.headers['content-type'], 'Response content type').toContain('text/html');
+                    expect(response.headers['content-type'], 'Response header "Content-Type" should contain expected value').toContain('text/html');
                     expect(response.data, 'Response body').toContain('<title>Error 404 — Not Found</title>');
                 } else {
-                    expect(response.headers['content-type'], 'Response content type').toContain('text/plain');
+                    expect(response.headers['content-type'], 'Response header "Content-Type" should contain expected value').toContain('text/plain');
                     expect(response.data, 'Response body').toContain('404');
                 }
             });
@@ -751,7 +751,7 @@ export function create404Tests(url: string, options: { html404: boolean, require
             await test.step.soft('Unauthenticated request', async () => {
                 const response = await axios.get(requestUrl);
                 expect(response.status, 'Response status should be unsuccessful').toStrictEqual(401);
-                expect(response.headers['content-type'], 'Response content type').toContain('text/html');
+                expect(response.headers['content-type'], 'Response header "Content-Type" should contain expected value').toContain('text/html');
                 expect(response.data, 'Response body').toContain('<title>Error 401 — Unauthorized</title>');
             });
 
@@ -763,7 +763,7 @@ export function create404Tests(url: string, options: { html404: boolean, require
                     },
                 });
                 expect(response.status, 'Response status should be unsuccessful').toStrictEqual(401);
-                expect(response.headers['content-type'], 'Response content type').toContain('text/html');
+                expect(response.headers['content-type'], 'Response header "Content-Type" should contain expected value').toContain('text/html');
                 expect(response.data, 'Response body').toContain('<title>Error 401 — Unauthorized</title>');
             });
 
@@ -775,17 +775,17 @@ export function create404Tests(url: string, options: { html404: boolean, require
                     },
                 });
                 expect(response.status, 'Response status should be unsuccessful').toStrictEqual(401);
-                expect(response.headers['content-type'], 'Response content type').toContain('text/html');
+                expect(response.headers['content-type'], 'Response header "Content-Type" should contain expected value').toContain('text/html');
                 expect(response.data, 'Response body').toContain('<title>Error 401 — Unauthorized</title>');
             });
         } else {
             await test.step.soft('Request', async () => {
                 const response = await axios.get(requestUrl);
                 if (options.html404) {
-                    expect(response.headers['content-type'], 'Response content type').toContain('text/html');
+                    expect(response.headers['content-type'], 'Response header "Content-Type" should contain expected value').toContain('text/html');
                     expect(response.data, 'Response body').toContain('<title>Error 404 — Not Found</title>');
                 } else {
-                    expect(response.headers['content-type'], 'Response content type').toContain('text/plain');
+                    expect(response.headers['content-type'], 'Response header "Content-Type" should contain expected value').toContain('text/plain');
                     expect(response.data, 'Response body').toContain('404');
                 }
             });

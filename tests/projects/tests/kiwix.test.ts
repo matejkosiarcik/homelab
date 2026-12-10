@@ -45,7 +45,7 @@ test.describe(app.title, () => {
 
                     await test.step('Validate application opened successfully', async () => {
                         await page.waitForURL(`${instance.url}/#lang=eng`);
-                        await expect(page.locator('.book__list .book').first()).toBeVisible();
+                        await expect(page.locator('.book__list .book').first(), 'Book list should be visible').toBeVisible();
                     });
                 });
 
@@ -78,7 +78,7 @@ test.describe(app.title, () => {
                     });
 
                     await test.step('Validate access is denied', async () => {
-                        await expect(page.locator('.book__list .book').first()).not.toBeVisible();
+                        await expect(page.locator('.book__list .book').first(), 'Book list should not be visible').not.toBeVisible();
                     });
                 });
 
@@ -100,7 +100,7 @@ test.describe(app.title, () => {
                 });
 
                 await test.step('Validate access is denied', async () => {
-                    await expect(page.locator('.book__list .book').first()).not.toBeVisible();
+                    await expect(page.locator('.book__list .book').first(), 'Book list should not be visible').not.toBeVisible();
                 });
             });
         });

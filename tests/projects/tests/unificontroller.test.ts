@@ -76,8 +76,8 @@ test.describe(app.title, () => {
 
                     await test.step('Validate successful login', async () => {
                         await page.waitForURL(`${instance.url}/manage/default/dashboard`, { timeout: 30_000 });
-                        await expect(page.locator('[data-testid="header_usericon"]')).toBeVisible({ timeout: 20_000 });
-                        await expect(page.locator('a[data-testid="navigation-dashboard"]')).toBeVisible({ timeout: 20_000 });
+                        await expect(page.locator('[data-testid="header_usericon"]'), 'User profile icon should be visible').toBeVisible({ timeout: 20_000 });
+                        await expect(page.locator('a[data-testid="navigation-dashboard"]'), 'Dashboard navigation link should be visible').toBeVisible({ timeout: 20_000 });
                     });
                 });
             }
@@ -107,7 +107,7 @@ test.describe(app.title, () => {
                     });
 
                     await test.step('Validate unsuccessful login', async () => {
-                        await expect(page.locator('.appInfoBox--danger:has-text("Invalid username and/or password.")')).toBeVisible();
+                        await expect(page.locator('.appInfoBox--danger:has-text("Invalid username and/or password.")'), 'Invalid credentials message should be visible').toBeVisible();
                         await expect(page, 'URL should not change').toHaveURL(originalUrl);
                     });
                 });

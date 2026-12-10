@@ -40,7 +40,7 @@ test.describe(app.title, () => {
 
                     await test.step('Validate successful login', async () => {
                         await page.waitForURL(`${instance.url}`);
-                        await expect(page.locator('ul.services-list li.service').first()).toBeVisible();
+                        await expect(page.locator('ul.services-list li.service').first(), 'Service list should be visible').toBeVisible();
                     });
                 });
             }
@@ -63,7 +63,7 @@ test.describe(app.title, () => {
                     });
 
                     await test.step('Validate unsuccessful login', async () => {
-                        await expect(page.locator('text="Invalid password. Please try again."')).toBeVisible();
+                        await expect(page.locator('text="Invalid password. Please try again."'), 'Invalid password message should be visible').toBeVisible();
                         await page.waitForURL(`${instance.url}/auth/signin?callbackUrl=${encodeURIComponent(instance.url + '/')}&error=CredentialsSignin`);
                         expect(page.url(), 'URL should contain error code').toContain('error=CredentialsSignin');
                     });

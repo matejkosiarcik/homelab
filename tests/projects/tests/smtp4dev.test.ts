@@ -70,7 +70,7 @@ test.describe(app.title, () => {
                     });
 
                     await test.step('Validate application opened successfully', async () => {
-                        await expect(page.locator('#tab-messages')).toBeVisible({ timeout: 5000 });
+                        await expect(page.locator('#tab-messages'), 'Messages tab should be visible').toBeVisible({ timeout: 5000 });
                     });
                 });
 
@@ -108,7 +108,7 @@ test.describe(app.title, () => {
                     });
 
                     await test.step('Validate access is denied', async () => {
-                        await expect(page.locator('#tab-messages')).not.toBeVisible({ timeout: 5000 });
+                        await expect(page.locator('#tab-messages'), 'Messages tab should not be visible').not.toBeVisible({ timeout: 5000 });
                     });
                 });
 
@@ -149,7 +149,7 @@ test.describe(app.title, () => {
                 });
 
                 await test.step('Validate access is denied', async () => {
-                    await expect(page.locator('#tab-messages')).not.toBeVisible({ timeout: 5000 });
+                    await expect(page.locator('#tab-messages'), 'Messages tab should not be visible').not.toBeVisible({ timeout: 5000 });
                 });
             });
 

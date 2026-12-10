@@ -169,7 +169,7 @@ test.describe(app.title, () => {
 
                     await test.step('Validate successful login', async () => {
                         await page.waitForURL(/\/projects\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/checks\/?$/);
-                        await expect(page.locator('table#checks-table .checks-row').first()).toBeVisible();
+                        await expect(page.locator('table#checks-table .checks-row').first(), 'Checks table row should be visible').toBeVisible();
                     });
                 });
             }
@@ -199,7 +199,7 @@ test.describe(app.title, () => {
 
                     await test.step('Validate unsuccessful login', async () => {
                         await page.waitForURL(/\/accounts\/login\/?$/);
-                        await expect(page.locator('.text-danger:has-text("Incorrect email or password.")')).toBeVisible();
+                        await expect(page.locator('.text-danger:has-text("Incorrect email or password.")'), 'Invalid credentials message should be visible').toBeVisible();
                         await expect(page, 'URL should not change').toHaveURL(originalUrl);
                     });
                 });

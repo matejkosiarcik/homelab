@@ -53,7 +53,7 @@ test.describe.skip(app.title, () => {
 
                 await test.step('Validate login prompt is visible', async () => {
                     await page.waitForURL(`${instance.url}/extjs.html`);
-                    await expect(page.locator('.x-tab-panel-header .x-tab-extra-comp:has-text("(login)")')).toBeVisible({ timeout: 10_000 });
+                    await expect(page.locator('.x-tab-panel-header .x-tab-extra-comp:has-text("(login)")'), 'Login indicator should be visible').toBeVisible({ timeout: 10_000 });
                 });
             });
 
@@ -75,7 +75,7 @@ test.describe.skip(app.title, () => {
                     await test.step('Open application', async () => {
                         await page.goto(instance.url);
                         await page.waitForURL(`${instance.url}/extjs.html`);
-                        await expect(page.locator('.x-tab-panel-header .x-tab-extra-comp:has-text("(login)")')).toBeVisible({ timeout: 10_000 });
+                        await expect(page.locator('.x-tab-panel-header .x-tab-extra-comp:has-text("(login)")'), 'Login indicator should be visible').toBeVisible({ timeout: 10_000 });
                     });
 
                     await test.step('Open user session', async () => {
@@ -83,7 +83,7 @@ test.describe.skip(app.title, () => {
                     });
 
                     await test.step('Validate user session is active', async () => {
-                        await expect(page.locator(`.x-tab-panel-header .x-tab-strip-text:has-text("Logged in as ${user.username}")`)).toBeVisible({ timeout: 10_000 });
+                        await expect(page.locator(`.x-tab-panel-header .x-tab-strip-text:has-text("Logged in as ${user.username}")`), 'Logged-in user indicator should be visible').toBeVisible({ timeout: 10_000 });
                     });
                 });
             }
@@ -104,12 +104,12 @@ test.describe.skip(app.title, () => {
                     await test.step('Attempt open with invalid credentials', async () => {
                         await page.goto(instance.url);
                         await page.waitForURL(`${instance.url}/extjs.html`);
-                        await expect(page.locator('.x-tab-panel-header .x-tab-extra-comp:has-text("(login)")')).toBeVisible({ timeout: 10_000 });
+                        await expect(page.locator('.x-tab-panel-header .x-tab-extra-comp:has-text("(login)")'), 'Login indicator should be visible').toBeVisible({ timeout: 10_000 });
                         await page.locator('.x-tab-panel-header .x-tab-extra-comp:has-text("(login)")').click({ noWaitAfter: true, timeout: 5000 });
                     });
 
                     await test.step('Validate access is denied', async () => {
-                        await expect(page.locator('body h1:has-text("403 Forbidden")')).toBeVisible();
+                        await expect(page.locator('body h1:has-text("403 Forbidden")'), 'Forbidden message should be visible').toBeVisible();
                     });
                 });
             }

@@ -25,7 +25,7 @@ test.describe(app.title, () => {
                 });
 
                 await test.step('Validate application opened successfully', async () => {
-                    await expect(page.locator('ul.services-list li.service').first()).toBeVisible();
+                    await expect(page.locator('ul.services-list li.service').first(), 'Service list should be visible').toBeVisible();
                 });
             });
 

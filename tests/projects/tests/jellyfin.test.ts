@@ -99,7 +99,7 @@ test.describe(app.title, () => {
 
                     await test.step('Validate successful login', async () => {
                         await page.waitForURL(`${instance.url}/web/#/home`);
-                        await expect(page.locator('#indexPage.homePage')).toBeVisible();
+                        await expect(page.locator('#indexPage.homePage'), 'Home page should be visible').toBeVisible();
                         // TODO: Re-enable this after TVheadend
                         // await expect(page.locator('a[aria-label="Live TV"]')).toBeVisible();
                     });
@@ -132,7 +132,7 @@ test.describe(app.title, () => {
                     });
 
                     await test.step('Validate unsuccessful login', async () => {
-                        await expect(page.locator('.toast:has-text("Invalid username or password.")')).toBeVisible();
+                        await expect(page.locator('.toast:has-text("Invalid username or password.")'), 'Invalid credentials message should be visible').toBeVisible();
                         await expect(page, 'URL should not change').toHaveURL(originalUrl);
                     });
                 });

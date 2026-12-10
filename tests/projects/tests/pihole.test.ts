@@ -187,9 +187,9 @@ test.describe(app.title, () => {
 
                 await test.step('Validate successful login', async () => {
                     await page.waitForURL(/\/admin(?:\/?|\/index\.php)$/);
-                    await expect(page.locator('aside.main-sidebar li a:has-text("Dashboard")')).toBeVisible();
-                    await expect(page.locator('.content-wrapper #total_queries')).toBeVisible();
-                    await expect(page.locator('.content-wrapper #queries-over-time')).toBeVisible();
+                    await expect(page.locator('aside.main-sidebar li a:has-text("Dashboard")'), 'Dashboard link should be visible').toBeVisible();
+                    await expect(page.locator('.content-wrapper #total_queries'), 'Total queries should be visible').toBeVisible();
+                    await expect(page.locator('.content-wrapper #queries-over-time'), 'Queries over time should be visible').toBeVisible();
                 });
             });
 

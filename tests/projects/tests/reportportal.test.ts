@@ -24,7 +24,7 @@ test.describe(app.title, () => {
             for (const service of ['api', 'jobs']) {
                 test(`API: ${service} health`, async () => {
                     const response = await axios.get(`${instance.url}/${service}/health`);
-                    expect(response.status).toStrictEqual(200);
+                    expect(response.status, 'Response status should be successful').toStrictEqual(200);
                 });
             }
 
@@ -34,7 +34,7 @@ test.describe(app.title, () => {
                         Authorization: `Bearer ${getEnv(instance.url, 'API_KEY')}`,
                     },
                 });
-                expect(response.status).toStrictEqual(200);
+                expect(response.status, 'Response status should be successful').toStrictEqual(200);
             });
 
             const validUsers = [
@@ -66,8 +66,8 @@ test.describe(app.title, () => {
                     });
 
                     await test.step('Validate successful login', async () => {
-                        expect(response.status()).toStrictEqual(200);
-                        await expect(page.locator('input[name="password"]')).toBeHidden();
+                        expect(response.status(), 'Response status should be successful').toStrictEqual(200);
+                        await expect(page.locator('input[name="password"]'), 'Password input should be hidden').toBeHidden();
                     });
                 });
             }
@@ -90,8 +90,8 @@ test.describe(app.title, () => {
                     });
 
                     await test.step('Validate unsuccessful login', async () => {
-                        await expect(page.getByText('Email or password is incorrect').first()).toBeVisible();
-                        await expect(page.locator('input[name="password"]')).toBeVisible();
+                        await expect(page.getByText('Email or password is incorrect').first(), 'Invalid credentials message should be visible').toBeVisible();
+                        await expect(page.locator('input[name="password"]'), 'Password input should be visible').toBeVisible();
                     });
                 });
             }

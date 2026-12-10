@@ -154,14 +154,14 @@ test.describe(app.title, () => {
                         });
 
                         await test.step('Login', async () => {
-                            await expect(page.locator('#app-sidebar')).not.toBeVisible();
+                            await expect(page.locator('#app-sidebar'), 'Sidebar should not be visible').not.toBeVisible();
                             await page.locator('input[name="password"]').fill(getEnv(instance.url, `RUNWISP_${user.username}_PASSWORD`));
                             await page.locator('button[type="submit"]').click({ noWaitAfter: true });
                         });
 
                         await test.step('Validate successful login', async () => {
-                            await expect(page.locator('#app-sidebar')).toBeVisible();
-                            expect(page.url()).toStrictEqual(runWispUrl);
+                            await expect(page.locator('#app-sidebar'), 'Sidebar should be visible').toBeVisible();
+                            expect(page.url(), 'URL should match the RunWisp URL').toStrictEqual(runWispUrl);
                         });
                     });
                 }
@@ -179,15 +179,15 @@ test.describe(app.title, () => {
 
                         await test.step('Login', async () => {
                             await page.locator('input[name="password"]').fill(faker.string.alphanumeric(10));
-                            await expect(page.locator('#app-sidebar')).not.toBeVisible();
-                            await expect(page.locator('text="Invalid password. Please try again."')).not.toBeVisible();
+                            await expect(page.locator('#app-sidebar'), 'Sidebar should not be visible').not.toBeVisible();
+                            await expect(page.locator('text="Invalid password. Please try again."'), 'Invalid password message should not be visible').not.toBeVisible();
                             await page.locator('button[type="submit"]').click({ noWaitAfter: true });
                         });
 
                         await test.step('Validate unsuccessful login', async () => {
-                            await expect(page.locator('text="Invalid password. Please try again."')).toBeVisible();
-                            await expect(page.locator('#app-sidebar')).not.toBeVisible();
-                            expect(page.url()).toStrictEqual(runWispUrl);
+                            await expect(page.locator('text="Invalid password. Please try again."'), 'Invalid password message should be visible').toBeVisible();
+                            await expect(page.locator('#app-sidebar'), 'Sidebar should not be visible').not.toBeVisible();
+                            expect(page.url(), 'URL should match the RunWisp URL').toStrictEqual(runWispUrl);
                         });
                     });
                 }

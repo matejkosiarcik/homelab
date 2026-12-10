@@ -71,10 +71,10 @@ test.describe(app.title, () => {
                     });
 
                     await test.step('Validate application opened successfully', async () => {
-                        await expect(page.locator('#root header:has-text("Prometheus")')).toBeVisible({ timeout: 10_000 });
-                        await expect(page.locator('#root header a:has-text("Query")')).toBeVisible();
-                        await expect(page.locator('#root header a:has-text("Alerts")')).toBeVisible();
-                        await expect(page.locator('#root header button:has-text("Status")')).toBeVisible();
+                        await expect(page.locator('#root header:has-text("Prometheus")'), 'Prometheus header should be visible').toBeVisible({ timeout: 10_000 });
+                        await expect(page.locator('#root header a:has-text("Query")'), 'Query link should be visible').toBeVisible();
+                        await expect(page.locator('#root header a:has-text("Alerts")'), 'Alerts link should be visible').toBeVisible();
+                        await expect(page.locator('#root header button:has-text("Status")'), 'Status button should be visible').toBeVisible();
                     });
                 });
             }
@@ -120,7 +120,7 @@ test.describe(app.title, () => {
                     });
 
                     await test.step('Validate access is denied', async () => {
-                        await expect(page.locator('#root header:has-text("Prometheus")')).not.toBeVisible();
+                        await expect(page.locator('#root header:has-text("Prometheus")'), 'Prometheus header should not be visible').not.toBeVisible();
                     });
                 });
 
@@ -131,7 +131,7 @@ test.describe(app.title, () => {
                     });
 
                     await test.step('Validate access is denied', async () => {
-                        await expect(page.locator('#root header:has-text("Prometheus")')).not.toBeVisible();
+                        await expect(page.locator('#root header:has-text("Prometheus")'), 'Prometheus header should not be visible').not.toBeVisible();
                     });
                 });
             }
@@ -149,7 +149,7 @@ test.describe(app.title, () => {
                 });
 
                 await test.step('Validate access is denied', async () => {
-                    await expect(page.locator('#root header:has-text("Prometheus")')).not.toBeVisible();
+                    await expect(page.locator('#root header:has-text("Prometheus")'), 'Prometheus header should not be visible').not.toBeVisible();
                 });
             });
 

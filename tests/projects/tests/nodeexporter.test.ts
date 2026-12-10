@@ -49,8 +49,8 @@ test.describe(app.title, () => {
 
                     await test.step('Validate application opened successfully', async () => {
                         await page.waitForURL(`${instance.url}/`);
-                        await expect(page.locator('h1:has-text("node_exporter")')).toBeVisible();
-                        await expect(page.locator('h2:has-text("Prometheus Node Exporter")')).toBeVisible();
+                        await expect(page.locator('h1:has-text("node_exporter")'), 'node_exporter heading should be visible').toBeVisible();
+                        await expect(page.locator('h2:has-text("Prometheus Node Exporter")'), 'Prometheus Node Exporter heading should be visible').toBeVisible();
                     });
                 });
 
@@ -91,8 +91,8 @@ test.describe(app.title, () => {
 
                     await test.step('Validate access is denied', async () => {
                         await page.waitForURL(`${instance.url}/`);
-                        await expect(page.locator('h1:has-text("node_exporter")')).not.toBeVisible();
-                        await expect(page.locator('h2:has-text("Prometheus Node Exporter")')).not.toBeVisible();
+                        await expect(page.locator('h1:has-text("node_exporter")'), 'node_exporter heading should not be visible').not.toBeVisible();
+                        await expect(page.locator('h2:has-text("Prometheus Node Exporter")'), 'Prometheus Node Exporter heading should not be visible').not.toBeVisible();
                     });
                 });
 
@@ -104,8 +104,8 @@ test.describe(app.title, () => {
 
                     await test.step('Validate access is denied', async () => {
                         await page.waitForURL(`${instance.url}/`);
-                        await expect(page.locator('h1:has-text("node_exporter")')).not.toBeVisible();
-                        await expect(page.locator('h2:has-text("Prometheus Node Exporter")')).not.toBeVisible();
+                        await expect(page.locator('h1:has-text("node_exporter")'), 'node_exporter heading should not be visible').not.toBeVisible();
+                        await expect(page.locator('h2:has-text("Prometheus Node Exporter")'), 'Prometheus Node Exporter heading should not be visible').not.toBeVisible();
                     });
                 });
             }
@@ -146,8 +146,8 @@ test.describe(app.title, () => {
                 });
 
                 await test.step('Validate access is denied', async () => {
-                    await expect(page.locator('h1:has-text("node_exporter")')).not.toBeVisible();
-                    await expect(page.locator('h2:has-text("Prometheus Node Exporter")')).not.toBeVisible();
+                    await expect(page.locator('h1:has-text("node_exporter")'), 'node_exporter heading should not be visible').not.toBeVisible();
+                    await expect(page.locator('h2:has-text("Prometheus Node Exporter")'), 'Prometheus Node Exporter heading should not be visible').not.toBeVisible();
                 });
             });
 

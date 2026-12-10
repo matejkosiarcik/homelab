@@ -79,8 +79,8 @@ test.describe(app.title, () => {
 
                     await test.step('Validate successful login', async () => {
                         await page.waitForURL(`${instance.url}/home/overview`);
-                        await expect(page.locator('home-assistant')).toBeVisible();
-                        await expect(page.locator('ha-sidebar')).toBeVisible();
+                        await expect(page.locator('home-assistant'), 'Home Assistant interface should be visible').toBeVisible();
+                        await expect(page.locator('ha-sidebar'), 'Sidebar should be visible').toBeVisible();
                     });
                 });
             }
@@ -111,7 +111,7 @@ test.describe(app.title, () => {
                     });
 
                     await test.step('Validate unsuccessful login', async () => {
-                        await expect(page.locator('ha-alert[alert-type="error"]:has-text("Invalid username or password")')).toBeVisible();
+                        await expect(page.locator('ha-alert[alert-type="error"]:has-text("Invalid username or password")'), 'Invalid credentials message should be visible').toBeVisible();
                         await expect(page, 'URL should not change').toHaveURL(originalUrl);
                     });
                 });
