@@ -66,7 +66,6 @@ class MainConfig:
     env_mode: str
     when_mode: str = ""
     is_dryrun: bool = False
-    is_pull: bool = False
     include_secrets: bool = False
 
 
@@ -184,8 +183,6 @@ def main(argv: list[str]):
                 help="Restart apps always, regardless if the build changed or not (default in dev)",
             )
             subcommand.add_argument("--with-secrets", action="store_true", help="Also regenerate secrets")
-        if subcommand_name in ["deploy", "build"]:
-            subcommand.add_argument("--pull", action="store_true", help="Pull latest docker image from upstream registry")
 
     args = parser.parse_args(argv)
 
@@ -206,7 +203,6 @@ def main(argv: list[str]):
         env_mode=env_mode,
         when_mode=(args.when_mode or ("always" if env_mode == "dev" else "onchange")) if command == "deploy" else "",
         is_dryrun=args.dry_run,
-        is_pull=getattr(args, "pull", False) is True,
         include_secrets=getattr(args, "with_secrets", False) is True if command == "deploy" else False,
     )
 
@@ -232,8 +228,6 @@ def server_action(action: str, config: MainConfig):
     cli_args = ["--mode", config.env_mode]
     if config.is_dryrun:
         cli_args.append("--dry-run")
-    if config.is_pull:
-        cli_args.append("--pull")
     if action == "deploy" and config.include_secrets:
         cli_args.append("--with-secrets")
     if action == "deploy":

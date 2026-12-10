@@ -1,0 +1,84 @@
+location: gitman-repositories/
+sources:
+  - repo: https://github.com/apache/apr-util.git
+    name: apr-util
+    rev: 1.6.x
+    type: git
+    params: --depth=1
+    sparse_paths:
+      -
+    links:
+      -
+    scripts:
+      -
+    patches:
+      -
+  - repo: https://github.com/apache/apr.git
+    name: apr
+    rev: 1.7.x
+    type: git
+    params: --depth=1
+    sparse_paths:
+      -
+    links:
+      -
+    scripts:
+      -
+    patches:
+      -
+  - repo: https://github.com/apache/httpd.git
+    name: httpd
+    rev: 2.4.x
+    type: git
+    params: --depth=1
+    sparse_paths:
+      -
+    links:
+      -
+    scripts:
+      -
+    patches:
+      -
+sources_locked:
+  - repo: https://github.com/apache/apr-util.git
+    name: apr-util
+    rev: b55d16e62eacd366985b67a2393efb3960b6510f
+    type: git
+    params:
+    sparse_paths:
+      -
+    links:
+      -
+    scripts:
+      -
+    patches:
+      -
+  - repo: https://github.com/apache/apr.git
+    name: apr
+    rev: 1a53d88256d1791ad0f6ba3d499675090166bb50
+    type: git
+    params:
+    sparse_paths:
+      -
+    links:
+      -
+    scripts:
+      -
+    patches:
+      -
+  - repo: https://github.com/apache/httpd.git
+    name: httpd
+    rev: 658cf92089d7a7c6214b3c2fdda3257d138bcca8
+    type: git
+    params:
+    sparse_paths:
+      -
+    links:
+      -
+    scripts:
+      -
+    patches:
+      -
+default_group: ""
+groups:
+  -
