@@ -41,6 +41,16 @@
   ],
   "packageRules": [
     {
+      "description": "Keep LibreTranslate on Python 3.14",
+      "matchManagers": [
+        "pyenv"
+      ],
+      "matchFileNames": [
+        "docker-images/libretranslate/app/.python-version"
+      ],
+      "allowedVersions": "/^3\\.14\\.\\d+$/"
+    },
+    {
       "description": "Keep Dockerfile image tags reproducible while Renovate tracks new manifests",
       "matchDatasources": [
         "docker"
