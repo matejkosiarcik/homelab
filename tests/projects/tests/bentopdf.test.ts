@@ -1,7 +1,9 @@
+import { brotliDecompressSync, gunzipSync, zstdDecompressSync } from 'node:zlib';
 import { expect, test } from '#/playwright/test.ts';
 import { apps } from '#/utils/apps.ts';
 import { axios } from '#/utils/axios.ts';
 import { createApiRootTest, createFaviconTests, createHttpToHttpsRedirectTests, createProxyTests, createTcpTests } from '#/utils/tests.ts';
+import { type AxiosResponse } from 'axios';
 
 const app = apps.bentopdf;
 
@@ -22,9 +24,50 @@ test.describe(app.title, () => {
             test('API: Miscellaneous', async () => {
                 await test.step.soft('Cross-origin isolation headers', async () => {
                     const response = await axios.get(instance.url);
-                    expect(response.status, 'Response Status').toStrictEqual(200);
-                    expect(response.headers['cross-origin-opener-policy']).toBe('same-origin');
+                    expect(response.status, 'Response status should be successful').toStrictEqual(200);
+                    expect(response.headers['cross-origin-opener-policy']).toStrictEqual('same-origin');
                     expect(response.headers['cross-origin-embedder-policy']).toMatch(/^(require-corp|credentialless)$/);
+                });
+            });
+
+            test('API: Compressed assets', async () => {
+                async function request(encoding: string): Promise<AxiosResponse> {
+                    return await axios.get(instance.url, {
+                        decompress: false,
+                        headers: { 'Accept-Encoding': encoding },
+                        responseType: 'arraybuffer',
+                    });
+                }
+
+                const originalResponse = await test.step.soft('Identity', async () => {
+                    const response = await request('identity');
+                    expect(response.status, 'Response status should be successful').toStrictEqual(200);
+                    expect(response.headers['content-encoding'], 'Response header "content-encoding" should be undefined').toBeUndefined();
+                    expect(response.data, 'Response data should be non-empty').toBeTruthy();
+                    return response;
+                });
+
+                for (const [encoding, decompress] of [
+                    ['zstd', zstdDecompressSync],
+                    ['br', brotliDecompressSync],
+                    ['gzip', gunzipSync],
+                ] as const) {
+                    await test.step.soft(`Encoding ${encoding}`, async () => {
+                        const response = await request(encoding);
+                        expect(response.status, 'Response status should be successful').toStrictEqual(200);
+                        expect(response.headers['content-encoding'], 'Response header "content-encoding" should match expected value').toStrictEqual(encoding);
+                        expect(response.headers['vary'], 'Response header "vary" should match expected value').toMatch(/accept-encoding/i);
+                        expect(decompress(response.data), 'Decompressed data should be non-empty').toBeTruthy();
+                        expect(decompress(response.data), 'Decompressed data should be equal to original data').toStrictEqual(originalResponse?.data);
+                    });
+                }
+
+                await test.step.soft('Fallback encoding', async () => {
+                    const response = await request('zstd;q=0, gzip');
+                    expect(response.status, 'Response status should be successful').toStrictEqual(200);
+                    expect(response.headers['content-encoding'], 'Response header "content-encoding" should match expected value').toStrictEqual('gzip');
+                    expect(gunzipSync(response.data), 'Decompressed data should be non-empty').toBeTruthy();
+                    expect(gunzipSync(response.data), 'Decompressed data should be equal to original data').toStrictEqual(originalResponse?.data);
                 });
             });
 
