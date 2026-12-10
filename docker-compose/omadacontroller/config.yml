@@ -24,6 +24,7 @@ gatus:
       - 29815
       - 29816
   endpoints:
+    - path: /login
     - path: /api/v2/anon/info
       conditions:
         - "[CONNECTED] == true"

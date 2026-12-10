@@ -12,6 +12,14 @@ favicons:
 
 gatus:
   enabled: true
+  endpoints:
+    - path: /health
+      conditions:
+        - "[CONNECTED] == true"
+        - "[STATUS] == 200"
+        - "[BODY].health == green"
+        - "[BODY].database == green"
+        - "[CERTIFICATE_EXPIRATION] > 600h"
 
 healthchecks:
   - slug: certificator

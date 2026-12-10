@@ -12,6 +12,13 @@ favicons:
 
 gatus:
   enabled: true
+  endpoints:
+    - path: /alive
+      conditions:
+        - "[CONNECTED] == true"
+        - "[STATUS] == 200"
+        - "[BODY] == pat(*-*-*T*:*:*.*Z*)"
+        - "[CERTIFICATE_EXPIRATION] > 600h"
 
 healthchecks:
   - slug: certificator

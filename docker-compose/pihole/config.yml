@@ -18,6 +18,7 @@ gatus:
   enabled: true
   type: ["dns[blackhole]", http]
   endpoints:
+    - path: /admin
     - path: /metrics
       authentication:
         basic: prometheus

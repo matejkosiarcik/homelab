@@ -17,6 +17,10 @@ favicons:
 
 gatus:
   enabled: true
+  endpoints:
+    - path: /health
+    - path: /api/health
+    - path: /jobs/health
 
 healthchecks:
   - slug: certificator
