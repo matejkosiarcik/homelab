@@ -36,7 +36,7 @@ test.describe(app.title, () => {
                     });
 
                     await test.step('Validate response', async () => {
-                        expect(response.headers['location'], 'Response Header Location').toStrictEqual(`${instance.url.replace('http://', 'https://')}/files/download/certificate.tar.xz`);
+                        expect(response.headers['location'], 'Response header "Location" should match expected value').toStrictEqual(`${instance.url.replace('http://', 'https://')}/files/download/certificate.tar.xz`);
                     });
                 });
 
@@ -49,7 +49,7 @@ test.describe(app.title, () => {
                     });
 
                     await test.step('Validate response', async () => {
-                        expect(response.headers['location'], 'Response Header Location').toStrictEqual(`${instance.url.replace('http://', 'https://')}/files/download/${randomSubpath}`);
+                        expect(response.headers['location'], 'Response header "Location" should match expected value').toStrictEqual(`${instance.url.replace('http://', 'https://')}/files/download/${randomSubpath}`);
                     });
                 });
             });
@@ -80,7 +80,7 @@ test.describe(app.title, () => {
                     });
 
                     await test.step('Validate response', async () => {
-                        expect(response.headers['location'], 'Response Header Location').toStrictEqual(`${instance.url}/files`);
+                        expect(response.headers['location'], 'Response header "Location" should match expected value').toStrictEqual(`${instance.url}/files`);
                     });
                 });
 
@@ -92,7 +92,7 @@ test.describe(app.title, () => {
                                 password: getEnv(instance.url, `${user.username}_PASSWORD`),
                             },
                         });
-                        expect(response.status, 'Response status').toStrictEqual(200);
+                        expect(response.status, 'Response status should be successful').toStrictEqual(200);
                     });
                 });
 
@@ -104,7 +104,7 @@ test.describe(app.title, () => {
                                 password: getEnv(instance.url, `${user.username}_PASSWORD`),
                             },
                         });
-                        expect(response.status, 'Response status').toStrictEqual(200);
+                        expect(response.status, 'Response status should be successful').toStrictEqual(200);
                     });
                 });
 
@@ -116,7 +116,7 @@ test.describe(app.title, () => {
                                 password: getEnv(instance.url, `${user.username}_PASSWORD`),
                             },
                         });
-                        expect(response.status, 'Response status').toStrictEqual(404);
+                        expect(response.status, 'Response status should be unsuccessful').toStrictEqual(404);
                         expect(response.headers['content-type'], 'Response content type').toContain('text/html');
                         expect(response.data, 'Response body').toContain('<title>Error 404 — Not Found</title>');
                     });
@@ -141,7 +141,7 @@ test.describe(app.title, () => {
                                 password: faker.string.alphanumeric(10),
                             },
                         });
-                        expect(response.status, 'Response status').toStrictEqual(401);
+                        expect(response.status, 'Response status should be unsuccessful').toStrictEqual(401);
                     });
                 });
 
@@ -153,7 +153,7 @@ test.describe(app.title, () => {
                                 password: faker.string.alphanumeric(10),
                             },
                         });
-                        expect(response.status, 'Response status').toStrictEqual(401);
+                        expect(response.status, 'Response status should be unsuccessful').toStrictEqual(401);
                     });
                 });
 
@@ -165,7 +165,7 @@ test.describe(app.title, () => {
                                 password: '',
                             },
                         });
-                        expect(response.status, 'Response status').toStrictEqual(401);
+                        expect(response.status, 'Response status should be unsuccessful').toStrictEqual(401);
                     });
                 });
 
@@ -177,7 +177,7 @@ test.describe(app.title, () => {
                                 password: faker.string.alphanumeric(10),
                             },
                         });
-                        expect(response.status, 'Response status').toStrictEqual(401);
+                        expect(response.status, 'Response status should be unsuccessful').toStrictEqual(401);
                     });
                 });
             }
@@ -185,14 +185,14 @@ test.describe(app.title, () => {
             test(`API: Get certificate - No user`, async () => {
                 await test.step('Request server', async () => {
                     const response = await axios.get(`${instance.url}/files/download/certificate.tar.xz`);
-                    expect(response.status, 'Response status').toStrictEqual(401);
+                    expect(response.status, 'Response status should be unsuccessful').toStrictEqual(401);
                 });
             });
 
             test(`API: Get random download subpath - No user`, async () => {
                 await test.step('Request server', async () => {
                     const response = await axios.get(`${instance.url}/files/download/${faker.string.alpha(10)}`);
-                    expect(response.status, 'Response status').toStrictEqual(401);
+                    expect(response.status, 'Response status should be unsuccessful').toStrictEqual(401);
                 });
             });
 
@@ -206,7 +206,7 @@ test.describe(app.title, () => {
                             password: getEnv(instance.url, 'HOMELAB_VIEWER_PASSWORD'),
                         },
                     });
-                    expect(response.status, 'Response status').toStrictEqual(200);
+                    expect(response.status, 'Response status should be successful').toStrictEqual(200);
                     return response;
                 });
 

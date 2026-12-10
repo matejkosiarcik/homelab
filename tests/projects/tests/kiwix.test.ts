@@ -56,7 +56,7 @@ test.describe(app.title, () => {
                                 Authorization: `Basic ${Buffer.from(`${user.username}:${getEnv(instance.url, `${user.username}_PASSWORD`)}`).toString('base64')}`,
                             },
                         });
-                        expect(response.status, 'Response status').toStrictEqual(200);
+                        expect(response.status, 'Response status should be successful').toStrictEqual(200);
                     });
                 });
             }
@@ -89,7 +89,7 @@ test.describe(app.title, () => {
                                 Authorization: `Basic ${Buffer.from(`${user.username}:${faker.string.alphanumeric(10)}`).toString('base64')}`,
                             },
                         });
-                        expect(response.status, 'Response status').toStrictEqual(401);
+                        expect(response.status, 'Response status should be unsuccessful').toStrictEqual(401);
                     });
                 });
             }

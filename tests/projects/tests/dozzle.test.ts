@@ -105,7 +105,7 @@ test.describe(agentApp.title, () => {
 
             test('API: Not found file', async () => {
                 const response = await axios.get(`${httpsUrl}/${faker.string.alphanumeric(10)}`);
-                expect(response.status, 'Response status').toStrictEqual(404);
+                expect(response.status, 'Response status should be unsuccessful').toStrictEqual(404);
                 expect(response.headers['content-type'], 'Response content type').toContain('text/html');
                 expect(response.data, 'Response body').toContain('<title>Error 404 — Not Found</title>');
             });

@@ -30,7 +30,7 @@ test.describe(app.title, () => {
 
             test('API: Get file-server health', async () => {
                 const response = await axios.get(`${instance.url}/.health`);
-                expect(response.status, 'Response status').toStrictEqual(200);
+                expect(response.status, 'Response status should be successful').toStrictEqual(200);
                 expect(response.data, 'Response body').toStrictEqual('OK');
             });
 
@@ -38,7 +38,7 @@ test.describe(app.title, () => {
                 test('API: Get runwisp health', async () => {
                     const response = await test.step('Request endpoint', async () => {
                         const response = await axios.get(`${runWispUrl}/health`);
-                        expect(response.status, 'Response status').toStrictEqual(200);
+                        expect(response.status, 'Response status should be successful').toStrictEqual(200);
                         return response;
                     });
 
@@ -51,7 +51,7 @@ test.describe(app.title, () => {
                 test('API: Validate permissions for unauthenticated access', async () => {
                     await test.step('Attempt to get list of tasks', async () => {
                         const response = await axios.get(`${runWispUrl}/api/tasks`);
-                        expect(response.status, 'Response status').toStrictEqual(401);
+                        expect(response.status, 'Response status should be unsuccessful').toStrictEqual(401);
                     });
 
                     await test.step.soft('Attempt to trigger a new run', async () => {
@@ -125,7 +125,7 @@ test.describe(app.title, () => {
                                 password: getEnv(instance.url, 'RUNWISP_PROMETHEUS_PASSWORD'),
                             },
                         });
-                        expect(response.status, 'Response status').toStrictEqual(200);
+                        expect(response.status, 'Response status should be successful').toStrictEqual(200);
                         return response;
                     });
 

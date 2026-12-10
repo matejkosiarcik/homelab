@@ -73,7 +73,7 @@ export function createDockerSockguardTests(url: string, invalidUsers: { username
                         password: getEnv(url, user.passwordEnv),
                     },
                 });
-                expect(response.status, 'Response status').toStrictEqual(401);
+                expect(response.status, 'Response status should be unsuccessful').toStrictEqual(401);
             });
         }
 
@@ -84,12 +84,12 @@ export function createDockerSockguardTests(url: string, invalidUsers: { username
                     password: faker.string.alpha(10),
                 },
             });
-            expect(response.status, 'Response status').toStrictEqual(401);
+            expect(response.status, 'Response status should be unsuccessful').toStrictEqual(401);
         });
 
         await test.step.soft('API: Docker Sockguard metrics - missing authentication', async () => {
             const response = await axios.get(`${url}/docker-sockguard/metrics`);
-            expect(response.status, 'Response status').toStrictEqual(401);
+            expect(response.status, 'Response status should be unsuccessful').toStrictEqual(401);
         });
 
         await test.step.soft('API: Docker Sockguard Prometheus metrics content', async () => {
@@ -101,7 +101,7 @@ export function createDockerSockguardTests(url: string, invalidUsers: { username
                     },
                     timeout: 15_000,
                 });
-                expect(response.status, 'Response status').toStrictEqual(200);
+                expect(response.status, 'Response status should be successful').toStrictEqual(200);
                 return response;
             });
 
@@ -146,7 +146,7 @@ export function createApiRootTest(url: string, _options?: { headers?: Record<str
         test(`API: Get root${options.title ? ` - ${options.title}` : ''}`, async () => {
             const response = await test.step('Request server', async () => {
                 const response = await axios.get(url, { headers: options.headers });
-                expect(response.status, 'Response status').toStrictEqual(options.status);
+                expect(response.status, options.status === 200 ? 'Response status should be successful' : options.status >= 400 && options.status < 600 ? 'Response status should be unsuccessful' : 'Response status').toStrictEqual(options.status);
                 return response;
             });
 
@@ -214,7 +214,7 @@ export function createHttpsRootRedirectTest(url: string, targetPath: string) {
         });
 
         await test.step('Validate response', async () => {
-            expect(response.headers['location'], 'Response Header Location').toStrictEqual(`${url}${targetPath}`);
+            expect(response.headers['location'], 'Response header "Location" should match expected value').toStrictEqual(`${url}${targetPath}`);
         });
     });
 }
@@ -272,7 +272,7 @@ export function createFaviconTests(url: string, _options?: { headers?: Record<st
                     headers: options.headers,
                     responseType: 'arraybuffer',
                 });
-                expect(response.status, 'Response status').toStrictEqual(200);
+                expect(response.status, 'Response status should be successful').toStrictEqual(200);
                 return response;
             });
 
@@ -296,7 +296,7 @@ export function createFaviconTests(url: string, _options?: { headers?: Record<st
                     headers: options.headers,
                     responseType: 'arraybuffer',
                 });
-                expect(response.status, 'Response status').toStrictEqual(200);
+                expect(response.status, 'Response status should be successful').toStrictEqual(200);
                 return response;
             });
 
@@ -318,7 +318,7 @@ export function createProxyTests(url: string, _options?: { redirect?: boolean | 
         await test.step.soft(`API: Proxy root${options.title ? ` - ${options.title}` : ''}`, async () => {
             await test.step('Request server', async () => {
                 const response = await axios.get(`${url}/.apache`);
-                expect(response.status, 'Response status').toStrictEqual(200);
+                expect(response.status, 'Response status should be successful').toStrictEqual(200);
             });
         });
 
@@ -387,7 +387,7 @@ export function createProxyTests(url: string, _options?: { redirect?: boolean | 
             await test.step.soft(`API: Proxy status (${variant.title})${options.title ? ` - ${options.title}` : ''}`, async () => {
                 await test.step('Request server', async () => {
                     const response = await axios.get(`${url}/.apache/status`, { auth: variant.auth });
-                    expect(response.status, 'Response status').toStrictEqual(variant.status);
+                    expect(response.status, variant.status === 200 ? 'Response status should be successful' : 'Response status should be unsuccessful').toStrictEqual(variant.status);
                 });
             });
         }
@@ -443,7 +443,7 @@ export function createProxyTests(url: string, _options?: { redirect?: boolean | 
             await test.step.soft(`API: Proxy prometheus metrics (${variant.title})${options.title ? ` - ${options.title}` : ''}`, async () => {
                 await test.step('Request server', async () => {
                     const response = await axios.get(`${url}/.apache/metrics`, { auth: variant.auth });
-                    expect(response.status, 'Response status').toStrictEqual(variant.status);
+                    expect(response.status, variant.status === 200 ? 'Response status should be successful' : 'Response status should be unsuccessful').toStrictEqual(variant.status);
                 });
             });
         }
@@ -456,7 +456,7 @@ export function createProxyTests(url: string, _options?: { redirect?: boolean | 
                         password: getEnv(url, 'PROXY_PROMETHEUS_PASSWORD'),
                     },
                 });
-                expect(response.status, 'Response status').toStrictEqual(200);
+                expect(response.status, 'Response status should be successful').toStrictEqual(200);
                 return response;
             });
 
@@ -541,7 +541,7 @@ export function createPrometheusTests(url: string, _options: { auth?: 'none' | '
                         await test.step.soft(`API: Prometheus metrics with Basic auth (${variant.title})${options.path.length > 1 ? ` path-${index + 1}` : ''}`, async () => {
                             await test.step('Request server', async () => {
                                 const response = await axios.get(`${url}${path}`, { auth: variant.auth, timeout: 10_000 });
-                                expect(response.status, 'Response status').toStrictEqual(variant.status);
+                                expect(response.status, variant.status === 200 ? 'Response status should be successful' : 'Response status should be unsuccessful').toStrictEqual(variant.status);
                             });
                         });
                     }
@@ -579,7 +579,7 @@ export function createPrometheusTests(url: string, _options: { auth?: 'none' | '
 
                             await test.step('Request server', async () => {
                                 const response = await axios.get(`${url}${path}`, { headers: headers });
-                                expect(response.status, 'Response status').toStrictEqual(variant.status);
+                                expect(response.status, variant.status === 200 ? 'Response status should be successful' : 'Response status should be unsuccessful').toStrictEqual(variant.status);
                             });
                         });
                     }
@@ -609,7 +609,7 @@ export function createPrometheusTests(url: string, _options: { auth?: 'none' | '
                         await test.step.soft(`API: Prometheus metrics with No auth (${variant.title})${options.path.length > 1 ? ` path-${index + 1}` : ''}`, async () => {
                             await test.step('Request server', async () => {
                                 const response = await axios.get(`${url}${path}`);
-                                expect(response.status, 'Response status').toStrictEqual(variant.status);
+                                expect(response.status, variant.status === 200 ? 'Response status should be successful' : 'Response status should be unsuccessful').toStrictEqual(variant.status);
                             });
                         });
                     }
@@ -630,7 +630,7 @@ export function createRedisPrometheusTests(url: string) {
                 for (const auth of [undefined, { username: 'prometheus', password: faker.string.alphanumeric(24) }]) {
                     await test.step.soft(`${path} - ${auth ? 'wrong password' : 'no credentials'}`, async () => {
                         const response = await axios.get(`${url}${path}`, { ...( !!auth ? { auth: auth } : {}) });
-                        expect(response.status, 'Response status').toBe(401);
+                        expect(response.status, 'Response status should be unsuccessful').toBe(401);
                     });
                 }
             }
@@ -640,7 +640,7 @@ export function createRedisPrometheusTests(url: string) {
             const response = await axios.post(`${url}/redis/metrics`, undefined, {
                 auth: { username: 'prometheus', password: getEnv(url, 'REDIS_PROMETHEUS_PASSWORD') },
             });
-            expect(response.status, 'Response status').toBe(401);
+            expect(response.status, 'Response status should be unsuccessful').toBe(401);
         });
 
         await test.step.soft('API: Redis prometheus metrics content', async () => {
@@ -651,7 +651,7 @@ export function createRedisPrometheusTests(url: string) {
                         password: getEnv(url, 'REDIS_PROMETHEUS_PASSWORD'),
                     },
                 });
-                expect(response.status, 'Response status').toStrictEqual(200);
+                expect(response.status, 'Response status should be successful').toStrictEqual(200);
                 return response;
             });
 
@@ -750,7 +750,7 @@ export function create404Tests(url: string, options: { html404: boolean, require
 
             await test.step.soft('Unauthenticated request', async () => {
                 const response = await axios.get(requestUrl);
-                expect(response.status, 'Response status').toStrictEqual(401);
+                expect(response.status, 'Response status should be unsuccessful').toStrictEqual(401);
                 expect(response.headers['content-type'], 'Response content type').toContain('text/html');
                 expect(response.data, 'Response body').toContain('<title>Error 401 — Unauthorized</title>');
             });
@@ -762,7 +762,7 @@ export function create404Tests(url: string, options: { html404: boolean, require
                         password: faker.string.alpha(10),
                     },
                 });
-                expect(response.status, 'Response status').toStrictEqual(401);
+                expect(response.status, 'Response status should be unsuccessful').toStrictEqual(401);
                 expect(response.headers['content-type'], 'Response content type').toContain('text/html');
                 expect(response.data, 'Response body').toContain('<title>Error 401 — Unauthorized</title>');
             });
@@ -774,7 +774,7 @@ export function create404Tests(url: string, options: { html404: boolean, require
                         password: faker.string.alpha(10),
                     },
                 });
-                expect(response.status, 'Response status').toStrictEqual(401);
+                expect(response.status, 'Response status should be unsuccessful').toStrictEqual(401);
                 expect(response.headers['content-type'], 'Response content type').toContain('text/html');
                 expect(response.data, 'Response body').toContain('<title>Error 401 — Unauthorized</title>');
             });

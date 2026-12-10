@@ -82,7 +82,7 @@ test.describe(app.title, () => {
                                 password: getEnv(instance.url, `${user.username}_PASSWORD`),
                             },
                         });
-                        expect(response.status, 'Response status').toStrictEqual(200);
+                        expect(response.status, 'Response status should be successful').toStrictEqual(200);
                     });
                 });
             }
@@ -121,7 +121,7 @@ test.describe(app.title, () => {
                             },
                             validateStatus: () => true,
                         });
-                        expect(response.status, 'Response status').toStrictEqual(401);
+                        expect(response.status, 'Response status should be unsuccessful').toStrictEqual(401);
                     });
                 });
 
@@ -134,7 +134,7 @@ test.describe(app.title, () => {
                             },
                             validateStatus: () => true,
                         });
-                        expect(response.status, 'Response status').toStrictEqual(401);
+                        expect(response.status, 'Response status should be unsuccessful').toStrictEqual(401);
                     });
                 });
             }
@@ -161,7 +161,7 @@ test.describe(app.title, () => {
                             password: getEnv(instance.url, 'HOMELAB_TEST_PASSWORD'),
                         },
                     });
-                    expect(response.status, 'Response status').toStrictEqual(200);
+                    expect(response.status, 'Response status should be successful').toStrictEqual(200);
                     return response;
                 });
 

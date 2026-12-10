@@ -34,7 +34,7 @@ test.describe(app.title, () => {
                         headers: key ? { Authorization: `Bearer ${key}` } : {},
                         params: { start_at: '1970-01-01', end_at: '1970-01-02', per_page: 1 },
                     });
-                    expect(response.status, 'Response status').toBe(variant.status);
+                    expect(response.status, variant.status === 200 ? 'Response status should be successful' : 'Response status should be unsuccessful').toBe(variant.status);
                     if (variant.status === 200) {
                         expect(Array.isArray(response.data), 'Response body should be an array of points').toBeTruthy();
                         expect(response.data, 'Response body should be an empty array').toStrictEqual([]);
@@ -105,7 +105,7 @@ test.describe(app.title, () => {
                             password: getEnv(instance.url, 'PROMETHEUS_PASSWORD'),
                         },
                     });
-                    expect(response.status, 'Response status').toStrictEqual(200);
+                    expect(response.status, 'Response status should be successful').toStrictEqual(200);
                     return response;
                 });
 

@@ -34,7 +34,7 @@ test.describe(app.title, () => {
                             password: getEnv(instance.url, 'API_KEY'),
                         },
                     });
-                    expect(response.status, 'Response status').toStrictEqual(200);
+                    expect(response.status, 'Response status should be successful').toStrictEqual(200);
                     return response;
                 });
 

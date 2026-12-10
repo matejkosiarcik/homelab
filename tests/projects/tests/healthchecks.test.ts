@@ -57,7 +57,7 @@ test.describe(app.title, () => {
                             Authorization: `Bearer ${getEnv(instance.url, 'API_KEY_READONLY')}`,
                         },
                     });
-                    expect(response.status, 'Response status').toStrictEqual(200);
+                    expect(response.status, 'Response status should be successful').toStrictEqual(200);
                     return response;
                 });
 
@@ -82,7 +82,7 @@ test.describe(app.title, () => {
             test('API: Status endpoint', async () => {
                 const response = await test.step('Request server', async () => {
                     const response = await axios.get(`${instance.url}/api/v3/status`);
-                    expect(response.status, 'Response status').toStrictEqual(200);
+                    expect(response.status, 'Response status should be successful').toStrictEqual(200);
                     return response;
                 });
 
@@ -121,7 +121,7 @@ test.describe(app.title, () => {
                     }
                     await test.step('Request server', async () => {
                         const response = await axios.get(`${instance.url}/api/v3/checks`, { headers: headers });
-                        expect(response.status, 'Response status').toStrictEqual(variant.status);
+                        expect(response.status, variant.status === 200 ? 'Response status should be successful' : 'Response status should be unsuccessful').toStrictEqual(variant.status);
                     });
                 });
 
@@ -132,7 +132,7 @@ test.describe(app.title, () => {
                     }
                     await test.step('Request server', async () => {
                         const response = await axios.get(`${instance.url}/api/v3/badges`, { headers: headers });
-                        expect(response.status, 'Response status').toStrictEqual(variant.status);
+                        expect(response.status, variant.status === 200 ? 'Response status should be successful' : 'Response status should be unsuccessful').toStrictEqual(variant.status);
                     });
                 });
 
@@ -144,7 +144,7 @@ test.describe(app.title, () => {
                     }
                     await test.step('Request server', async () => {
                         const response = await axios.get(`${instance.url}/api/v3/channels`, { headers: headers });
-                        expect(response.status, 'Response status').toStrictEqual(variant.status);
+                        expect(response.status, variant.status === 200 ? 'Response status should be successful' : 'Response status should be unsuccessful').toStrictEqual(variant.status);
                     });
                 });
             }

@@ -25,7 +25,7 @@ test.describe(app.title, () => {
             test('API: Health endpoint', async () => {
                 const response = await test.step('Request server', async () => {
                     const response = await axios.get(`${instance.url}/v1/health`);
-                    expect(response.status, 'Response status').toStrictEqual(200);
+                    expect(response.status, 'Response status should be successful').toStrictEqual(200);
                     return response;
                 });
 
@@ -118,7 +118,7 @@ test.describe(app.title, () => {
                             method: 'POST',
                             url: `${instance.url}/test`,
                         });
-                        expect(response.status, 'Response status').toStrictEqual(200);
+                        expect(response.status, 'Response status should be successful').toStrictEqual(200);
                     });
 
                     await test.step('Validate notification', async () => {
@@ -192,7 +192,7 @@ test.describe(app.title, () => {
                             method: 'POST',
                             url: `${instance.url}/test`,
                         });
-                        expect(response.status, 'Response status').toStrictEqual(401);
+                        expect(response.status, 'Response status should be unsuccessful').toStrictEqual(401);
                     });
                 });
             }

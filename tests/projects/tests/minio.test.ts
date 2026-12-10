@@ -49,28 +49,28 @@ test.describe(app.title, () => {
             test('API: Get UI', async () => {
                 await test.step('Request server', async () => {
                     const response = await axios.get(instance.url.ui);
-                    expect(response.status, 'Response status').toStrictEqual(200);
+                    expect(response.status, 'Response status should be successful').toStrictEqual(200);
                 });
             });
 
             test('API: Health endpoint (live)', async () => {
                 await test.step('Request server', async () => {
                     const response = await axios.get(`${instance.url.api}/minio/health/live`);
-                    expect(response.status, 'Response status').toStrictEqual(200);
+                    expect(response.status, 'Response status should be successful').toStrictEqual(200);
                 });
             });
 
             test('API: Health endpoint (cluster)', async () => {
                 await test.step('Request server', async () => {
                     const response = await axios.get(`${instance.url.api}/minio/health/cluster`);
-                    expect(response.status, 'Response status').toStrictEqual(200);
+                    expect(response.status, 'Response status should be successful').toStrictEqual(200);
                 });
             });
 
             test('API: Health endpoint (cluster-read)', async () => {
                 await test.step('Request server', async () => {
                     const response = await axios.get(`${instance.url.api}/minio/health/cluster/read`);
-                    expect(response.status, 'Response status').toStrictEqual(200);
+                    expect(response.status, 'Response status should be successful').toStrictEqual(200);
                 });
             });
 
@@ -81,7 +81,7 @@ test.describe(app.title, () => {
                             Authorization: `Bearer ${getEnv(instance.url.api, 'PROMETHEUS_BEARER_TOKEN')}`,
                         },
                     });
-                    expect(response.status, 'Response status').toStrictEqual(200);
+                    expect(response.status, 'Response status should be successful').toStrictEqual(200);
                     return response;
                 });
 
