@@ -263,7 +263,7 @@ COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /output/etc/
 COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/etc/nginx/
 COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/etc/nginx/tmp/
 COPY --from=bentopdf_gitman --chown=0:0 --chmod=0444 /output/bentopdf/nginx.conf /output/etc/nginx/
-COPY --chown=0:0 --chmod=0444 ./docker-images/bentopdf/app/nginx-homelab.conf /output/etc/nginx/
+COPY --chown=0:0 --chmod=0444 ./docker-images/bentopdf/app/nginx/nginx-homelab.conf /output/etc/nginx/
 COPY --from=nginx_config --chown=0:0 --chmod=0444 /output/nginx.conf /output/etc/nginx/
 COPY --from=app_build --chown=0:0 --chmod=0444 /output/bentopdf/security-headers.conf /output/bentopdf/security-headers-docs.conf /output/etc/nginx/
 COPY --from=nginx_build --chown=0:0 --chmod=0444 /output/etc/nginx/mime.types /output/etc/nginx/
