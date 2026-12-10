@@ -11,7 +11,7 @@ require (
 	github.com/itchyny/gojq v0.12.20
 	github.com/jackc/pgx/v5 v5.13.0
 	github.com/redis/go-redis/v9 v9.24.1
-	go.mongodb.org/mongo-driver/v2 v2.10.1
+	go.mongodb.org/mongo-driver/v2 v2.10.2
 	gopkg.in/yaml.v3 v3.0.1
 	modernc.org/sqlite v1.64.0
 )
