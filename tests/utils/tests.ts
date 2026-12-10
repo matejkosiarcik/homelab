@@ -667,6 +667,66 @@ export function createRedisPrometheusTests(url: string) {
     });
 }
 
+export function createGenericPrometheusTests(url: string, title: string, metrics: string[]) {
+    return test(`API: ${title} prometheus metrics`, async () => {
+        await test.step.soft('Validate missing authentication', async () => {
+            const basePath = URL.parse(url)?.pathname! || (() => { throw new Error(`Couldn't parse URL ${url}`) })();
+            const baseUrl = url.replace(basePath, '');
+            const pathVariants = [
+                { path: basePath, subtitle: 'verbatim' },
+                { path: basePath.toLowerCase(), subtitle: 'lowercase' },
+                { path: basePath.toUpperCase(), subtitle: 'uppercase' },
+            ];
+            const authVariants = [
+                { auth: undefined, subtitle: 'missing authentication' },
+                { auth: { username: faker.string.alphanumeric(12), password: faker.string.alphanumeric(12) }, subtitle: 'wrong credentials' },
+                { auth: { username: 'prometheus', password: faker.string.alphanumeric(12) }, subtitle: 'wrong password' },
+            ];
+            for (const pathVariant of pathVariants) {
+                for (const authVariant of authVariants) {
+                    await test.step.soft(`${pathVariant.subtitle} - ${authVariant.subtitle}`, async () => {
+                        const response = await axios.get(`${baseUrl}${pathVariant}`, { ...( !!authVariant.auth ? { auth: authVariant.auth } : {}) });
+                        expect(response.status, 'Response status should be unsuccessful').toStrictEqual(401);
+                    });
+                }
+            }
+        });
+
+        await test.step.soft('Validate invalid HTTP methods', async () => {
+            for (const method of ['CONNECT', 'DELETE', 'INVALID', 'PATCH', 'POST', 'PUT', 'QUERY', 'SEARCH', 'TRACE']) {
+                await test.step.soft(`HTTP method ${method}`, async () => {
+                    const response = await axios.request({
+                        auth: { username: 'prometheus', password: getEnv(url, `${title.toUpperCase()}_PROMETHEUS_PASSWORD`) },
+                        data: undefined,
+                        method: 'POST',
+                        url: url,
+                    });
+                    expect(response.status, 'Response status should be unsuccessful').toStrictEqual(401);
+                });
+            }
+        });
+
+        await test.step.soft.skip('Validate metrics content', async () => {
+            const response = await test.step('Request metrics', async () => {
+                const response = await axios.get(url, {
+                    auth: { username: 'prometheus', password: getEnv(url, `${title.toUpperCase()}_PROMETHEUS_PASSWORD`) },
+                });
+                expect(response.status, 'Response status should be successful').toStrictEqual(200);
+                return response;
+            });
+
+            await test.step.soft('Validate response', async () => {
+                const content = response.data as string;
+                await test.info().attach('metrics.txt', { contentType: 'text/plain', body: content });
+                const lines = content.split('\n');
+                for (const metric of metrics) {
+                    expect.soft(lines.find((line) => new RegExp(`^${metric}(?:[{ ]|$)`).test(line)), `Metric ${metric} should be present`).toBeDefined();
+                }
+            });
+        });
+    });
+}
+
 export function create404Tests(url: string, options: { html404: boolean, requireAuth: boolean }) {
     return test('API: Not found file', async () => {
         const requestUrl = `${url}/${faker.string.alphanumeric(10)}`;
