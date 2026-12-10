@@ -26,7 +26,7 @@ flowchart LR
         app("<div class='custom-node'><img src='../../../../icons/unbound.png' /><p>Unbound</p></div>")
         class app strong_border;
         app_prometheus_exporter("<div class='custom-node'><img src='../../../../icons/prometheus.png' /><p>Unbound<br/>Prometheus<br/>Exporter</p></div>")
-        file_server("<div class='custom-node'><img src='../../../../icons/files.png' /><p>File<br/>server</p></div>")
+        file_server("<div class='custom-node'><img src='../../../../icons/nginx.png' /><p>File<br/>server<br/>(nginx)</p></div>")
 
         inbound_interface -->|":80,443"| apache_proxy
         apache_proxy -->|"/metrics"| app_prometheus_exporter

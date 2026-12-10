@@ -30,7 +30,7 @@ flowchart LR
             docker_socket_stunnel -->|"localhost:2376"| docker_socket_haproxy
         end
         style docker_socket_proxy fill:#ffffff00,stroke:#aabbccff,stroke-width:2px,rx:8px,ry:8px;
-        file_server("<div class='custom-node'><img src='../../../../icons/files.png' /><p>File<br/>server</p></div>")
+        file_server("<div class='custom-node'><img src='../../../../icons/nginx.png' /><p>File<br/>server<br/>(nginx)</p></div>")
         docker("<div class='custom-node'><img src='../../../../icons/docker.png' /><p>Docker<br/>host</p></div>")
 
         inbound_interface -->|":80,443"| apache_proxy

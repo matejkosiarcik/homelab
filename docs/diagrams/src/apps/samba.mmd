@@ -33,7 +33,7 @@ flowchart LR
 
         filesystem("<div class='custom-node'><img src='../../../../icons/files.png' /><p>Filesystem</p></div>")
         class filesystem dashed_border;
-        file_server("<div class='custom-node'><img src='../../../../icons/files.png' /><p>File<br/>server</p></div>")
+        file_server("<div class='custom-node'><img src='../../../../icons/nginx.png' /><p>File<br/>server<br/>(nginx)</p></div>")
 
         inbound_interface -->|":139,445"| samba_smbd
         inbound_interface -->|":80,443"| apache_proxy
