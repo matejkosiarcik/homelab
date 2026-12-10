@@ -87,13 +87,13 @@ RUN version="$(cat '/workdir/stunnel-version.txt')" && \
     tar -xzf "${archive}" --strip-components=1 -C '/workdir/stunnel'
 WORKDIR /workdir/stunnel
 RUN mkdir -p '/output' && \
-    PATH=".:${PATH}" configure --prefix='/homelab' --with-ssl='/usr' --disable-shared --disable-systemd --disable-libwrap && \
+    CFLAGS='-O2 -fPIE' PATH=".:${PATH}" configure --prefix='/homelab' --with-ssl='/usr' --disable-shared --disable-systemd --disable-libwrap && \
     make -j"$(getconf _NPROCESSORS_ONLN)" && \
-    gcc -static -no-pie -Wl,--build-id=none,-z,noexecstack -o '/output/stunnel' src/stunnel-*.o -lssl -lcrypto -lz && \
+    gcc -static-pie -Wl,--build-id=none,-z,noexecstack -o '/output/stunnel' src/stunnel-*.o -lssl -lcrypto -lz && \
     strip --strip-all --remove-section='.comment' '/output/stunnel' && \
     chmod 0111 '/output/stunnel'
 COPY ./docker-images/.shared/build-utils/validate-executable.sh /workdir/
-RUN sh '/workdir/validate-executable.sh' '/output/stunnel'
+RUN sh '/workdir/validate-executable.sh' '/output/stunnel' --pie
 
 FROM golang:1.27.5-alpine@sha256:373193bcdbf03ded14f4fce730caddd5fd877bebf719d7829c50a75589e45c8d AS entrypoint_build
 USER root

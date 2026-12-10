@@ -168,9 +168,7 @@ RUN mkdir -p '/workdir/ngx_brotli/deps/brotli/c/include' && \
     strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/output/usr/sbin/nginx' && \
     chmod 0111 '/output/usr/sbin/nginx'
 COPY ./docker-images/.shared/build-utils/validate-executable.sh /workdir/
-RUN sh '/workdir/validate-executable.sh' '/output/usr/sbin/nginx' && \
-    readelf -hW '/output/usr/sbin/nginx' >'/tmp/elf-header' && \
-    grep -Eq 'Type:[[:space:]]+DYN([[:space:]]|$)' '/tmp/elf-header'
+RUN sh '/workdir/validate-executable.sh' '/output/usr/sbin/nginx' --pie
 
 ### Nginx config ###
 
