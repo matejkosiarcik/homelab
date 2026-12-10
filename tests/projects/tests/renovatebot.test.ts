@@ -31,7 +31,7 @@ test.describe(app.title, () => {
             test('API: Get file-server health', async () => {
                 const response = await axios.get(`${instance.url}/.health`);
                 expect(response.status, 'Response status should be successful').toStrictEqual(200);
-                expect(response.data, 'Response body').toStrictEqual('OK');
+                expect(response.data, 'Response body should equal expected value').toStrictEqual('OK');
             });
 
             test.describe('RunWisp', () => {
@@ -44,7 +44,7 @@ test.describe(app.title, () => {
 
                     await test.step.soft('Validate response', async () => {
                         const body = response.data as string;
-                        expect(body, 'Response body should match').toStrictEqual('OK');
+                        expect(body, 'Response body should equal expected value').toStrictEqual('OK');
                     });
                 });
 
@@ -56,14 +56,14 @@ test.describe(app.title, () => {
 
                     await test.step.soft('Attempt to trigger a new run', async () => {
                         const response = await axios.post(`${runWispUrl}/api/tasks/renovate/run`, {});
-                        expect(response.status, 'Read-only task trigger response').toStrictEqual(401);
+                        expect(response.status, 'Response status should be unsuccessful').toStrictEqual(401);
                     });
                 });
 
                 test('API: Validate admin permissions', async () => {
                     const session = await test.step('Login', async () => {
                         const session = await createRunWispSession(runWispUrl, getEnv(instance.url, 'RUNWISP_ADMIN_PASSWORD'));
-                        expect(session.readOnly, 'Admin session must not be read-only').toStrictEqual(false);
+                        expect(session.readOnly, 'Admin session read-only status should equal expected value').toStrictEqual(false);
                         return session;
                     });
 
@@ -71,24 +71,24 @@ test.describe(app.title, () => {
                         const authStatus = await axios.get<{ authenticated: boolean; authRequired: boolean; readOnly: boolean }>(`${runWispUrl}/api/auth/status`, {
                             headers: { Cookie: `runwisp_jwt=${session.token}` },
                         });
-                        expect(authStatus.status, 'Authentication status response').toStrictEqual(200);
-                        expect(authStatus.data.authRequired, 'Authentication must be enabled').toStrictEqual(true);
-                        expect(authStatus.data.authenticated, 'Admin session must be authenticated').toStrictEqual(true);
-                        expect(authStatus.data.readOnly, 'Admin session must not be read-only').toStrictEqual(false);
+                        expect(authStatus.status, 'Response status should be successful').toStrictEqual(200);
+                        expect(authStatus.data.authRequired, 'Authentication enabled status should equal expected value').toStrictEqual(true);
+                        expect(authStatus.data.authenticated, 'Admin session authentication status should equal expected value').toStrictEqual(true);
+                        expect(authStatus.data.readOnly, 'Admin session read-only status should equal expected value').toStrictEqual(false);
                     });
 
                     await test.step.soft('Request server tasks', async () => {
                         const response = await axios.get(`${runWispUrl}/api/tasks`, {
                             headers: { Authorization: `Bearer ${session.token}` },
                         });
-                        expect(response.status, 'Tasks response status').toStrictEqual(200);
+                        expect(response.status, 'Response status should be successful').toStrictEqual(200);
                     });
                 });
 
                 test('API: Validate viewer permissions', async () => {
                     const session = await test.step('Login', async () => {
                         const session = await createRunWispSession(runWispUrl, getEnv(instance.url, 'RUNWISP_VIEWER_PASSWORD'));
-                        expect(session.readOnly, 'Viewer session must be read-only').toStrictEqual(true);
+                        expect(session.readOnly, 'Viewer session read-only status should equal expected value').toStrictEqual(true);
                         return session;
                     });
 
@@ -96,24 +96,24 @@ test.describe(app.title, () => {
                         const authStatus = await axios.get<{ authenticated: boolean; authRequired: boolean; readOnly: boolean }>(`${runWispUrl}/api/auth/status`, {
                             headers: { Cookie: `runwisp_jwt=${session.token}` },
                         });
-                        expect(authStatus.status, 'Authentication status response').toStrictEqual(200);
-                        expect(authStatus.data.authRequired, 'Authentication must be enabled').toStrictEqual(true);
-                        expect(authStatus.data.authenticated, 'Viewer session must be authenticated').toStrictEqual(true);
-                        expect(authStatus.data.readOnly, 'Viewer session must be read-only').toStrictEqual(true);
+                        expect(authStatus.status, 'Response status should be successful').toStrictEqual(200);
+                        expect(authStatus.data.authRequired, 'Authentication enabled status should equal expected value').toStrictEqual(true);
+                        expect(authStatus.data.authenticated, 'Viewer session authentication status should equal expected value').toStrictEqual(true);
+                        expect(authStatus.data.readOnly, 'Viewer session read-only status should equal expected value').toStrictEqual(true);
                     });
 
                     await test.step.soft('Request server tasks', async () => {
                         const tasks = await axios.get(`${runWispUrl}/api/tasks`, {
                             headers: { Authorization: `Bearer ${session.token}` },
                         });
-                        expect(tasks.status, 'Tasks response status').toStrictEqual(200);
+                        expect(tasks.status, 'Response status should be successful').toStrictEqual(200);
                     });
 
                     await test.step.soft('Attempt to trigger a new run', async () => {
                         const response = await axios.post(`${runWispUrl}/api/tasks/renovate/run`, {}, {
                             headers: { Authorization: `Bearer ${session.token}` },
                         });
-                        expect(response.status, 'Read-only task trigger response').toStrictEqual(403);
+                        expect(response.status, 'Response status should be unsuccessful').toStrictEqual(403);
                     });
                 });
 
@@ -161,7 +161,7 @@ test.describe(app.title, () => {
 
                         await test.step('Validate successful login', async () => {
                             await expect(page.locator('#app-sidebar'), 'Sidebar should be visible').toBeVisible();
-                            expect(page.url(), 'URL should match the RunWisp URL').toStrictEqual(runWispUrl);
+                            expect(page.url(), 'URL should equal expected value').toStrictEqual(runWispUrl);
                         });
                     });
                 }
@@ -187,7 +187,7 @@ test.describe(app.title, () => {
                         await test.step('Validate unsuccessful login', async () => {
                             await expect(page.locator('text="Invalid password. Please try again."'), 'Invalid password message should be visible').toBeVisible();
                             await expect(page.locator('#app-sidebar'), 'Sidebar should not be visible').not.toBeVisible();
-                            expect(page.url(), 'URL should match the RunWisp URL').toStrictEqual(runWispUrl);
+                            expect(page.url(), 'URL should equal expected value').toStrictEqual(runWispUrl);
                         });
                     });
                 }

@@ -37,12 +37,12 @@ test.describe(app.title, () => {
                         },
                         maxRedirects: 0,
                     });
-                    expect(response.status, 'Response status').toStrictEqual(307);
+                    expect(response.status, 'Response status should equal expected value').toStrictEqual(307);
                     return response;
                 });
 
                 await test.step('Validate response', async () => {
-                    expect(response.headers['location'], 'Response header "Location" should match expected value').toStrictEqual(instance.url.ui);
+                    expect(response.headers['location'], 'Response header "Location" should equal expected value').toStrictEqual(instance.url.ui);
                 });
             });
 

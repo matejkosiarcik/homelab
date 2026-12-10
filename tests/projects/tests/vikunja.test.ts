@@ -31,8 +31,8 @@ test.describe(app.title, () => {
 
                 await test.step('Validate response', async () => {
                     const body = response.data as { version: string, frontend_url: string };
-                    expect(body.version, 'Response version').toMatch(/^v\d+\.\d+\.\d+$/);
-                    expect(body.frontend_url, 'Response frontend_url').toStrictEqual(`${instance.url}/`);
+                    expect(body.version, 'Response version should match expected value').toMatch(/^v\d+\.\d+\.\d+$/);
+                    expect(body.frontend_url, 'Response frontend_url should equal expected value').toStrictEqual(`${instance.url}/`);
                 });
             });
 

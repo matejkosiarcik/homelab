@@ -31,9 +31,9 @@ test.describe(app.title, () => {
 
                 await test.step('Validate response', async () => {
                     const body = response.data as { database: string, version: string, commit: string }
-                    expect(body.database, 'Response database').toStrictEqual('ok');
-                    expect(body.version, 'Response version').toMatch(/^\d+\.\d+\.\d+$/);
-                    expect(body.commit, 'Response commit').toMatch(/^[\da-f]+$/);
+                    expect(body.database, 'Response database should equal expected value').toStrictEqual('ok');
+                    expect(body.version, 'Response version should match expected value').toMatch(/^\d+\.\d+\.\d+$/);
+                    expect(body.commit, 'Response commit should match expected value').toMatch(/^[\da-f]+$/);
                 });
             });
 

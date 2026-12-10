@@ -31,7 +31,7 @@ test.describe(app.title, () => {
 
                 await test.step('Validate response', async () => {
                     const body = response.data as { healthy: boolean, role: string };
-                    expect(body, 'Response healthy').toStrictEqual({ healthy: true, role: 'active' });
+                    expect(body, 'Response health should equal expected value').toStrictEqual({ healthy: true, role: 'active' });
                 });
             });
 

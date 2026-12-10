@@ -40,8 +40,8 @@ test.describe.skip(app.title, () => {
                 await test.step('Validate response', async () => {
                     const body = response.data as TvheadendServerInfoResponse;
                     expect(body.api_version, 'API Version').toBeGreaterThan(0);
-                    expect(body.sw_version, 'SW Version').toMatch(/.+/);
-                    expect(body.name, 'Name').toMatch(/.+/);
+                    expect(body.sw_version, 'SW Version should match expected value').toMatch(/.+/);
+                    expect(body.name, 'Name should match expected value').toMatch(/.+/);
                     expect(body.capabilities, 'Capabilities').not.toHaveLength(0);
                 });
             });

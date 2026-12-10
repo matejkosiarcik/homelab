@@ -31,7 +31,7 @@ test.describe.skip(app.title, () => {
                     });
 
                     await test.step('Validate response', async () => {
-                        expect(response.data, 'Response should be valid datetime').toMatch(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d+Z/);
+                        expect(response.data, 'Response datetime should match expected value').toMatch(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d+Z/);
                     });
                 });
             });

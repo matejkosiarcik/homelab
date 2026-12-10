@@ -30,7 +30,7 @@ test.describe(app.title, () => {
 
                 await test.step('Validate response', async () => {
                     const body = response.data as { database: string, health: string};
-                    expect(body, 'Response Content').toStrictEqual({ database: 'green', health: 'green' });
+                    expect(body, 'Response Content should equal expected value').toStrictEqual({ database: 'green', health: 'green' });
                 });
             });
 

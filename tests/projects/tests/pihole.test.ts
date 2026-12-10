@@ -43,16 +43,16 @@ test.describe(app.title, () => {
                             for (const ip of ips) {
                                 switch (ipVariant) {
                                     case 'A': {
-                                        expect(ip, 'Resolved entry should be valid IPv4').toMatch(validators.network.ipv4.main);
-                                        expect(ip, 'Resolved entry should not be 0.0.0.0').not.toMatch(validators.network.ipv4.zero);
-                                        expect(ip, 'Resolved entry should not be localhost').not.toMatch(validators.network.ipv4.loopback);
-                                        expect(ip, 'Resolved entry should not be in private range').not.toMatch(validators.network.ipv4.private);
+                                        expect(ip, 'Resolved entry for IPv4 format check should match expected value').toMatch(validators.network.ipv4.main);
+                                        expect(ip, 'Resolved entry for IPv4 zero address check should not match expected value').not.toMatch(validators.network.ipv4.zero);
+                                        expect(ip, 'Resolved entry for IPv4 loopback address check should not match expected value').not.toMatch(validators.network.ipv4.loopback);
+                                        expect(ip, 'Resolved entry for private IPv4 address check should not match expected value').not.toMatch(validators.network.ipv4.private);
                                         break;
                                     }
                                     case 'AAAA': {
-                                        expect(ip, 'Resolved entry should be valid IPv6').toMatch(validators.network.ipv6.main);
-                                        expect(ip, 'Resolved entry should not be localhost').not.toMatch(validators.network.ipv6.loopback);
-                                        expect(ip, 'Resolved entry should not be in private range').not.toMatch(validators.network.ipv6.uniqueLocal);
+                                        expect(ip, 'Resolved entry for IPv6 format check should match expected value').toMatch(validators.network.ipv6.main);
+                                        expect(ip, 'Resolved entry for IPv6 loopback address check should not match expected value').not.toMatch(validators.network.ipv6.loopback);
+                                        expect(ip, 'Resolved entry for private IPv6 address check should not match expected value').not.toMatch(validators.network.ipv6.uniqueLocal);
                                         break;
                                     }
                                 }
@@ -76,7 +76,7 @@ test.describe(app.title, () => {
                             switch (ipVariant) {
                                 case 'A': {
                                     expect(ips, `Domain ${domain} should be resolved`).not.toHaveLength(0);
-                                    expect(ips, `Domain ${domain} should be resolved exactly`).toContain(instanceIp);
+                                    expect(ips, `Domain ${domain} resolved IP addresses should contain expected value`).toContain(instanceIp);
                                     break;
                                 }
                                 case 'AAAA': {
@@ -123,7 +123,7 @@ test.describe(app.title, () => {
                                 const responseEntries = (await dnsLookupWithRetry(domain.name, transportVariant, queryType, instanceIp)).toSorted();
                                 const expectedCount = domain.ips.filter((ip) => (ip.type === queryType || ip.type === 'CNAME')).length;
                                 expect(responseEntries, `Domain ${domain.name} should be resolved to exactly ${expectedCount} entries`).toHaveLength(expectedCount);
-                                expect(responseEntries.map((el) => el.replace(/\.$/, '')), `Domain ${domain.name} should match expected entries`).toStrictEqual(
+                                expect(responseEntries.map((el) => el.replace(/\.$/, '')), `Domain ${domain.name} resolved entries should equal expected value`).toStrictEqual(
                                     domain.ips.filter((el) => el.type === queryType || el.type === 'CNAME').map((el) => el.ip).toSorted()
                                 );
                             });

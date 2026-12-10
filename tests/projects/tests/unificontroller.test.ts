@@ -41,10 +41,10 @@ test.describe(app.title, () => {
 
                 await test.step('Validate response', async () => {
                     const body = response.data as UnifiControllerStatusResponse;
-                    expect(body.meta.rc, 'Response body .meta.rc').toStrictEqual('ok');
-                    expect(body.meta.up, 'Response body .meta.up').toStrictEqual(true);
-                    expect(body.meta.uuid, 'Response body .meta.uuid').toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
-                    expect(body.meta.server_version, 'Response body .meta.server_version').toMatch(/^\d+\.\d+\.\d+$/);
+                    expect(body.meta.rc, 'Response body .meta.rc should equal expected value').toStrictEqual('ok');
+                    expect(body.meta.up, 'Response body .meta.up should equal expected value').toStrictEqual(true);
+                    expect(body.meta.uuid, 'Response body .meta.uuid should match expected value').toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
+                    expect(body.meta.server_version, 'Response body .meta.server_version should match expected value').toMatch(/^\d+\.\d+\.\d+$/);
                     expect(body.data, 'Response body .data').toHaveLength(0);
                 });
             });

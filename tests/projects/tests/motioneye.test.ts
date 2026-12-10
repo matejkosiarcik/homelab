@@ -160,7 +160,7 @@ test.describe.skip(app.title, () => {
 
                 await test.step('Validate response', async () => {
                     const body = response.data as MotioneyeError;
-                    expect(body, 'Response body should indicate an unauthorized request').toStrictEqual({ error: 'unauthorized', prompt: false });
+                    expect(body, 'Response body should equal expected value').toStrictEqual({ error: 'unauthorized', prompt: false });
                 });
             });
         });

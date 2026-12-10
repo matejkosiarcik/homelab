@@ -37,7 +37,7 @@ test.describe(app.title, () => {
                     expect(response.status, variant.status === 200 ? 'Response status should be successful' : 'Response status should be unsuccessful').toBe(variant.status);
                     if (variant.status === 200) {
                         expect(Array.isArray(response.data), 'Response body should be an array of points').toBeTruthy();
-                        expect(response.data, 'Response body should be an empty array').toStrictEqual([]);
+                        expect(response.data, 'Response body should equal expected value').toStrictEqual([]);
                     }
                 });
             }

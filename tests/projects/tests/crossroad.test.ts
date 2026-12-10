@@ -37,7 +37,7 @@ test.describe(app.title, () => {
                 });
 
                 await test.step('Validate response', async () => {
-                    expect(response.data, 'Response Content').toStrictEqual('up');
+                    expect(response.data, 'Response Content should equal expected value').toStrictEqual('up');
                 });
             });
         });

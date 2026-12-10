@@ -34,7 +34,7 @@ test.describe(app.title, () => {
 
                 await test.step('Validate response', async () => {
                     const body = response.data as SpeedtestTrackerHealthcheckResponse;
-                    expect(body.message, 'Response Message').toMatch(/.+/);
+                    expect(body.message, 'Response Message should match expected value').toMatch(/.+/);
                 });
             });
 

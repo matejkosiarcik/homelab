@@ -87,7 +87,7 @@ test.describe(app.title, () => {
                 });
 
                 await test.step('Validate response', async () => {
-                    expect(response.data, 'Response body').toStrictEqual('OK');
+                    expect(response.data, 'Response body should equal expected value').toStrictEqual('OK');
                 });
             });
 
