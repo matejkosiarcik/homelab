@@ -86,7 +86,6 @@ class MainConfig:  # pylint: disable=too-many-instance-attributes
     env_mode: str
     when_mode: str = ""
     is_dryrun: bool = False
-    is_pull: bool = False
     include_secrets: bool = False
     app: AppConfig = field(default_factory=AppConfig)
     docker_compose_args: list[str] = field(default_factory=list)
@@ -535,7 +534,6 @@ def run_main_command(command: str, main_config: MainConfig):
         # NOTE: Do not use "rewrite-timestamp=true", because the ballons the build time, especially on repeated (cached) builds
         "--provenance=false",
         *(["--print"] if main_config.is_dryrun else []),
-        *(["--pull"] if main_config.is_pull else []),
     ]
 
     # Check if docker-compose stack exists
@@ -616,12 +614,6 @@ def main(argv):
                 help="Restart app always, regardless if the build changed or not (default in dev)",
             )
             subcommand.add_argument("--with-secrets", action="store_true", help="Also regenerate secrets")
-        if subcommand_name in ["deploy", "build"]:
-            subcommand.add_argument(
-                "--pull",
-                action="store_true",
-                help="Pull latest docker image from upstream registry",
-            )
 
     args = parser.parse_args(argv)
 
@@ -640,7 +632,6 @@ def main(argv):
         env_mode=env_mode,
         when_mode=(args.when_mode or ("always" if env_mode == "dev" else "onchange")) if command == "deploy" else "",
         is_dryrun=args.dry_run,
-        is_pull=getattr(args, "pull", False) is True,
         include_secrets=getattr(args, "with_secrets", False) is True if command == "deploy" else False,
     )
 

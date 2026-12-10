@@ -65,7 +65,6 @@ class MainConfig:  # pylint: disable=too-many-instance-attributes
     env_mode: str
     when_mode: str = ""
     is_dryrun: bool = False
-    is_pull: bool = False
     include_secrets: bool = False
     only_apps: str | None = None
     skip_apps: str | None = None
@@ -116,8 +115,6 @@ def main(argv: list[str]) -> None:  # pylint: disable=too-many-locals
             when_group.add_argument("--onchange", dest="when_mode", action="store_const", const="onchange")
             when_group.add_argument("--always", dest="when_mode", action="store_const", const="always")
             subcommand.add_argument("--with-secrets", action="store_true", help="Also regenerate secrets")
-        if command in ["build", "deploy"]:
-            subcommand.add_argument("--pull", action="store_true", help="Pull latest upstream images")
 
     args = parser.parse_args(argv)
     env_mode = args.mode or os.environ.get("HOMELAB_ENV")
@@ -129,7 +126,6 @@ def main(argv: list[str]) -> None:  # pylint: disable=too-many-locals
         env_mode=env_mode,
         when_mode=(args.when_mode or ("always" if env_mode == "dev" else "onchange")) if args.subcommand == "deploy" else "",
         is_dryrun=args.dry_run,
-        is_pull=getattr(args, "pull", False),
         include_secrets=getattr(args, "with_secrets", False),
         only_apps=args.only_apps,
         skip_apps=args.skip_apps,
@@ -154,8 +150,6 @@ def site_action(action: str, main_config: MainConfig, site_dir: Path, log: loggi
     cli_args = ["--mode", main_config.env_mode]
     if main_config.is_dryrun:
         cli_args.append("--dry-run")
-    if main_config.is_pull:
-        cli_args.append("--pull")
     if main_config.include_secrets:
         cli_args.append("--with-secrets")
     if main_config.when_mode:
