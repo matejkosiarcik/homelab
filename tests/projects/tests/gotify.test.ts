@@ -24,7 +24,7 @@ test.describe(app.title, () => {
             test('API: Health endpoint', async () => {
                 const response = await test.step('Request server', async () => {
                     const response = await axios.get(`${instance.url}/health`);
-                    expect(response.status, 'Response Status').toStrictEqual(200);
+                    expect(response.status, 'Response status').toStrictEqual(200);
                     return response;
                 });
 

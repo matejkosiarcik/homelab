@@ -29,7 +29,7 @@ test.describe(app.title, () => {
                             Authorization: `Bearer ${getEnv(instance.url, 'PROMETHEUS_BEARER_TOKEN')}`,
                         },
                     });
-                    expect(response.status, 'Response Status').toStrictEqual(200);
+                    expect(response.status, 'Response status').toStrictEqual(200);
                     return response;
                 });
 

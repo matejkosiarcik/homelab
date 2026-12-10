@@ -31,7 +31,7 @@ test.describe(app.title, () => {
                 await test.step.soft(`API: HTTPS redirect for certificate`, async () => {
                     const response = await test.step('Request server', async () => {
                         const response = await axios.get(`${instance.url.replace('https://', 'http://')}/files/download/certificate.tar.xz`, { maxRedirects: 0 });
-                        expect(response.status, 'Response Status').toStrictEqual(302);
+                        expect(response.status, 'Response status').toStrictEqual(302);
                         return response;
                     });
 
@@ -44,7 +44,7 @@ test.describe(app.title, () => {
                     const randomSubpath = faker.string.alphanumeric(10);
                     const response = await test.step('Request server', async () => {
                         const response = await axios.get(`${instance.url.replace('https://', 'http://')}/files/download/${randomSubpath}`, { maxRedirects: 0 });
-                        expect(response.status, 'Response Status').toStrictEqual(302);
+                        expect(response.status, 'Response status').toStrictEqual(302);
                         return response;
                     });
 
@@ -75,7 +75,7 @@ test.describe(app.title, () => {
                                 password: getEnv(instance.url, `${user.username}_PASSWORD`),
                             },
                         });
-                        expect(response.status, 'Response Status').toStrictEqual(302);
+                        expect(response.status, 'Response status').toStrictEqual(302);
                         return response;
                     });
 
@@ -92,7 +92,7 @@ test.describe(app.title, () => {
                                 password: getEnv(instance.url, `${user.username}_PASSWORD`),
                             },
                         });
-                        expect(response.status, 'Response Status').toStrictEqual(200);
+                        expect(response.status, 'Response status').toStrictEqual(200);
                     });
                 });
 
@@ -104,7 +104,7 @@ test.describe(app.title, () => {
                                 password: getEnv(instance.url, `${user.username}_PASSWORD`),
                             },
                         });
-                        expect(response.status, 'Response Status').toStrictEqual(200);
+                        expect(response.status, 'Response status').toStrictEqual(200);
                     });
                 });
 
@@ -116,7 +116,7 @@ test.describe(app.title, () => {
                                 password: getEnv(instance.url, `${user.username}_PASSWORD`),
                             },
                         });
-                        expect(response.status, 'Response Status').toStrictEqual(404);
+                        expect(response.status, 'Response status').toStrictEqual(404);
                         expect(response.headers['content-type'], 'Response content type').toContain('text/html');
                         expect(response.data, 'Response body').toContain('<title>Error 404 — Not Found</title>');
                     });
@@ -141,7 +141,7 @@ test.describe(app.title, () => {
                                 password: faker.string.alphanumeric(10),
                             },
                         });
-                        expect(response.status, 'Response Status').toStrictEqual(401);
+                        expect(response.status, 'Response status').toStrictEqual(401);
                     });
                 });
 
@@ -153,7 +153,7 @@ test.describe(app.title, () => {
                                 password: faker.string.alphanumeric(10),
                             },
                         });
-                        expect(response.status, 'Response Status').toStrictEqual(401);
+                        expect(response.status, 'Response status').toStrictEqual(401);
                     });
                 });
 
@@ -165,7 +165,7 @@ test.describe(app.title, () => {
                                 password: '',
                             },
                         });
-                        expect(response.status, 'Response Status').toStrictEqual(401);
+                        expect(response.status, 'Response status').toStrictEqual(401);
                     });
                 });
 
@@ -177,7 +177,7 @@ test.describe(app.title, () => {
                                 password: faker.string.alphanumeric(10),
                             },
                         });
-                        expect(response.status, 'Response Status').toStrictEqual(401);
+                        expect(response.status, 'Response status').toStrictEqual(401);
                     });
                 });
             }
@@ -185,14 +185,14 @@ test.describe(app.title, () => {
             test(`API: Get certificate - No user`, async () => {
                 await test.step('Request server', async () => {
                     const response = await axios.get(`${instance.url}/files/download/certificate.tar.xz`);
-                    expect(response.status, 'Response Status').toStrictEqual(401);
+                    expect(response.status, 'Response status').toStrictEqual(401);
                 });
             });
 
             test(`API: Get random download subpath - No user`, async () => {
                 await test.step('Request server', async () => {
                     const response = await axios.get(`${instance.url}/files/download/${faker.string.alpha(10)}`);
-                    expect(response.status, 'Response Status').toStrictEqual(401);
+                    expect(response.status, 'Response status').toStrictEqual(401);
                 });
             });
 
@@ -206,7 +206,7 @@ test.describe(app.title, () => {
                             password: getEnv(instance.url, 'HOMELAB_VIEWER_PASSWORD'),
                         },
                     });
-                    expect(response.status, 'Response Status').toStrictEqual(200);
+                    expect(response.status, 'Response status').toStrictEqual(200);
                     return response;
                 });
 

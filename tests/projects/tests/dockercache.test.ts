@@ -27,14 +27,14 @@ test.describe(app.title, () => {
             test('API: Proper root', async () => {
                 await test.step('Request server', async () => {
                     const response = await axios.get(`${instance.url}/v2`);
-                    expect(response.status, 'Response Status').toStrictEqual(200);
+                    expect(response.status, 'Response status').toStrictEqual(200);
                 });
             });
 
             test('API: Catalog', async () => {
                 const response = await test.step('Request server', async () => {
                     const response = await axios.get(`${instance.url}/v2/_catalog`);
-                    expect(response.status, 'Response Status').toStrictEqual(200);
+                    expect(response.status, 'Response status').toStrictEqual(200);
                     return response;
                 });
 

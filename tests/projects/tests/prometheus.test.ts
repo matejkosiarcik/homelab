@@ -60,7 +60,7 @@ test.describe(app.title, () => {
                                 Authorization: `Basic ${Buffer.from(`${user.username}:${getEnv(instance.url, `${user.username}_PASSWORD`)}`).toString('base64')}`,
                             },
                         });
-                        expect(response.status, 'Response Status').toStrictEqual(200);
+                        expect(response.status, 'Response status').toStrictEqual(200);
                     });
                 });
 
@@ -97,7 +97,7 @@ test.describe(app.title, () => {
                                 password: faker.string.alphanumeric(10),
                             },
                         });
-                        expect(response.status, 'Response Status').toStrictEqual(401);
+                        expect(response.status, 'Response status').toStrictEqual(401);
                     });
                 });
 
@@ -109,7 +109,7 @@ test.describe(app.title, () => {
                                 password: '',
                             },
                         });
-                        expect(response.status, 'Response Status').toStrictEqual(401);
+                        expect(response.status, 'Response status').toStrictEqual(401);
                     });
                 });
 
@@ -139,7 +139,7 @@ test.describe(app.title, () => {
             test('API: Unsuccessful get root - No user', async () => {
                 await test.step('Request server', async () => {
                     const response = await axios.get(instance.url);
-                    expect(response.status, 'Response Status').toStrictEqual(401);
+                    expect(response.status, 'Response status').toStrictEqual(401);
                 });
             });
 
@@ -161,7 +161,7 @@ test.describe(app.title, () => {
                             password: getEnv(instance.url, 'HOMELAB_VIEWER_PASSWORD'),
                         },
                     });
-                    expect(response.status, 'Response Status').toStrictEqual(200);
+                    expect(response.status, 'Response status').toStrictEqual(200);
                 });
             });
 
@@ -173,7 +173,7 @@ test.describe(app.title, () => {
                             password: getEnv(instance.url, 'PROMETHEUS_PASSWORD'),
                         },
                     });
-                    expect(response.status, 'Response Status').toStrictEqual(200);
+                    expect(response.status, 'Response status').toStrictEqual(200);
                     return response;
                 });
 

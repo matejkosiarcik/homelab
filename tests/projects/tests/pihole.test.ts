@@ -141,7 +141,7 @@ test.describe(app.title, () => {
                         },
                         timeout: 15_000,
                     });
-                    expect(response.status, 'Response Status').toStrictEqual(200);
+                    expect(response.status, 'Response status').toStrictEqual(200);
                     return response;
                 });
 

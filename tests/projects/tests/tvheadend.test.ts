@@ -33,7 +33,7 @@ test.describe.skip(app.title, () => {
             test('API: Info', async () => {
                 const response = await test.step('Request server', async () => {
                     const response = await axios.get(`${instance.url}/api/serverinfo`);
-                    expect(response.status, 'Response Status').toStrictEqual(200);
+                    expect(response.status, 'Response status').toStrictEqual(200);
                     return response;
                 });
 

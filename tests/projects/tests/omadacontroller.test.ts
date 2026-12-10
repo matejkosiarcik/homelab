@@ -42,7 +42,7 @@ test.describe(app.title, () => {
             test('API: Login subpage', async () => {
                 await test.step('Request server', async () => {
                     const response = await axios.get(`${instance.url}/login`);
-                    expect(response.status, 'Response Status').toStrictEqual(200);
+                    expect(response.status, 'Response status').toStrictEqual(200);
                     expect(response.headers['content-type'], 'Response content type').toMatch(/^text\/html(?:;\s*charset=.*)?$/i);
                 });
             });
@@ -50,7 +50,7 @@ test.describe(app.title, () => {
             test('API: Status endpoint', async () => {
                 const response = await test.step('Request server', async () => {
                     const response = await axios.get(`${instance.url}/api/v2/anon/info`);
-                    expect(response.status, 'Response Status').toStrictEqual(200);
+                    expect(response.status, 'Response status').toStrictEqual(200);
                     return response;
                 });
 
