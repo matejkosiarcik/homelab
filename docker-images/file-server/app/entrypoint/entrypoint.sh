@@ -21,4 +21,4 @@ log() {
     done >&2
 }
 
-exec '/nodejs/bin/node' '/homelab/dist/main.js'
+exec nginx -e stderr -g 'daemon off;'

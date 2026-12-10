@@ -105,7 +105,32 @@ test.describe(app.title, () => {
                             },
                         });
                         expect(response.status, 'Response status should be successful').toStrictEqual(200);
+                        expect(response.headers['content-type'], 'Response header "Content-Type" should equal expected value').toStrictEqual('application/x-xz');
                     });
+                });
+
+                test(`API: Get certificate range - User ${user.username}`, async () => {
+                    const response = await axios.get(`${instance.url}/files/download/certificate.tar.xz`, {
+                        auth: {
+                            username: user.username,
+                            password: getEnv(instance.url, `${user.username}_PASSWORD`),
+                        },
+                        headers: { Range: 'bytes=0-9' },
+                        responseType: 'arraybuffer',
+                    });
+                    expect(response.status, 'Response status should be successful').toStrictEqual(206);
+                    expect(response.headers['content-range'], 'Response header "Content-Range" should match expected value').toMatch(/^bytes 0-9\/\d+$/);
+                    expect(response.data.byteLength, 'Response length should equal expected value').toStrictEqual(10);
+                });
+
+                test(`API: Deny hidden files - User ${user.username}`, async () => {
+                    const response = await axios.get(`${instance.url}/files/download/.hidden`, {
+                        auth: {
+                            username: user.username,
+                            password: getEnv(instance.url, `${user.username}_PASSWORD`),
+                        },
+                    });
+                    expect(response.status, 'Response status should be unsuccessful').toStrictEqual(403);
                 });
 
                 test(`API: Get random download subpath - User ${user.username}`, async () => {
