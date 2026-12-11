@@ -55,7 +55,7 @@ RUN mkdir -p '/output' && \
 
 ### Dependencies ###
 
-FROM golang:1.27.5-alpine@sha256:373193bcdbf03ded14f4fce730caddd5fd877bebf719d7829c50a75589e45c8d AS entrypoint_build
+FROM golang:1.27.5-alpine@sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1 AS entrypoint_build
 USER root
 WORKDIR /workdir/placeholder.d/placeholder.d/entrypoint
 RUN apk add --no-cache binutils file
@@ -71,7 +71,7 @@ RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcach
 COPY ./docker-images/.shared/build-utils/validate-executable.sh '/workdir/'
 RUN sh '/workdir/validate-executable.sh' '/output/entrypoint'
 
-FROM python:3.15.3-slim@sha256:3d798c82cc312c95993cb79b1b22b02c838fc5fa6f43beb5cffe75d067cadc4e AS gitman
+FROM python:3.15.3-slim@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d AS gitman
 USER root
 WORKDIR /workdir
 COPY ./docker-images/.shared/dependencies/gitman/requirements.txt /workdir/
@@ -81,7 +81,7 @@ ENV PIP_DISABLE_PIP_VERSION_CHECK="1" \
 RUN --mount=type=cache,target=/root/.cache/pip,sharing=shared,id=homelab_python_pipcache \
     python3 -m pip install --quiet --no-compile --require-hashes --requirement './requirements.txt' --target '/output/python-vendor'
 
-FROM python:3.15.3-slim@sha256:3d798c82cc312c95993cb79b1b22b02c838fc5fa6f43beb5cffe75d067cadc4e AS samba_exporter_gitman
+FROM python:3.15.3-slim@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d AS samba_exporter_gitman
 USER root
 WORKDIR /workdir
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_samba_prometheus_exporter_gitman_aptcache \
@@ -102,7 +102,7 @@ RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_g
     cp -R '/root/.gitcache/samba_exporter.reference' '/output/gitcache/samba_exporter.reference' && \
     mv '/workdir/gitman-repositories' '/output/gitman-repositories'
 
-FROM golang:1.27.5-trixie@sha256:523e75d7317f946a01ec5c2be132f9b54a7440a23c82cc1c05410652921e8001 AS samba_exporter_build
+FROM golang:1.27.5-trixie@sha256:0927a69e8e51ee2a7c8a9eebd81faf0dc9b363f3192a7e84f8c9b41635565f3c AS samba_exporter_build
 USER root
 WORKDIR /workdir
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_samba_prometheus_exporter_build_aptcache \
@@ -127,7 +127,7 @@ COPY ./docker-images/.shared/build-utils/validate-executable.sh /workdir/
 RUN sh './validate-executable.sh' '/output/samba_exporter' && \
     sh './validate-executable.sh' '/output/samba_statusd'
 
-FROM golang:1.27.5-alpine@sha256:373193bcdbf03ded14f4fce730caddd5fd877bebf719d7829c50a75589e45c8d AS healthcheck_build
+FROM golang:1.27.5-alpine@sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1 AS healthcheck_build
 USER root
 WORKDIR /workdir
 RUN apk add --no-cache binutils file
