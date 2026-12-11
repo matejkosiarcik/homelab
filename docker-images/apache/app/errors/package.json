@@ -5,8 +5,8 @@
     "#/*": "./*"
   },
   "scripts": {
-    "build": "npm run build:rm build:rm-includes build:prepare-includes build:vite build:css build:11ty build:rm-includes",
-    "build:docker": "npm run build:rm-dist build:vite build:css build:11ty",
+    "build": "run-s build:rm-dist build:rm-includes build:prepare-includes build:vite build:css build:11ty build:rm-includes",
+    "build:docker": "run-s build:rm-dist build:vite build:css build:11ty",
     "build:prepare-includes": "cp -R ../../../.shared/html-errors/_includes src/_includes",
     "build:rm-includes": "rimraf src/_includes",
     "build:rm-dist": "rimraf dist",
