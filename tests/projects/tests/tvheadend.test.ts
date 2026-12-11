@@ -58,15 +58,9 @@ test.describe.skip(app.title, () => {
             });
 
             const validUsers = [
-                {
-                    username: 'homelab-test',
-                },
-                {
-                    username: 'homelab-stream',
-                },
-                {
-                    username: 'homelab-viewer',
-                },
+                { username: 'homelab-test' },
+                { username: 'homelab-stream' },
+                { username: 'homelab-viewer' },
             ];
             for (const user of validUsers) {
                 test(`UI: Successful open - User ${user.username}`, async ({ browser }) => {
@@ -89,13 +83,8 @@ test.describe.skip(app.title, () => {
             }
 
             const invalidUsers = [
-                {
-                    username: 'homelab-test',
-                },
-                {
-                    username: faker.string.alpha(10),
-                    random: true,
-                },
+                { username: 'homelab-test' },
+                { username: faker.string.alpha(10), random: true },
             ];
             for (const user of invalidUsers) {
                 test(`UI: Unsuccessful app open - ${user.random ? 'Random user' : `User ${user.username}`}`, async ({ browser }) => {

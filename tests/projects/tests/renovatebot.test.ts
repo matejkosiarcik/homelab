@@ -2,7 +2,7 @@ import { faker } from '@faker-js/faker';
 import { expect, test } from '#/playwright/test.ts';
 import { apps } from '#/utils/apps.ts';
 import { axios } from '#/utils/axios.ts';
-import { create404Tests, createApiRootTest, createDockerSockguardTests, createFaviconTests, createHttpToHttpsRedirectTests, createHttpsRootRedirectTest, createPrometheusTests, createProxyTests, createTcpTests, sharedMetrics } from '#/utils/tests.ts';
+import { create404Tests, createApiRootTest, createDockerSockguardTests, createFaviconTests, createHttpToHttpsRedirectTests, createHttpsRootRedirectTest, createProxyTests, createRunWispPrometheusTests, createTcpTests } from '#/utils/tests.ts';
 import { getEnv } from '#/utils/utils.ts';
 import { createRunWispSession } from '../../utils/app-helpers/runwisp';
 
@@ -23,9 +23,12 @@ test.describe(app.title, () => {
             createApiRootTest(instance.url);
             createTcpTests(instance.url, [80, 443]);
             createFaviconTests(instance.url);
-            createDockerSockguardTests(instance.url, [{ username: 'viewer', passwordEnv: 'RUNWISP_VIEWER_PASSWORD' }]);
+            createDockerSockguardTests(instance.url, [
+                { username: 'viewer', passwordEnv: 'RUNWISP_VIEWER_PASSWORD' },
+                { username: 'prometheus', passwordEnv: 'RUNWISP_PROMETHEUS_PASSWORD' },
+            ]);
             createHttpsRootRedirectTest(instance.url, '/runwisp');
-            createPrometheusTests(instance.url, { path: '/runwisp/metrics', token: getEnv(instance.url, 'RUNWISP_PROMETHEUS_PASSWORD') });
+            createRunWispPrometheusTests(instance.url);
             create404Tests(instance.url, { html404: true, requireAuth: false });
 
             test('API: Get file-server health', async () => {
@@ -117,35 +120,9 @@ test.describe(app.title, () => {
                     });
                 });
 
-                test('API: Prometheus metrics content', async () => {
-                    const response = await test.step('Request metrics', async () => {
-                        const response = await axios.get(`${runWispUrl}/metrics`, {
-                            auth: {
-                                username: 'prometheus',
-                                password: getEnv(instance.url, 'RUNWISP_PROMETHEUS_PASSWORD'),
-                            },
-                        });
-                        expect(response.status, 'Response status should be successful').toStrictEqual(200);
-                        return response;
-                    });
-
-                    await test.step('Validate response', async () => {
-                        const content = response.data as string;
-                        await test.info().attach('metrics.txt', { contentType: 'text/plain', body: content });
-                        const lines = content.split('\n');
-                        for (const metric of sharedMetrics.runWisp) {
-                            expect.soft(lines.find((line) => new RegExp(`^${metric}(?:[{ ]|$)`).test(line)), `Metric ${metric} should be present`).toBeDefined();
-                        }
-                    });
-                });
-
                 const validUsers = [
-                    {
-                        username: 'admin',
-                    },
-                    {
-                        username: 'viewer',
-                    },
+                    { username: 'admin' },
+                    { username: 'viewer' },
                 ];
                 for (const user of validUsers) {
                     test(`UI: Successful login - User ${user.username}`, async ({ page }) => {
@@ -167,9 +144,7 @@ test.describe(app.title, () => {
                 }
 
                 const invalidUsers = [
-                    {
-                        username: 'admin',
-                    },
+                    { username: 'admin' },
                 ];
                 for (const user of invalidUsers) {
                     test(`UI: Unsuccessful login with wrong password - User ${user.username}`, async ({ page }) => {

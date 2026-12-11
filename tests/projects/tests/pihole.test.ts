@@ -1,10 +1,8 @@
 import nodeDns from 'node:dns/promises';
 import { faker } from '@faker-js/faker';
-import _ from 'lodash';
 import { expect, test } from '#/playwright/test.ts';
 import { apps } from '#/utils/apps.ts';
-import { axios } from '#/utils/axios.ts';
-import { createApiRootTest, createDockerSockguardTests, createFaviconTests, createHttpToHttpsRedirectTests, createHttpsRootRedirectTest, createPrometheusTests, createProxyTests, createTcpTests } from '#/utils/tests.ts';
+import { createApiRootTest, createDockerSockguardTests, createFaviconTests, createGenericPrometheusTests, createHttpToHttpsRedirectTests, createHttpsRootRedirectTest, createProxyTests, createTcpTests } from '#/utils/tests.ts';
 import { dnsLookupWithRetry, getAllHomelabDomains, getEnv, validators } from '#/utils/utils.ts';
 
 const app = apps.pihole;
@@ -21,11 +19,34 @@ test.describe(app.title, () => {
 
             createHttpToHttpsRedirectTests(instance.url);
             createProxyTests(instance.url);
-            createPrometheusTests(instance.url, { auth: 'basic' });
+            createGenericPrometheusTests(
+                `${instance.url}/metrics`,
+                'App',
+                { type: 'basic', users: [{ username: 'prometheus' }] },
+                [
+                    'pihole_ads_blocked_today',
+                    'pihole_ads_percentage_today',
+                    'pihole_clients_ever_seen',
+                    'pihole_dns_queries_all_types',
+                    'pihole_dns_queries_today',
+                    'pihole_domains_being_blocked',
+                    'pihole_forward_destinations',
+                    'pihole_queries_cached',
+                    'pihole_queries_forwarded',
+                    'pihole_querytypes',
+                    'pihole_reply',
+                    'pihole_status',
+                    'pihole_top_ads',
+                    'pihole_top_queries',
+                    'pihole_top_sources',
+                    'pihole_unique_clients',
+                    'pihole_unique_domains',
+                ],
+            );
             createApiRootTest(instance.url);
             createTcpTests(instance.url, [53, 80, 443]);
             createFaviconTests(instance.url);
-            createDockerSockguardTests(instance.url, [{ username: 'status', passwordEnv: 'PROXY_STATUS_PASSWORD' }]);
+            createDockerSockguardTests(instance.url, [{ username: 'prometheus' }]);
             createHttpsRootRedirectTest(instance.url, '/admin');
 
             test('DNS: example.com lookup', async () => {
@@ -132,84 +153,52 @@ test.describe(app.title, () => {
                 }
             });
 
-            test('API: Prometheus metrics content', async () => {
-                const response = await test.step('Request server', async () => {
-                    const response = await axios.get(`${instance.url}/metrics`, {
-                        auth: {
-                            username: 'prometheus',
-                            password: getEnv(instance.url, 'PROMETHEUS_PASSWORD'),
-                        },
-                        timeout: 15_000,
+            const validUsers = [
+                { username: 'admin' },
+            ];
+            for (const user of validUsers) {
+                test(`UI: Successful login - User ${user.username}`, async ({ page }) => {
+                    await test.step('Open login', async () => {
+                        await page.goto(instance.url);
+                        await page.waitForURL(`${instance.url}/admin/login`);
                     });
-                    expect(response.status, 'Response status should be successful').toStrictEqual(200);
-                    return response;
-                });
 
-                await test.step('Validate response', async () => {
-                    const content = response.data as string;
-                    await test.info().attach('metrics.txt', { contentType: 'text/plain', body: content });
-                    const lines = content.split('\n');
-                    const metrics = [
-                        'pihole_ads_blocked_today',
-                        'pihole_ads_percentage_today',
-                        'pihole_clients_ever_seen',
-                        'pihole_dns_queries_all_types',
-                        'pihole_dns_queries_today',
-                        'pihole_domains_being_blocked',
-                        'pihole_forward_destinations',
-                        'pihole_queries_cached',
-                        'pihole_queries_forwarded',
-                        'pihole_querytypes',
-                        'pihole_reply',
-                        'pihole_status',
-                        'pihole_top_ads',
-                        'pihole_top_queries',
-                        'pihole_top_sources',
-                        'pihole_unique_clients',
-                        'pihole_unique_domains',
-                    ];
-                    for (const metric of metrics) {
-                        expect.soft(lines.find((line) => new RegExp(`^${metric}(?:[{ ]|$)`).test(line)), `Metric ${metric} should be present`).toBeDefined();
-                    }
-                });
-            });
+                    await test.step('Login', async () => {
+                        await page.locator('form#loginform input[type="password"]').fill(getEnv(instance.url, `${user.username}_PASSWORD`));
+                        await page.locator('form#loginform button[type="submit"]').click({ noWaitAfter: true, timeout: 5000 });
+                    });
 
-            test('UI: Successful login', async ({ page }) => {
-                await test.step('Open login', async () => {
-                    await page.goto(instance.url);
-                    await page.waitForURL(`${instance.url}/admin/login`);
+                    await test.step('Validate successful login', async () => {
+                        await page.waitForURL(/\/admin(?:\/?|\/index\.php)$/);
+                        await expect(page.locator('aside.main-sidebar li a:has-text("Dashboard")'), 'Dashboard link should be visible').toBeVisible();
+                        await expect(page.locator('.content-wrapper #total_queries'), 'Total queries should be visible').toBeVisible();
+                        await expect(page.locator('.content-wrapper #queries-over-time'), 'Queries over time should be visible').toBeVisible();
+                    });
                 });
+            }
 
-                await test.step('Login', async () => {
-                    await page.locator('form#loginform input[type="password"]').fill(getEnv(instance.url, 'PASSWORD'));
-                    await page.locator('form#loginform button[type="submit"]').click({ noWaitAfter: true, timeout: 5000 });
-                });
+            const invalidUsers = [
+                { username: 'admin' },
+            ];
+            for (const user of invalidUsers) {
+                test(`UI: Unsuccessful login with wrong password - User ${user.username}`, async ({ page }) => {
+                    const originalUrl = await test.step('Open login', async () => {
+                        await page.goto(instance.url);
+                        await page.waitForURL(`${instance.url}/admin/login`);
+                        return page.url();
+                    });
 
-                await test.step('Validate successful login', async () => {
-                    await page.waitForURL(/\/admin(?:\/?|\/index\.php)$/);
-                    await expect(page.locator('aside.main-sidebar li a:has-text("Dashboard")'), 'Dashboard link should be visible').toBeVisible();
-                    await expect(page.locator('.content-wrapper #total_queries'), 'Total queries should be visible').toBeVisible();
-                    await expect(page.locator('.content-wrapper #queries-over-time'), 'Queries over time should be visible').toBeVisible();
-                });
-            });
+                    await test.step('Attempt login', async () => {
+                        await page.locator('form#loginform input[type="password"]').fill(faker.string.alpha(10));
+                        await page.locator('form#loginform button[type="submit"]').click({ noWaitAfter: true });
+                    });
 
-            test('UI: Unsuccessful login', async ({ page }) => {
-                const originalUrl = await test.step('Open login', async () => {
-                    await page.goto(instance.url);
-                    await page.waitForURL(`${instance.url}/admin/login`);
-                    return page.url();
+                    await test.step('Validate unsuccessful login', async () => {
+                        await page.waitForSelector('#error-message:has-text("Wrong password!")', { timeout: 10_000 });
+                        await expect(page, 'URL should not change').toHaveURL(originalUrl);
+                    });
                 });
-
-                await test.step('Attempt login', async () => {
-                    await page.locator('form#loginform input[type="password"]').fill(faker.string.alpha(10));
-                    await page.locator('form#loginform button[type="submit"]').click({ noWaitAfter: true });
-                });
-
-                await test.step('Validate unsuccessful login', async () => {
-                    await page.waitForSelector('#error-message:has-text("Wrong password!")', { timeout: 10_000 });
-                    await expect(page, 'URL should not change').toHaveURL(originalUrl);
-                });
-            });
+            }
         });
     }
 });

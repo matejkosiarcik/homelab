@@ -340,11 +340,9 @@ customTest.expect = customExpect;
 
 // Custom `test.step.soft()`
 async function customTestStepSoft<T>(title: Parameters<(typeof customTest)['step']>[0], callback: (step: TestStepInfo) => T | Promise<T>, options?: Parameters<(typeof customTest)['step']>[2]): Promise<T | undefined> {
-    return await customTest.step(title, async () => {
+    return await customTest.step(title, async (testStepInfo) => {
         try {
-            return await customTest.step(title, async (testStepInfo) => {
-                return await callback(testStepInfo);
-            }, { ...(options ?? {}), box: true });
+            return await callback(testStepInfo);
         } catch (_error) {
             // Playwright's errors don't have proper name, but the name of the class is in the constructor
             const errorName = (() => {
@@ -371,7 +369,7 @@ async function customTestStepSoft<T>(title: Parameters<(typeof customTest)['step
             // A failed soft step has no result, but the test must be allowed to continue
             return undefined as T;
         }
-    }, { box: true });
+    }, { ...(options ?? {}), box: true });
 }
 
 type CustomTestStepSoft = typeof customTestStepSoft & { skip: typeof customTest.step.skip };

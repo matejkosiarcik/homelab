@@ -22,9 +22,7 @@ test.describe(app.title, () => {
             createFaviconTests(instance.url);
 
             const validUsers = [
-                {
-                    username: 'admin',
-                },
+                { username: 'admin' },
             ];
             for (const user of validUsers) {
                 test(`UI: Successful login - User ${user.username}`, async ({ page }) => {
@@ -46,9 +44,7 @@ test.describe(app.title, () => {
             }
 
             const invalidUsers = [
-                {
-                    username: 'admin',
-                },
+                { username: 'admin' },
             ];
             for (const user of invalidUsers) {
                 test(`UI: Unsuccessful login with wrong password - User ${user.username}`, async ({ page }) => {

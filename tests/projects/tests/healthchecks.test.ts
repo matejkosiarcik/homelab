@@ -2,7 +2,7 @@ import { faker } from '@faker-js/faker';
 import { expect, test } from '#/playwright/test.ts';
 import { apps } from '#/utils/apps.ts';
 import { axios } from '#/utils/axios.ts';
-import { createApiRootTest, createFaviconTests, createHttpToHttpsRedirectTests, createPrometheusTests, createProxyTests, createTcpTests } from '#/utils/tests.ts';
+import { createApiRootTest, createFaviconTests, createGenericPrometheusTests, createHttpToHttpsRedirectTests, createProxyTests, createTcpTests } from '#/utils/tests.ts';
 import { getEnv } from '#/utils/utils.ts';
 
 const app = apps.healthchecks;
@@ -47,37 +47,39 @@ test.describe(app.title, () => {
             createApiRootTest(instance.url);
             createTcpTests(instance.url, [80, 443]);
             createFaviconTests(instance.url);
-            createPrometheusTests(instance.url, { auth: 'bearer', path: `/projects/${getEnv(instance.url, 'PROMETHEUS_PROJECT')}/metrics`, token: getEnv(instance.url, 'API_KEY_READONLY') });
-            createPrometheusTests(instance.url, { auth: 'none', path: `/projects/${getEnv(instance.url, 'PROMETHEUS_PROJECT')}/metrics/${getEnv(instance.url, 'API_KEY_READONLY')}` });
-
-            test('API: Prometheus metrics content', async () => {
-                const response = await test.step('Request server', async () => {
-                    const response = await axios.get(`${instance.url}/projects/${getEnv(instance.url, 'PROMETHEUS_PROJECT')}/metrics`, {
-                        headers: {
-                            Authorization: `Bearer ${getEnv(instance.url, 'API_KEY_READONLY')}`,
-                        },
-                    });
-                    expect(response.status, 'Response status should be successful').toStrictEqual(200);
-                    return response;
-                });
-
-                await test.step('Validate response', async () => {
-                    const content = response.data as string;
-                    await test.info().attach('metrics.txt', { contentType: 'text/plain', body: content });
-                    const lines = content.split('\n');
-                    const metrics = [
-                        'hc_check_grace',
-                        'hc_check_paused',
-                        'hc_check_started',
-                        'hc_check_up',
-                        'hc_checks_down_total',
-                        'hc_checks_total',
-                    ];
-                    for (const metric of metrics) {
-                        expect.soft(lines.find((line) => new RegExp(`^${metric}(?:[{ ]|$)`).test(line)), `Metric ${metric} should be present`).toBeDefined();
-                    }
-                });
-            });
+            createGenericPrometheusTests(
+                `${instance.url}/projects/${getEnv(instance.url, 'PROMETHEUS_PROJECT')}/metrics`,
+                'App',
+                {
+                    type: 'token',
+                    token: getEnv(instance.url, 'API_KEY_READONLY'),
+                    tokenPrefix: 'Bearer ',
+                    invalidStatus: 400,
+                    missingStatus: 401,
+                },
+                [
+                    'hc_check_grace',
+                    'hc_check_paused',
+                    'hc_check_started',
+                    'hc_check_up',
+                    'hc_checks_down_total',
+                    'hc_checks_total',
+                ],
+            );
+            createGenericPrometheusTests(
+                `${instance.url}/projects/${getEnv(instance.url, 'PROMETHEUS_PROJECT')}/metrics/${getEnv(instance.url, 'API_KEY_READONLY')}`,
+                'App',
+                { type: 'none' },
+                [
+                    'hc_check_grace',
+                    'hc_check_paused',
+                    'hc_check_started',
+                    'hc_check_up',
+                    'hc_checks_down_total',
+                    'hc_checks_total',
+                ],
+                { titleSuffix: 'URL token' },
+            );
 
             test('API: Status endpoint', async () => {
                 const response = await test.step('Request server', async () => {
@@ -150,9 +152,7 @@ test.describe(app.title, () => {
             }
 
             const validUsers = [
-                {
-                    email: 'homelab-test@homelab.matejhome.com',
-                },
+                { email: 'homelab-test@homelab.matejhome.com' },
             ];
             for (const user of validUsers) {
                 test(`UI: Successful login - User ${user.email.split('@')[0]}`, async ({ page }) => {
@@ -175,13 +175,8 @@ test.describe(app.title, () => {
             }
 
             const invalidUsers = [
-                {
-                    email: 'homelab-test@homelab.matejhome.com',
-                },
-                {
-                    email: `${faker.string.alpha(10)}@homelab.matejhome.com`,
-                    random: true,
-                },
+                { email: 'homelab-test@homelab.matejhome.com' },
+                { email: `${faker.string.alpha(10)}@homelab.matejhome.com`, random: true },
             ];
             for (const user of invalidUsers) {
                 test(`UI: Unsuccessful login - ${user.random ? 'Random user' : `User ${user.email.split('@')[0]}`}`, async ({ page }) => {

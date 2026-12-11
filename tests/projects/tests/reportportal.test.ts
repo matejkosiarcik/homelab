@@ -21,9 +21,14 @@ test.describe(app.title, () => {
             createTcpTests(instance.url, [80, 443]);
             createFaviconTests(instance.url);
 
-            for (const service of ['api', 'jobs']) {
-                test(`API: ${service} health`, async () => {
-                    const response = await axios.get(`${instance.url}/${service}/health`);
+            for (const service of [
+                { name: 'UI', path: '/health' },
+                { name: 'API', path: '/api/health' },
+                { name: 'Jobs', path: '/jobs/health' },
+                { name: 'Analyzer', path: '/analyzer' },
+            ]) {
+                test(`${service.name}: health`, async () => {
+                    const response = await axios.get(`${instance.url}${service.path}`);
                     expect(response.status, 'Response status should be successful').toStrictEqual(200);
                 });
             }
@@ -38,49 +43,38 @@ test.describe(app.title, () => {
             });
 
             const validUsers = [
-                {
-                    email: 'admin@reportportal.internal',
-                    passwordEnv: 'ADMIN_PASSWORD',
-                },
-                {
-                    email: 'matej@matejhome.com',
-                    passwordEnv: 'MATEJ_PASSWORD',
-                },
-                {
-                    email: 'homelab-test@homelab.matejhome.com',
-                    passwordEnv: 'HOMELAB_TEST_PASSWORD',
-                },
+                { email: 'admin@reportportal.internal', passwordEnv: 'ADMIN_PASSWORD' },
+                { email: 'matej@matejhome.com', passwordEnv: 'MATEJ_PASSWORD' },
+                { email: 'homelab-test@homelab.matejhome.com', passwordEnv: 'HOMELAB_TEST_PASSWORD' },
             ];
             for (const user of validUsers) {
                 test(`UI: Successful login - User ${user.email}`, async ({ page }) => {
                     await test.step('Open login', async () => {
                         await page.goto(instance.url);
+                        await page.waitForURL(`${instance.url}/#login`);
                     });
 
-                    const response = await test.step('Login', async () => {
+                    await test.step('Login', async () => {
                         await page.locator('input[name="login"]').fill(user.email);
                         await page.locator('input[name="password"]').fill(getEnv(instance.url, user.passwordEnv));
-                        const response = page.waitForResponse((response) => response.url().includes('/api/sso/oauth/token') && response.request().method() === 'POST');
                         await page.locator('form button[type="submit"]').click();
-                        return await response;
                     });
 
                     await test.step('Validate successful login', async () => {
-                        expect(response.status(), 'Response status should be successful').toStrictEqual(200);
+                        await page.waitForURL(/https:\/\/[\w-]+\.matejhome\.com\/#organizations\/[\w-]+\/projects(?:\/[\w/-]+)?/);
                         await expect(page.locator('input[name="password"]'), 'Password input should be hidden').toBeHidden();
                     });
                 });
             }
 
             const invalidUsers = [
-                {
-                    email: 'homelab-test@homelab.matejhome.com',
-                },
+                { email: 'homelab-test@homelab.matejhome.com' },
             ];
             for (const user of invalidUsers) {
                 test(`UI: Unsuccessful login - User ${user.email}`, async ({ page }) => {
                     await test.step('Open login', async () => {
                         await page.goto(instance.url);
+                        await page.waitForURL(`${instance.url}/#login`);
                     });
 
                     await test.step('Attempt login', async () => {
@@ -92,6 +86,7 @@ test.describe(app.title, () => {
                     await test.step('Validate unsuccessful login', async () => {
                         await expect(page.getByText('Email or password is incorrect').first(), 'Invalid credentials message should be visible').toBeVisible();
                         await expect(page.locator('input[name="password"]'), 'Password input should be visible').toBeVisible();
+                        expect(page.url(), 'Page should still be at login').toStrictEqual(`${instance.url}/#login`);
                     });
                 });
             }

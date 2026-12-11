@@ -20,41 +20,51 @@ test.describe(app.title, () => {
             createTcpTests(instance.url, [80, 443]);
             createFaviconTests(instance.url);
 
-            test('UI: Successful login', async ({ page }) => {
-                await test.step('Open login', async () => {
-                    await page.goto(instance.url);
-                    await page.waitForURL(`${instance.url}/login?redirect=/`);
-                });
+            const validUsers = [
+                { username: 'admin' },
+            ];
+            for (const user of validUsers) {
+                test(`UI: Successful login - User ${user.username}`, async ({ page }) => {
+                    await test.step('Open login', async () => {
+                        await page.goto(instance.url);
+                        await page.waitForURL(`${instance.url}/login?redirect=/`);
+                    });
 
-                await test.step('Login', async () => {
-                    await page.locator('form input[type="password"][name="password"]').fill(getEnv(instance.url, 'ADMIN_PASSWORD'));
-                    await page.locator('form button[type="submit"]:has-text("Login")').click({ noWaitAfter: true, timeout: 5000 });
-                });
+                    await test.step('Login', async () => {
+                        await page.locator('form input[type="password"][name="password"]').fill(getEnv(instance.url, `${user.username}_PASSWORD`));
+                        await page.locator('form button[type="submit"]:has-text("Login")').click({ noWaitAfter: true, timeout: 5000 });
+                    });
 
-                await test.step('Validate successful login', async () => {
-                    await page.waitForURL(instance.url);
-                    await expect(page.locator('#new-watch-form'), 'New watch form should be visible').toBeVisible();
-                    await expect(page.locator('table.watch-table td.last-checked').first(), 'Last checked table cell should be visible').toBeVisible();
-                    await page.goto(`${instance.url}/settings#general`);
-                    await expect(page, 'URL should point to the general settings page').toHaveURL(`${instance.url}/settings#general`);
+                    await test.step('Validate successful login', async () => {
+                        await page.waitForURL(instance.url);
+                        await expect(page.locator('#new-watch-form'), 'New watch form should be visible').toBeVisible();
+                        await expect(page.locator('table.watch-table td.last-checked').first(), 'Last checked table cell should be visible').toBeVisible();
+                        await page.goto(`${instance.url}/settings#general`);
+                        await expect(page, 'URL should point to the general settings page').toHaveURL(`${instance.url}/settings#general`);
+                    });
                 });
-            });
+            }
 
-            test('UI: Unsuccessful login', async ({ page }) => {
-                await test.step('Open login', async () => {
-                    await page.goto(`${instance.url}/login`);
-                });
+            const invalidUsers = [
+                { username: 'admin' },
+            ];
+            for (const user of invalidUsers) {
+                test(`UI: Unsuccessful login with wrong password - User ${user.username}`, async ({ page }) => {
+                    await test.step('Open login', async () => {
+                        await page.goto(`${instance.url}/login`);
+                    });
 
-                await test.step('Attempt login', async () => {
-                    await page.locator('form input[type="password"][name="password"]').fill(faker.string.alpha(10));
-                    await page.locator('form button[type="submit"]:has-text("Login")').click({ noWaitAfter: true, timeout: 5000 });
-                });
+                    await test.step('Attempt login', async () => {
+                        await page.locator('form input[type="password"][name="password"]').fill(faker.string.alpha(10));
+                        await page.locator('form button[type="submit"]:has-text("Login")').click({ noWaitAfter: true, timeout: 5000 });
+                    });
 
-                await test.step('Validate unsuccessful login', async () => {
-                    await page.waitForSelector('.error:has-text("Incorrect password")', { timeout: 10_000 });
-                    await expect(page, 'URL should not change').toHaveURL(`${instance.url}/login?redirect=/`);
+                    await test.step('Validate unsuccessful login', async () => {
+                        await page.waitForSelector('.error:has-text("Incorrect password")', { timeout: 10_000 });
+                        await expect(page, 'URL should not change').toHaveURL(`${instance.url}/login?redirect=/`);
+                    });
                 });
-            });
+            }
         });
     }
 });

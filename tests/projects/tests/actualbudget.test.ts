@@ -23,40 +23,50 @@ test.describe(app.title, () => {
             createTcpTests(instance.url, [80, 443]);
             createFaviconTests(instance.url);
 
-            test('UI: Successful login', async ({ page }) => {
-                await test.step('Open login', async () => {
-                    await page.goto(instance.url);
-                    await page.waitForURL(`${instance.url}/login`);
-                });
+            const validUsers = [
+                { username: 'admin' },
+            ];
+            for (const user of validUsers) {
+                test(`UI: Successful login - User ${user.username}`, async ({ page }) => {
+                    await test.step('Open login', async () => {
+                        await page.goto(instance.url);
+                        await page.waitForURL(`${instance.url}/login`);
+                    });
 
-                await test.step('Login', async () => {
-                    await page.locator('input[type="password"][placeholder="Password"]').fill(getEnv(instance.url, 'ADMIN_PASSWORD'));
-                    await page.locator('button[type="button"]:has-text("Sign in")').click({ noWaitAfter: true });
-                });
+                    await test.step('Login', async () => {
+                        await page.locator('input[type="password"][placeholder="Password"]').fill(getEnv(instance.url, `${user.username}_PASSWORD`));
+                        await page.locator('button[type="button"]:has-text("Sign in")').click({ noWaitAfter: true });
+                    });
 
-                await test.step('Validate successful login', async () => {
-                    await page.waitForURL(instance.url);
-                    await expect(page.locator('#root:has-text("Files")'), 'Files page should be visible').toBeVisible();
-                    await expect(page.locator('button:has-text("Create new file")'), 'Create new file button should be visible').toBeVisible();
+                    await test.step('Validate successful login', async () => {
+                        await page.waitForURL(instance.url);
+                        await expect(page.locator('#root:has-text("Files")'), 'Files page should be visible').toBeVisible();
+                        await expect(page.locator('button:has-text("Create new file")'), 'Create new file button should be visible').toBeVisible();
+                    });
                 });
-            });
+            }
 
-            test('UI: Unsuccessful login', async ({ page }) => {
-                await test.step('Open login', async () => {
-                    await page.goto(instance.url);
-                    await page.waitForURL(`${instance.url}/login`);
-                });
+            const invalidUsers = [
+                { username: 'admin' },
+            ];
+            for (const user of invalidUsers) {
+                test(`UI: Unsuccessful login with wrong password - User ${user.username}`, async ({ page }) => {
+                    await test.step('Open login', async () => {
+                        await page.goto(instance.url);
+                        await page.waitForURL(`${instance.url}/login`);
+                    });
 
-                await test.step('Attempt login', async () => {
-                    await page.locator('input[type="password"][placeholder="Password"]').fill(faker.string.alpha(10));
-                    await page.locator('button[type="button"]:has-text("Sign in")').click({ noWaitAfter: true });
-                });
+                    await test.step('Attempt login', async () => {
+                        await page.locator('input[type="password"][placeholder="Password"]').fill(faker.string.alpha(10));
+                        await page.locator('button[type="button"]:has-text("Sign in")').click({ noWaitAfter: true });
+                    });
 
-                await test.step('Validate unsuccessful login', async () => {
-                    await page.waitForSelector('text="Invalid password"', { timeout: 6000 });
-                    await expect(page, 'URL should not change').toHaveURL(`${instance.url}/login`);
+                    await test.step('Validate unsuccessful login', async () => {
+                        await page.waitForSelector('text="Invalid password"', { timeout: 6000 });
+                        await expect(page, 'URL should not change').toHaveURL(`${instance.url}/login`);
+                    });
                 });
-            });
+            }
 
             test('API: Download budget', async () => {
                 const cacheDir = await fs.mkdtemp(`${os.tmpdir()}/actualbudget-`);

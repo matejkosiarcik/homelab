@@ -37,9 +37,7 @@ test.describe.skip(app.title, () => {
             });
 
             const validUsers = [
-                {
-                    email: 'homelab-test@homelab.matejhome.com',
-                },
+                { email: 'homelab-test@homelab.matejhome.com' },
             ];
             for (const user of validUsers) {
                 test(`UI: Successful login - User ${user.email.split('@')[0]}`, async ({ page }) => {
@@ -65,10 +63,7 @@ test.describe.skip(app.title, () => {
             }
 
             const invalidUsers = [
-                {
-                    email: `${faker.string.alpha(10)}@homelab.matejhome.com`,
-                    random: true,
-                },
+                { email: `${faker.string.alpha(10)}@homelab.matejhome.com`, random: true },
             ];
             for (const user of invalidUsers) {
                 test(`UI: Unsuccessful login - ${user.random ? 'Random user' : `User ${user.email.split('@')[0]}`}`, async ({ page }) => {

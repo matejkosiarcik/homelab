@@ -2,7 +2,7 @@ import { faker } from '@faker-js/faker';
 import { expect, test } from '#/playwright/test.ts';
 import { apps } from '#/utils/apps.ts';
 import { axios } from '#/utils/axios.ts';
-import { createApiRootTest, createFaviconTests, createHttpToHttpsRedirectTests, createPrometheusTests, createProxyTests, createTcpTests } from '#/utils/tests.ts';
+import { createApiRootTest, createFaviconTests, createGenericPrometheusTests, createHttpToHttpsRedirectTests, createProxyTests, createTcpTests } from '#/utils/tests.ts';
 import { getEnv } from '#/utils/utils.ts';
 
 const app = apps.gatus;
@@ -17,21 +17,37 @@ test.describe(app.title, () => {
         test.describe(instance.title, () => {
             createHttpToHttpsRedirectTests(instance.url);
             createProxyTests(instance.url);
-            createPrometheusTests(instance.url, { auth: 'basic' });
+            createGenericPrometheusTests(
+                `${instance.url}/metrics`,
+                'App',
+                {
+                    type: 'basic',
+                    users: [
+                        { username: 'prometheus' },
+                        { username: 'matej' },
+                        { username: 'homelab-viewer' },
+                        { username: 'homelab-test' },
+                    ],
+                },
+                [
+                    'gatus_results_certificate_expiration_seconds',
+                    'gatus_results_code_total',
+                    'gatus_results_connected_total',
+                    'gatus_results_duration_seconds',
+                    'gatus_results_endpoint_success',
+                    'gatus_results_total',
+                    'promhttp_metric_handler_requests_in_flight',
+                    'promhttp_metric_handler_requests_total',
+                ],
+            );
             createApiRootTest(instance.url, { title: 'Unauthenticated', status: 401 });
             createTcpTests(instance.url, [80, 443]);
             createFaviconTests(instance.url);
 
             const validUsers = [
-                {
-                    username: 'matej'
-                },
-                {
-                    username: 'homelab-viewer',
-                },
-                {
-                    username: 'homelab-test',
-                },
+                { username: 'matej' },
+                { username: 'homelab-viewer' },
+                { username: 'homelab-test' },
             ];
             for (const user of validUsers) {
                 test(`UI: Successful open - User ${user.username}`, async ({ page }) => {
@@ -63,27 +79,11 @@ test.describe(app.title, () => {
                     });
                 });
 
-                test(`API: Prometheus metrics - User ${user.username}`, async () => {
-                    await test.step('Request server', async () => {
-                        const response = await axios.get(`${instance.url}/metrics`, {
-                            auth: {
-                                username: user.username,
-                                password: getEnv(instance.url, `${user.username}_PASSWORD`),
-                            },
-                        });
-                        expect(response.status, 'Response status should be successful').toStrictEqual(200);
-                    });
-                });
             }
 
             const invalidUsers = [
-                {
-                    username: 'homelab-test',
-                },
-                {
-                    username: faker.string.alpha(10),
-                    random: true,
-                },
+                { username: 'homelab-test' },
+                { username: faker.string.alpha(10), random: true },
             ];
             for (const user of invalidUsers) {
                 test(`UI: Unsuccessful app open with bad password - ${user.random ? 'Random user' : `User ${user.username}`}`, async ({ page }) => {
@@ -131,37 +131,6 @@ test.describe(app.title, () => {
                 });
             });
 
-            test('API: Prometheus metrics content', async () => {
-                const response = await test.step('Request server', async () => {
-                    const response = await axios.get(`${instance.url}/metrics`, {
-                        auth: {
-                            username: 'prometheus',
-                            password: getEnv(instance.url, 'PROMETHEUS_PASSWORD'),
-                        },
-                    });
-                    expect(response.status, 'Response status should be successful').toStrictEqual(200);
-                    return response;
-                });
-
-                await test.step('Validate response', async () => {
-                    const content = response.data as string;
-                    await test.info().attach('metrics.txt', { contentType: 'text/plain', body: content });
-                    const lines = content.split('\n');
-                    const metrics = [
-                        'gatus_results_certificate_expiration_seconds',
-                        'gatus_results_code_total',
-                        'gatus_results_connected_total',
-                        'gatus_results_duration_seconds',
-                        'gatus_results_endpoint_success',
-                        'gatus_results_total',
-                        'promhttp_metric_handler_requests_in_flight',
-                        'promhttp_metric_handler_requests_total',
-                    ];
-                    for (const metric of metrics) {
-                        expect.soft(lines.find((line) => new RegExp(`^${metric}(?:[{ ]|$)`).test(line)), `Metric ${metric} should be present`).toBeDefined();
-                    }
-                });
-            });
         });
     }
 });

@@ -7,6 +7,8 @@ apache:
       target: http://app-backend:80/accounts
     - path: /admin/
       target: http://app-backend:80/admin
+    - path: /backend/ # NOTE: Only necessary for monitoring
+      target: http://app-backend:80
     - path: /media/
       target: http://app-backend:80/media
     - path: /static/
@@ -19,6 +21,8 @@ favicons:
 
 gatus:
   enabled: true
+  endpoints:
+    - path: /backend/
 
 healthchecks:
   - slug: certificator
