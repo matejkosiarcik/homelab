@@ -17,7 +17,7 @@ test.describe(app.title, () => {
         test.describe(instance.title, () => {
             createHttpToHttpsRedirectTests(instance.url);
             createProxyTests(instance.url);
-            // TODO: createPrometheusTests(instance.url, { auth: 'basic' });
+            // TODO: add Prometheus metrics coverage with createGenericPrometheusTests
             createApiRootTest(instance.url);
             createTcpTests(instance.url, [80, 443]);
             createFaviconTests(instance.url);
