@@ -7,81 +7,64 @@ import { expect, test } from '#/playwright/test.ts';
 import { axios } from '#/utils/axios.ts';
 import { getEnv } from '#/utils/utils.ts';
 
-export const sharedMetrics = {
-    dockerSockguard: [
-        'sockguard_build_info',
-        'sockguard_http_request_duration_seconds_bucket',
-        'sockguard_http_request_duration_seconds_count',
-        'sockguard_http_request_duration_seconds_sum',
-        'sockguard_http_requests_active',
-        'sockguard_http_requests_total',
-        'sockguard_listener_up',
-        'sockguard_policy_version',
-        'sockguard_start_time_seconds',
-    ] as const,
-    runWisp: [
-        'runwisp_build_info',
-        'runwisp_daemon_cpu_percent',
-        'runwisp_daemon_memory_total_bytes',
-        'runwisp_daemon_memory_used_bytes',
-        'runwisp_daemon_uptime_seconds',
-        'runwisp_runs_total',
-        'runwisp_task_active_runs',
-    ] as const,
-};
+type PrometheusBasicAuthUser = { username: string, passwordEnv?: string };
+type PrometheusBasicAuth = { users: [PrometheusBasicAuthUser, ...PrometheusBasicAuthUser[]], invalidUsers?: PrometheusBasicAuthUser[] };
+type PrometheusTokenAuth = { token: string, tokenPrefix?: string, invalidStatus?: number, missingStatus?: number };
+type GenericPrometheusAuth =
+    | ({ type: 'basic', } & PrometheusBasicAuth)
+    | ({ type: 'token', } & PrometheusTokenAuth)
+    | ({ type: 'basic+token', } & PrometheusBasicAuth & PrometheusTokenAuth)
+    | { type: 'none' };
 
-export function createDockerSockguardTests(url: string, invalidUsers: { username: string, passwordEnv: string }[]) {
-    return test('API: Docker Sockguard metrics', async () => {
-        for (const user of invalidUsers) {
-            await test.step.soft(`API: Docker Sockguard metrics - invalid user ${user.username}`, async () => {
-                const response = await axios.get(`${url}/docker-sockguard/metrics`, {
-                    auth: {
-                        username: user.username,
-                        password: getEnv(url, user.passwordEnv),
-                    },
-                });
-                expect(response.status, 'Response status should be unsuccessful').toStrictEqual(401);
-            });
-        }
+export function createDockerSockguardTests(url: string, invalidUsers: PrometheusBasicAuthUser[] = []) {
+    return createGenericPrometheusTests(
+        `${url}/docker-sockguard/metrics`,
+        'Docker Sockguard',
+        {
+            type: 'basic',
+            users: [
+                { username: 'prometheus', passwordEnv: 'DOCKER_SOCKGUARD_PROMETHEUS_PASSWORD' }
+            ],
+            invalidUsers: [
+                { username: 'prometheus', passwordEnv: 'PROXY_PROMETHEUS_PASSWORD' },
+                { username: 'proxy-prometheus', passwordEnv: 'PROXY_PROMETHEUS_PASSWORD' },
+                { username: 'proxy-status', passwordEnv: 'PROXY_STATUS_PASSWORD' },
+                { username: 'status', passwordEnv: 'PROXY_STATUS_PASSWORD' },
+                ...invalidUsers,
+            ],
+        },
+        [
+            'sockguard_build_info',
+            'sockguard_http_request_duration_seconds_bucket',
+            'sockguard_http_request_duration_seconds_count',
+            'sockguard_http_request_duration_seconds_sum',
+            'sockguard_http_requests_active',
+            'sockguard_http_requests_total',
+            'sockguard_listener_up',
+            'sockguard_policy_version',
+            'sockguard_start_time_seconds',
+        ],
+    );
+}
 
-        await test.step.soft(`API: Docker Sockguard metrics - invalid random user`, async () => {
-            const response = await axios.get(`${url}/docker-sockguard/metrics`, {
-                auth: {
-                    username: faker.string.alpha(10),
-                    password: faker.string.alpha(10),
-                },
-            });
-            expect(response.status, 'Response status should be unsuccessful').toStrictEqual(401);
-        });
-
-        await test.step.soft('API: Docker Sockguard metrics - missing authentication', async () => {
-            const response = await axios.get(`${url}/docker-sockguard/metrics`);
-            expect(response.status, 'Response status should be unsuccessful').toStrictEqual(401);
-        });
-
-        await test.step.soft('API: Docker Sockguard Prometheus metrics content', async () => {
-            const response = await test.step('Request server', async () => {
-                const response = await axios.get(`${url}/docker-sockguard/metrics`, {
-                    auth: {
-                        username: 'prometheus',
-                        password: getEnv(url, 'DOCKER_SOCKGUARD_PROMETHEUS_PASSWORD'),
-                    },
-                    timeout: 15_000,
-                });
-                expect(response.status, 'Response status should be successful').toStrictEqual(200);
-                return response;
-            });
-
-            await test.step('Validate response', async () => {
-                const content = response.data as string;
-                await test.info().attach('docker-sockguard-metrics.txt', { contentType: 'text/plain', body: content });
-                const lines = content.split('\n');
-                for (const metric of sharedMetrics.dockerSockguard) {
-                    expect.soft(lines.find((line) => new RegExp(`^${metric}(?:[{ ]|$)`).test(line)), `Metric ${metric} should be present`).toBeDefined();
-                }
-            });
-        });
-    });
+export function createRunWispPrometheusTests(url: string) {
+    return createGenericPrometheusTests(
+        `${url}/runwisp/metrics`,
+        'RunWisp',
+        {
+            type: 'basic',
+            users: [{ username: 'prometheus', passwordEnv: 'RUNWISP_PROMETHEUS_PASSWORD' }],
+        },
+        [
+            'runwisp_build_info',
+            'runwisp_daemon_cpu_percent',
+            'runwisp_daemon_memory_total_bytes',
+            'runwisp_daemon_memory_used_bytes',
+            'runwisp_daemon_uptime_seconds',
+            'runwisp_runs_total',
+            'runwisp_task_active_runs',
+        ],
+    );
 }
 
 export function createTcpTests(url: string, _ports: number | number[], _options?: { title?: string | undefined } | undefined) {
@@ -90,7 +73,6 @@ export function createTcpTests(url: string, _ports: number | number[], _options?
     };
     const ports = [_ports].flat();
     return test(`TCP: Connect to ports${options.title ? ` ${options.title}` : ''}`, async () => {
-        test.setTimeout(test.info().timeout * Math.max(ports.length, 1));
         for (const port of ports) {
             await test.step.soft(`TCP: Connect to port ${port}${options.title ? ` ${options.title}` : ''}`, async () => {
                 const host = url.replace(/^.*?:\/\//, '');
@@ -281,6 +263,40 @@ export function createProxyTests(url: string, _options?: { redirect?: boolean | 
         title: _options?.title ?? '',
     };
 
+    createGenericPrometheusTests(
+        `${url}/.apache/metrics`,
+        `Apache${options.title ? ` ${options.title}` : ''}`,
+        {
+            type: 'basic',
+            users: [
+                { username: 'prometheus', passwordEnv: 'PROXY_PROMETHEUS_PASSWORD' }
+            ],
+            invalidUsers: [
+                { username: 'proxy-prometheus', passwordEnv: 'PROXY_PROMETHEUS_PASSWORD' },
+                { username: 'proxy-status', passwordEnv: 'PROXY_STATUS_PASSWORD' },
+                { username: 'status', passwordEnv: 'PROXY_STATUS_PASSWORD' },
+            ],
+        },
+        [
+            'apache_accesses_total',
+            'apache_connections',
+            'apache_cpu_time_ms_total',
+            'apache_cpuload',
+            'apache_duration_ms_total',
+            'apache_exporter_build_info',
+            'apache_generation',
+            'apache_info',
+            'apache_load',
+            'apache_processes',
+            'apache_scoreboard',
+            'apache_sent_kilobytes_total',
+            'apache_up',
+            'apache_uptime_seconds_total',
+            'apache_version',
+            'apache_workers',
+        ],
+    );
+
     return test(`API: Proxy${options.title ? ` - ${options.title}` : ''}`, async () => {
         await test.step.soft(`API: Proxy root${options.title ? ` - ${options.title}` : ''}`, async () => {
             await test.step('Request server', async () => {
@@ -359,301 +375,133 @@ export function createProxyTests(url: string, _options?: { redirect?: boolean | 
             });
         }
 
-        const proxyPrometheusVariants = [
-            {
-                title: 'no credentials',
-                auth: undefined as unknown as { username: string, password: string },
-                status: 401,
-            },
-            {
-                title: 'empty password',
-                auth: {
-                    username: 'prometheus',
-                    password: '',
-                },
-                status: 401,
-            },
-            {
-                title: 'wrong password',
-                auth: {
-                    username: 'prometheus',
-                    password: faker.string.alphanumeric(10),
-                },
-                status: 401,
-            },
-            {
-                title: 'wrong username/password',
-                auth: {
-                    username: faker.string.alphanumeric(10),
-                    password: faker.string.alphanumeric(10),
-                },
-                status: 401,
-            },
-            {
-                title: 'old username',
-                auth: {
-                    username: 'proxy-prometheus',
-                    password: getEnv(url, 'PROXY_PROMETHEUS_PASSWORD'),
-                },
-                status: 401,
-            },
-            {
-                title: 'successful',
-                auth: {
-                    username: 'prometheus',
-                    password: getEnv(url, 'PROXY_PROMETHEUS_PASSWORD'),
-                },
-                status: 200,
-            },
-        ];
-        for (const variant of proxyPrometheusVariants) {
-            await test.step.soft(`API: Proxy prometheus metrics (${variant.title})${options.title ? ` - ${options.title}` : ''}`, async () => {
-                await test.step('Request server', async () => {
-                    const response = await axios.get(`${url}/.apache/metrics`, { auth: variant.auth });
-                    expect(response.status, variant.status === 200 ? 'Response status should be successful' : 'Response status should be unsuccessful').toStrictEqual(variant.status);
-                });
-            });
-        }
-
-        await test.step.soft(`API: Proxy prometheus metrics content${options.title ? ` - ${options.title}` : ''}`, async () => {
-            const response = await test.step('Request server', async () => {
-                const response = await axios.get(`${url}/.apache/metrics`, {
-                    auth: {
-                        username: 'prometheus',
-                        password: getEnv(url, 'PROXY_PROMETHEUS_PASSWORD'),
-                    },
-                });
-                expect(response.status, 'Response status should be successful').toStrictEqual(200);
-                return response;
-            });
-
-            await test.step('Validate response', async () => {
-                const content = response.data as string;
-                await test.info().attach('metrics.txt', { contentType: 'text/plain', body: content });
-                const lines = content.split('\n');
-                const metrics = [
-                    'apache_accesses_total',
-                    'apache_connections',
-                    'apache_cpu_time_ms_total',
-                    'apache_cpuload',
-                    'apache_duration_ms_total',
-                    'apache_exporter_build_info',
-                    'apache_generation',
-                    'apache_info',
-                    'apache_load',
-                    'apache_processes',
-                    'apache_scoreboard',
-                    'apache_sent_kilobytes_total',
-                    'apache_up',
-                    'apache_uptime_seconds_total',
-                    'apache_version',
-                    'apache_workers',
-                ];
-                for (const metric of metrics) {
-                    expect(lines.find((el) => el.startsWith(metric)), `Metric ${metric} should be present`).toBeDefined();
-                }
-            });
-        });
-    });
-}
-
-export function createPrometheusTests(url: string, _options: { auth?: 'none' | 'basic' | 'bearer' | undefined; path?: string | string[] | undefined; username?: string | undefined; token?: string | string[] } = {}) {
-    const options = {
-        auth: _options.auth ?? 'basic',
-        path: _options.path ? [_options.path].flat() : ['/metrics'],
-        username: _options.username ?? 'prometheus',
-        passwordsOrTokens: _options.token ? [_options.token].flat() : [],
-    };
-
-    return test(`API: Prometheus metrics with ${options.auth} auth`, async () => {
-        test.setTimeout(test.info().timeout * Math.max(options.path.length * (options.passwordsOrTokens.length + 3), 1));
-        switch (options.auth) {
-            case 'basic': {
-                if (options.passwordsOrTokens.length === 0) {
-                    options.passwordsOrTokens.push(getEnv(url, `${options.username}_PASSWORD`));
-                }
-                const prometheusVariants = [
-                    {
-                        title: 'no credentials',
-                        auth: undefined as unknown as { username: string, password: string },
-                        status: 401,
-                    },
-                    {
-                        title: 'wrong username and password',
-                        auth: {
-                            username: faker.string.alphanumeric(10),
-                            password: faker.string.alphanumeric(10),
-                        },
-                        status: 401,
-                    },
-                    {
-                        title: 'wrong password',
-                        auth: {
-                            username: options.username,
-                            password: faker.string.alphanumeric(10),
-                        },
-                        status: 401,
-                    },
-                    ...options.passwordsOrTokens.map((password, index) => ({
-                        title: options.passwordsOrTokens.length === 1 ? 'successful' : `successful ${index + 1}`,
-                        auth: {
-                            username: options.username,
-                            password: password,
-                        },
-                        status: 200,
-                    })),
-                ];
-                for (const [index, path] of options.path.entries()) {
-                    for (const variant of prometheusVariants) {
-                        await test.step.soft(`API: Prometheus metrics with Basic auth (${variant.title})${options.path.length > 1 ? ` path-${index + 1}` : ''}`, async () => {
-                            await test.step('Request server', async () => {
-                                const response = await axios.get(`${url}${path}`, { auth: variant.auth, timeout: 10_000 });
-                                expect(response.status, variant.status === 200 ? 'Response status should be successful' : 'Response status should be unsuccessful').toStrictEqual(variant.status);
-                            });
-                        });
-                    }
-                }
-                break;
-            }
-            case 'bearer': {
-                if (options.passwordsOrTokens.length === 0) {
-                    options.passwordsOrTokens.push(getEnv(url, 'PROMETHEUS_BEARER_TOKEN'));
-                }
-                const prometheusVariants = [
-                    {
-                        title: 'no credentials',
-                        auth: undefined as unknown as string,
-                        status: url.includes('minio') ? 403 : 401,
-                    },
-                    {
-                        title: 'wrong token',
-                        auth: faker.internet.jwt(),
-                        status: url.includes('minio') ? 403 : url.includes('healthchecks') ? 400 : 401,
-                    },
-                    ...options.passwordsOrTokens.map((token, index) => ({
-                        title: options.passwordsOrTokens.length === 1 ? 'successful' : `successful ${index + 1}`,
-                        auth: token,
-                        status: 200,
-                    })),
-                ];
-                for (const [index, path] of options.path.entries()) {
-                    for (const variant of prometheusVariants) {
-                        await test.step.soft(`API: Prometheus metrics with Bearer auth (${variant.title})${options.path.length > 1 ? ` path-${index + 1}` : ''}`, async () => {
-                            const headers: Record<string, string> = {};
-                            if (variant.auth) {
-                                headers['Authorization'] = `Bearer ${variant.auth}`;
-                            }
-
-                            await test.step('Request server', async () => {
-                                const response = await axios.get(`${url}${path}`, { headers: headers });
-                                expect(response.status, variant.status === 200 ? 'Response status should be successful' : 'Response status should be unsuccessful').toStrictEqual(variant.status);
-                            });
-                        });
-                    }
-                }
-                break;
-            }
-            case 'none': {
-                const prometheusVariants = [
-                    {
-                        title: 'successful',
-                        path: options.path,
-                        status: 200,
-                    },
-                    // {
-                    //     title: 'unsuccessful 1',
-                    //     path: `${options.path.slice(0, -1)}`,
-                    //     status: 403,
-                    // },
-                    // {
-                    //     title: 'unsuccessful 2',
-                    //     path: `${options.path}${faker.string.alpha(4)}`,
-                    //     status: 403,
-                    // },
-                ];
-                for (const [index, path] of options.path.entries()) {
-                    for (const variant of prometheusVariants) {
-                        await test.step.soft(`API: Prometheus metrics with No auth (${variant.title})${options.path.length > 1 ? ` path-${index + 1}` : ''}`, async () => {
-                            await test.step('Request server', async () => {
-                                const response = await axios.get(`${url}${path}`);
-                                expect(response.status, variant.status === 200 ? 'Response status should be successful' : 'Response status should be unsuccessful').toStrictEqual(variant.status);
-                            });
-                        });
-                    }
-                }
-                break;
-            }
-            default: {
-                break;
-            }
-        }
     });
 }
 
 export function createRedisPrometheusTests(url: string) {
-    return createGenericPrometheusTests(`${url}/redis/metrics`, 'Redis', { username: 'prometheus' }, [
-        'process_cpu_seconds_total',
-        'process_max_fds',
-        'process_open_fds',
-        'redis_active_clients',
-        'redis_async_loading',
-        'redis_backup_in_progress',
-        'redis_blocked_clients',
-        'redis_cluster_enabled',
-        'redis_commands_total',
-        'redis_connected_clients',
-        'redis_connections_received_total',
-        'redis_db_keys',
-        'redis_db_keys_expiring',
-        'redis_errors_total',
-        'redis_expired_keys_total',
-        'redis_hz',
-        'redis_instance_info',
-        'redis_max_clients',
-        'redis_process_id',
-        'redis_pubsub_channels',
-        'redis_pubsub_clients',
-        'redis_pubsub_patterns',
-        'redis_rdb_saves_total',
-        'redis_slowlog_commands_total',
-        'redis_start_time_seconds',
-        'redis_total_reads_processed',
-        'redis_total_watched_keys',
-        'redis_total_writes_processed',
-        'redis_unexpected_error_replies',
-        'redis_up',
-        'redis_uptime_in_seconds',
-    ]);
+    return createGenericPrometheusTests(
+        `${url}/redis/metrics`,
+        'Redis',
+        { type: 'basic', users: [{ username: 'prometheus', passwordEnv: 'REDIS_PROMETHEUS_PASSWORD' }] },
+        [
+            'process_cpu_seconds_total',
+            'process_max_fds',
+            'process_open_fds',
+            'redis_active_clients',
+            'redis_async_loading',
+            'redis_backup_in_progress',
+            'redis_blocked_clients',
+            'redis_cluster_enabled',
+            'redis_commands_total',
+            'redis_connected_clients',
+            'redis_connections_received_total',
+            'redis_db_keys',
+            'redis_db_keys_expiring',
+            'redis_errors_total',
+            'redis_expired_keys_total',
+            'redis_hz',
+            'redis_instance_info',
+            'redis_max_clients',
+            'redis_process_id',
+            'redis_pubsub_channels',
+            'redis_pubsub_clients',
+            'redis_pubsub_patterns',
+            'redis_rdb_saves_total',
+            'redis_slowlog_commands_total',
+            'redis_start_time_seconds',
+            'redis_total_reads_processed',
+            'redis_total_watched_keys',
+            'redis_total_writes_processed',
+            'redis_unexpected_error_replies',
+            'redis_up',
+            'redis_uptime_in_seconds',
+        ],
+        { validatePathCaseVariants: true },
+    );
 }
 
-export function createGenericPrometheusTests(url: string, title: string, auth: { username: string } | { token: string } | {}, metrics: string[]) {
-    return test(`API: ${title} prometheus metrics`, async () => {
-        if ('username' in auth || 'token' in auth) {
+export function createGenericPrometheusTests(
+    url: string,
+    title: string,
+    auth: GenericPrometheusAuth,
+    metrics: string[],
+    options: { titleSuffix?: string, validatePathCaseVariants?: boolean } = {},
+) {
+    return test(`API: ${title} prometheus metrics${options.titleSuffix ? ` (${options.titleSuffix})` : ''}`, async () => {
+        const requestTimeout = 10_000;
+        const basicAuth = auth.type === 'basic' || auth.type === 'basic+token' ? auth : undefined;
+        const tokenAuth = auth.type === 'token' || auth.type === 'basic+token' ? auth : undefined;
+        const users = basicAuth
+            ? basicAuth.users.map((user) => ({
+                username: user.username,
+                passwordEnv: user.passwordEnv ?? `${user.username}_PASSWORD`,
+            }))
+            : [];
+        const primaryUser = users[0];
+        const passwordEnv = primaryUser?.passwordEnv ?? '';
+        const tokenHeader = tokenAuth ? `${tokenAuth.tokenPrefix ?? ''}${tokenAuth.token}` : '';
+        const basicUnauthorizedStatus = 401;
+        const tokenUnauthorizedStatus = tokenAuth?.invalidStatus ?? 401;
+        const missingAuthenticationStatus = tokenAuth?.missingStatus ?? tokenUnauthorizedStatus;
+        const basicUsers = users;
+        const invalidUsers = basicAuth
+            ? (basicAuth.invalidUsers ?? []).map((user) => ({
+                username: user.username,
+                passwordEnv: user.passwordEnv ?? `${user.username}_PASSWORD`,
+            }))
+            : [];
+        const validAuthVariants = [
+            ...(basicAuth ? [{
+                subtitle: 'basic auth',
+                requestOptions: {
+                    auth: {
+                        username: primaryUser.username,
+                        password: getEnv(url, passwordEnv),
+                    },
+                },
+            }] : []),
+            ...(tokenAuth ? [{
+                subtitle: 'token auth',
+                requestOptions: {
+                    headers: {
+                        Authorization: tokenHeader,
+                    },
+                },
+            }] : []),
+            ...(auth.type === 'none' ? [{ subtitle: 'no auth', requestOptions: {} }] : []),
+        ];
+
+        if (basicAuth || tokenAuth) {
             await test.step.soft('Validate missing authentication', async () => {
-                const basePath = URL.parse(url)?.pathname! || (() => { throw new Error(`Couldn't parse URL ${url}`) })();
-                const baseUrl = url.replace(basePath, '');
-                const pathVariants = [
-                    { path: basePath, subtitle: 'verbatim' },
-                    { path: basePath.toLowerCase(), subtitle: 'lowercase' },
-                    { path: basePath.toUpperCase(), subtitle: 'uppercase' },
-                ];
+                const endpoint = new URL(url);
+                const baseUrl = endpoint.origin;
+                const basePath = `${endpoint.pathname}${endpoint.search}`;
+                const pathVariants = options.validatePathCaseVariants
+                    ? [
+                        { path: basePath, subtitle: 'verbatim' },
+                        { path: basePath.toLowerCase(), subtitle: 'lowercase' },
+                        { path: basePath.toUpperCase(), subtitle: 'uppercase' },
+                    ]
+                    : [{ path: basePath, subtitle: 'verbatim' }];
                 const authVariants = [
-                    ...('username' in auth ? [
-                        { auth: undefined, subtitle: 'missing authentication' },
-                        { auth: { username: faker.string.alphanumeric(12), password: faker.string.alphanumeric(12) }, subtitle: 'wrong credentials' },
-                        { auth: { username: 'prometheus', password: faker.string.alphanumeric(12) }, subtitle: 'wrong password' },
+                    ...(basicAuth ? [
+                        { auth: undefined, subtitle: 'missing authentication', status: missingAuthenticationStatus },
+                        { auth: { username: faker.string.alphanumeric(12), password: faker.string.alphanumeric(12) }, subtitle: 'wrong credentials', status: basicUnauthorizedStatus },
+                        { auth: { username: primaryUser.username, password: faker.string.alphanumeric(12) }, subtitle: 'wrong password', status: basicUnauthorizedStatus },
+                        { auth: { username: primaryUser.username, password: '' }, subtitle: 'empty password', status: basicUnauthorizedStatus },
                     ] : []),
-                    ...('token' in auth ? [
-                        { auth: undefined, subtitle: 'missing authentication' },
-                        { auth: { token: faker.string.alphanumeric(12) }, subtitle: 'invalid token' },
-                        { auth: { token: `Bearer ${faker.string.alphanumeric(12)}` }, subtitle: 'invalid bearer token' },
-                        { auth: { token: faker.internet.jwt(), }, subtitle: 'wrong bearer token' },
+                    ...(tokenAuth ? [
+                        ...(!basicAuth ? [{ auth: undefined, subtitle: 'missing authentication', status: missingAuthenticationStatus }] : []),
+                        { auth: { token: faker.string.alphanumeric(12) }, subtitle: 'invalid token', status: tokenUnauthorizedStatus },
+                        { auth: { token: `Bearer ${faker.string.alphanumeric(12)}` }, subtitle: 'invalid bearer token', status: tokenUnauthorizedStatus },
+                        { auth: { token: faker.internet.jwt() }, subtitle: 'wrong bearer token', status: tokenUnauthorizedStatus },
                     ] : []),
                 ];
                 for (const pathVariant of pathVariants) {
                     for (const authVariant of authVariants) {
                         await test.step.soft(`${pathVariant.subtitle} - ${authVariant.subtitle}`, async () => {
                             const response = await axios.get(`${baseUrl}${pathVariant.path}`, {
+                                timeout: requestTimeout,
                                 ...(authVariant.auth && 'username' in authVariant.auth && 'password' in authVariant.auth ? {
                                     auth: {
                                         username: authVariant.auth.username,
@@ -662,69 +510,91 @@ export function createGenericPrometheusTests(url: string, title: string, auth: {
                                 } : {}),
                                 ...(authVariant.auth && 'token' in authVariant.auth ? {
                                     headers: {
-                                        Authorization: authVariant.auth.token,
+                                        Authorization: `${tokenAuth?.tokenPrefix ?? ''}${authVariant.auth.token}`,
                                     },
                                 } : {}),
                             });
-                            expect(response.status, 'Response status should be unsuccessful').toStrictEqual(401);
+                            expect(response.status, 'Response status should be unsuccessful').toStrictEqual(authVariant.status);
                         });
                     }
                 }
             });
         }
 
-        await test.step.soft('Validate invalid HTTP methods', async () => {
-            for (const method of ['CONNECT', 'DELETE', 'INVALID', 'PATCH', 'POST', 'PUT', 'QUERY', 'SEARCH', 'TRACE']) {
-                await test.step.soft(`HTTP method ${method}`, async () => {
-                    const response = await axios.request({
-                        ...('token' in auth ? {
-                            headers: {
-                                Authorization: auth.token,
-                            },
-                         } : {}),
-                        ...('username' in auth ? {
-                            auth: {
-                                password: getEnv(url, `${title.toUpperCase()}_${auth.username}_PASSWORD`),
-                                username: auth.username,
-                            },
-                         } : {}),
-                        data: undefined,
-                        method: 'POST',
-                        url: url,
+        await test.step.soft('Validate invalid HTTP methods with valid auth', async () => {
+            // TODO: Also consider CONNECT method
+            for (const method of ['DELETE', 'INVALID', 'PATCH', 'POST', 'PUT', 'QUERY', 'SEARCH', 'TRACE', 'RANDOM']) {
+                for (const authVariant of validAuthVariants) {
+                    await test.step.soft(`HTTP method ${method} with ${authVariant.subtitle}`, async () => {
+                        const response = await axios.request({
+                            ...authVariant.requestOptions,
+                            method: method === 'RANDOM' ? faker.string.alpha({ length: 10, casing: 'upper' }) : method,
+                            timeout: requestTimeout,
+                            url: url,
+                        });
+                        expect(response.status, 'Response status should be unsuccessful').toBeGreaterThanOrEqual(400);
                     });
-                    expect(response.status, 'Response status should be unsuccessful').toStrictEqual(401);
-                });
+                }
             }
         });
 
-        await test.step.soft('Validate metrics content', async () => {
-            const response = await test.step('Request metrics', async () => {
+        for (const user of invalidUsers) {
+            await test.step.soft(`Validate rejected credentials for ${user.username}`, async () => {
                 const response = await axios.get(url, {
-                    ...('token' in auth ? {
-                        headers: {
-                            Authorization: auth.token,
-                        },
-                        } : {}),
-                    ...('username' in auth ? {
-                        auth: {
-                            password: getEnv(url, `${title.toUpperCase()}_${auth.username}_PASSWORD`),
-                            username: auth.username,
-                        },
-                        } : {}),
+                    timeout: requestTimeout,
+                    auth: {
+                        username: user.username,
+                        password: getEnv(url, user.passwordEnv),
+                    },
+                });
+                expect(response.status, 'Response status should be unsuccessful').toStrictEqual(basicUnauthorizedStatus);
+            });
+        }
+
+        for (const user of basicUsers.slice(1)) {
+            await test.step.soft(`Validate accepted credentials for ${user.username}`, async () => {
+                const response = await axios.get(url, {
+                    timeout: requestTimeout,
+                    auth: {
+                        username: user.username,
+                        password: getEnv(url, user.passwordEnv),
+                    },
                 });
                 expect(response.status, 'Response status should be successful').toStrictEqual(200);
-                return response;
             });
 
-            await test.step.soft('Validate response', async () => {
-                const content = response.data as string;
-                await test.info().attach('metrics.txt', { contentType: 'text/plain', body: content });
-                const lines = content.split('\n');
-                for (const metric of metrics) {
-                    expect.soft(lines.find((line) => new RegExp(`^${metric}(?:[{ ]|$)`).test(line)), `Metric ${metric} should be present`).toBeDefined();
-                }
+            for (const password of [faker.string.alphanumeric(12), '']) {
+                await test.step.soft(`Validate rejected credentials for ${user.username} with ${password ? 'wrong password' : 'empty password'}`, async () => {
+                    const response = await axios.get(url, {
+                        timeout: requestTimeout,
+                        auth: {
+                            username: user.username,
+                            password: password,
+                        },
+                    });
+                    expect(response.status, 'Response status should be unsuccessful').toStrictEqual(basicUnauthorizedStatus);
+                });
+            }
+        }
+
+        for (const authVariant of validAuthVariants) {
+            await test.step.soft(`Validate metrics content with ${authVariant.subtitle}`, async () => {
+                const response = await test.step('Request metrics', async () => {
+                    const response = await axios.get(url, { ...authVariant.requestOptions, timeout: requestTimeout });
+                    expect(response.status, 'Response status should be successful').toStrictEqual(200);
+                    return response;
+                });
+
+                await test.step.soft('Validate response', async () => {
+                    const content = response.data as string;
+                    await test.info().attach('metrics.txt', { contentType: 'text/plain', body: content });
+                    const lines = content.split('\n');
+                    for (const metric of metrics) {
+                        expect.soft(lines.find((line) => new RegExp(`^${metric}(?:[{ ]|$)`).test(line)), `Metric ${metric} should be present`).toBeDefined();
+                    }
+                });
             });
-        });
+        }
     });
 }
 

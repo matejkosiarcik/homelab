@@ -4,7 +4,7 @@ import _ from 'lodash';
 import { expect, test } from '#/playwright/test.ts';
 import { apps } from '#/utils/apps.ts';
 import { axios } from '#/utils/axios.ts';
-import { create404Tests, createApiRootTest, createFaviconTests, createHttpToHttpsRedirectTests, createPrometheusTests, createProxyTests, createTcpTests } from '#/utils/tests.ts';
+import { create404Tests, createApiRootTest, createFaviconTests, createGenericPrometheusTests, createHttpToHttpsRedirectTests, createProxyTests, createTcpTests } from '#/utils/tests.ts';
 import { dnsLookup, getAllHomelabDomains, getEnv, validators } from '#/utils/utils.ts';
 
 const app = apps.unbound;
@@ -22,7 +22,62 @@ test.describe(app.title, () => {
 
             createHttpToHttpsRedirectTests(instance.url);
             createProxyTests(instance.url);
-            createPrometheusTests(instance.url, { auth: 'basic' });
+            createGenericPrometheusTests(
+                `${instance.url}/metrics`,
+                'App',
+                {
+                    type: 'basic',
+                    users: [
+                        { username: 'prometheus' },
+                        { username: 'matej' },
+                        { username: 'homelab-viewer' },
+                        { username: 'homelab-test' },
+                    ],
+                },
+                [
+                    'unbound_answer_rcodes_total',
+                    'unbound_answers_bogus',
+                    'unbound_answers_secure_total',
+                    'unbound_cache_hits_total',
+                    'unbound_cache_misses_total',
+                    'unbound_expired_total',
+                    'unbound_memory_caches_bytes',
+                    'unbound_memory_doh_bytes',
+                    'unbound_memory_modules_bytes',
+                    'unbound_msg_cache_count',
+                    'unbound_prefetches_total',
+                    'unbound_queries_total',
+                    'unbound_query_aggressive_nsec',
+                    'unbound_query_edns_DO_total',
+                    'unbound_query_edns_present_total',
+                    'unbound_query_flags_total',
+                    'unbound_query_https_total',
+                    'unbound_query_ipv6_total',
+                    'unbound_query_tcp_total',
+                    'unbound_query_tcpout_total',
+                    'unbound_query_tls_resume_total',
+                    'unbound_query_tls_total',
+                    'unbound_query_udpout_total',
+                    'unbound_recursion_time_seconds_avg',
+                    'unbound_recursion_time_seconds_median',
+                    'unbound_recursive_replies_total',
+                    'unbound_request_list_current_all',
+                    'unbound_request_list_current_user',
+                    'unbound_request_list_exceeded_total',
+                    'unbound_request_list_overwritten_total',
+                    'unbound_response_time_seconds_bucket',
+                    'unbound_response_time_seconds_count',
+                    'unbound_response_time_seconds_sum',
+                    'unbound_rrset_bogus_total',
+                    'unbound_rrset_cache_count',
+                    'unbound_time_elapsed_seconds',
+                    'unbound_time_now_seconds',
+                    'unbound_time_up_seconds_total',
+                    'unbound_unwanted_queries_total',
+                    'unbound_unwanted_replies_total',
+                    'unbound_up',
+                ],
+            );
             createApiRootTest(instance.url, { title: 'Unauthenticated', status: 401 });
             createTcpTests(instance.url, [53, 80, 443]);
             createFaviconTests(instance.url);
@@ -48,13 +103,8 @@ test.describe(app.title, () => {
             }
 
             const invalidUsers = [
-                {
-                    username: 'homelab-test'
-                },
-                {
-                    username: faker.string.alpha(10),
-                    random: true,
-                },
+                { username: 'homelab-test' },
+                { username: faker.string.alpha(10), random: true },
             ];
             for (const user of invalidUsers) {
                 test(`API: Unsuccessful API Get root - ${user.random ? 'Random user' : `User ${user.username}`}`, async () => {
@@ -63,70 +113,6 @@ test.describe(app.title, () => {
                             auth: {
                                 username: user.username,
                                 password: faker.string.alphanumeric(10),
-                            },
-                        });
-                        expect(response.status, 'Response status should be unsuccessful').toStrictEqual(401);
-                    });
-                });
-            }
-
-            const prometheusValidUsers = [
-                {
-                    username: 'matej'
-                },
-                {
-                    username: 'homelab-viewer'
-                },
-                {
-                    username: 'homelab-test'
-                },
-                {
-                    username: 'prometheus'
-                },
-            ];
-            for (const user of prometheusValidUsers) {
-
-                test(`API: Get prometheus metrics - User ${user.username}`, async () => {
-                    await test.step('Request server', async () => {
-                        const response = await axios.get(`${instance.url}/metrics`, {
-                            auth: {
-                                username: user.username,
-                                password: getEnv(instance.url, `${user.username}_PASSWORD`),
-                            },
-                        });
-                        expect(response.status, 'Response status should be successful').toStrictEqual(200);
-                    });
-                });
-            }
-
-            const invalidPrometheusUsers = [
-                {
-                    username: 'homelab-test'
-                },
-                {
-                    username: faker.string.alpha(10),
-                    random: true,
-                },
-            ];
-            for (const user of invalidPrometheusUsers) {
-                test(`API: Unsuccessful get prometheus metrics with bad password - ${user.random ? 'Random user' : `User ${user.username}`}`, async () => {
-                    await test.step('Request server', async () => {
-                        const response = await axios.get(`${instance.url}/metrics`, {
-                            auth: {
-                                username: user.username,
-                                password: faker.string.alphanumeric(10),
-                            },
-                        });
-                        expect(response.status, 'Response status should be unsuccessful').toStrictEqual(401);
-                    });
-                });
-
-                test(`API: Unsuccessful get prometheus metrics without password - ${user.random ? 'Random user' : `User ${user.username}`}`, async () => {
-                    await test.step('Request server', async () => {
-                        const response = await axios.get(`${instance.url}/metrics`, {
-                            auth: {
-                                username: user.username,
-                                password: '',
                             },
                         });
                         expect(response.status, 'Response status should be unsuccessful').toStrictEqual(401);
@@ -262,70 +248,6 @@ test.describe(app.title, () => {
                 }
             });
 
-            test('API: Prometheus metrics content', async () => {
-                const response = await test.step('Request server', async () => {
-                    const response = await axios.get(`${instance.url}/metrics`, {
-                        auth: {
-                            username: 'prometheus',
-                            password: getEnv(instance.url, 'PROMETHEUS_PASSWORD'),
-                        },
-                    });
-                    expect(response.status, 'Response status should be successful').toStrictEqual(200);
-                    return response;
-                });
-
-                await test.step('Validate response', async () => {
-                    const content = response.data as string;
-                    await test.info().attach('metrics.txt', { contentType: 'text/plain', body: content });
-                    const lines = content.split('\n');
-                    const metrics = [
-                        'unbound_answer_rcodes_total',
-                        'unbound_answers_bogus',
-                        'unbound_answers_secure_total',
-                        'unbound_cache_hits_total',
-                        'unbound_cache_misses_total',
-                        'unbound_expired_total',
-                        'unbound_memory_caches_bytes',
-                        'unbound_memory_doh_bytes',
-                        'unbound_memory_modules_bytes',
-                        'unbound_msg_cache_count',
-                        'unbound_prefetches_total',
-                        'unbound_queries_total',
-                        'unbound_query_aggressive_nsec',
-                        'unbound_query_edns_DO_total',
-                        'unbound_query_edns_present_total',
-                        'unbound_query_flags_total',
-                        'unbound_query_https_total',
-                        'unbound_query_ipv6_total',
-                        'unbound_query_tcp_total',
-                        'unbound_query_tcpout_total',
-                        'unbound_query_tls_resume_total',
-                        'unbound_query_tls_total',
-                        'unbound_query_udpout_total',
-                        'unbound_recursion_time_seconds_avg',
-                        'unbound_recursion_time_seconds_median',
-                        'unbound_recursive_replies_total',
-                        'unbound_request_list_current_all',
-                        'unbound_request_list_current_user',
-                        'unbound_request_list_exceeded_total',
-                        'unbound_request_list_overwritten_total',
-                        'unbound_response_time_seconds_bucket',
-                        'unbound_response_time_seconds_count',
-                        'unbound_response_time_seconds_sum',
-                        'unbound_rrset_bogus_total',
-                        'unbound_rrset_cache_count',
-                        'unbound_time_elapsed_seconds',
-                        'unbound_time_now_seconds',
-                        'unbound_time_up_seconds_total',
-                        'unbound_unwanted_queries_total',
-                        'unbound_unwanted_replies_total',
-                        'unbound_up',
-                    ];
-                    for (const metric of metrics) {
-                        expect.soft(lines.find((line) => new RegExp(`^${metric}(?:[{ ]|$)`).test(line)), `Metric ${metric} should be present`).toBeDefined();
-                    }
-                });
-            });
         });
     }
 });

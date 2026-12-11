@@ -2,7 +2,7 @@ import { faker } from '@faker-js/faker';
 import { expect, test } from '#/playwright/test.ts';
 import { apps } from '#/utils/apps.ts';
 import { axios } from '#/utils/axios.ts';
-import { createApiRootTest, createFaviconTests, createHttpToHttpsRedirectTests, createPrometheusTests, createProxyTests, createTcpTests } from '#/utils/tests.ts';
+import { createApiRootTest, createFaviconTests, createGenericPrometheusTests, createHttpToHttpsRedirectTests, createProxyTests, createTcpTests } from '#/utils/tests.ts';
 import { getEnv } from '#/utils/utils.ts';
 
 const app = apps.jellyfin;
@@ -17,45 +17,27 @@ test.describe(app.title, () => {
         test.describe(instance.title, () => {
             createHttpToHttpsRedirectTests(instance.url);
             createHttpToHttpsRedirectTests(`${instance.url.replace('https://', 'http://')}:8096`);
-            createPrometheusTests(instance.url, { auth: 'basic' });
+            createGenericPrometheusTests(
+                `${instance.url}/metrics`,
+                'App',
+                { type: 'basic', users: [{ username: 'prometheus' }] },
+                [
+                    'dotnet_build_info',
+                    'dotnet_contention_total',
+                    'process_cpu_count',
+                    'process_cpu_seconds_total',
+                    'process_num_threads',
+                    'prometheus_net_metric_families',
+                    'system_net_http_current_requests',
+                    'system_net_http_requests_failed',
+                    'system_net_http_requests_started',
+                    'system_runtime_cpu_usage',
+                ],
+            );
             createProxyTests(instance.url);
             createApiRootTest(instance.url);
             createTcpTests(instance.url, [80, 443, 8096]);
             createFaviconTests(instance.url);
-
-            test('API: Prometheus metrics content', async () => {
-                const response = await test.step('Request server', async () => {
-                    const response = await axios.get(`${instance.url}/metrics`, {
-                        auth: {
-                            username: 'prometheus',
-                            password: getEnv(instance.url, 'PROMETHEUS_PASSWORD'),
-                        },
-                    });
-                    expect(response.status, 'Response status should be successful').toStrictEqual(200);
-                    return response;
-                });
-
-                await test.step('Validate response', async () => {
-                    const content = response.data as string;
-                    await test.info().attach('metrics.txt', { contentType: 'text/plain', body: content });
-                    const lines = content.split('\n');
-                    const metrics = [
-                        'dotnet_build_info',
-                        'dotnet_contention_total',
-                        'process_cpu_count',
-                        'process_cpu_seconds_total',
-                        'process_num_threads',
-                        'prometheus_net_metric_families',
-                        'system_net_http_current_requests',
-                        'system_net_http_requests_failed',
-                        'system_net_http_requests_started',
-                        'system_runtime_cpu_usage',
-                    ];
-                    for (const metric of metrics) {
-                        expect.soft(lines.find((line) => new RegExp(`^${metric}(?:[{ ]|$)`).test(line)), `Metric ${metric} should be present`).toBeDefined();
-                    }
-                });
-            });
 
             test('API: Health endpoint', async () => {
                 const response = await test.step('Request server', async () => {

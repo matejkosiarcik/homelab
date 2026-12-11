@@ -1,8 +1,7 @@
 import { faker } from '@faker-js/faker';
 import { expect, test } from '#/playwright/test.ts';
 import { apps } from '#/utils/apps.ts';
-import { axios } from '#/utils/axios.ts';
-import { createApiRootTest, createFaviconTests, createHttpToHttpsRedirectTests, createPrometheusTests, createProxyTests, createTcpTests } from '#/utils/tests.ts';
+import { createApiRootTest, createFaviconTests, createGenericPrometheusTests, createHttpToHttpsRedirectTests, createProxyTests, createTcpTests } from '#/utils/tests.ts';
 import { getEnv } from '#/utils/utils.ts';
 
 const app = apps.uptimekuma;
@@ -20,43 +19,21 @@ test.describe(app.title, () => {
             createApiRootTest(instance.url);
             createTcpTests(instance.url, [80, 443]);
             createFaviconTests(instance.url);
-            createPrometheusTests(instance.url, {
-                auth: 'basic',
-                username: 'prometheus',
-                token: getEnv(instance.url, 'API_KEY'),
-            });
-
-            test('API: Prometheus metrics content', async () => {
-                const response = await test.step('Request server', async () => {
-                    const response = await axios.get(`${instance.url}/metrics`, {
-                        auth: {
-                            username: 'prometheus',
-                            password: getEnv(instance.url, 'API_KEY'),
-                        },
-                    });
-                    expect(response.status, 'Response status should be successful').toStrictEqual(200);
-                    return response;
-                });
-
-                await test.step('Validate response', async () => {
-                    const content = response.data as string;
-                    await test.info().attach('metrics.txt', { contentType: 'text/plain', body: content });
-                    const lines = content.split('\n');
-                    const metrics = [
-                        'app_version',
-                        'expressjs_number_of_open_connections',
-                        'monitor_cert_days_remaining',
-                        'monitor_cert_is_valid',
-                        'monitor_response_time_seconds',
-                        'monitor_response_time',
-                        'monitor_status',
-                        'monitor_uptime_ratio',
-                    ];
-                    for (const metric of metrics) {
-                        expect.soft(lines.find((line) => new RegExp(`^${metric}(?:[{ ]|$)`).test(line)), `Metric ${metric} should be present`).toBeDefined();
-                    }
-                });
-            });
+            createGenericPrometheusTests(
+                `${instance.url}/metrics`,
+                'App',
+                { type: 'basic', users: [{ username: 'prometheus', passwordEnv: 'API_KEY' }] },
+                [
+                    'app_version',
+                    'expressjs_number_of_open_connections',
+                    'monitor_cert_days_remaining',
+                    'monitor_cert_is_valid',
+                    'monitor_response_time_seconds',
+                    'monitor_response_time',
+                    'monitor_status',
+                    'monitor_uptime_ratio',
+                ],
+            );
 
             const validUsers = [
                 { username: 'matej' },

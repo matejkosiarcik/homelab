@@ -2,7 +2,7 @@ import { faker } from '@faker-js/faker';
 import { expect, test } from '#/playwright/test.ts';
 import { apps } from '#/utils/apps.ts';
 import { axios } from '#/utils/axios.ts';
-import { createApiRootTest, createDockerSockguardTests, createFaviconTests, createHttpToHttpsRedirectTests, createPrometheusTests, createProxyTests, createTcpTests } from '#/utils/tests.ts';
+import { createApiRootTest, createDockerSockguardTests, createFaviconTests, createHttpToHttpsRedirectTests, createProxyTests, createTcpTests } from '#/utils/tests.ts';
 import { getEnv } from '#/utils/utils.ts';
 
 const app = apps.dozzle;
@@ -88,11 +88,7 @@ test.describe(agentApp.title, () => {
             createApiRootTest(httpsUrl);
             createTcpTests(httpsUrl, [80, 443, 7007]);
             createFaviconTests(httpsUrl);
-            createPrometheusTests(httpsUrl, {
-                path: '/docker-sockguard/metrics',
-                token: getEnv(httpsUrl, 'DOCKER_SOCKGUARD_PROMETHEUS_PASSWORD'),
-            });
-            createDockerSockguardTests(httpsUrl, [{ username: 'status', passwordEnv: 'PROXY_STATUS_PASSWORD' }]);
+            createDockerSockguardTests(httpsUrl);
 
             test('API: Not found file', async () => {
                 const response = await axios.get(`${httpsUrl}/${faker.string.alphanumeric(10)}`);
