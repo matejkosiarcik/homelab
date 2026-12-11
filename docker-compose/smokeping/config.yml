@@ -1,0 +1,25 @@
+app:
+  name: SmokePing
+
+apache:
+  upstream-url:
+    - path: /
+      target: http://app-frontend:8080
+
+favicons:
+  default: /favicon.png
+
+gatus:
+  enabled: true
+  authentication:
+    basic: homelab-viewer
+
+healthchecks:
+  - slug: certificator
+
+prometheus:
+  enabled: true
+  endpoints:
+    - path: /.apache/metrics
+      auth:
+        type: basic
