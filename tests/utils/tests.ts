@@ -647,6 +647,7 @@ export function createGenericPrometheusTests(url: string, title: string, auth: {
                         { auth: undefined, subtitle: 'missing authentication' },
                         { auth: { token: faker.string.alphanumeric(12) }, subtitle: 'invalid token' },
                         { auth: { token: `Bearer ${faker.string.alphanumeric(12)}` }, subtitle: 'invalid bearer token' },
+                        { auth: { token: faker.internet.jwt(), }, subtitle: 'wrong bearer token' },
                     ] : []),
                 ];
                 for (const pathVariant of pathVariants) {
