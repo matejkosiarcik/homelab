@@ -2,6 +2,10 @@ app:
   name: Healthchecks
 
 apache:
+  metrics-endpoints:
+    - path: /*/metrics
+    - path: /projects/*/metrics
+    - path: /projects/*/metrics/*
   upstream-url:
     - path: /
       target: http://app:8000

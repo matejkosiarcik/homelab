@@ -2,6 +2,9 @@ app:
   name: HomeAssistant
 
 apache:
+  metrics-endpoints:
+    - path: /*/metrics
+    - path: /api/prometheus
   upstream-url:
     - path: /
       target: http://app:8123

@@ -2,6 +2,8 @@ app:
   name: SpeedTestTracker
 
 apache:
+  metrics-endpoints:
+    - path: /*/metrics
   upstream-url:
     - path: /
       target: https://app:443

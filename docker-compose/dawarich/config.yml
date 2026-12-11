@@ -2,6 +2,9 @@ app:
   name: Dawarich
 
 apache:
+  metrics-endpoints:
+    - path: /*/metrics
+    - path: /metrics
   upstream-url:
     - path: /redis/metrics
       target: http://redis-prometheus-exporter:9121/metrics

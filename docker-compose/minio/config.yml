@@ -2,6 +2,9 @@ app:
   name: MinIO
 
 apache:
+  metrics-endpoints:
+    - path: /*/metrics
+    - path: /minio/v2/metrics/cluster
   upstream-url:
     - path: /ui/
       target: http://app:9001

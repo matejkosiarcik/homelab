@@ -2,6 +2,9 @@ app:
   name: Samba
 
 apache:
+  metrics-endpoints:
+    - path: /*/metrics
+    - path: /metrics
   upstream-url:
     - path: /metrics
       target: http://app:9922/metrics

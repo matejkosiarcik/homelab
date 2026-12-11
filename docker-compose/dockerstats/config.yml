@@ -2,6 +2,9 @@ app:
   name: DockerStats - <<server>>
 
 apache:
+  metrics-endpoints:
+    - path: /*/metrics
+    - path: /metrics
   upstream-url:
     - path: /docker-sockguard/metrics
       target: http://docker-sockguard:8080/metrics

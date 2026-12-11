@@ -2,6 +2,8 @@ app:
   name: ActualBudget
 
 apache:
+  metrics-endpoints:
+    - path: /*/metrics
   upstream-url:
     - path: /
       target: http://app:5006
