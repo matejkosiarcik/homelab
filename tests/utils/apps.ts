@@ -282,6 +282,12 @@ export const apps = {
             { url: 'smb://data.matejhome.com', title: 'Main' },
         ],
     },
+    smokeping: {
+        title: 'SmokePing',
+        instances: [
+            { url: 'https://smokeping.matejhome.com', title: 'Main' },
+        ],
+    },
     smtp4dev: {
         title: 'Smtp4dev',
         instances: [

@@ -101,6 +101,7 @@ convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/svg/portain
 convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/svg/planka.svg" "${output_dir}/planka.png"
 convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/png/pushover.png" "${output_dir}/pushover.png"
 convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/svg/samba-server.svg" "${output_dir}/samba.png"
+convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/png/smokeping.png" "${output_dir}/smokeping.png"
 convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/png/statping.png" "${output_dir}/statping.png"
 convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/svg/specifically-clementines.svg" "${output_dir}/specifically-clementines.png"
 convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/png/technitium.png" "${output_dir}/technitium.png"

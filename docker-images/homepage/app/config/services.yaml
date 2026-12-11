@@ -411,6 +411,12 @@
           type: prometheus
           url: http://widgets:8080/prometheus
 
+    - SmokePing:
+        description: Network Latency and Packet Loss
+        href: https://smokeping.matejhome.com
+        ping: smokeping.matejhome.com
+        icon: /icons/smokeping.png
+
     - SpeedTest Tracker:
         description: Internet Speed Monitoring System
         href: https://speedtesttracker.matejhome.com

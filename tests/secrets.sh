@@ -389,6 +389,12 @@ rm -f './.secrets.env'
     printf 'REPORTPORTAL__PROXY_STATUS_PASSWORD=%s\n' "$(load_secret '.reportportal.apache.status_user')"
     printf 'REPORTPORTAL__PROXY_PROMETHEUS_PASSWORD=%s\n' "$(load_secret '.reportportal.apache.prometheus_user')"
 
+    printf 'SMOKEPING__MATEJ_PASSWORD=%s\n' "$(load_secret '.smokeping.app.matej_user')"
+    printf 'SMOKEPING__HOMELAB_VIEWER_PASSWORD=%s\n' "$(load_secret '.smokeping.app.homelab_viewer_user')"
+    printf 'SMOKEPING__HOMELAB_TEST_PASSWORD=%s\n' "$(load_secret '.smokeping.app.homelab_test_user')"
+    printf 'SMOKEPING__PROXY_STATUS_PASSWORD=%s\n' "$(load_secret '.smokeping.apache.status_user')"
+    printf 'SMOKEPING__PROXY_PROMETHEUS_PASSWORD=%s\n' "$(load_secret '.smokeping.apache.prometheus_user')"
+
     printf 'SMTP4DEV__MATEJ_PASSWORD=%s\n' "$(load_secret '.smtp4dev.app.matej_user')"
     printf 'SMTP4DEV__HOMELAB_VIEWER_PASSWORD=%s\n' "$(load_secret '.smtp4dev.app.homelab_viewer_user')"
     printf 'SMTP4DEV__HOMELAB_TEST_PASSWORD=%s\n' "$(load_secret '.smtp4dev.app.homelab_test_user')"
