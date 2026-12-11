@@ -120,6 +120,14 @@ app.get('/smtp4dev', async (_: Request, response: Response) => {
 });
 
 // RunWisp
+const runWispInstances = new Map([
+    ['renovatebot', {
+        url: 'https://renovatebot.matejhome.com/runwisp/api/runs',
+        tokenEnv: 'RENOVATEBOT_RUNWISP_VIEWER_API_TOKEN',
+        taskName: 'renovate',
+    }],
+]);
+
 type RunWispRun = {
     status: string,
     endReason?: string,
@@ -146,15 +154,22 @@ function formatElapsed(milliseconds: number, smallestUnit: 'minute' | 'second' =
     ].filter(Boolean).join(' ') || (smallestUnit === 'minute' ? '0m' : '0s');
 }
 
-app.get('/renovatebot/runwisp', async (_: Request, response: Response) => {
+app.get('/runwisp', async (request: Request, response: Response) => {
+    const instanceName = request.query['instance'];
+    const instance = typeof instanceName === 'string' ? runWispInstances.get(instanceName) : undefined;
+    if (!instance) {
+        response.status(400).send({ error: `Invalid instance, expected one of: ${[...runWispInstances.keys()].join(', ')}` });
+        return;
+    }
+
     try {
-        const axiosResponse = await axios.get<RunWispRunsResponse>('https://renovatebot.matejhome.com/runwisp/api/runs', {
+        const axiosResponse = await axios.get<RunWispRunsResponse>(instance.url, {
             headers: {
-                authorization: `Bearer ${process.env['RENOVATEBOT_RUNWISP_VIEWER_API_TOKEN']}`,
+                authorization: `Bearer ${process.env[instance.tokenEnv]}`,
             },
             params: {
                 limit: 1,
-                taskName: 'renovate',
+                taskName: instance.taskName,
                 sortField: 'createdAt',
                 sortDirection: 'desc',
             },

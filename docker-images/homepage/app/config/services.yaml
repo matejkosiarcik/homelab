@@ -643,7 +643,7 @@
         icon: /icons/renovatebot.png
         widget:
           type: customapi
-          url: http://widgets:8080/renovatebot/runwisp
+          url: http://widgets:8080/runwisp?instance=renovatebot
           refreshInterval: 30000 # 30s
           mappings:
             - label: State
