@@ -97,7 +97,7 @@ RUN apk add --no-cache tzdata && \
 
 ### App ###
 
-FROM amir20/dozzle:v11.6.1@sha256:9acf3d1fbaa75807432d9c88a66f237b276e587cf02d6b0bcb7cfa8df569f56d AS dozzle_app
+FROM amir20/dozzle:v11.6.2@sha256:eb26b30adc2284e7b1a0ba2aeda78b1665c5271942c4b00c9d68e5a313ea4ac9 AS dozzle_app
 USER 0
 WORKDIR /workdir
 RUN --mount=type=bind,from=user_setup,source=/etc/passwd,target=/etc/passwd,readonly \
