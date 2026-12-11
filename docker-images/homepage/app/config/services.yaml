@@ -248,13 +248,14 @@
           #     label: Turned on lights
 
     - MotionEye Kitchen:
+        id: disabled-motioneye-kitchen
         description: Camera System
         href: https://motioneye-kitchen.matejhome.com
         ping: motioneye-kitchen.matejhome.com
         icon: /icons/motioneye.png
-        widget:
-          type: mjpeg
-          stream: "https://homelab-stream:{{HOMEPAGE_VAR__MOTIONEYE_KITCHEN__HOMELAB_STREAM_PASSWORD}}@motioneye-kitchen.matejhome.com/stream"
+        # widget:
+        #   type: mjpeg
+        #   stream: "https://homelab-stream:{{HOMEPAGE_VAR__MOTIONEYE_KITCHEN__HOMELAB_STREAM_PASSWORD}}@motioneye-kitchen.matejhome.com/stream"
 
 - Data:
     - SMB (data):
@@ -295,6 +296,7 @@
           version: 2 # Jellyfin 12+
 
     - Tvheadend:
+        id: disabled-tvheadend
         description: Live TV
         href: https://tvheadend.matejhome.com
         ping: tvheadend.matejhome.com
@@ -389,6 +391,7 @@
           key: "{{HOMEPAGE_VAR__HEALTHCHECKS__APIKEY}}"
 
     - NetAlertX:
+        id: disabled-netalertx
         description: Network Monitoring
         href: https://netalertx.matejhome.com
         ping: netalertx.matejhome.com
@@ -419,6 +422,13 @@
           key: "{{HOMEPAGE_VAR__SPEEDTESTTRACKER__APIKEY}}"
           version: 2
           bitratePrecision: 1
+
+    - Statping:
+        id: disabled-statping
+        description: Status Page
+        href: https://statping.matejhome.com
+        ping: statping.matejhome.com
+        icon: /icons/statping.png
 
     - UptimeKuma 1:
         description: Uptime Monitoring System
@@ -519,6 +529,7 @@
 
     - Images:
         - Stable diffusion:
+            id: disabled-stable-diffusion
             description: LLM Frontend
             href: https://stable-diffusion.matejhome.com
             ping: stable-diffusion.matejhome.com
@@ -671,6 +682,7 @@
               format: number
 
     - Vaultwarden:
+        id: disabled-vaultwarden
         description: Password Manager
         href: https://vaultwarden.matejhome.com
         ping: vaultwarden.matejhome.com
