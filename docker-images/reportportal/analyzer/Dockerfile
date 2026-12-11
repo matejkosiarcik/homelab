@@ -116,7 +116,7 @@ COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 
 ### Final ###
 
-FROM reportportal/service-auto-analyzer:6.0.0@sha256:40ed7f5cec62bab6d2bdf0ae8d8e4da7b181675c5c494688687e272cd28716dc AS final
+FROM reportportal/service-auto-analyzer:6.0.1@sha256:dcb4f6a4441b6a3c012ae1a157f3a13fe17cd04e93c9db898620fad742e94fc8 AS final
 USER 0
 RUN --mount=type=bind,from=busybox,source=/output/bin/busybox,target=/tmp/busybox,readonly \
     ["/tmp/busybox", "rm", "-rf", "/usr/share/zoneinfo"]
