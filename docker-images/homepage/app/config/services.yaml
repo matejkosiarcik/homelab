@@ -593,6 +593,13 @@
         ping: adventurelog.matejhome.com
         icon: /icons/adventurelog.png
 
+    - Apt-Cacher NG:
+        id: disabled-apt-cacher-ng
+        description: APT Package Caching Proxy
+        href: https://apt-cacher-ng.matejhome.com
+        ping: apt-cacher-ng.matejhome.com
+        icon: /icons/apt-cacher-ng.png
+
     - BentoPDF:
         description: PDF Toolkit
         href: https://bentopdf.matejhome.com

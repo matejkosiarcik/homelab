@@ -75,7 +75,6 @@ convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/svg/donetic
 convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/png/powerdns.png" "${output_dir}/dnsdist.png"
 convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/svg/files.svg" "${output_dir}/files.png"
 convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/png/forgejo.png" "${output_dir}/forgejo.png"
-convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/svg/git.svg" "${output_dir}/gitcache.png"
 convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/svg/gitea.svg" "${output_dir}/gitea.png"
 convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/png/gitlab.png" "${output_dir}/gitlab.png"
 convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/svg/glances.svg" "${output_dir}/glances.png"
@@ -171,8 +170,10 @@ convert_image_full "${tmpdir}/other/windshift.svg" "${output_dir}/windshift.png"
 
 ### Prebuild Icons ###
 
+convert_image_full "${input_dir}/prebuild/apt-cache.png" "${output_dir}/apt-cacher-ng.png"
 convert_image_full "${input_dir}/prebuild/dockerstats.png" "${output_dir}/dockerstats.png"
 convert_image_full "${input_dir}/prebuild/dozzleagent.png" "${output_dir}/dozzleagent.png"
+convert_image_full "${input_dir}/prebuild/gitcache.png" "${output_dir}/gitcache.png"
 convert_image_full "${input_dir}/prebuild/lets-encrypt.png" "${output_dir}/lets-encrypt.png"
 convert_image_full "${input_dir}/prebuild/libretranslate.png" "${output_dir}/libretranslate.png"
 convert_image_full "${input_dir}/prebuild/npmcache.png" "${output_dir}/npmcache.png"

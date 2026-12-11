@@ -281,6 +281,7 @@ convert_image_full "${tmpdir}/tv.png" "${output_dir}/tv.png"
 ### Prebuild ###
 
 # General prebuilds
+convert_image_full "${input_dir}/prebuild/apt-cache.png" "${output_dir}/apt-cacher-ng.png"
 convert_image_full "${input_dir}/prebuild/certificator.png" "${output_dir}/certificator.png"
 convert_image_full "${input_dir}/prebuild/backup-script.png" "${output_dir}/backup-script.png"
 convert_image_full "${input_dir}/prebuild/docker-registry.png" "${output_dir}/docker-registry.png"
