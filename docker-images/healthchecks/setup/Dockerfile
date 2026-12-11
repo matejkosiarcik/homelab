@@ -68,7 +68,7 @@ RUN mkdir -p '/output' && \
 
 ### Dependencies ###
 
-FROM golang:1.27.5-alpine@sha256:373193bcdbf03ded14f4fce730caddd5fd877bebf719d7829c50a75589e45c8d AS entrypoint_build
+FROM golang:1.27.5-alpine@sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1 AS entrypoint_build
 USER root
 WORKDIR /workdir/placeholder.d/placeholder.d/entrypoint
 RUN apk add --no-cache binutils file
@@ -120,7 +120,7 @@ RUN --mount=type=cache,target=/root/.cache/pip,sharing=shared,id=homelab_python_
 ENV PATH="/output/python-vendor/bin:${PATH}" \
     PYTHONPATH="/output/python-vendor"
 
-FROM golang:1.27.5-alpine@sha256:373193bcdbf03ded14f4fce730caddd5fd877bebf719d7829c50a75589e45c8d AS healthcheck_build
+FROM golang:1.27.5-alpine@sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1 AS healthcheck_build
 USER root
 WORKDIR /workdir
 RUN apk add --no-cache binutils file
@@ -145,7 +145,7 @@ RUN apk add --no-cache tzdata && \
 
 ### App config ###
 
-FROM python:3.15.3-slim@sha256:3d798c82cc312c95993cb79b1b22b02c838fc5fa6f43beb5cffe75d067cadc4e AS homelab_repository_current_config
+FROM python:3.15.3-slim@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d AS homelab_repository_current_config
 USER root
 WORKDIR /workdir
 COPY ./docker-images/.shared/build-utils/prepare-monitoring-inputs.py /workdir/
