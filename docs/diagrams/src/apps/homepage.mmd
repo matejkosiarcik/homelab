@@ -50,7 +50,7 @@ flowchart LR
         healthchecks("<div class='custom-node'><img src='../../../../icons/healthchecks.png' /><p>Healthchecks</p></div>")
         certbot("<div class='custom-node'><img src='../../../../icons/lets-encrypt.png' /><p>Certbot</p></div>")
 
-        app -.->|"navigate"| other_apps
+        app -.->|"widgets + navigate"| other_apps
         widgets -.->|"widgets"| other_apps
         certificator -.->|"report status"| healthchecks
         certificator -.->|"download certificate"| certbot
