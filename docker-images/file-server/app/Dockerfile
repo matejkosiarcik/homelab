@@ -44,7 +44,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_gitconfig
 RUN mkdir -p '/output' && \
     cp -a '/root/.gitconfig' '/output/.gitconfig'
 
-FROM --platform=$BUILDPLATFORM python:3.15.2-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e AS gitman
+FROM --platform=$BUILDPLATFORM python:3.15.3-slim@sha256:3d798c82cc312c95993cb79b1b22b02c838fc5fa6f43beb5cffe75d067cadc4e AS gitman
 USER root
 WORKDIR /workdir
 COPY ./docker-images/.shared/dependencies/gitman/requirements.txt /workdir/
@@ -56,7 +56,7 @@ RUN --mount=type=cache,target=/root/.cache/pip,sharing=shared,id=homelab_python_
 
 ### Nginx ###
 
-FROM --platform=$BUILDPLATFORM python:3.15.2-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e AS nginx_gitman
+FROM --platform=$BUILDPLATFORM python:3.15.3-slim@sha256:3d798c82cc312c95993cb79b1b22b02c838fc5fa6f43beb5cffe75d067cadc4e AS nginx_gitman
 USER root
 WORKDIR /workdir
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_nginx_gitman_aptcache \
