@@ -9,7 +9,7 @@
     "build:docker": "npm run build:rm-dist build:vite build:css build:11ty",
     "build:prepare-includes": "cp -R ../../../.shared/html-errors/_includes src/_includes",
     "build:rm-includes": "rimraf src/_includes",
-    "build:rm": "rimraf dist",
+    "build:rm-dist": "rimraf dist",
     "build:vite": "vite build .",
     "build:css": "postcss ./src/_includes/css/main.css --output ./dist/css/main.css",
     "build:11ty": "eleventy"
