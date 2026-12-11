@@ -9,18 +9,20 @@ dns:
     ip: 9.9.9.9
 
 network:
+  - name: ISP Router
+    ip: isp-router.matejhome.com
   - name: Router - TP-Link ER605
-    ip: 10.1.0.1
+    ip: router.matejhome.com
   - name: WiFi AP - UniFi U6
-    ip: 10.1.0.2
+    ip: wifi-ap.matejhome.com
   - name: Smart Switch - UniFi USW Flex 2.5G 8-port (Hallway - Server closet)
-    ip: 10.1.0.3
+    ip: unifi-switch-server-closet.matejhome.com
   - name: Smart Switch - UniFi USW Flex 2.5G 8-port (Living room - Matej's desk)
-    ip: 10.1.0.4
+    ip: unifi-switch-matej-desk.matejhome.com
   - name: Smart Switch - UniFi USW Flex 2.5G 5-port (Bedroom - Monika's desk)
-    ip: 10.1.0.5
+    ip: unifi-switch-monika-desk.matejhome.com
   - name: Smart Switch - UniFi USW Flex 2.5G 5-port (Living room - TV closet)
-    ip: 10.1.0.6
+    ip: unifi-switch-tv-closet.matejhome.com
 
 home_devices:
   - name: Living Room TV

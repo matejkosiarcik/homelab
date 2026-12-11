@@ -59,6 +59,15 @@ configuration, integrations, or generated assets.
 - Dockerfiles are built with the repository root as their build context and must build for both `linux/amd64` and
   `linux/arm64/v8`.
 - Join multiple commands in Dockerfile `RUN` instructions with `&& \`.
+- Follow established multi-stage Dockerfile conventions: create users in a Debian `user_setup` stage using a
+  `user_setup_base` stage, and use `empty_dir` and `empty_file` stages for empty filesystem entries.
+- Prepare CA certificates and timezone data in dedicated `package_ca_certificates` and `package_tzdata` stages,
+  respectively, then copy only the required certificate bundle and timezone files into the `prefinal` filesystem.
+  Remove the base image's `/usr/share/zoneinfo` in the final stage before copying the prepared `/output/` tree.
+- Use a scratch `homelab_dir` stage for `/homelab` directories and the entrypoint, and a scratch `prefinal` stage to
+  assemble the container's users, home directory, runtime dependencies, configuration, healthcheck, certificates,
+  and timezone files under `/output/`. Keep the final image focused on installing runtime packages and necessary
+  package-specific adjustments, then copy `/output/` from `prefinal`.
 
 ### Shell scripts
 

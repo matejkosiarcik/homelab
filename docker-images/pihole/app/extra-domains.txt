@@ -7,7 +7,9 @@
 
 ### Network devices ###
 
-10.1.0.2 unifi-wifi-u6-mesh.matejhome.com
+192.168.0.1 isp-router.matejhome.com
+10.1.0.1 router.matejhome.com
+10.1.0.2 wifi-ap.matejhome.com
 10.1.0.3 unifi-switch-server-closet.matejhome.com
 10.1.0.4 unifi-switch-matej-desk.matejhome.com
 10.1.0.5 unifi-switch-monika-desk.matejhome.com
