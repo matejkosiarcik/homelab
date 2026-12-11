@@ -43,18 +43,9 @@ test.describe(app.title, () => {
             });
 
             const validUsers = [
-                {
-                    email: 'admin@reportportal.internal',
-                    passwordEnv: 'ADMIN_PASSWORD',
-                },
-                {
-                    email: 'matej@matejhome.com',
-                    passwordEnv: 'MATEJ_PASSWORD',
-                },
-                {
-                    email: 'homelab-test@homelab.matejhome.com',
-                    passwordEnv: 'HOMELAB_TEST_PASSWORD',
-                },
+                { email: 'admin@reportportal.internal', passwordEnv: 'ADMIN_PASSWORD' },
+                { email: 'matej@matejhome.com', passwordEnv: 'MATEJ_PASSWORD' },
+                { email: 'homelab-test@homelab.matejhome.com', passwordEnv: 'HOMELAB_TEST_PASSWORD' },
             ];
             for (const user of validUsers) {
                 test(`UI: Successful login - User ${user.email}`, async ({ page }) => {
@@ -77,9 +68,7 @@ test.describe(app.title, () => {
             }
 
             const invalidUsers = [
-                {
-                    email: 'homelab-test@homelab.matejhome.com',
-                },
+                { email: 'homelab-test@homelab.matejhome.com' },
             ];
             for (const user of invalidUsers) {
                 test(`UI: Unsuccessful login - User ${user.email}`, async ({ page }) => {

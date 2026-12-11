@@ -29,15 +29,9 @@ test.describe(app.title, () => {
             create404Tests(instance.url, { html404: true, requireAuth: true });
 
             const validUsers = [
-                {
-                    username: 'matej'
-                },
-                {
-                    username: 'homelab-viewer'
-                },
-                {
-                    username: 'homelab-test'
-                },
+                { username: 'matej' },
+                { username: 'homelab-viewer' },
+                { username: 'homelab-test' },
             ];
             for (const user of validUsers) {
                 test(`API: API Get root - User ${user.username}`, async () => {

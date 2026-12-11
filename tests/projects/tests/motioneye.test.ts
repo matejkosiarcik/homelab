@@ -28,12 +28,8 @@ test.describe.skip(app.title, () => {
             createFaviconTests(instance.url);
 
             const validUsers = [
-                {
-                    username: 'admin',
-                },
-                {
-                    username: 'homelab-stream',
-                },
+                { username: 'admin' },
+                { username: 'homelab-stream' },
             ];
             for (const user of validUsers) {
                 test(`UI: Successful full login - User ${user.username}`, async ({ page }) => {
@@ -89,10 +85,7 @@ test.describe.skip(app.title, () => {
             }
 
             const invalidUsers = [
-                {
-                    username: faker.string.alpha(10),
-                    random: true,
-                },
+                { username: faker.string.alpha(10), random: true },
             ];
             for (const user of invalidUsers) {
                 test(`UI: Unsuccessful full login - ${user.random ? 'Random user' : `User ${user.username}`}`, async ({ page }) => {

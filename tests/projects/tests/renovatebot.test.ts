@@ -140,12 +140,8 @@ test.describe(app.title, () => {
                 });
 
                 const validUsers = [
-                    {
-                        username: 'admin',
-                    },
-                    {
-                        username: 'viewer',
-                    },
+                    { username: 'admin' },
+                    { username: 'viewer' },
                 ];
                 for (const user of validUsers) {
                     test(`UI: Successful login - User ${user.username}`, async ({ page }) => {
@@ -167,9 +163,7 @@ test.describe(app.title, () => {
                 }
 
                 const invalidUsers = [
-                    {
-                        username: 'admin',
-                    },
+                    { username: 'admin' },
                 ];
                 for (const user of invalidUsers) {
                     test(`UI: Unsuccessful login with wrong password - User ${user.username}`, async ({ page }) => {

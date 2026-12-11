@@ -30,15 +30,9 @@ test.describe(app.title, () => {
             createFaviconTests(instance.url);
 
             const validUsers = [
-                {
-                    username: 'matej'
-                },
-                {
-                    username: 'homelab-viewer',
-                },
-                {
-                    username: 'homelab-test',
-                },
+                { username: 'matej' },
+                { username: 'homelab-viewer' },
+                { username: 'homelab-test' },
             ];
             for (const user of validUsers) {
                 createApiRootTest(instance.url, {
@@ -80,13 +74,8 @@ test.describe(app.title, () => {
             }
 
             const invalidUsers = [
-                {
-                    username: 'homelab-test',
-                },
-                {
-                    username: faker.string.alpha(10),
-                    random: true,
-                },
+                { username: 'homelab-test' },
+                { username: faker.string.alpha(10), random: true },
             ];
             for (const user of invalidUsers) {
                 test(`API: Unsuccessful get root with bad password - ${user.random ? 'Random user' : `User ${user.username}`}`, async () => {

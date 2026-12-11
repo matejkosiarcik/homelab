@@ -23,9 +23,7 @@ test.describe(app.title, () => {
             createHttpsRootRedirectTest(instance.url, '/vnc.html');
 
             const validUsers = [
-                {
-                    username: 'matej',
-                },
+                { username: 'matej' },
             ];
             for (const user of validUsers) {
                 createApiRootTest(instance.url, {
@@ -60,13 +58,8 @@ test.describe(app.title, () => {
             }
 
             const invalidUsers = [
-                {
-                    username: 'homelab-test',
-                },
-                {
-                    username: faker.string.alpha(10),
-                    random: true,
-                },
+                { username: 'homelab-test' },
+                { username: faker.string.alpha(10), random: true },
             ];
             for (const user of invalidUsers) {
                 test(`UI: Unsuccessful app open - ${user.random ? 'Random user' : `User ${user.username}`}`, async ({ page }) => {

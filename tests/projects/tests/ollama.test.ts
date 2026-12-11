@@ -16,22 +16,16 @@ test.describe(app.title, () => {
 
         test.describe(instance.title, () => {
             createHttpToHttpsRedirectTests(instance.url);
-            // TODO: createPrometheusTests(instance.url, { auth: 'basic' });
+            // TODO: add Prometheus metrics coverage with createGenericPrometheusTests
             createProxyTests(instance.url);
             createApiRootTest(instance.url, { title: 'Unauthenticated', status: 401 });
             createTcpTests(instance.url, [80, 443]);
             createFaviconTests(instance.url);
 
             const validUsers = [
-                {
-                    username: 'matej',
-                },
-                {
-                    username: 'homelab-viewer',
-                },
-                {
-                    username: 'homelab-test',
-                },
+                { username: 'matej' },
+                { username: 'homelab-viewer' },
+                { username: 'homelab-test' },
             ];
             for (const user of validUsers) {
                 createApiRootTest(instance.url, {
@@ -71,13 +65,8 @@ test.describe(app.title, () => {
             }
 
             const invalidUsers = [
-                {
-                    username: 'homelab-test',
-                },
-                {
-                    username: faker.string.alpha(10),
-                    random: true,
-                },
+                { username: 'homelab-test' },
+                { username: faker.string.alpha(10), random: true },
             ];
             for (const user of invalidUsers) {
                 test(`API: Unsuccessful get root - ${user.random ? 'Random user' : `User ${user.username}`}`, async () => {

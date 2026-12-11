@@ -30,15 +30,9 @@ test.describe(app.title, () => {
             create404Tests(instance.url, { html404: false, requireAuth: true });
 
             const validUsers = [
-                {
-                    username: 'matej',
-                },
-                {
-                    username: 'homelab-viewer',
-                },
-                {
-                    username: 'homelab-test',
-                },
+                { username: 'matej' },
+                { username: 'homelab-viewer' },
+                { username: 'homelab-test' },
             ];
             for (const user of validUsers) {
                 test(`UI: Successful open - User ${user.username}`, async ({ page }) => {
@@ -68,19 +62,10 @@ test.describe(app.title, () => {
             }
 
             const invalidUsers = [
-                {
-                    username: 'matej',
-                },
-                {
-                    username: 'homelab-viewer',
-                },
-                {
-                    username: 'homelab-test',
-                },
-                {
-                    username: faker.string.alpha(10),
-                    random: true,
-                },
+                { username: 'matej' },
+                { username: 'homelab-viewer' },
+                { username: 'homelab-test' },
+                { username: faker.string.alpha(10), random: true },
             ];
             for (const user of invalidUsers) {
                 test(`UI: Unsuccessful app open with bad password - ${user.random ? 'Random user' : `User ${user.username}`}`, async ({ page }) => {

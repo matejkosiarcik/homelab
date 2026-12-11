@@ -70,18 +70,10 @@ test.describe(app.title, () => {
             });
 
             const validUsers = [
-                {
-                    username: 'matej',
-                },
-                {
-                    username: 'monika',
-                },
-                {
-                    username: 'homelab-admin',
-                },
-                {
-                    username: 'homelab-test',
-                },
+                { username: 'matej' },
+                { username: 'monika' },
+                { username: 'homelab-admin' },
+                { username: 'homelab-test' },
             ];
             for (const user of validUsers) {
                 test(`UI: Successful login - User ${user.username}`, async ({ page }) => {
@@ -107,13 +99,8 @@ test.describe(app.title, () => {
             }
 
             const invalidUsers = [
-                {
-                    username: 'homelab-test',
-                },
-                {
-                    username: faker.string.alpha(10),
-                    random: true,
-                },
+                { username: 'homelab-test' },
+                { username: faker.string.alpha(10), random: true },
             ];
             for (const user of invalidUsers) {
                 test(`UI: Unsuccessful login - ${user.random ? 'Random user' : `User ${user.username}`}`, async ({ page }) => {
