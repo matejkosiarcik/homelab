@@ -19,6 +19,22 @@ RUN sh '/workdir/create-user.sh' && \
 
 ### Empty directory and empty file ###
 
+FROM busybox:1.38.0-musl@sha256:80e38f9a1b39188b8bdb28879178edb322a4402b081a9aedda1924609decd6f6 AS busybox_source
+USER root
+WORKDIR /workdir
+RUN mkdir -p '/output/bin' && \
+    cp '/bin/busybox' '/output/bin/busybox' && \
+    chmod 0111 '/output/bin/busybox'
+
+FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS busybox
+USER root
+WORKDIR /workdir
+RUN apk add --no-cache file binutils
+COPY --from=busybox_source /output/bin/busybox /output/bin/busybox
+COPY ./docker-images/.shared/build-utils/validate-executable.sh /workdir/
+RUN strip --strip-all --remove-section='.comment' --remove-section='.note.gnu.build-id' '/output/bin/busybox' && \
+    sh '/workdir/validate-executable.sh' '/output/bin/busybox'
+
 FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_dir
 USER root
 WORKDIR /workdir
@@ -88,6 +104,126 @@ COPY ./docker-images/smokeping/config/config.d/ /output/etc/smokeping/config.d/
 ARG HOMELAB_APP_EXTERNAL_URL="http://localhost:8080"
 RUN sed -i "s~^cgiurl =.*~cgiurl = ${HOMELAB_APP_EXTERNAL_URL}/smokeping/smokeping.cgi~" '/output/etc/smokeping/config.d/General'
 
+### App ###
+
+FROM --platform=$BUILDPLATFORM python:3.15.3-slim@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d AS gitman
+USER root
+WORKDIR /workdir
+COPY ./docker-images/.shared/dependencies/gitman/requirements.txt /workdir/
+ENV PIP_DISABLE_PIP_VERSION_CHECK="1" \
+    PIP_ROOT_USER_ACTION="ignore" \
+    PYTHONDONTWRITEBYTECODE="1"
+RUN --mount=type=cache,target=/root/.cache/pip,sharing=shared,id=homelab_python_pipcache \
+    python3 -m pip install --quiet --no-compile --require-hashes --requirement './requirements.txt' --target '/output/python-vendor'
+
+FROM --platform=$BUILDPLATFORM python:3.15.3-slim@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d AS smokeping_gitman
+USER root
+WORKDIR /workdir
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_smokeping_gitman_aptcache \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_smokeping_gitman_aptlibcache \
+    apt-get update -qq && \
+    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
+        git retry >'/dev/null' && \
+    rm -rf /var/lib/apt/lists/*
+COPY --from=gitman /output/python-vendor/ /workdir/python-vendor/
+ENV GITMAN_CACHE="/root/.gitcache" \
+    PATH="/workdir/python-vendor/bin:${PATH}" \
+    PYTHONPATH="/workdir/python-vendor"
+COPY ./docker-images/smokeping/gitman.yml /workdir/
+RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_gitcache \
+    retry --times=3 -- gitman install --quiet --fetch && \
+    mkdir -p '/output' && \
+    for project in smokeping rrdtool fping; do \
+        repository="/workdir/gitman-repositories/${project}" && \
+        if [ "$(git -C "${repository}" rev-parse --is-shallow-repository)" = 'true' ]; then \
+            retry --times=3 -- git -C "${repository}" fetch --unshallow --tags origin; \
+        fi && \
+        tag="$(git -C "${repository}" tag --merged HEAD --list | grep -E '^v?[0-9]+\.[0-9]+(\.[0-9]+)?$' | sed 's~^v~~' | sort -V | tail -n 1)" && \
+        test -n "${tag}" && \
+        printf '%s\n' "${tag}" >"/output/${project}-version.txt" || exit 1; \
+    done
+
+FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS rrdtool_build
+USER root
+WORKDIR /workdir
+RUN apk add --no-cache build-base ca-certificates cairo-dev curl glib-dev libpng-dev pango-dev perl-dev pkgconf
+COPY --from=smokeping_gitman /output/rrdtool-version.txt /workdir/
+RUN version="$(cat '/workdir/rrdtool-version.txt')" && \
+    curl --fail --silent --show-error --location --retry 5 --retry-connrefused --retry-max-time 60 \
+        --output '/workdir/rrdtool.tar.gz' "https://github.com/oetiker/rrdtool-1.x/releases/download/v${version}/rrdtool-${version}.tar.gz" && \
+    mkdir -p '/workdir/rrdtool' && \
+    tar -xzf '/workdir/rrdtool.tar.gz' --strip-components=1 -C '/workdir/rrdtool' && \
+    rm '/workdir/rrdtool.tar.gz'
+WORKDIR /workdir/rrdtool
+RUN CFLAGS='-Os -ffunction-sections -fdata-sections' LDFLAGS='-Wl,--gc-sections,--build-id=none' './configure' \
+        --disable-shared --enable-static --with-pic \
+        --disable-rrd_restore --disable-rrdcached --disable-rrdcgi \
+        --disable-libdbi --disable-librados --disable-libwrap \
+        --disable-docs --disable-examples --disable-perl --disable-python --disable-ruby --disable-lua --disable-tcl && \
+    make -j"$(nproc)" -C src librrd.la
+WORKDIR /workdir/rrdtool/bindings/perl-shared
+# The upstream Perl binding does not guard optional restore and export functions
+RUN perl -0777 -i -pe 's~(\nint\nrrd_restore\(\.\.\.\).*?)(?=\nint\nrrd_flushcached)~\n#ifdef HAVE_RRD_RESTORE\n$1\n#endif\n~s or die "RRDs restore binding not found\n"; s~(\nvoid\nrrd_xport\(\.\.\.\).*?)(?=\nSV\*\nrrd_info)~\n#ifdef HAVE_RRD_GRAPH\n$1\n#endif\n~s or die "RRDs export binding not found\n"' './RRDs.xs' && \
+    ABS_TOP_BUILDDIR='/workdir/rrdtool' ABS_TOP_SRCDIR='/workdir/rrdtool' perl Makefile.PL INSTALLDIRS=vendor && \
+    make -j"$(nproc)" \
+        LDFROM="\$(OBJECT) /workdir/rrdtool/src/.libs/librrd.a $(pkg-config --libs glib-2.0 pangocairo libpng) -lm" \
+        LDDLFLAGS='-shared -Wl,--gc-sections,--build-id=none' && \
+    make pure_install DESTDIR='/output' && \
+    rm -r '/output/usr/share/man' && \
+    strip --strip-unneeded --remove-section='.comment' '/output/usr/lib/perl5/vendor_perl/auto/RRDs/RRDs.so' && \
+    readelf -d '/output/usr/lib/perl5/vendor_perl/auto/RRDs/RRDs.so' >'/workdir/rrds-dynamic.txt' && \
+    if grep -E '\(NEEDED\).*(librrd|libxml)' '/workdir/rrds-dynamic.txt'; then \
+        printf '%s\n' 'Unexpected shared library dependency in frontend RRDs' >&2; exit 1; \
+    fi && \
+    perl -I'/output/usr/lib/perl5/vendor_perl' -I'/output/usr/share/perl5/vendor_perl' -MRRDs -e 'print "$RRDs::VERSION\n"'
+
+FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS smokeping_build
+USER root
+WORKDIR /workdir
+RUN apk add --no-cache ca-certificates cairo curl glib libpng make pango perl
+COPY --from=rrdtool_build /output/ /
+COPY --from=smokeping_gitman /output/smokeping-version.txt /workdir/
+RUN version="$(cat '/workdir/smokeping-version.txt')" && \
+    curl --fail --silent --show-error --location --retry 5 --retry-connrefused --retry-max-time 60 \
+        --output '/workdir/smokeping.tar.gz' "https://oss.oetiker.ch/smokeping/pub/smokeping-${version}.tar.gz" && \
+    mkdir -p '/workdir/smokeping' && \
+    tar -xzf '/workdir/smokeping.tar.gz' --strip-components=1 -C '/workdir/smokeping' && \
+    rm '/workdir/smokeping.tar.gz'
+WORKDIR /workdir/smokeping
+# Backport modern RRDtool escaping from https://github.com/oetiker/SmokePing/pull/494
+RUN './configure' --prefix='/usr/share/smokeping' --bindir='/usr/bin' --sysconfdir='/etc/smokeping' \
+        --with-htdocs-dir='/usr/share/webapps/smokeping' && \
+    make -C lib install DESTDIR='/output' && \
+    make -C bin install DESTDIR='/output' && \
+    make -C htdocs install DESTDIR='/output' && \
+    mkdir -p '/output/etc/smokeping' '/output/usr/share/smokeping' && \
+    cp './etc/basepage.html.dist' '/output/etc/smokeping/basepage.html' && \
+    cp './etc/smokemail.dist' '/output/etc/smokeping/smokemail' && \
+    cp './LICENSE' './COPYRIGHT' '/output/usr/share/smokeping/' && \
+    rm '/output/usr/bin/smokeinfo' '/output/usr/bin/smokeping' '/output/usr/bin/tSmoke' \
+        '/output/usr/share/webapps/smokeping/smokeping.fcgi.dist' && \
+    sed -i 's~$FindBin::Bin/../etc/config~/etc/smokeping/config~g' '/output/usr/bin/smokeping_cgi' && \
+    sed -Ei 's~(src|href)="(css|js)/~\1="/smokeping/\2/~g' '/output/etc/smokeping/basepage.html' && \
+    chmod 0555 '/output/usr/bin/smokeping_cgi' && \
+    chmod 0444 '/output/etc/smokeping/basepage.html' '/output/etc/smokeping/smokemail' && \
+    sed -i 's~if ( $RRDs::VERSION >= 1.199908 ){~{~g' '/output/usr/share/smokeping/lib/Smokeping.pm' '/output/usr/share/smokeping/lib/Smokeping/Graphs.pm' && \
+    perl -MMIME::Base64 -0777 -ne 'm{href="data:image/[^;]+;base64,([^"]+)"} or die "Built-in favicon not found\n"; print decode_base64($1)' \
+        '/output/etc/smokeping/basepage.html' >'/output/usr/share/webapps/smokeping/favicon.png' && \
+    test -s '/output/usr/share/webapps/smokeping/favicon.png'
+
+FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS runtime
+USER root
+WORKDIR /workdir
+RUN apk add --no-cache cairo coreutils font-dejavu libpng lighttpd pango lddtree \
+        perl perl-cgi-fast perl-config-grammar perl-digest-hmac perl-libwww
+COPY --from=rrdtool_build /output/ /
+COPY ./docker-images/smokeping/copy-runtime.sh /workdir/
+RUN sh '/workdir/copy-runtime.sh' '/usr/bin/perl' '/usr/sbin/lighttpd' && \
+    mkdir -p '/output/etc/fonts' '/output/usr/share/fonts/dejavu' && \
+    cp -a '/etc/fonts/.' '/output/etc/fonts/' && \
+    cp '/usr/share/fonts/dejavu/DejaVuSans.ttf' '/output/usr/share/fonts/dejavu/' && \
+    fc-cache --sysroot /output /usr/share/fonts/dejavu
+
 ### Prefinal ###
 
 FROM scratch AS homelab_dir
@@ -121,6 +257,10 @@ COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/etc/smok
 COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/etc/smokeping/config.d/
 COPY --from=smokeping_config --chown=0:0 --chmod=0444 /output/etc/smokeping/config /output/etc/smokeping/
 COPY --from=smokeping_config --chown=0:0 --chmod=0444 /output/etc/smokeping/config.d/ /output/etc/smokeping/config.d/
+COPY --from=smokeping_build --chown=0:0 /output/ /output/
+COPY --from=rrdtool_build --chown=0:0 /output/ /output/
+COPY --from=runtime --chown=0:0 /output/ /output/
+COPY --from=busybox --chown=0:0 --chmod=0111 /output/bin/busybox /output/bin/sh
 COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/etc/lighttpd/
 COPY --chown=0:0 --chmod=0444 ./docker-images/smokeping/app-frontend/lighttpd.conf /output/etc/lighttpd/
 COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/bin/
@@ -131,21 +271,14 @@ COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 
 ### Final ###
 
-FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS final
+FROM scratch AS final
 USER root
-RUN apk add --no-cache libcap-setcap lighttpd smokeping && \
-    setcap -r '/usr/sbin/fping' && \
-    apk del libcap-setcap && \
-    perl -MMIME::Base64 -0777 -ne 'm{href="data:image/[^;]+;base64,([^"]+)"} or die "Built-in favicon not found\n"; print decode_base64($1)' '/etc/smokeping/basepage.html' >'/usr/share/webapps/smokeping/favicon.png' && \
-    test -s '/usr/share/webapps/smokeping/favicon.png' && \
-    rm -rf '/usr/share/zoneinfo'
-# Backport modern RRDtool escaping from https://github.com/oetiker/SmokePing/pull/494
-RUN sed -i 's~if ( $RRDs::VERSION >= 1.199908 ){~{~g' '/usr/share/smokeping/Smokeping.pm' '/usr/share/smokeping/Smokeping/Graphs.pm'
 COPY --from=prefinal /output/ /
 WORKDIR /homelab
 ENV HOME="/home/homelab" \
     HOMELAB_CONTAINER_NAME="smokeping" \
     HOMELAB_CONTAINER_VARIANT="frontend" \
+    PATH="/usr/sbin:/usr/bin:/bin" \
     TZ="UTC"
 ARG HOMELAB_APP_FULLNAME="placeholder" \
     HOMELAB_APP_SHORTNAME="placeholder" \

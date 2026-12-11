@@ -6,16 +6,53 @@
 - [Documentation](https://oss.oetiker.ch/smokeping/doc/index.en.html)
 - [FPing probe](https://oss.oetiker.ch/smokeping/probe/FPing.en.html)
 
-The image backports the upstream RRDtool compatibility fix from
+The frontend backports the upstream RRDtool compatibility fix from
 [oetiker/SmokePing#494](https://github.com/oetiker/SmokePing/pull/494), because the
-packaged release otherwise serves error messages instead of graphs with modern RRDtool.
+latest tagged release otherwise serves error messages instead of graphs with modern RRDtool.
+
+## Image builds
+
+The shared [gitman dependency manifest](../../docker-images/smokeping/gitman.yml)
+tracks SmokePing, RRDtool and FPing. Docker build stages clone these repositories,
+unshallow them when necessary, and select the latest stable version tag reachable
+from each locked revision. Updating the gitman locks makes newer releases eligible;
+no application version is hardcoded in the Dockerfiles. The build downloads the
+corresponding release archives, including SmokePing from
+`https://oss.oetiker.ch/smokeping/pub/`, and installs SmokePing from source.
+
+SmokePing is a Perl application, not a single statically linked executable.
+Both final images use `scratch` with the Perl interpreter, its core and required
+vendor modules, and only their transitive shared-library dependencies. Build tools,
+package managers, Perl POD files, unused Lighttpd modules and extra fonts are omitted.
+CA certificates, selected timezone files, users and home directories are assembled
+in the standard `homelab_dir` and `prefinal` stages.
+
+- **Backend:** FPing is built as a stripped, static executable without setuid or
+  file capabilities. RRDtool's static library, GLib and its dependencies are linked
+  into the `RRDs` Perl extension with graph and XML restore support disabled.
+  The backend contains no CGI executable, web assets, web server or graphics libraries.
+- **Frontend:** RRDtool's static library is linked into `RRDs`, retaining graph
+  support and the necessary shared Cairo/Pango/font libraries. XML restore is
+  disabled. Only the FastCGI executable and web assets are installed, with one
+  DejaVu Sans font. FPing is not installed: upstream skips its executable check in
+  CGI mode, so a copied or renamed `true` binary is unnecessary.
+
+The RRDtool Perl bindings are patched to guard their disabled restore/export
+functions. The backend also uses explicit Perl call syntax in unused graph code
+so it can compile without the graph binding.
+
+Mail, alerts, dynamic-address mail agents and tSmoke reports are not configured.
+No mail transport or optional probe dependencies are installed. The `smokemail`
+template remains because upstream requires its configuration field even when mail
+is unused; it does not enable notifications. The Perl HTTP libraries remain because
+SmokePing imports its master/slave modules unconditionally.
 
 ## Deployment
 
 Prepared for `home / odroid-h4-ultra` at `10.1.12.81`, with the default domain
 `https://smokeping.matejhome.com`. Preparation does not deploy or change the server.
 
-SmokePing runs from package-managed Alpine images as two non-root containers, each
+SmokePing runs from source-built images as two non-root containers, each
 with its own Dockerfile and entrypoint:
 [app-backend](../../docker-images/smokeping/app-backend/) collects ICMP samples and
 [app-frontend](../../docker-images/smokeping/app-frontend/) serves FastCGI through
@@ -76,8 +113,8 @@ server (`server-<server>.matejhome.com`), Cloudflare (`1.1.1.1`) and Google
 images to change targets. Keep the loopback target for the graph regression test.
 The CGI URL is populated from the standard external URL build argument.
 
-[Database](../../docker-images/smokeping/config/config.d/Database) takes 20 samples every
-300 seconds. Allow at least two sampling intervals for meaningful latency graphs.
+[Database](../../docker-images/smokeping/config/config.d/Database) takes 10 samples every
+30 seconds. Allow at least two sampling intervals for meaningful latency graphs.
 Changing `step`, `pings` or the RRD archive layout requires migrating or recreating
 existing RRD files; back up the data before doing so. Restarting containers with
 unchanged configuration preserves collected history.
