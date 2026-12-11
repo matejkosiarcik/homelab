@@ -681,12 +681,28 @@
         href: https://wikipedia.matejhome.com
         ping: wikipedia.matejhome.com
         icon: /icons/wikipedia.png
+        widget:
+          type: customapi
+          url: http://widgets:8080/kiwix?instance=wikipedia
+          refreshInterval: 600000 # 10 minutes
+          mappings:
+            - label: Archives
+              field: archives
+              format: number
 
     - Wiktionary:
         description: Free Dictionary
         href: https://wiktionary.matejhome.com
         ping: wiktionary.matejhome.com
         icon: /icons/wiktionary.png
+        widget:
+          type: customapi
+          url: http://widgets:8080/kiwix?instance=wiktionary
+          refreshInterval: 600000 # 10 minutes
+          mappings:
+            - label: Archives
+              field: archives
+              format: number
 
 - Crossroads:
     - Docker Stats:

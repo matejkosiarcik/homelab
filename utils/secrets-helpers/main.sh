@@ -1095,6 +1095,8 @@ homepage)
     printf 'FAVICON_PASSWORD="%s"\n' "${admin_password}" >>"${initial_output}/favicons.env"
 
     # Widgets
+    printf 'KIWIX_WIKIPEDIA_PASSWORD="%s"\n' "$(load_secret '.kiwix_wikipedia.app.homelab_viewer_user' dev=real)" >>"${initial_output}/widgets.env"
+    printf 'KIWIX_WIKTIONARY_PASSWORD="%s"\n' "$(load_secret '.kiwix_wiktionary.app.homelab_viewer_user' dev=real)" >>"${initial_output}/widgets.env"
     printf 'PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.prometheus.app.homelab_viewer_user' dev=real)" >>"${initial_output}/widgets.env"
     printf 'RENOVATEBOT_RUNWISP_VIEWER_API_TOKEN="%s"\n' "$(load_secret '.renovatebot.runwisp.viewer_api_token' dev=real)" >>"${initial_output}/widgets.env"
     printf 'SMTP4DEV_PASSWORD="%s"\n' "$(load_secret '.smtp4dev.app.homelab_viewer_user' dev=real)" >>"${initial_output}/widgets.env"

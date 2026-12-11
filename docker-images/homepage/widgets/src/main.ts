@@ -2,13 +2,15 @@ import fs from 'node:fs';
 import express, { type Request, type Response } from 'express';
 import axios from 'axios';
 import dotevn from 'dotenv';
+import { XMLParser } from 'fast-xml-parser';
+import { SyntaxValidator } from 'fast-xml-validator';
 import { Log } from './log.ts';
 
 if (fs.existsSync('.env')) {
     dotevn.config({ path: '.env', quiet: true });
 }
 
-for (const envName of ['PROMETHEUS_PASSWORD', 'RENOVATEBOT_RUNWISP_VIEWER_API_TOKEN', 'SMTP4DEV_PASSWORD']) {
+for (const envName of ['KIWIX_WIKIPEDIA_PASSWORD', 'KIWIX_WIKTIONARY_PASSWORD', 'PROMETHEUS_PASSWORD', 'RENOVATEBOT_RUNWISP_VIEWER_API_TOKEN', 'SMTP4DEV_PASSWORD']) {
     if (!process.env[envName]) {
         Log.error(`Env ${envName} unset!`);
         process.exit(1);
@@ -16,10 +18,62 @@ for (const envName of ['PROMETHEUS_PASSWORD', 'RENOVATEBOT_RUNWISP_VIEWER_API_TO
 }
 
 const app = express();
+const kiwixXmlParser = new XMLParser({ parseTagValue: false, removeNSPrefix: true });
 
 // Healthcheck
 app.get('/.health', (_: Request, response: Response) => {
     response.sendStatus(200);
+});
+
+// Kiwix
+const kiwixInstances = {
+    wikipedia: { url: 'https://wikipedia.matejhome.com', passwordEnv: 'KIWIX_WIKIPEDIA_PASSWORD' },
+    wiktionary: { url: 'https://wiktionary.matejhome.com', passwordEnv: 'KIWIX_WIKTIONARY_PASSWORD' },
+} as const;
+
+app.get('/kiwix', async (request: Request, response: Response) => {
+    const instanceName = request.query['instance'];
+    if (typeof instanceName !== 'string' || !Object.hasOwn(kiwixInstances, instanceName)) {
+        response.status(400).send({ error: `Invalid instance, expected one of: ${Object.keys(kiwixInstances).join(', ')}` });
+        return;
+    }
+    const instance = kiwixInstances[instanceName as keyof typeof kiwixInstances];
+
+    try {
+        const axiosResponse = await axios.get<string>(`${instance.url}/catalog/v2/entries`, {
+            headers: {
+                authorization: `Basic ${Buffer.from(`homelab-viewer:${process.env[instance.passwordEnv]}`).toString('base64')}`,
+            },
+            params: {
+                count: 0,
+            },
+            responseType: 'text',
+            maxRedirects: 0,
+            timeout: 10_000,
+        });
+
+        SyntaxValidator.validate(axiosResponse.data, { multipleRoots: false });
+        const parsedCatalog: unknown = kiwixXmlParser.parse(axiosResponse.data);
+        const feed = typeof parsedCatalog === 'object' && parsedCatalog !== null && 'feed' in parsedCatalog
+            ? parsedCatalog.feed
+            : null;
+        const totalResults = typeof feed === 'object' && feed !== null && 'totalResults' in feed
+            ? feed.totalResults
+            : null;
+        if (typeof totalResults !== 'string' || !/^\d+$/.test(totalResults)) {
+            throw new Error('Kiwix catalog response is missing totalResults');
+        }
+
+        const archivesCount = Number(totalResults);
+        if (!Number.isSafeInteger(archivesCount)) {
+            throw new Error('Kiwix catalog response has an invalid totalResults');
+        }
+
+        response.status(200).send({ archives: archivesCount });
+    } catch (error) {
+        Log.error(`Kiwix ${instanceName} proxy request failed:`, error instanceof Error ? error.message : String(error));
+        response.sendStatus(502);
+    }
 });
 
 // Smtp4dev
