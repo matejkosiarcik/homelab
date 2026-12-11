@@ -637,8 +637,8 @@
 
     - MinIO:
         description: S3 Compatible Storage
-        href: https://minio-console.matejhome.com
-        ping: minio-console.matejhome.com
+        href: https://minio.matejhome.com/ui
+        ping: minio.matejhome.com
         icon: /icons/minio.png
 
     - OpenSpeedTest:
