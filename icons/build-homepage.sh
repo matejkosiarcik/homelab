@@ -75,7 +75,6 @@ convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/svg/donetic
 convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/png/powerdns.png" "${output_dir}/dnsdist.png"
 convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/svg/files.svg" "${output_dir}/files.png"
 convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/png/forgejo.png" "${output_dir}/forgejo.png"
-convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/svg/git.svg" "${output_dir}/gitcache.png"
 convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/svg/gitea.svg" "${output_dir}/gitea.png"
 convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/png/gitlab.png" "${output_dir}/gitlab.png"
 convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/svg/glances.svg" "${output_dir}/glances.png"
@@ -164,16 +163,20 @@ convert_image_full "${tmpdir}/other/renovatebot.png" "${output_dir}/renovatebot.
 convert_image_full "${tmpdir}/other/reportportal.svg" "${output_dir}/reportportal.png"
 convert_image_full "${tmpdir}/other/smtp4dev-custom.png" "${output_dir}/smtp4dev.png"
 convert_image_full "${tmpdir}/other/squid.jpg" "${output_dir}/squid.jpg"
+convert_image_full "${tmpdir}/other/stable-diffusion.png" "${output_dir}/stable-diffusion.png"
 convert_image_full "${tmpdir}/other/upc.svg" "${output_dir}/upc.png"
 convert_image_full "${tmpdir}/other/wiktionary.svg" "${output_dir}/wiktionary.png"
 convert_image_full "${tmpdir}/other/windshift.svg" "${output_dir}/windshift.png"
 
 ### Prebuild Icons ###
 
+convert_image_full "${input_dir}/prebuild/apt-cache.png" "${output_dir}/apt-cacher-ng.png"
 convert_image_full "${input_dir}/prebuild/dockerstats.png" "${output_dir}/dockerstats.png"
 convert_image_full "${input_dir}/prebuild/dozzleagent.png" "${output_dir}/dozzleagent.png"
+convert_image_full "${input_dir}/prebuild/gitcache.png" "${output_dir}/gitcache.png"
 convert_image_full "${input_dir}/prebuild/lets-encrypt.png" "${output_dir}/lets-encrypt.png"
 convert_image_full "${input_dir}/prebuild/libretranslate.png" "${output_dir}/libretranslate.png"
+convert_image_full "${input_dir}/prebuild/npmcache.png" "${output_dir}/npmcache.png"
 convert_image_full "${input_dir}/prebuild/ollama.png" "${output_dir}/ollama.png"
 convert_image_full "${input_dir}/prebuild/openwebui.png" "${output_dir}/openwebui.png"
 convert_image_full "${input_dir}/prebuild/prebudget.png" "${output_dir}/prebudget.png"

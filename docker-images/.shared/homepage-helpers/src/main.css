@@ -4,6 +4,17 @@
     display: none;
 }
 
+/* Mark service as disabled by setting its id to "disabled-<name>" in services.yaml */
+.service[id^="disabled-"] {
+    opacity: 0.4;
+    filter: grayscale(100%);
+}
+
+.service[id^="disabled-"] .service-description::after {
+    content: " (Disabled)";
+    font-weight: 600;
+}
+
 .services-group:not(.subgroup) {
     margin-bottom: 50px;
 }

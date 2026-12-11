@@ -248,13 +248,14 @@
           #     label: Turned on lights
 
     - MotionEye Kitchen:
+        id: disabled-motioneye-kitchen
         description: Camera System
         href: https://motioneye-kitchen.matejhome.com
         ping: motioneye-kitchen.matejhome.com
         icon: /icons/motioneye.png
-        widget:
-          type: mjpeg
-          stream: "https://homelab-stream:{{HOMEPAGE_VAR__MOTIONEYE_KITCHEN__HOMELAB_STREAM_PASSWORD}}@motioneye-kitchen.matejhome.com/stream"
+        # widget:
+        #   type: mjpeg
+        #   stream: "https://homelab-stream:{{HOMEPAGE_VAR__MOTIONEYE_KITCHEN__HOMELAB_STREAM_PASSWORD}}@motioneye-kitchen.matejhome.com/stream"
 
 - Data:
     - SMB (data):
@@ -295,6 +296,7 @@
           version: 2 # Jellyfin 12+
 
     - Tvheadend:
+        id: disabled-tvheadend
         description: Live TV
         href: https://tvheadend.matejhome.com
         ping: tvheadend.matejhome.com
@@ -389,6 +391,7 @@
           key: "{{HOMEPAGE_VAR__HEALTHCHECKS__APIKEY}}"
 
     - NetAlertX:
+        id: disabled-netalertx
         description: Network Monitoring
         href: https://netalertx.matejhome.com
         ping: netalertx.matejhome.com
@@ -419,6 +422,13 @@
           key: "{{HOMEPAGE_VAR__SPEEDTESTTRACKER__APIKEY}}"
           version: 2
           bitratePrecision: 1
+
+    - Statping:
+        id: disabled-statping
+        description: Status Page
+        href: https://statping.matejhome.com
+        ping: statping.matejhome.com
+        icon: /icons/statping.png
 
     - UptimeKuma 1:
         description: Uptime Monitoring System
@@ -519,6 +529,7 @@
 
     - Images:
         - Stable diffusion:
+            id: disabled-stable-diffusion
             description: LLM Frontend
             href: https://stable-diffusion.matejhome.com
             ping: stable-diffusion.matejhome.com
@@ -582,6 +593,13 @@
         ping: adventurelog.matejhome.com
         icon: /icons/adventurelog.png
 
+    - Apt-Cacher NG:
+        id: disabled-apt-cacher-ng
+        description: APT Package Caching Proxy
+        href: https://apt-cacher-ng.matejhome.com
+        ping: apt-cacher-ng.matejhome.com
+        icon: /icons/apt-cacher-ng.png
+
     - BentoPDF:
         description: PDF Toolkit
         href: https://bentopdf.matejhome.com
@@ -606,6 +624,12 @@
         ping: dockercache-dockerhub.matejhome.com
         icon: /icons/docker.png
 
+    - GitCache:
+        description: GitHub Caching Proxy
+        href: https://gitcache-github.matejhome.com
+        ping: gitcache-github.matejhome.com
+        icon: /icons/gitcache.png
+
     - Homepage:
         description: Dashboard
         href: https://homepage.matejhome.com
@@ -626,9 +650,15 @@
 
     - MinIO:
         description: S3 Compatible Storage
-        href: https://minio-console.matejhome.com
-        ping: minio-console.matejhome.com
+        href: https://minio.matejhome.com/ui
+        ping: minio.matejhome.com
         icon: /icons/minio.png
+
+    - NPMCache:
+        description: npm Registry Caching Proxy
+        href: https://npmcache.matejhome.com
+        ping: npmcache.matejhome.com
+        icon: /icons/npmcache.png
 
     - OpenSpeedTest:
         description: LAN Speedtest
@@ -641,6 +671,23 @@
         href: https://renovatebot.matejhome.com
         ping: renovatebot.matejhome.com
         icon: /icons/renovatebot.png
+        widget:
+          type: customapi
+          url: http://widgets:8080/runwisp?instance=renovatebot
+          refreshInterval: 30000 # 30s
+          mappings:
+            - label: State
+              field: state
+            - label: Duration
+              field: duration
+            - label: Started
+              field: startedAgo
+
+    - ReportPortal:
+        description: Test Results and Reporting
+        href: https://reportportal.matejhome.com
+        ping: reportportal.matejhome.com
+        icon: /icons/reportportal.png
 
     - Smtp4dev:
         description: Simple Email Server
@@ -660,6 +707,7 @@
               format: number
 
     - Vaultwarden:
+        id: disabled-vaultwarden
         description: Password Manager
         href: https://vaultwarden.matejhome.com
         ping: vaultwarden.matejhome.com
@@ -670,12 +718,28 @@
         href: https://wikipedia.matejhome.com
         ping: wikipedia.matejhome.com
         icon: /icons/wikipedia.png
+        widget:
+          type: customapi
+          url: http://widgets:8080/kiwix?instance=wikipedia
+          refreshInterval: 600000 # 10 minutes
+          mappings:
+            - label: Archives
+              field: archives
+              format: number
 
     - Wiktionary:
         description: Free Dictionary
         href: https://wiktionary.matejhome.com
         ping: wiktionary.matejhome.com
         icon: /icons/wiktionary.png
+        widget:
+          type: customapi
+          url: http://widgets:8080/kiwix?instance=wiktionary
+          refreshInterval: 600000 # 10 minutes
+          mappings:
+            - label: Archives
+              field: archives
+              format: number
 
 - Crossroads:
     - Docker Stats:
