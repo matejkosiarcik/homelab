@@ -522,7 +522,7 @@ export function createGenericPrometheusTests(
         }
 
         await test.step.soft('Validate invalid HTTP methods with valid auth', async () => {
-            // TODO: Also consider CONNECT method
+            // TODO: Also consider CONNECT, HEAD, and OPTIONS methods
             for (const method of ['DELETE', 'INVALID', 'PATCH', 'POST', 'PUT', 'QUERY', 'SEARCH', 'TRACE', 'RANDOM']) {
                 for (const authVariant of validAuthVariants) {
                     await test.step.soft(`HTTP method ${method} with ${authVariant.subtitle}`, async () => {
@@ -533,6 +533,25 @@ export function createGenericPrometheusTests(
                             url: url,
                         });
                         expect(response.status, 'Response status should be unsuccessful').toBeGreaterThanOrEqual(400);
+
+                        // TODO: Enable after deploying changes
+                        // expect(response.status, 'Response status should be unsuccessful').toStrictEqual(405);
+                    });
+                }
+            }
+        });
+
+        await test.step.soft('Validate valid HTTP methods with valid auth', async () => {
+            for (const method of ['GET']) {
+                for (const authVariant of validAuthVariants) {
+                    await test.step.soft(`HTTP method ${method} with ${authVariant.subtitle}`, async () => {
+                        const response = await axios.request({
+                            ...authVariant.requestOptions,
+                            method: method,
+                            timeout: requestTimeout,
+                            url: url,
+                        });
+                        expect(response.status, 'Response status should be successful').toStrictEqual(200);
                     });
                 }
             }
