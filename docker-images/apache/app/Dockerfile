@@ -253,9 +253,9 @@ COPY ./docker-images/apache/app/errors/eleventy.config.js ./docker-images/apache
 COPY ./docker-images/apache/app/errors/src/ /workdir/src/
 COPY ./docker-images/.shared/html-errors/_includes/ /workdir/src/_includes/
 RUN if [ "$(uname -m)" = 'x86_64' ] && ! grep --quiet --word-regexp 'avx2' '/proc/cpuinfo'; then \
-        NAPI_RS_FORCE_WASI=error npm run build && \
+        NAPI_RS_FORCE_WASI=error npm run build:docker && \
     true; else \
-        npm run build && \
+        npm run build:docker && \
     true; fi && \
     npx modclean --patterns default:safe --run --error-halt && \
     npx node-prune && \
