@@ -641,6 +641,17 @@
         href: https://renovatebot.matejhome.com
         ping: renovatebot.matejhome.com
         icon: /icons/renovatebot.png
+        widget:
+          type: customapi
+          url: http://widgets:8080/renovatebot/runwisp
+          refreshInterval: 30000 # 30s
+          mappings:
+            - label: State
+              field: state
+            - label: Duration
+              field: duration
+            - label: Started
+              field: startedAgo
 
     - Smtp4dev:
         description: Simple Email Server
