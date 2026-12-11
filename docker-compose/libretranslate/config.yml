@@ -2,6 +2,9 @@ app:
   name: LibreTranslate
 
 apache:
+  metrics-endpoints:
+    - path: /*/metrics
+    - path: /metrics
   upstream-url:
     - path: /
       target: http://app:5000

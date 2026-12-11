@@ -90,6 +90,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_jinja_apt
         jq python3 python3-pip >'/dev/null' && \
     rm -rf /var/lib/apt/lists/*
 COPY ./docker-images/.shared/dependencies/jinja/requirements.txt /workdir/
+COPY ./docker-images/.shared/jinja-utils/custom_filters.py /output/python-vendor/custom_filters.py
 ENV PIP_DISABLE_PIP_VERSION_CHECK="1" \
     PIP_ROOT_USER_ACTION="ignore" \
     PYTHONDONTWRITEBYTECODE="1"
@@ -154,7 +155,7 @@ USER root
 WORKDIR /workdir
 COPY --from=apache_htaccess_config_1 /output/config.json /workdir/
 COPY ./docker-images/apache/app/htaccess/.htaccess-extra.j2 /workdir/
-RUN jinja2 --strict './.htaccess-extra.j2' './config.json' --format json -o './.htaccess-extra' && \
+RUN jinja2 --strict --filter custom_filters './.htaccess-extra.j2' './config.json' --format json -o './.htaccess-extra' && \
     if grep --quiet --fixed-strings 'ERROR:' './.htaccess-extra' >'/dev/null' 2>&1; then \
         printf 'Apache htaccess is not valid:\n' >&2 && \
         cat './.htaccess-extra' >&2 && \
@@ -178,7 +179,7 @@ USER root
 WORKDIR /workdir
 COPY --from=apache_htaccess_config_1 /output/config.json /workdir/
 COPY ./docker-images/apache/app/apache.conf-extra.j2 /workdir/
-RUN jinja2 --strict './apache.conf-extra.j2' './config.json' --format json -o './apache.conf-extra' && \
+RUN jinja2 --strict --filter custom_filters './apache.conf-extra.j2' './config.json' --format json -o './apache.conf-extra' && \
     if grep --quiet --fixed-strings 'ERROR:' './apache.conf-extra' >'/dev/null' 2>&1; then \
         printf 'Apache config is not valid:\n' >&2 && \
         cat './apache.conf-extra' >&2 && \

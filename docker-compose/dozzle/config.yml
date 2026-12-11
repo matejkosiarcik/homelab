@@ -2,6 +2,8 @@ app:
   name: Dozzle
 
 apache:
+  metrics-endpoints:
+    - path: /*/metrics
   upstream-url:
     - path: /
       target: http://app:8080

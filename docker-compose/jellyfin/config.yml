@@ -2,6 +2,9 @@ app:
   name: Jellyfin
 
 apache:
+  metrics-endpoints:
+    - path: /*/metrics
+    - path: /metrics
   upstream-url:
     - path: /
       target: http://app:8096

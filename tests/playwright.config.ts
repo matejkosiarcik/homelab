@@ -22,6 +22,12 @@ if (fs.existsSync('.env')) {
 const reporters: ReporterDescription[] = [
     ['list'],
     [
+        'perfetto',
+        {
+            outputFile: path.join('test-report', 'perfetto', 'perfetto.json.gz'),
+        },
+    ],
+    [
         'html',
         {
             open: 'never',

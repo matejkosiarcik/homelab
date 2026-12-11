@@ -532,10 +532,13 @@ export function createGenericPrometheusTests(
                             timeout: requestTimeout,
                             url: url,
                         });
-                        expect(response.status, 'Response status should be unsuccessful').toBeGreaterThanOrEqual(400);
+                        const knownMethods = ['DELETE', 'PATCH', 'POST', 'PUT', 'QUERY', 'SEARCH', 'TRACE'];
 
-                        // TODO: Enable after deploying changes
-                        // expect(response.status, 'Response status should be unsuccessful').toStrictEqual(405);
+                        if (knownMethods.includes(method)) {
+                            expect(response.status, 'Response status should be unsuccessful').toStrictEqual(405);
+                        } else {
+                            expect(response.status, 'Response status should be unsuccessful').toBeGreaterThanOrEqual(400);
+                        }
                     });
                 }
             }

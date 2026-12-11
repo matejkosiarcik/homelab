@@ -2,6 +2,9 @@ app:
   name: UptimeKuma
 
 apache:
+  metrics-endpoints:
+    - path: /*/metrics
+    - path: /metrics
   upstream-url:
     - path: /
       target: http://app:3001

@@ -2,6 +2,8 @@ app:
   name: ReportPortal
 
 apache:
+  metrics-endpoints:
+    - path: /*/metrics
   upstream-url:
     - path: /analyzer
       target: http://app-analyzer:5001

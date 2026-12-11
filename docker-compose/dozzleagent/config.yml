@@ -2,6 +2,8 @@ app:
   name: DozzleAgent - <<server>>
 
 apache:
+  metrics-endpoints:
+    - path: /*/metrics
   upstream-url:
     - path: /docker-sockguard/metrics
       target: http://docker-sockguard:8080/metrics

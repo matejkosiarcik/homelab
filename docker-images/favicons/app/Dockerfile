@@ -140,6 +140,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_jinja_apt
         jq python3 python3-pip >'/dev/null' && \
     rm -rf /var/lib/apt/lists/*
 COPY ./docker-images/.shared/dependencies/jinja/requirements.txt /workdir/
+COPY ./docker-images/.shared/jinja-utils/custom_filters.py /output/python-vendor/custom_filters.py
 ENV PIP_DISABLE_PIP_VERSION_CHECK="1" \
     PIP_ROOT_USER_ACTION="ignore" \
     PYTHONDONTWRITEBYTECODE="1"
@@ -328,7 +329,7 @@ USER root
 WORKDIR /workdir
 COPY --from=urls_config_1 /output/apps.json /workdir/
 COPY ./docker-images/favicons/app/urls.yml.j2 /workdir/
-RUN jinja2 --strict './urls.yml.j2' './apps.json' --format json -o './urls.yml' && \
+RUN jinja2 --strict --filter custom_filters './urls.yml.j2' './apps.json' --format json -o './urls.yml' && \
     if grep --quiet --fixed-strings 'ERROR:' './urls.yml' >'/dev/null' 2>&1; then \
         printf 'URLs config is not valid:\n' >&2 && \
         cat './urls.yml' >&2 && \

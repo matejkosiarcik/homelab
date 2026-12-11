@@ -2,6 +2,9 @@ app:
   name: Template
 
 apache:
+  metrics-endpoints:
+    - path: /*/metrics
+    - path: /metrics
   upstream-url:
     - path: /api/
       target: http://example.com:12345

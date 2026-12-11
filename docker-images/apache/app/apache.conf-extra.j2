@@ -1,5 +1,18 @@
-{%- for item in apache["upstream-url"] -%}
-{%- if item.path == "/" %}
+    RewriteEngine On
+
+    # Preserve the metrics rejection marker across custom error-page redirects
+    RewriteCond %{ENV:REDIRECT_HOMELAB_METRICS_METHOD_DENIED} =1
+    RewriteRule ^ - [E=HOMELAB_METRICS_METHOD_DENIED:1]
+
+    Header always set Allow "GET" env=HOMELAB_METRICS_METHOD_DENIED
+
+{%- for item in apache["metrics-endpoints"] | default([]) %}
+    RewriteCond %{REQUEST_METHOD} !^GET$
+    RewriteRule "^{{ item.path | regex_escape | replace('\\*', '[^/]+') }}$" - [R=405,L,NC,E=HOMELAB_METRICS_METHOD_DENIED:1]
+{%- endfor %}
+
+{%- for item in apache["upstream-url"] %}
+{% if item.path == "/" %}
     ProxyPassReverse "{{ item.path }}" "{{ item.target }}/"
 {%- elif item.path.endswith("/") %}
     ProxyPassReverse "{{ item.path }}" "{{ item.target }}/"

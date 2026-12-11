@@ -2,6 +2,8 @@ app:
   name: AdventureLog
 
 apache:
+  metrics-endpoints:
+    - path: /*/metrics
   upstream-url:
     - path: /accounts/
       target: http://app-backend:80/accounts
