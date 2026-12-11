@@ -134,6 +134,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_jinja_apt
         jq python3 python3-pip >'/dev/null' && \
     rm -rf /var/lib/apt/lists/*
 COPY ./docker-images/.shared/dependencies/jinja/requirements.txt /workdir/
+COPY ./docker-images/.shared/jinja-utils/custom_filters.py /output/python-vendor/custom_filters.py
 ENV PIP_DISABLE_PIP_VERSION_CHECK="1" \
     PIP_ROOT_USER_ACTION="ignore" \
     PYTHONDONTWRITEBYTECODE="1"
@@ -188,7 +189,7 @@ WORKDIR /workdir
 COPY --from=config_2 /output/config-data.json /workdir/
 ARG CONFIG=default
 COPY ./docker-images/unbound/app/${CONFIG}.conf.j2 /workdir/unbound.conf.j2
-RUN jinja2 --strict './unbound.conf.j2' './config-data.json' --format json -o './unbound.conf' && \
+RUN jinja2 --strict --filter custom_filters './unbound.conf.j2' './config-data.json' --format json -o './unbound.conf' && \
     if grep --quiet --fixed-strings 'ERROR:' './unbound.conf' >'/dev/null' 2>&1; then \
         printf 'Unbound config is not valid:\n' >&2 && \
         cat './unbound.conf' >&2 && \

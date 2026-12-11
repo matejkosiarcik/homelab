@@ -81,6 +81,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_jinja_apt
         jq python3 python3-pip >'/dev/null' && \
     rm -rf /var/lib/apt/lists/*
 COPY ./docker-images/.shared/dependencies/jinja/requirements.txt /workdir/
+COPY ./docker-images/.shared/jinja-utils/custom_filters.py /output/python-vendor/custom_filters.py
 ENV PIP_DISABLE_PIP_VERSION_CHECK="1" \
     PIP_ROOT_USER_ACTION="ignore" \
     PYTHONDONTWRITEBYTECODE="1"
@@ -158,7 +159,7 @@ USER root
 WORKDIR /workdir
 COPY --from=monitoring_entries /output/apps.json /workdir/
 COPY ./docker-images/crossroad/app/config/app/services.yaml.j2 /workdir/
-RUN jinja2 --strict './services.yaml.j2' './apps.json' --format json -o './services.yaml' && \
+RUN jinja2 --strict --filter custom_filters './services.yaml.j2' './apps.json' --format json -o './services.yaml' && \
     if grep --quiet --fixed-strings 'ERROR:' './services.yaml' >'/dev/null' 2>&1; then \
         printf 'Homepage services config is not valid:\n' >&2 && \
         cat './services.yaml' >&2 && \

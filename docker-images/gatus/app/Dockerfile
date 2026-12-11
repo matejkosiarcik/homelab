@@ -90,6 +90,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_jinja_apt
         jq python3 python3-pip >'/dev/null' && \
     rm -rf /var/lib/apt/lists/*
 COPY ./docker-images/.shared/dependencies/jinja/requirements.txt /workdir/
+COPY ./docker-images/.shared/jinja-utils/custom_filters.py /output/python-vendor/custom_filters.py
 ENV PIP_DISABLE_PIP_VERSION_CHECK="1" \
     PIP_ROOT_USER_ACTION="ignore" \
     PYTHONDONTWRITEBYTECODE="1"
@@ -163,7 +164,7 @@ USER root
 WORKDIR /workdir
 COPY --from=monitoring_entries /output/apps.json /workdir/
 COPY ./docker-images/gatus/app/config.yml.j2 /workdir/
-RUN jinja2 --strict './config.yml.j2' './apps.json' --format json -o './config.yml' && \
+RUN jinja2 --strict --filter custom_filters './config.yml.j2' './apps.json' --format json -o './config.yml' && \
     if grep --quiet --fixed-strings 'ERROR:' './config.yml' >'/dev/null' 2>&1; then \
         printf 'Gatus config is not valid:\n' >&2 && \
         cat './config.yml' >&2 && \
