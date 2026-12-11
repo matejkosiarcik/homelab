@@ -164,6 +164,7 @@ convert_image_full "${tmpdir}/other/renovatebot.png" "${output_dir}/renovatebot.
 convert_image_full "${tmpdir}/other/reportportal.svg" "${output_dir}/reportportal.png"
 convert_image_full "${tmpdir}/other/smtp4dev-custom.png" "${output_dir}/smtp4dev.png"
 convert_image_full "${tmpdir}/other/squid.jpg" "${output_dir}/squid.jpg"
+convert_image_full "${tmpdir}/other/stable-diffusion.png" "${output_dir}/stable-diffusion.png"
 convert_image_full "${tmpdir}/other/upc.svg" "${output_dir}/upc.png"
 convert_image_full "${tmpdir}/other/wiktionary.svg" "${output_dir}/wiktionary.png"
 convert_image_full "${tmpdir}/other/windshift.svg" "${output_dir}/windshift.png"
