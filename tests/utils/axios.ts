@@ -188,7 +188,7 @@ export function createAxios(axiosConfig?: CreateAxiosDefaults | undefined): Axio
             AxiosHarStore.shared.addEntry({
                 request: {
                     body: getAxiosRequestRawText(request),
-                    headers: getAxiosRequestHeaders(request),
+                    headers: getAxiosRequestHeaders(request, response.request),
                     httpVersion: httpVersion,
                     method: request.method ?? 'N/A',
                     url: request.url ?? 'N/A',
@@ -222,7 +222,7 @@ export function createAxios(axiosConfig?: CreateAxiosDefaults | undefined): Axio
                 AxiosHarStore.shared.addEntry({
                     request: {
                         body: getAxiosRequestRawText(request),
-                        headers: getAxiosRequestHeaders(request),
+                        headers: getAxiosRequestHeaders(request, error.response?.request ?? error.request),
                         httpVersion: httpVersion,
                         method: request.method ?? 'N/A',
                         url: request.url ?? 'N/A',
@@ -262,8 +262,8 @@ export default axios;
 /**
  * Get request headers
  */
-export function getAxiosRequestHeaders(request: AxiosRequestConfig): Record<string, MaybeArray<string>> {
-    const headers = request.headers ?? {};
+export function getAxiosRequestHeaders(request: AxiosRequestConfig, transportRequest?: TimedClientRequest): Record<string, MaybeArray<string>> {
+    const headers = transportRequest?._currentRequest?.getHeaders() ?? transportRequest?.getHeaders?.() ?? request.headers ?? {};
     return Object.keys(headers)
         .filter((key) => key)
         .filter((key) => headers[key])
@@ -272,7 +272,7 @@ export function getAxiosRequestHeaders(request: AxiosRequestConfig): Record<stri
             (output, _key) => {
                 const key = capitalize(_key);
                 const values = output[key] ?? [];
-                values.push(headers[_key]);
+                values.push(...[headers[_key]].flat().map(String));
                 output[key] = values;
                 return output;
             },
