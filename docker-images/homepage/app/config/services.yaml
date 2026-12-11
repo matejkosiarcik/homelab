@@ -617,6 +617,12 @@
         ping: dockercache-dockerhub.matejhome.com
         icon: /icons/docker.png
 
+    - GitCache:
+        description: GitHub Caching Proxy
+        href: https://gitcache-github.matejhome.com
+        ping: gitcache-github.matejhome.com
+        icon: /icons/gitcache.png
+
     - Homepage:
         description: Dashboard
         href: https://homepage.matejhome.com
@@ -641,6 +647,12 @@
         ping: minio.matejhome.com
         icon: /icons/minio.png
 
+    - NPMCache:
+        description: npm Registry Caching Proxy
+        href: https://npmcache.matejhome.com
+        ping: npmcache.matejhome.com
+        icon: /icons/npmcache.png
+
     - OpenSpeedTest:
         description: LAN Speedtest
         href: https://openspeedtest.matejhome.com
@@ -663,6 +675,12 @@
               field: duration
             - label: Started
               field: startedAgo
+
+    - ReportPortal:
+        description: Test Results and Reporting
+        href: https://reportportal.matejhome.com
+        ping: reportportal.matejhome.com
+        icon: /icons/reportportal.png
 
     - Smtp4dev:
         description: Simple Email Server

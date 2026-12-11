@@ -175,6 +175,7 @@ convert_image_full "${input_dir}/prebuild/dockerstats.png" "${output_dir}/docker
 convert_image_full "${input_dir}/prebuild/dozzleagent.png" "${output_dir}/dozzleagent.png"
 convert_image_full "${input_dir}/prebuild/lets-encrypt.png" "${output_dir}/lets-encrypt.png"
 convert_image_full "${input_dir}/prebuild/libretranslate.png" "${output_dir}/libretranslate.png"
+convert_image_full "${input_dir}/prebuild/npmcache.png" "${output_dir}/npmcache.png"
 convert_image_full "${input_dir}/prebuild/ollama.png" "${output_dir}/ollama.png"
 convert_image_full "${input_dir}/prebuild/openwebui.png" "${output_dir}/openwebui.png"
 convert_image_full "${input_dir}/prebuild/prebudget.png" "${output_dir}/prebudget.png"
