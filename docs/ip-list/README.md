@@ -81,6 +81,7 @@
 | `10.1.12.78` | `uptimekuma.matejhome.com`                      |
 | `10.1.12.79` | `vnc.matejhome.com`                             |
 | `10.1.12.80` | `bentopdf.matejhome.com`                        |
+| `10.1.12.81` | `smokeping.matejhome.com`                       |
 | `10.1.14.21` | `dockerstats-raspberry-pi-4b-2g.matejhome.com`  |
 | `10.1.14.22` | `dozzleagent-raspberry-pi-4b-2g.matejhome.com`  |
 | `10.1.14.23` | `nodeexporter-raspberry-pi-4b-2g.matejhome.com` |

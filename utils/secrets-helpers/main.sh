@@ -714,6 +714,7 @@ gatus)
     printf 'OLLAMA__HOMELAB_VIEWER_PASSWORD="%s"\n' "$(load_secret '.ollama.app.homelab_viewer_user' dev=real)" >>"${initial_output}/app.env"
     printf 'OLLAMA_PRIVATE__HOMELAB_VIEWER_PASSWORD="%s"\n' "$(load_secret '.ollama_private.app.homelab_viewer_user' dev=real)" >>"${initial_output}/app.env"
     printf 'PROMETHEUS__HOMELAB_VIEWER_PASSWORD="%s"\n' "$(load_secret '.prometheus.app.homelab_viewer_user' dev=real)" >>"${initial_output}/app.env"
+    printf 'SMOKEPING__HOMELAB_VIEWER_PASSWORD="%s"\n' "$(load_secret '.smokeping.app.homelab_viewer_user' dev=real)" >>"${initial_output}/app.env"
     printf 'SMTP4DEV__HOMELAB_VIEWER_PASSWORD="%s"\n' "$(load_secret '.smtp4dev.app.homelab_viewer_user' dev=real)" >>"${initial_output}/app.env"
     printf 'UNBOUND_BLACKHOLE_1__HOMELAB_VIEWER_PASSWORD="%s"\n' "$(load_secret '.unbound_blackhole_1.app.homelab_viewer_user' dev=real)" >>"${initial_output}/app.env"
     printf 'UNBOUND_DEFAULT_1__HOMELAB_VIEWER_PASSWORD="%s"\n' "$(load_secret '.unbound_default_1.app.homelab_viewer_user' dev=real)" >>"${initial_output}/app.env"
@@ -863,6 +864,7 @@ gatus)
     printf 'RENOVATEBOT__PROXY_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.renovatebot.apache.prometheus_user' dev=real)" >>"${initial_output}/app.env"
     printf 'REPORTPORTAL__PROXY_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.reportportal.apache.prometheus_user' dev=real)" >>"${initial_output}/app.env"
     printf 'SAMBA_DATA__PROXY_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.samba_data.apache.prometheus_user' dev=real)" >>"${initial_output}/app.env"
+    printf 'SMOKEPING__PROXY_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.smokeping.apache.prometheus_user' dev=real)" >>"${initial_output}/app.env"
     printf 'SMTP4DEV__PROXY_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.smtp4dev.apache.prometheus_user' dev=real)" >>"${initial_output}/app.env"
     printf 'SPEEDTESTTRACKER__PROXY_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.speedtesttracker.apache.prometheus_user' dev=real)" >>"${initial_output}/app.env"
     printf 'TVHEADEND__PROXY_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.tvheadend.apache.prometheus_user' dev=real)" >>"${initial_output}/app.env"
@@ -1776,6 +1778,7 @@ prometheus)
     printf 'RENOVATEBOT__PROXY_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.renovatebot.apache.prometheus_user' dev=real)" >>"${initial_output}/app.env"
     printf 'REPORTPORTAL__PROXY_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.reportportal.apache.prometheus_user' dev=real)" >>"${initial_output}/app.env"
     printf 'SAMBA_DATA__PROXY_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.samba_data.apache.prometheus_user' dev=real)" >>"${initial_output}/app.env"
+    printf 'SMOKEPING__PROXY_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.smokeping.apache.prometheus_user' dev=real)" >>"${initial_output}/app.env"
     printf 'SMTP4DEV__PROXY_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.smtp4dev.apache.prometheus_user' dev=real)" >>"${initial_output}/app.env"
     printf 'SPEEDTESTTRACKER__PROXY_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.speedtesttracker.apache.prometheus_user' dev=real)" >>"${initial_output}/app.env"
     printf 'TVHEADEND__PROXY_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.tvheadend.apache.prometheus_user' dev=real)" >>"${initial_output}/app.env"
@@ -1913,6 +1916,33 @@ samba)
 
     write_http_auth_user prometheus "${app_prometheus_password}" prometheus
     printf 'app-prometheus,%s\n' "${app_prometheus_password}" >>"${initial_output}/.secrets.csv"
+
+    # Certificator #
+    write_certificator_users
+    write_healthcheck_url "${app_full_name_machine}" certificator
+
+    # Favicons #
+    touch "${initial_output}/favicons.env"
+    ;;
+
+smokeping)
+    # Preload #
+    matej_password="$(load_secret ".${app_full_name_key}.app.matej_user" dev=default)"
+    homelab_viewer_password="$(load_secret ".${app_full_name_key}.app.homelab_viewer_user" dev=default)"
+    homelab_test_password="$(load_secret ".${app_full_name_key}.app.homelab_test_user" dev=default)"
+
+    # Apache #
+    write_default_proxy_users "${app_full_name_key}"
+
+    write_http_auth_user matej "${matej_password}" users-viewers
+    write_http_auth_user matej "${matej_password}" users-admins
+    printf 'matej,%s\n' "${matej_password}" >>"${initial_output}/.secrets.csv"
+
+    write_http_auth_user homelab-viewer "${homelab_viewer_password}" users-viewers
+    printf 'homelab-viewer,%s\n' "${homelab_viewer_password}" >>"${initial_output}/.secrets.csv"
+
+    write_http_auth_user homelab-test "${homelab_test_password}" users-viewers
+    printf 'homelab-test,%s\n' "${homelab_test_password}" >>"${initial_output}/.secrets.csv"
 
     # Certificator #
     write_certificator_users
