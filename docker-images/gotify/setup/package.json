@@ -9,7 +9,7 @@
   },
   "dependencies": {
     "@tsconfig/strictest": "^2.0.9",
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "axios": "^1.22.0",
     "date-fns": "^4.4.0",
     "simple-assert": "^2.0.0",
