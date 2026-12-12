@@ -66,6 +66,7 @@ prepare_output_dir "${output_dir}"
 ## Dashboard Icons ##
 
 convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/svg/prometheus-node-exporter.svg" "${output_dir}/nodeexporter.png"
+convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/svg/tailscale-light.svg" "${output_dir}/tailscale.png"
 
 ## Other ##
 
