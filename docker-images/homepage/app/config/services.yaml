@@ -69,6 +69,13 @@
               username: homelab-viewer
               password: "{{HOMEPAGE_VAR__UNIFICONTROLLER__PASSWORD}}"
 
+    - VPN:
+        - Tailscale:
+            description: WireGuard networking
+            href: https://tailscale.matejhome.com
+            ping: tailscale.matejhome.com
+            icon: /icons/tailscale.png
+
     - Miscellaneous: []
 
 - Servers:

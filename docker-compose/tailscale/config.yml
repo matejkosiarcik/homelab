@@ -1,0 +1,42 @@
+app:
+  name: Tailscale
+
+apache:
+  metrics-endpoints:
+    - path: /*/metrics
+    - path: /metrics
+  upstream-url:
+    - path: /healthz
+      target: http://app-tailnet:9002/healthz
+    - path: /metrics
+      target: http://app-tailnet:9002/metrics
+    - path: /
+      target: http://app-web:8088
+
+favicons:
+  default: "@tailscale.png"
+
+gatus:
+  enabled: true
+  authentication:
+    basic: homelab-viewer
+  endpoints:
+    - path: /healthz
+      authentication:
+        basic: homelab-viewer
+    - path: /metrics
+      authentication:
+        basic: prometheus
+
+healthchecks:
+  - slug: certificator
+
+prometheus:
+  enabled: true
+  endpoints:
+    - path: /.apache/metrics
+      auth:
+        type: basic
+    - path: /metrics
+      auth:
+        type: basic

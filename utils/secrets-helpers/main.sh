@@ -716,6 +716,7 @@ gatus)
     printf 'PROMETHEUS__HOMELAB_VIEWER_PASSWORD="%s"\n' "$(load_secret '.prometheus.app.homelab_viewer_user' dev=real)" >>"${initial_output}/app.env"
     printf 'SMOKEPING__HOMELAB_VIEWER_PASSWORD="%s"\n' "$(load_secret '.smokeping.app.homelab_viewer_user' dev=real)" >>"${initial_output}/app.env"
     printf 'SMTP4DEV__HOMELAB_VIEWER_PASSWORD="%s"\n' "$(load_secret '.smtp4dev.app.homelab_viewer_user' dev=real)" >>"${initial_output}/app.env"
+    printf 'TAILSCALE__HOMELAB_VIEWER_PASSWORD="%s"\n' "$(load_secret '.tailscale.app.homelab_viewer_user' dev=real)" >>"${initial_output}/app.env"
     printf 'UNBOUND_BLACKHOLE_1__HOMELAB_VIEWER_PASSWORD="%s"\n' "$(load_secret '.unbound_blackhole_1.app.homelab_viewer_user' dev=real)" >>"${initial_output}/app.env"
     printf 'UNBOUND_DEFAULT_1__HOMELAB_VIEWER_PASSWORD="%s"\n' "$(load_secret '.unbound_default_1.app.homelab_viewer_user' dev=real)" >>"${initial_output}/app.env"
     printf 'UNBOUND_GUESTS_1__HOMELAB_VIEWER_PASSWORD="%s"\n' "$(load_secret '.unbound_guests_1.app.homelab_viewer_user' dev=real)" >>"${initial_output}/app.env"
@@ -772,6 +773,7 @@ gatus)
     printf 'UPTIMEKUMA_1__APP_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.uptimekuma_1.app.api_key' dev=real)" >>"${initial_output}/app.env"
     printf 'UPTIMEKUMA_2__APP_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.uptimekuma_2.app.api_key' dev=real)" >>"${initial_output}/app.env"
     printf 'VIKUNJA__APP_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.vikunja.app.prometheus_user' dev=real)" >>"${initial_output}/app.env"
+    printf 'TAILSCALE__APP_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.tailscale.app.prometheus_user' dev=real)" >>"${initial_output}/app.env"
 
     # Docker Sockguard #
     printf 'DOCKERSTATS_ODROID_H3__DOCKER_SOCKGUARD_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.dockerstats_odroid_h3.docker_sockguard.prometheus_user' dev=real)" >>"${initial_output}/app.env"
@@ -867,6 +869,7 @@ gatus)
     printf 'SMOKEPING__PROXY_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.smokeping.apache.prometheus_user' dev=real)" >>"${initial_output}/app.env"
     printf 'SMTP4DEV__PROXY_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.smtp4dev.apache.prometheus_user' dev=real)" >>"${initial_output}/app.env"
     printf 'SPEEDTESTTRACKER__PROXY_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.speedtesttracker.apache.prometheus_user' dev=real)" >>"${initial_output}/app.env"
+    printf 'TAILSCALE__PROXY_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.tailscale.apache.prometheus_user' dev=real)" >>"${initial_output}/app.env"
     printf 'TVHEADEND__PROXY_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.tvheadend.apache.prometheus_user' dev=real)" >>"${initial_output}/app.env"
     printf 'UNBOUND_BLACKHOLE_1__PROXY_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.unbound_blackhole_1.apache.prometheus_user' dev=real)" >>"${initial_output}/app.env"
     printf 'UNBOUND_DEFAULT_1__PROXY_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.unbound_default_1.apache.prometheus_user' dev=real)" >>"${initial_output}/app.env"
@@ -1658,6 +1661,7 @@ prometheus)
     printf 'UPTIMEKUMA_1__APP_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.uptimekuma_1.app.api_key' dev=real)" >>"${initial_output}/app.env"
     printf 'UPTIMEKUMA_2__APP_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.uptimekuma_2.app.api_key' dev=real)" >>"${initial_output}/app.env"
     printf 'VIKUNJA__APP_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.vikunja.app.prometheus_user' dev=real)" >>"${initial_output}/app.env"
+    printf 'TAILSCALE__APP_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.tailscale.app.prometheus_user' dev=real)" >>"${initial_output}/app.env"
 
     # Docker Sockguard #
     printf 'DOCKERSTATS_ODROID_H3__DOCKER_SOCKGUARD_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.dockerstats_odroid_h3.docker_sockguard.prometheus_user' dev=real)" >>"${initial_output}/app.env"
@@ -1753,6 +1757,7 @@ prometheus)
     printf 'SMOKEPING__PROXY_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.smokeping.apache.prometheus_user' dev=real)" >>"${initial_output}/app.env"
     printf 'SMTP4DEV__PROXY_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.smtp4dev.apache.prometheus_user' dev=real)" >>"${initial_output}/app.env"
     printf 'SPEEDTESTTRACKER__PROXY_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.speedtesttracker.apache.prometheus_user' dev=real)" >>"${initial_output}/app.env"
+    printf 'TAILSCALE__PROXY_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.tailscale.apache.prometheus_user' dev=real)" >>"${initial_output}/app.env"
     printf 'TVHEADEND__PROXY_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.tvheadend.apache.prometheus_user' dev=real)" >>"${initial_output}/app.env"
     printf 'UNBOUND_BLACKHOLE_1__PROXY_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.unbound_blackhole_1.apache.prometheus_user' dev=real)" >>"${initial_output}/app.env"
     printf 'UNBOUND_DEFAULT_1__PROXY_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.unbound_default_1.apache.prometheus_user' dev=real)" >>"${initial_output}/app.env"
@@ -1984,6 +1989,49 @@ speedtesttracker)
 
     # Apache #
     write_default_proxy_users "${app_full_name_key}"
+
+    # Certificator #
+    write_certificator_users
+    write_healthcheck_url "${app_full_name_machine}" certificator
+
+    # Favicons #
+    touch "${initial_output}/favicons.env"
+    ;;
+
+tailscale)
+    # Preload #
+    matej_password="$(load_secret ".${app_full_name_key}.app.matej_user" dev=default)"
+    homelab_viewer_password="$(load_secret ".${app_full_name_key}.app.homelab_viewer_user" dev=default)"
+    homelab_test_password="$(load_secret ".${app_full_name_key}.app.homelab_test_user" dev=default)"
+    app_prometheus_password="$(load_secret ".${app_full_name_key}.app.prometheus_user" dev=default)"
+
+    auth_key_dev="$(load_secret ".${app_full_name_key}.app.auth_key_dev" dev=real)"
+    auth_key_prod="$(load_secret ".${app_full_name_key}.app.auth_key" dev=value="${auth_key_dev}")"
+
+    # App #
+    printf '%s' "${auth_key_prod}" >"${initial_output}/auth-key.txt"
+
+    # Apache #
+    write_default_proxy_users "${app_full_name_key}"
+
+    write_http_auth_user matej "${matej_password}" proxy-prometheus
+    write_http_auth_user matej "${matej_password}" prometheus
+    write_http_auth_user matej "${matej_password}" users-viewers
+    write_http_auth_user matej "${matej_password}" users-admins
+    printf 'matej,%s\n' "${matej_password}" >>"${initial_output}/.secrets.csv"
+
+    write_http_auth_user homelab-viewer "${homelab_viewer_password}" prometheus
+    write_http_auth_user homelab-viewer "${homelab_viewer_password}" proxy-prometheus
+    write_http_auth_user homelab-viewer "${homelab_viewer_password}" users-viewers
+    printf 'homelab-viewer,%s\n' "${homelab_viewer_password}" >>"${initial_output}/.secrets.csv"
+
+    write_http_auth_user homelab-test "${homelab_test_password}" prometheus
+    write_http_auth_user homelab-test "${homelab_test_password}" proxy-prometheus
+    write_http_auth_user homelab-test "${homelab_test_password}" users-viewers
+    printf 'homelab-test,%s\n' "${homelab_test_password}" >>"${initial_output}/.secrets.csv"
+
+    write_http_auth_user prometheus "${app_prometheus_password}" prometheus
+    printf 'app-prometheus,%s\n' "${app_prometheus_password}" >>"${initial_output}/.secrets.csv"
 
     # Certificator #
     write_certificator_users
