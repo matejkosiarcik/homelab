@@ -1334,34 +1334,6 @@ nodeexporter)
     touch "${initial_output}/favicons.env"
     ;;
 
-vnc)
-    # Preload #
-    novnc_matej_password="$(load_secret ".${app_full_name_key}.novnc.matej_user" dev=default)"
-    wayvnc_homelab_password="$(load_secret ".${app_full_name_key}.wayvnc.homelab_user" dev=default)"
-
-    # App #
-    printf 'novnc-matej,%s\n' "${novnc_matej_password}" >>"${initial_output}/.secrets.csv"
-    printf 'WEB_AUTH_PASSWORD="%s"\n' "${novnc_matej_password}" >>"${initial_output}/novnc.env"
-    printf 'wayvnc-homelab,%s\n' "${wayvnc_homelab_password}" >>"${initial_output}/.secrets.csv"
-    printf 'WAYVNC_PASSWORD="%s"\n' "${wayvnc_homelab_password}" >>"${initial_output}/wayvnc.env"
-
-    # App - RSA keys #
-    ssh-keygen -m pem -f "${tmpdir}/rsa_key.pem" -t rsa -N ""
-    load_secret ".${app_full_name_key}.wayvnc.rsa_private_key" "dev=value=$(base64 -w 0 <"${tmpdir}/rsa_key.pem")" | base64 -d >"${initial_output}/rsa_key.pem"
-    load_secret ".${app_full_name_key}.wayvnc.rsa_public_key" "dev=value=$(base64 -w 0 <"${tmpdir}/rsa_key.pem.pub")" | base64 -d >"${initial_output}/rsa_key.pem.pub"
-    rm -f "${tmpdir}/rsa_key.pem" "${tmpdir}/rsa_key.pem.pub"
-
-    # Apache #
-    write_default_proxy_users "${app_full_name_key}"
-
-    # Certificator #
-    write_certificator_users
-    write_healthcheck_url "${app_full_name_machine}" certificator
-
-    # Favicons #
-    printf 'FAVICON_PASSWORD="%s"\n' "${novnc_matej_password}" >>"${initial_output}/favicons.env"
-    ;;
-
 npmcache)
     # Preload #
     redis_password="$(load_secret ".${app_full_name_key}.redis.user" dev=default)"
@@ -2233,6 +2205,34 @@ vikunja)
 
     # Favicons #
     touch "${initial_output}/favicons.env"
+    ;;
+
+vnc)
+    # Preload #
+    novnc_matej_password="$(load_secret ".${app_full_name_key}.novnc.matej_user" dev=default)"
+    wayvnc_homelab_password="$(load_secret ".${app_full_name_key}.wayvnc.homelab_user" dev=default)"
+
+    # App #
+    printf 'novnc-matej,%s\n' "${novnc_matej_password}" >>"${initial_output}/.secrets.csv"
+    printf 'WEB_AUTH_PASSWORD="%s"\n' "${novnc_matej_password}" >>"${initial_output}/novnc.env"
+    printf 'wayvnc-homelab,%s\n' "${wayvnc_homelab_password}" >>"${initial_output}/.secrets.csv"
+    printf 'WAYVNC_PASSWORD="%s"\n' "${wayvnc_homelab_password}" >>"${initial_output}/wayvnc.env"
+
+    # App - RSA keys #
+    ssh-keygen -m pem -f "${tmpdir}/rsa_key.pem" -t rsa -N ""
+    load_secret ".${app_full_name_key}.wayvnc.rsa_private_key" "dev=value=$(base64 -w 0 <"${tmpdir}/rsa_key.pem")" | base64 -d >"${initial_output}/rsa_key.pem"
+    load_secret ".${app_full_name_key}.wayvnc.rsa_public_key" "dev=value=$(base64 -w 0 <"${tmpdir}/rsa_key.pem.pub")" | base64 -d >"${initial_output}/rsa_key.pem.pub"
+    rm -f "${tmpdir}/rsa_key.pem" "${tmpdir}/rsa_key.pem.pub"
+
+    # Apache #
+    write_default_proxy_users "${app_full_name_key}"
+
+    # Certificator #
+    write_certificator_users
+    write_healthcheck_url "${app_full_name_machine}" certificator
+
+    # Favicons #
+    printf 'FAVICON_PASSWORD="%s"\n' "${novnc_matej_password}" >>"${initial_output}/favicons.env"
     ;;
 
 *)
