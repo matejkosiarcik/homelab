@@ -21,6 +21,7 @@ The Icons are obtained from following locations:
     - Crossroad: <https://commons.wikimedia.org/wiki/File:Circle-icons-crossroads.svg>
     - DW Service: <https://www.dwservice.net/en/home.html>
     - Filesystem watcher: <https://pictogrammers.com/library/mdi/icon/folder-eye/> (Apache 2.0, recolored)
+    - FreeBSD: <https://github.com/selfhst/icons/blob/main/svg/freebsd.svg> ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/))
     - Gatus: <https://github.com/TwiN/gatus>
     - Graphics card: <https://www.flaticon.com/free-icon/graphic-card_4617578>
     - IoT: <https://www.flaticon.com/free-icon/iot_10355707>
@@ -29,6 +30,7 @@ The Icons are obtained from following locations:
     - Odroid: <https://wiki.odroid.com> <!-- Server down --> <!-- markdown-link-check-disable-line -->
     - Open WebUI: <https://openwebui.com>
     - OpenRouter: <https://custom.typingmind.com/tools/model-icons/openrouterai>
+    - OpenBSD: <https://github.com/simple-icons/simple-icons/blob/develop/icons/openbsd.svg> ([CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/))
     - Photos: <https://www.iconfinder.com/icons/1622830/gallery_landskape_mountains_nature_photo_picture_icon>
     - Picture (generic): <https://www.iconfinder.com/icons/9004736/image_photo_picture_gallery_icon>
     - PostGIS: <https://gitea.osgeo.org/postgis/postgis.net/src/branch/website/static/brand.svg> <!-- Slow server - request timeout --> <!-- markdown-link-check-disable-line -->

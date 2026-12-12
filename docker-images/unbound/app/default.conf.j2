@@ -83,11 +83,15 @@ forward-zone:
     {{- default_piholes() }}
 
 forward-zone:
-    name: "unifi."
+    name: "lan."
     {{- default_piholes() }}
 
 forward-zone:
-    name: "unifi.lan."
+    name: "local."
+    {{- default_piholes() }}
+
+forward-zone:
+    name: "unifi."
     {{- default_piholes() }}
 
 forward-zone:
