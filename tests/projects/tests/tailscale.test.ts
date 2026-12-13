@@ -43,21 +43,31 @@ test.describe(app.title, () => {
                 }
             });
 
-            test('API: Reject missing and invalid credentials', async () => {
+            test(`API: Unsuccessful requests without auth`, async () => {
                 for (const endpoint of ['/', '/healthz', '/metrics']) {
-                    await test.step.soft(`Request server ${endpoint} without credentials`, async () => {
+                    await test.step.soft(`Request ${endpoint} without credentials`, async () => {
                         const response = await axios.get(`${instance.url}${endpoint}`);
                         expect(response.status, 'Unauthenticated request should be rejected').toStrictEqual(401);
                     });
-
-                    await test.step.soft(`Request server ${endpoint} with invalid credentials`, async () => {
-                        const response = await axios.get(`${instance.url}${endpoint}`, {
-                            auth: { username: 'homelab-test', password: faker.string.alphanumeric(24) },
-                        });
-                        expect(response.status, 'Invalid password should be rejected').toStrictEqual(401);
-                    });
                 }
             });
+
+            const invalidUsers = [
+                { username: 'homelab-test' },
+                { username: faker.string.alpha(10), random: true },
+            ];
+            for (const user of invalidUsers) {
+                test(`API: Unsuccessful requests with invalid auth - ${user.random ? 'Random user' : `User ${user.username}`}`, async () => {
+                    for (const endpoint of ['/', '/healthz', '/metrics']) {
+                        await test.step.soft(`Request ${endpoint} with invalid credentials`, async () => {
+                            const response = await axios.get(`${instance.url}${endpoint}`, {
+                                auth: { username: user.username, password: faker.string.alphanumeric(24) },
+                            });
+                            expect(response.status, 'Invalid password should be rejected').toStrictEqual(401);
+                        });
+                    }
+                });
+            }
 
             for (const username of ['matej', 'homelab-viewer', 'homelab-test']) {
                 test(`UI: Open web client - User ${username}`, async ({ page }) => {
