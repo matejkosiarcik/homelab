@@ -19,7 +19,7 @@ func run() error {
 	//     until healthcheck --endpoint "${1}" >"/dev/null" 2>&1; do
 	//         sleep 2
 	//     done
-	// ' sh "{url: 'http://app:8123/', noRedirect: true, status: '200,302'}"; then
+	// ' sh "{url: 'http://app:8123', noRedirect: true, status: '200,302'}"; then
 	//     log ERROR 'Home Assistant app did not become available within 60 seconds'
 	//     exit 1
 	// fi
@@ -30,7 +30,7 @@ func run() error {
 	client.Transport.(*http.Transport).Proxy = nil
 	defer client.CloseIdleConnections()
 	if err := wait.Until(ctx, 2*time.Second, func(ctx context.Context) error {
-		request, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://app:8123/", nil)
+		request, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://app:8123", nil)
 		if err != nil {
 			return err
 		}

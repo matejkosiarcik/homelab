@@ -1,0 +1,11 @@
+{
+  "version": "alpha0",
+  "locked": true,
+  "authKey": "file:/homelab/secrets/auth-key.txt",
+  "hostname": "${HOMELAB_TAILSCALE_HOSTNAME}",
+  "acceptDNS": false,
+  "acceptRoutes": false,
+  "advertiseRoutes": ["10.1.0.0/16", "0.0.0.0/0", "::/0"],
+  "disableSNAT": false,
+  "runWebClient": true
+}

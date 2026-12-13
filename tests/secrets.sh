@@ -71,6 +71,13 @@ rm -f './.secrets.env'
     printf 'BENTOPDF__PROXY_STATUS_PASSWORD=%s\n' "$(load_secret '.bentopdf.apache.status_user')"
     printf 'BENTOPDF__PROXY_PROMETHEUS_PASSWORD=%s\n' "$(load_secret '.bentopdf.apache.prometheus_user')"
 
+    printf 'TAILSCALE__MATEJ_PASSWORD=%s\n' "$(load_secret '.tailscale.app.matej_user')"
+    printf 'TAILSCALE__HOMELAB_VIEWER_PASSWORD=%s\n' "$(load_secret '.tailscale.app.homelab_viewer_user')"
+    printf 'TAILSCALE__HOMELAB_TEST_PASSWORD=%s\n' "$(load_secret '.tailscale.app.homelab_test_user')"
+    printf 'TAILSCALE__PROMETHEUS_PASSWORD=%s\n' "$(load_secret '.tailscale.app.prometheus_user')"
+    printf 'TAILSCALE__PROXY_STATUS_PASSWORD=%s\n' "$(load_secret '.tailscale.apache.status_user')"
+    printf 'TAILSCALE__PROXY_PROMETHEUS_PASSWORD=%s\n' "$(load_secret '.tailscale.apache.prometheus_user')"
+
     printf 'CERTBOT__MATEJ_PASSWORD=%s\n' "$(load_secret '.certbot.app.matej_user')"
     printf 'CERTBOT__HOMELAB_VIEWER_PASSWORD=%s\n' "$(load_secret '.certbot.app.homelab_viewer_user')"
     printf 'CERTBOT__HOMELAB_TEST_PASSWORD=%s\n' "$(load_secret '.certbot.app.homelab_test_user')"

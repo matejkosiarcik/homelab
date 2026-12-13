@@ -300,6 +300,12 @@ export const apps = {
             { url: 'https://speedtesttracker.matejhome.com', title: 'Main' },
         ],
     },
+    tailscale: {
+        title: 'Tailscale',
+        instances: [
+            { url: 'https://tailscale.matejhome.com', title: 'Main' },
+        ],
+    },
     tvheadend: {
         title: 'Tvheadend',
         instances: [

@@ -1,0 +1,211 @@
+# syntax=docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
+
+### Build tools ###
+
+FROM golang:1.27.5-alpine@sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1 AS envsubst_build
+USER root
+WORKDIR /workdir
+RUN apk add --no-cache binutils file
+COPY ./docker-images/.shared/dependencies/envsubst/go.mod /workdir/
+# hadolint ignore=DL3062 # False positive - a specific version is used
+RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
+    --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
+    envsubst_version="$(awk '/github.com\/a8m\/envsubst/ {print $NF; exit}' '/workdir/go.mod')" && \
+    test -n "${envsubst_version}" && \
+    CGO_ENABLED='0' GOOS='linux' go install -ldflags='-s -w -buildid=' -installsuffix cgo -buildvcs=false -trimpath "github.com/a8m/envsubst/cmd/envsubst@${envsubst_version}" && \
+    strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/go/bin/envsubst' && \
+    mkdir -p '/output' && \
+    mv '/go/bin/envsubst' '/output/envsubst' && \
+    chmod 0111 '/output/envsubst'
+COPY ./docker-images/.shared/build-utils/validate-executable.sh /workdir/
+RUN sh '/workdir/validate-executable.sh' '/output/envsubst'
+
+### User setup ###
+
+FROM gcr.io/distroless/static-debian13:latest@sha256:4c2cd1dee442c9a99924a378c7c126fac8fef14771579ef567c3f2bdd7a5122a AS user_setup_base
+USER root
+WORKDIR /workdir
+
+FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS user_setup
+USER root
+WORKDIR /workdir
+COPY --from=user_setup_base /etc/group /etc/passwd /etc/
+COPY ./docker-images/.shared/build-utils/create-user.sh /workdir/
+ARG GID=1000 \
+    UID=1000
+RUN sh '/workdir/create-user.sh' && \
+    pwconv && \
+    passwd --lock homelab
+
+### Empty directory ###
+
+FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_dir
+USER root
+WORKDIR /workdir
+RUN mkdir -p '/output/empty.d'
+
+### Dependencies ###
+
+FROM golang:1.27.5-alpine@sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1 AS entrypoint_build
+USER root
+WORKDIR /workdir/placeholder.d/placeholder.d/entrypoint
+RUN apk add --no-cache binutils file
+COPY ./docker-images/.shared/entrypoint-go-utils/ /workdir/.shared/entrypoint-go-utils/
+COPY ./docker-images/tailscale/app-tailnet/entrypoint/main.go ./docker-images/tailscale/app-tailnet/entrypoint/go.mod ./docker-images/tailscale/app-tailnet/entrypoint/go.sum /workdir/placeholder.d/placeholder.d/entrypoint/
+RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
+    --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
+    mkdir -p '/output' && \
+    CGO_ENABLED='0' GOOS='linux' go build -ldflags='-s -w -buildid=' -installsuffix cgo -o '/output/entrypoint' -buildvcs=false -trimpath '.' && \
+    strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/output/entrypoint' && \
+    chmod 0100 '/output/entrypoint'
+COPY ./docker-images/.shared/build-utils/validate-executable.sh /workdir/
+RUN sh '/workdir/validate-executable.sh' '/output/entrypoint'
+
+FROM golang:1.27.5-alpine@sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1 AS healthcheck_build
+USER root
+WORKDIR /workdir
+RUN apk add --no-cache binutils file
+COPY ./docker-images/.shared/healthcheck/main.go ./docker-images/.shared/healthcheck/go.mod ./docker-images/.shared/healthcheck/go.sum /workdir/
+RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
+    --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
+    mkdir -p '/output' && \
+    CGO_ENABLED='0' GOOS='linux' go build -ldflags='-s -w -buildid=' -installsuffix cgo -o '/output/healthcheck' -buildvcs=false -trimpath '.' && \
+    strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/output/healthcheck' && \
+    chmod 0111 '/output/healthcheck'
+COPY ./docker-images/.shared/build-utils/validate-executable.sh '/workdir/'
+RUN sh '/workdir/validate-executable.sh' '/output/healthcheck'
+
+FROM --platform=$BUILDPLATFORM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS package_ca_certificates
+USER root
+WORKDIR /workdir
+RUN apk add --no-cache ca-certificates && \
+    mkdir -p '/output/etc/ssl/certs' && \
+    cp -a '/etc/ssl/certs/ca-certificates.crt' '/output/etc/ssl/certs/'
+
+FROM --platform=$BUILDPLATFORM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS package_tzdata
+USER root
+WORKDIR /workdir
+RUN apk add --no-cache tzdata && \
+    mkdir -p '/output/usr/share/zoneinfo/Etc' '/output/usr/share/zoneinfo/Europe' && \
+    cp -L '/usr/share/zoneinfo/UTC' '/usr/share/zoneinfo/GMT' '/usr/share/zoneinfo/CET' '/output/usr/share/zoneinfo/' && \
+    cp -L '/usr/share/zoneinfo/Etc/UTC' '/usr/share/zoneinfo/Etc/GMT' '/output/usr/share/zoneinfo/Etc/' && \
+    cp -L '/usr/share/zoneinfo/Europe/Bratislava' '/usr/share/zoneinfo/Europe/Prague' '/output/usr/share/zoneinfo/Europe/'
+
+### Tailscale app ###
+
+FROM tailscale/tailscale:latest@sha256:72c1e19e0aedca96b8533bbb0b4368564410ff20b17e53b804eb6c1f04a31be4 AS tailscale_base
+USER root
+WORKDIR /workdir
+
+FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS tailscale_config
+USER root
+WORKDIR /workdir
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_tailscale_config_aptcache \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_tailscale_config_aptlibcache \
+    apt-get update -qq && \
+    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
+        jq >'/dev/null' && \
+    rm -rf /var/lib/apt/lists/*
+ARG HOMELAB_BUILD_ENV=dev
+COPY --from=tailscale_base /usr/local/bin/tailscale /usr/local/bin/tailscale
+COPY --from=envsubst_build --chmod=0111 /output/envsubst /usr/local/bin/envsubst
+COPY ./docker-images/tailscale/app-tailnet/tailscaled.json /workdir/tailscaled.json
+RUN case "${HOMELAB_BUILD_ENV}" in \
+        dev) HOMELAB_TAILSCALE_HOSTNAME='home-tailnet-dev' ;; \
+        prod) HOMELAB_TAILSCALE_HOSTNAME='home-tailnet' ;; \
+        *) printf 'Unsupported build environment: %s\n' "${HOMELAB_BUILD_ENV}" >&2; exit 1 ;; \
+    esac && \
+    export HOMELAB_TAILSCALE_HOSTNAME && \
+    capability="$(tailscale version --json | jq -er '.cap | select(type == "number" and . > 0 and floor == .)')" && \
+    test -n "${capability}" && \
+    mkdir -p '/output/homelab/config' && \
+    envsubst -no-digit -no-unset -no-empty -i '/workdir/tailscaled.json' -o "/output/homelab/config/cap-${capability}.hujson" && \
+    chmod 0444 "/output/homelab/config/cap-${capability}.hujson"
+
+FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS tailscale_binaries
+USER root
+WORKDIR /workdir
+RUN apk add --no-cache binutils file
+COPY --from=tailscale_base /usr/local/bin/containerboot /usr/local/bin/tailscale /usr/local/bin/tailscaled /output/
+RUN find '/output' -type f -exec strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' {} \; && \
+    find '/output' -type f -exec chmod 0111 {} \;
+COPY ./docker-images/.shared/build-utils/validate-executable.sh /workdir/
+RUN find '/output' -type f \( -exec sh '/workdir/validate-executable.sh' {} \; -o -exec false {} + \)
+
+FROM tailscale_base AS tailscale_runtime
+USER root
+WORKDIR /workdir
+RUN apk add --no-cache bash
+SHELL [ "/bin/bash", "-eufo", "pipefail", "-c" ]
+RUN mkdir -p '/output/run' '/output/var/lib' && \
+    for package in alpine-release iputils-ping musl libcap2; do \
+        apk --repositories-file /dev/null info -L "${package}" | sed '1d; /^$/d' >>'/workdir/runtime-files' || exit 1; \
+    done && \
+    tar -cf - -C / -T '/workdir/runtime-files' | tar -xf - -C '/output' && \
+    cp -a '/etc/nsswitch.conf' '/etc/protocols' '/etc/services' '/output/etc/' && \
+    chmod 0111 '/output/bin/ping' && \
+    ln -s '/run' '/output/var/run'
+
+### Prefinal ###
+
+FROM scratch AS homelab_dir
+USER root
+WORKDIR /workdir
+COPY --from=user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /etc/
+COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/
+COPY --from=entrypoint_build --chown=homelab:homelab --chmod=0100 /output/entrypoint /homelab/entrypoint
+
+FROM scratch AS prefinal
+USER root
+WORKDIR /workdir
+COPY --from=user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /etc/
+COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/etc/
+COPY --from=user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /output/etc/
+COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /output/etc/
+COPY --from=package_ca_certificates --chown=0:0 /output/etc/ssl/certs/ca-certificates.crt /output/etc/ssl/certs/
+COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/share/zoneinfo/
+COPY --from=package_tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr/share/zoneinfo/
+COPY --from=healthcheck_build --chown=0:0 --chmod=0111 /output/healthcheck /output/usr/local/bin/
+COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/home/homelab/
+COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/homelab/
+COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
+COPY --from=tailscale_config --chown=0:0 /output/homelab/config/ /output/homelab/config/
+COPY --from=tailscale_binaries --chown=0:0 --chmod=0111 /output/ /output/usr/local/bin/
+COPY --from=tailscale_runtime --chown=0:0 /output/ /output/
+COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/var/lib/tailscale/
+
+### Final ###
+
+FROM scratch AS final
+USER root
+COPY --from=prefinal /output/ /
+WORKDIR /homelab
+ENV PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" \
+    HOME="/home/homelab" \
+    HOMELAB_CONTAINER_NAME="app-tailnet" \
+    HOMELAB_CONTAINER_VARIANT="default" \
+    TS_ENABLE_HEALTH_CHECK="true" \
+    TS_ENABLE_METRICS="true" \
+    TS_EXPERIMENTAL_VERSIONED_CONFIG_DIR="/homelab/config" \
+    TS_LOCAL_ADDR_PORT="0.0.0.0:9002" \
+    TS_SOCKET="/homelab/socket/tailscaled.sock" \
+    TS_STATE_DIR="/var/lib/tailscale" \
+    TS_USERSPACE="true" \
+    TZ="UTC"
+ARG HOMELAB_APP_FULLNAME="placeholder" \
+    HOMELAB_APP_SHORTNAME="placeholder" \
+    LABEL_REVISION="unknown"
+LABEL dev.dozzle.icon="none" \
+    org.opencontainers.image.authors="Matej Kosiarcik" \
+    org.opencontainers.image.description="${HOMELAB_APP_FULLNAME}" \
+    org.opencontainers.image.documentation="https://github.com/matejkosiarcik/homelab/blob/main/docker-compose/tailscale/README.md" \
+    org.opencontainers.image.licenses="BSD-3-Clause" \
+    org.opencontainers.image.revision="${LABEL_REVISION}" \
+    org.opencontainers.image.source="https://github.com/matejkosiarcik/homelab" \
+    org.opencontainers.image.title="${HOMELAB_APP_SHORTNAME}" \
+    org.opencontainers.image.vendor="Matej Kosiarcik" \
+    org.opencontainers.image.version="1.0.0"
+USER homelab:homelab
+HEALTHCHECK --interval=10s --start-period=60s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{url: 'http://localhost:9002/healthz'}" ]
+ENTRYPOINT [ "/homelab/entrypoint" ]
+CMD []

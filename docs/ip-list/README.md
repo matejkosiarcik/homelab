@@ -85,6 +85,7 @@
 | `10.1.14.21` | `dockerstats-raspberry-pi-4b-2g.matejhome.com`  |
 | `10.1.14.22` | `dozzleagent-raspberry-pi-4b-2g.matejhome.com`  |
 | `10.1.14.23` | `nodeexporter-raspberry-pi-4b-2g.matejhome.com` |
+| `10.1.14.31` | `tailscale.matejhome.com`                       |
 | `10.1.16.21` | `dockerstats-raspberry-pi-4b-4g.matejhome.com`  |
 | `10.1.16.22` | `dozzleagent-raspberry-pi-4b-4g.matejhome.com`  |
 | `10.1.16.23` | `nodeexporter-raspberry-pi-4b-4g.matejhome.com` |
