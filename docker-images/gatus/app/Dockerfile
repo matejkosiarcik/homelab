@@ -182,6 +182,16 @@ RUN --mount=type=bind,from=user_setup,source=/etc/passwd,target=/etc/passwd,read
     --mount=type=bind,from=busybox,source=/output/bin/busybox,target=/workdir/busybox,readonly \
     ["/workdir/busybox", "sh", "-c", "/workdir/busybox mkdir -p '/output' && /workdir/busybox cp -a '/gatus' '/output/gatus'"]
 
+FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS gatus_executable
+USER root
+WORKDIR /workdir
+RUN apk add --no-cache binutils file
+COPY --from=gatus_app --chmod=0755 /output/gatus /output/gatus
+COPY ./docker-images/.shared/build-utils/validate-executable.sh /workdir/
+RUN strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/output/gatus' && \
+    chmod 0111 '/output/gatus' && \
+    sh '/workdir/validate-executable.sh' '/output/gatus'
+
 ### Prefinal ###
 
 FROM scratch AS homelab_dir
@@ -207,7 +217,7 @@ COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/home/
 COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/share/zoneinfo/
 COPY --from=package_tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr/share/zoneinfo/
 COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/bin/
-COPY --from=gatus_app --chown=0:0 --chmod=0111 /output/gatus /output/usr/bin/
+COPY --from=gatus_executable --chown=0:0 --chmod=0111 /output/gatus /output/usr/bin/
 COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/etc/ssl/certs/
 COPY --from=package_ca_certificates --chown=0:0 --chmod=0444 /etc/ssl/certs/ca-certificates.crt /output/etc/ssl/certs/
 COPY --from=healthcheck_build --chown=0:0 --chmod=0111 /output/healthcheck /output/usr/bin/
