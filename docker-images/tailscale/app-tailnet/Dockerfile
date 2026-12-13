@@ -7,6 +7,7 @@ USER root
 WORKDIR /workdir
 RUN apk add --no-cache binutils file
 COPY ./docker-images/.shared/dependencies/envsubst/go.mod /workdir/
+# hadolint ignore=DL3062 # False positive - a specific version is used
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     envsubst_version="$(awk '/github.com\/a8m\/envsubst/ {print $NF; exit}' '/workdir/go.mod')" && \
