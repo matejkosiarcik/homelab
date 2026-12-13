@@ -145,7 +145,7 @@ LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.title="${HOMELAB_APP_SHORTNAME}" \
     org.opencontainers.image.vendor="Matej Kosiarcik" \
     org.opencontainers.image.version="1.0.0"
-USER homelab
+USER homelab:homelab
 # Multiple statuses are for dev and prod environments
 HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{url: 'http://localhost:8000/api/v3/status', status: '200,400'}" ]
 ENTRYPOINT [ "/homelab/entrypoint" ]

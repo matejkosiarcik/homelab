@@ -7,7 +7,7 @@
 
 ### Network devices ###
 
-192.168.0.1 isp-router.matejhome.com
+192.168.100.1 isp-router.matejhome.com
 10.1.0.1 router.matejhome.com
 10.1.0.2 wifi-ap.matejhome.com
 10.1.0.3 unifi-switch-server-closet.matejhome.com

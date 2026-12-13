@@ -139,7 +139,7 @@ LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.title="${HOMELAB_APP_SHORTNAME}" \
     org.opencontainers.image.vendor="Matej Kosiarcik" \
     org.opencontainers.image.version="1.0.0"
-USER homelab
+USER homelab:homelab
 HEALTHCHECK --interval=10s --start-period=2m --timeout=10s --retries=3 CMD [ "healthcheck", "--endpoint", "{url: 'cmd://rabbitmq-diagnostics -q check_port_listener 15672', timeout: '10s'}", "--endpoint", "{url: 'tcpl://:5672'}", "--endpoint", "{url: 'http://localhost:15672'}" ]
 ENTRYPOINT [ "/homelab/entrypoint" ]
 CMD []
