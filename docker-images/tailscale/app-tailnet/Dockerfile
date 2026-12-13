@@ -134,8 +134,8 @@ RUN find '/output' -type f \( -exec sh '/workdir/validate-executable.sh' {} \; -
 FROM tailscale_base AS tailscale_runtime
 USER root
 WORKDIR /workdir
-RUN set -o pipefail && \
-    mkdir -p '/output/run' '/output/var/lib' && \
+SHELL [ "/bin/bash", "-eufo", "pipefail", "-c" ]
+RUN mkdir -p '/output/run' '/output/var/lib' && \
     for package in alpine-release iputils-ping musl libcap2; do \
         apk --repositories-file /dev/null info -L "${package}" | sed '1d; /^$/d' >>'/workdir/runtime-files' || exit 1; \
     done && \
