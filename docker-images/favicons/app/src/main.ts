@@ -46,16 +46,14 @@ const appType = (() => {
 })();
 
 type UrlsConfig = {
-    apps: {
-        type: string,
-        favicons: {
-            default?: string;
-        },
-        urls: {
-            env?: 'dev' | 'prod',
-            path: string,
-            target: string,
-        }[],
+    type: string,
+    favicons: {
+        default?: string;
+    },
+    urls: {
+        env?: 'dev' | 'prod',
+        path: string,
+        target: string,
     }[],
 }
 
@@ -63,18 +61,17 @@ const urlsConfig = JSON.parse(fs.readFileSync('urls.json', 'utf8')) as UrlsConfi
 const fileCache = new Map<string, Buffer>();
 
 function upstreamUrl(imagePath: string): string {
-    const app = urlsConfig.apps.find((app) => app.type == appType);
-    if (!app) {
+    if (urlsConfig.type != appType) {
         throw new Error(`No favicon configuration for app type ${appType}`);
     }
-    const faviconPath = app.favicons.default || imagePath;
+    const faviconPath = urlsConfig.favicons.default || imagePath;
 
     if (faviconPath.startsWith('@')) {
         return faviconPath;
     }
 
     const upstreamUrl =
-        app?.urls
+        urlsConfig.urls
         .filter((el) => !el.env || el.env == envMode) // Filter URLs for current ENV mode
         .filter((el) => el.path === faviconPath || (el.path.endsWith('/') && faviconPath.startsWith(el.path))) // Filter upstream based on the path
         .toSorted((a, b) => a.path.length - b.path.length) // Prefer the most-specific matching route over a catch-all route
