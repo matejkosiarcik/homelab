@@ -5,7 +5,9 @@
 ## Docs
 
 - Docs: <https://tailscale.com/docs>
-    - Docker configuration: <https://tailscale.com/kb/1282/docker>
+    - <!-- textlint-disable -->
+      Docker configuration: <https://tailscale.com/kb/1282/docker>
+      <!-- textlint-enable -->
     - Subnet routers: <https://tailscale.com/kb/1019/subnets>
     - Exit nodes: <https://tailscale.com/kb/1103/exit-nodes>
     - Userspace routing: <https://tailscale.com/docs/reference/kernel-vs-userspace-routers>
