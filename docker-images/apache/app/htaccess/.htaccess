@@ -111,15 +111,15 @@ RewriteCond %{REQUEST_FILENAME} -d
 RewriteCond %{REQUEST_FILENAME}/index.html -f
 RewriteRule ^ "%{REQUEST_URI}/index.html" [L]
 
-# Specific redirect for PiHole: "/" -> "/admin"
+# Specific redirect for PiHole: "/" -> "/admin/login"
 RewriteCond %{ENV:HOMELAB_APP_TYPE} ^(?:pihole|pihole\-blackhole)$ [NC]
 RewriteCond %{ENV:_REDIRECT_STATUS_SAFE_GET} true [NC]
 RewriteCond %{REQUEST_URI} ^/?$ [NC]
-RewriteRule ^ /admin [L,R=302]
+RewriteRule ^ /admin/login [L,R=302]
 RewriteCond %{ENV:HOMELAB_APP_TYPE} ^(?:pihole|pihole\-blackhole)$ [NC]
 RewriteCond %{ENV:_REDIRECT_STATUS_SAFE_GET} !true [NC]
 RewriteCond %{REQUEST_URI} ^/?$ [NC]
-RewriteRule ^ /admin [L,R=307]
+RewriteRule ^ /admin/login [L,R=307]
 
 # Specific redirect for Certbot: "/" -> "/files"
 RewriteCond %{ENV:HOMELAB_APP_TYPE} ^certbot$ [NC]
