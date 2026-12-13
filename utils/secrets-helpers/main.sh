@@ -2006,10 +2006,11 @@ tailscale)
     app_prometheus_password="$(load_secret ".${app_full_name_key}.app.prometheus_user" dev=default)"
 
     auth_key_dev="$(load_secret ".${app_full_name_key}.app.auth_key_dev" dev=real)"
-    auth_key_prod="$(load_secret ".${app_full_name_key}.app.auth_key" dev=value="${auth_key_dev}")"
+    auth_key="$(load_secret ".${app_full_name_key}.app.auth_key" dev=value="${auth_key_dev}")"
 
     # App #
-    printf '%s' "${auth_key_prod}" >"${initial_output}/auth-key.txt"
+    printf '%s' "${auth_key}" >"${initial_output}/auth-key.txt"
+    printf 'auth-key,%s\n' "${auth_key}" >>"${initial_output}/.secrets.csv"
 
     # Apache #
     write_default_proxy_users "${app_full_name_key}"
