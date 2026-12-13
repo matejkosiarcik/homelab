@@ -303,7 +303,7 @@ export const apps = {
     tailscale: {
         title: 'Tailscale',
         instances: [
-            { url: 'https://tailscale.matejhome.com', title: 'Odroid H4 Ultra' },
+            { url: 'https://tailscale.matejhome.com', title: 'Main' },
         ],
     },
     tvheadend: {
