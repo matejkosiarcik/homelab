@@ -243,7 +243,7 @@ RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_g
 FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS unbound_build
 USER root
 WORKDIR /workdir
-RUN apk add --no-cache --no-progress build-base ca-certificates curl expat-dev expat-static file binutils libcap-utils libevent-dev libevent-static linux-headers openssl-dev openssl-libs-static
+RUN apk add --no-cache --no-progress build-base ca-certificates curl expat-dev expat-static file binutils libevent-dev libevent-static linux-headers openssl-dev openssl-libs-static
 COPY --from=unbound_gitman /output/unbound-version.txt /workdir/
 RUN unbound_version="$(cat '/workdir/unbound-version.txt')" && \
     curl --fail --silent --show-error --location --retry 5 --retry-connrefused --retry-max-time 60 \
@@ -273,10 +273,6 @@ COPY ./docker-images/.shared/build-utils/validate-executable.sh /workdir/
 RUN sh '/workdir/validate-executable.sh' '/output/unbound' && \
     sh '/workdir/validate-executable.sh' '/output/unbound-checkconf' && \
     sh '/workdir/validate-executable.sh' '/output/unbound-control'
-ARG CONFIG=default
-RUN if [ "${CONFIG}" != 'blackhole' ]; then \
-        setcap 'cap_net_bind_service=+ep' '/output/unbound'; \
-    fi
 
 ### Prefinal ###
 
@@ -336,6 +332,6 @@ LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.vendor="Matej Kosiarcik" \
     org.opencontainers.image.version="1.0.0"
 USER homelab:homelab
-HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "/bin/busybox", "sh", "-c", "unbound-control -q -c '/homelab/unbound.conf' status && exec healthcheck --endpoint '{url: \"tcp://${HOMELAB_APP_EXTERNAL_IP}:53\"}' --endpoint '{url: \"udpl://:53\"}'" ]
+HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "/bin/busybox", "sh", "-c", "unbound-control -q -c '/homelab/unbound.conf' status && exec healthcheck --endpoint '{url: \"tcp://127.0.0.1:53\"}' --endpoint '{url: \"udpl://:53\"}'" ]
 ENTRYPOINT [ "/homelab/entrypoint" ]
 CMD []
