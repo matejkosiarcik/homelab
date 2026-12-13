@@ -47,7 +47,7 @@ test.describe(app.title, () => {
             createTcpTests(instance.url, [53, 80, 443]);
             createFaviconTests(instance.url);
             createDockerSockguardTests(instance.url, [{ username: 'prometheus' }]);
-            createHttpsRootRedirectTest(instance.url, '/admin');
+            createHttpsRootRedirectTest(instance.url, '/admin/login');
 
             test('DNS: example.com lookup', async () => {
                 const instanceIp = await (async () => {
