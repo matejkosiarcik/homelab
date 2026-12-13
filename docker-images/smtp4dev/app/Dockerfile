@@ -145,7 +145,7 @@ LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.title="${HOMELAB_APP_SHORTNAME}" \
     org.opencontainers.image.vendor="Matej Kosiarcik" \
     org.opencontainers.image.version="1.0.0"
-USER homelab
+USER homelab:homelab
 HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{url: 'http://localhost:5000', basicAuthUsername: '${ServerOptions__Users__1__Username}', basicAuthPassword: '${ServerOptions__Users__1__Password}'}", "--endpoint", "{url: 'tcp://localhost:${ServerOptions__Port:-25}'}" ]
 ENTRYPOINT [ "/homelab/entrypoint" ]
 CMD []
