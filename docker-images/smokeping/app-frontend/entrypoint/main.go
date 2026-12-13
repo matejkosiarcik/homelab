@@ -58,19 +58,19 @@ func run() error {
 	}
 
 	// log INFO 'Waiting for SmokePing backend'
-	// if ! timeout 90s sh -c '
+	// if ! timeout 30s sh -c '
 	//     until find "/homelab/data" -type f -name "*.rrd" | grep -q .; do
 	//         sleep 1
 	//     done
 	// '; then
-	//     log ERROR 'SmokePing backend did not become available within 90 seconds'
+	//     log ERROR 'SmokePing backend did not become available within 30 seconds'
 	//     exit 1
 	// fi
 	logging.Info("Waiting for SmokePing backend")
-	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	if err := wait.Until(ctx, time.Second, checkRRDFile); err != nil {
-		return fmt.Errorf("SmokePing backend did not become available within 90 seconds")
+		return fmt.Errorf("SmokePing backend did not become available within 30 seconds")
 	}
 
 	// log INFO 'SmokePing backend is available'

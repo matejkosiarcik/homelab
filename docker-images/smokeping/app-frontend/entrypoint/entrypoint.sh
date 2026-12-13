@@ -35,12 +35,12 @@ mkdir -m 0700 '/homelab/tmpfs/dynamic'
 
 # Wait for backend
 log INFO 'Waiting for SmokePing backend'
-if ! timeout 90s sh -c '
+if ! timeout 30s sh -c '
     until find "/homelab/data" -type f -name "*.rrd" | grep -q .; do
         sleep 1
     done
 '; then
-    log ERROR 'SmokePing backend did not become available within 90 seconds'
+    log ERROR 'SmokePing backend did not become available within 30 seconds'
     exit 1
 fi
 log INFO 'SmokePing backend is available'

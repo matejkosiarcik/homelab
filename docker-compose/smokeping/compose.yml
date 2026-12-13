@@ -35,9 +35,6 @@ services:
     build:
       dockerfile: ./docker-images/smokeping/app-frontend/Dockerfile
     container_name: ${DOCKER_COMPOSE_APP_SHORTNAME}-app-frontend
-    dns: # Blackhole DNS servers
-      - 10.1.12.7
-      - 10.1.10.7
     image: ${DOCKER_COMPOSE_APP_SHORTNAME}-app-frontend:latest
     tmpfs:
       - /homelab/cache:rw,async,noatime,nodiratime,nodev,noexec,nosuid,mode=1700,uid=${DOCKER_COMPOSE_UID},gid=${DOCKER_COMPOSE_GID}
