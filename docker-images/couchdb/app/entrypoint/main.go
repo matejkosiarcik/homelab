@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"strings"
 
 	"homelab/entrypointutils/envsubst"
 	"homelab/entrypointutils/files"
@@ -20,21 +19,14 @@ func run() error {
 		return err
 	}
 
-	// HMAC_KEY_BASE64="$(printf '%s' "${HMAC_KEY}" | base64)"
+	// HMAC_KEY_BASE64="$(printf '%s' "${HMAC_KEY}" | base64 -w 0)"
 	// export HMAC_KEY_BASE64
 	key, ok := os.LookupEnv("HMAC_KEY")
 	if !ok {
 		return fmt.Errorf("HMAC_KEY unset")
 	}
 	encoded := base64.StdEncoding.EncodeToString([]byte(key))
-	var wrapped strings.Builder
-	for len(encoded) > 76 {
-		wrapped.WriteString(encoded[:76])
-		wrapped.WriteByte('\n')
-		encoded = encoded[76:]
-	}
-	wrapped.WriteString(encoded)
-	if err := os.Setenv("HMAC_KEY_BASE64", wrapped.String()); err != nil {
+	if err := os.Setenv("HMAC_KEY_BASE64", encoded); err != nil {
 		return err
 	}
 
