@@ -3,8 +3,10 @@ package main
 import (
 	"context"
 	"fmt"
+	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/netip"
 	"os"
 	"path/filepath"
 	"strings"
@@ -63,4 +65,33 @@ func TestCheckHTTPLogsRedirectTarget(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestLoopbackSubdomainHosts(t *testing.T) {
+	for _, host := range []string{"localhost", "bentopdf.localhost", "App.Localhost."} {
+		if err := validateNetworkHost(host); err != nil {
+			t.Errorf("validateNetworkHost(%q) error = %v", host, err)
+		}
+	}
+	for _, host := range []string{"localhost.example.com", ".localhost", "bad_label.localhost", "-app.localhost"} {
+		if err := validateNetworkHost(host); err == nil {
+			t.Errorf("validateNetworkHost(%q) unexpectedly succeeded", host)
+		}
+	}
+
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {}))
+	defer server.Close()
+	_, port, err := net.SplitHostPort(server.Listener.Addr().String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	lookup := func(context.Context, string, string) ([]netip.Addr, error) {
+		t.Fatal("loopback names must not be resolved through DNS")
+		return nil, nil
+	}
+	connection, err := dialAllowedContextWithResolver(context.Background(), "tcp", net.JoinHostPort("bentopdf.localhost", port), lookup)
+	if err != nil {
+		t.Fatalf("dialing bentopdf.localhost: %v", err)
+	}
+	connection.Close()
 }

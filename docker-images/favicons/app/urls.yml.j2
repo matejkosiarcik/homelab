@@ -1,6 +1,3 @@
-apps:
-{%- for app in apps %}
-  - type: {{ app.app_type }}
-    favicons: {{ app.favicons }}
-    urls:  {{ app.proxy_urls }}
-{%- endfor %}
+type: {{ app_type | tojson }}
+favicons: {{ favicons | tojson }}
+urls: {{ proxy_urls | tojson }}

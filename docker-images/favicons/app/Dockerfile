@@ -298,38 +298,34 @@ RUN apk add --no-cache tzdata && \
 
 ### App config ###
 
-FROM python:3.15.3-slim@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d AS homelab_repository_current_config
-USER root
-WORKDIR /workdir
-COPY ./docker-images/.shared/build-utils/prepare-monitoring-inputs.py /workdir/
-RUN --mount=type=bind,source=./sites/home/servers/,target=/workdir/input/sites/home/servers,readonly \
-    --mount=type=bind,source=./docker-compose/,target=/workdir/input/docker-compose,readonly \
-    python3 '/workdir/prepare-monitoring-inputs.py' --input '/workdir/input' --output '/output'
-
 FROM yq AS urls_config_1
 USER root
 WORKDIR /workdir
-ARG HOMELAB_APP_TYPE \
-    HOMELAB_ENV=dev
-COPY ./docker-images/.shared/build-utils/parse-app-entry-utils.sh ./docker-images/favicons/app/parse-app-entry.sh /workdir/
-COPY --from=homelab_repository_current_config /output/sites/home/servers/ /workdir/sites/home/servers/
-COPY --from=homelab_repository_current_config /output/docker-compose/ /workdir/docker-compose/
+ARG HOMELAB_APP_TYPE=".template" \
+    HOMELAB_ENV="dev"
+COPY ./docker-compose/${HOMELAB_APP_TYPE}/config.yml /workdir/
 # hadolint ignore=SC2016
-RUN printf 'apps:\n' >'/workdir/app-entries.yml' && \
-    find '/workdir/sites/home/servers' -path '/workdir/sites/home/servers/*/docker-apps/*' -mindepth 3 -maxdepth 3 -type d -not -name '.*' -print0 | xargs -0 -I% sh '/workdir/parse-app-entry.sh' % '/workdir/app-entries.yml' && \
-    yq --in-place --yaml-output '.apps |= (sort_by(.app_type) | unique_by(.app_type))' '/workdir/app-entries.yml' && \
-    yq --in-place --yaml-output --arg homelab_app_type "${HOMELAB_APP_TYPE}" '.apps |= map(select(.app_type == $homelab_app_type))' '/workdir/app-entries.yml' && \
-    yq --in-place --yaml-output --arg homelab_env "${HOMELAB_ENV}" '.apps |= map(if (.proxy_urls | type) == "array" then .proxy_urls |= map(select(.env == null or .env == $homelab_env) | del(.env)) else . end)' '/workdir/app-entries.yml' && \
-    yq '.' '/workdir/app-entries.yml' >'/workdir/apps.json' && \
+RUN yq --arg app_type "${HOMELAB_APP_TYPE}" --arg homelab_env "${HOMELAB_ENV}" '\
+        def default_object: if . == null or . == "" or . == "undefined" then {} else . end; \
+        (.apache."upstream-url" | default_object) as $urls | \
+        (.favicons | default_object) as $favicons | \
+        if (($favicons.default // "") | . != "" and (test("^(@[^/]+|/.*|https?://[^/]+/.*)$") | not)) then \
+            error("favicons.default must be @<icon>, /<path> or http(s)://<host>/<path>") \
+        else . end | \
+        {app_type: $app_type, favicons: $favicons, \
+            proxy_urls: (if ($urls | type) == "array" then \
+                $urls | map(select(.env == null or .env == $homelab_env) | del(.env)) \
+            else $urls end)} \
+    ' '/workdir/config.yml' >'/workdir/app.json' && \
     mkdir -p '/output' && \
-    cp -a '/workdir/apps.json' '/output/apps.json'
+    cp -a '/workdir/app.json' '/output/app.json'
 
 FROM jinja AS urls_config_2
 USER root
 WORKDIR /workdir
-COPY --from=urls_config_1 /output/apps.json /workdir/
+COPY --from=urls_config_1 /output/app.json /workdir/
 COPY ./docker-images/favicons/app/urls.yml.j2 /workdir/
-RUN jinja2 --strict --filter custom_filters './urls.yml.j2' './apps.json' --format json -o './urls.yml' && \
+RUN jinja2 --strict --filter custom_filters './urls.yml.j2' './app.json' --format json -o './urls.yml' && \
     if grep --quiet --fixed-strings 'ERROR:' './urls.yml' >'/dev/null' 2>&1; then \
         printf 'URLs config is not valid:\n' >&2 && \
         cat './urls.yml' >&2 && \

@@ -254,8 +254,26 @@ func isSingleLabel(host string) bool {
 	return true
 }
 
+func isValidDNSName(name string) bool {
+	if len(name) > 253 {
+		return false
+	}
+	for _, label := range strings.Split(name, ".") {
+		if !isSingleLabel(label) {
+			return false
+		}
+	}
+	return true
+}
+
+// Names under .localhost always resolve to loopback (RFC 6761)
+func isLoopbackName(host string) bool {
+	name := strings.ToLower(strings.TrimSuffix(host, "."))
+	return name == "localhost" || (strings.HasSuffix(name, ".localhost") && isValidDNSName(name))
+}
+
 func validateNetworkHost(host string) error {
-	if strings.EqualFold(host, "localhost") {
+	if isLoopbackName(host) {
 		return nil
 	}
 	if address, err := netip.ParseAddr(host); err == nil {
@@ -320,11 +338,11 @@ func dialAllowedContextWithResolver(ctx context.Context, network, address string
 		return nil, err
 	}
 	dialer := &net.Dialer{}
-	if !isSingleLabel(host) || isIPLiteral(host) {
+	if (!isSingleLabel(host) && !isLoopbackName(host)) || isIPLiteral(host) {
 		return dialer.DialContext(ctx, network, address)
 	}
 	var addresses []netip.Addr
-	if strings.EqualFold(host, "localhost") {
+	if isLoopbackName(host) {
 		addresses = []netip.Addr{netip.MustParseAddr("127.0.0.1"), netip.IPv6Loopback()}
 	} else {
 		addresses, err = resolveLocalHost(ctx, host, lookup)
@@ -808,7 +826,7 @@ func checkHTTP(ctx context.Context, args healthcheckArgs) error {
 		}
 		if args.NoRedirect {
 			host := request.URL.Hostname()
-			if isSingleLabel(host) && !isIPLiteral(host) && !strings.EqualFold(host, "localhost") {
+			if isSingleLabel(host) && !isIPLiteral(host) && !isLoopbackName(host) {
 				if _, err := resolveLocalHost(request.Context(), host, net.DefaultResolver.LookupNetIP); err != nil {
 					return err
 				}

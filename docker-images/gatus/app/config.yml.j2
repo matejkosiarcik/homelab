@@ -50,7 +50,7 @@ alerting:
 #}
 
 {%- macro conditions_http_401(item) -%}
-  {%- if item.authentication is defined %}
+  {%- if item.authentication is defined or (item.gatus is defined and item.gatus.authentication is defined) %}
     conditions:
       - "[CONNECTED] == true"
       - "[STATUS] == any(401,403)"
@@ -58,7 +58,7 @@ alerting:
 {%- endmacro -%}
 
 {%- macro conditions_https_401(item) -%}
-  {%- if item.authentication is defined %}
+  {%- if item.authentication is defined or (item.gatus is defined and item.gatus.authentication is defined) %}
     conditions:
       - "[CONNECTED] == true"
       - "[STATUS] == any(401,403)"
@@ -271,7 +271,7 @@ endpoints:
       - "{{ condition }}"
       {%- endfor -%}
     {% else %}
-    {{- conditions_https_401(item) -}}
+    {{- conditions_http_401(item) -}}
     {% endif %}
     {{- is_enabled(item) }}
 
