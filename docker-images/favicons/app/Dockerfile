@@ -308,7 +308,11 @@ COPY ./docker-compose/${HOMELAB_APP_TYPE}/config.yml /workdir/
 RUN yq --arg app_type "${HOMELAB_APP_TYPE}" --arg homelab_env "${HOMELAB_ENV}" '\
         def default_object: if . == null or . == "" or . == "undefined" then {} else . end; \
         (.apache."upstream-url" | default_object) as $urls | \
-        {app_type: $app_type, favicons: (.favicons | default_object), \
+        (.favicons | default_object) as $favicons | \
+        if (($favicons.default // "") | . != "" and (test("^(@[^/]+|/.*|https?://[^/]+/.*)$") | not)) then \
+            error("favicons.default must be @<icon>, /<path> or http(s)://<host>/<path>") \
+        else . end | \
+        {app_type: $app_type, favicons: $favicons, \
             proxy_urls: (if ($urls | type) == "array" then \
                 $urls | map(select(.env == null or .env == $homelab_env) | del(.env)) \
             else $urls end)} \

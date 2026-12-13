@@ -70,6 +70,11 @@ function upstreamUrl(imagePath: string): string {
         return faviconPath;
     }
 
+    // Full URL bypasses Apache upstream routes, e.g. to fetch directly from the app container
+    if (/^https?:\/\//.test(faviconPath)) {
+        return faviconPath;
+    }
+
     const upstreamUrl =
         urlsConfig.urls
         .filter((el) => !el.env || el.env == envMode) // Filter URLs for current ENV mode
