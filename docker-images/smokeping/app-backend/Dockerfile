@@ -212,6 +212,7 @@ RUN version="$(cat '/workdir/smokeping-version.txt')" && \
     rm '/workdir/smokeping.tar.gz'
 WORKDIR /workdir/smokeping
 # Backport modern RRDtool escaping from https://github.com/oetiker/SmokePing/pull/494
+# hadolint ignore=SC2016
 RUN './configure' --prefix='/usr/share/smokeping' --bindir='/usr/sbin' --sysconfdir='/etc/smokeping' && \
     make -C lib install DESTDIR='/output' && \
     make -C bin install DESTDIR='/output' && \
