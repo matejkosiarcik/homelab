@@ -3,7 +3,7 @@ import { expect, test } from '#/playwright/test.ts';
 import { apps } from '#/utils/apps.ts';
 import { axios } from '#/utils/axios.ts';
 import { createApiRootTest, createDockerSockguardTests, createFaviconTests, createHttpToHttpsRedirectTests, createProxyTests, createTcpTests } from '#/utils/tests.ts';
-import { delay, getEnv, waitForHidden } from '#/utils/utils.ts';
+import { getEnv, waitForHidden } from '#/utils/utils.ts';
 
 const app = apps.ntfy;
 const uiLock = 'ntfy-ui';
@@ -53,7 +53,6 @@ test.describe(app.title, () => {
             for (const user of validUsers) {
                 test(`UI: Successful login - User ${user.username}`, { lock: uiLock }, async ({ page }) => {
                     await test.step('Open login', async () => {
-                        await delay(2500); // Must delay tests a bit
                         await page.goto(instance.url);
                         await waitForHidden(page.locator('#splash'));
                         await page.getByRole('button', { name: 'Subscribe to topic', exact: true }).click({ noWaitAfter: true });
@@ -82,7 +81,6 @@ test.describe(app.title, () => {
                         .filter({ hasText: notification });
 
                     await test.step('Open subscription', async () => {
-                        await delay(2500); // Must delay tests a bit
                         await page.goto(instance.url);
                         await waitForHidden(page.locator('#splash'));
                         await page.getByRole('button', { name: 'Subscribe to topic', exact: true }).click({ noWaitAfter: true });
@@ -136,7 +134,6 @@ test.describe(app.title, () => {
             for (const user of invalidViewerUsers) {
                 test(`UI: Unsuccessful login - ${user.random ? 'Random user' : `User ${user.username}`}`, { lock: uiLock }, async ({ page }) => {
                     const originalUrl = await test.step('Open login', async () => {
-                        await delay(2500); // Must delay tests a bit
                         await page.goto(instance.url);
                         await waitForHidden(page.locator('#splash'));
                         const loginUrl = page.url();
@@ -172,7 +169,6 @@ test.describe(app.title, () => {
             ];
             for (const user of invalidPublisherUsers2) {
                 test(`API: Unsuccessful send notification - ${user.random ? 'Random user' : `User ${user.username}`}`, async () => {
-                    await delay(2500); // Must delay tests a bit
                     await test.step('Request server', async () => {
                         const response = await axios.request({
                             auth: {
