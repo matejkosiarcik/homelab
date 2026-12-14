@@ -389,10 +389,7 @@ def run_with_spinner(
         while not done.is_set():
             elapsed = time.time() - start_time
             elapsed_mins, elapsed_secs = divmod(int(elapsed), 60)
-            last_output_line = (
-                f"{spinner_chars[math.floor(spinner_index)]} {description_progress} {os.environ.get('DOCKER_COMPOSE_APP_SHORTNAME')} {elapsed_mins:02d}:{elapsed_secs:02d}"
-                f" ({start_timestamp} …) "
-            )
+            last_output_line = f"{spinner_chars[math.floor(spinner_index)]} {description_progress} {os.environ.get('DOCKER_COMPOSE_APP_SHORTNAME')} {elapsed_mins:02d}:{elapsed_secs:02d} ({start_timestamp} …) "
             if global_exit:
                 break
             if not print_output:
@@ -413,8 +410,7 @@ def run_with_spinner(
         status_marker = ascii_chars.checkmark if last_exit_code == 0 and not global_exit else ascii_chars.cross
         print(f"\r{' ' * len(last_output_line)}", end="", flush=True)
         print(
-            f"\r{status_marker} {description_done} {os.environ.get('DOCKER_COMPOSE_APP_SHORTNAME')} {total_elapsed_mins:02d}:{total_elapsed_secs:02d}"
-            f" ({start_timestamp} … {format_utc_timestamp(end_time)})",
+            f"\r{status_marker} {description_done} {os.environ.get('DOCKER_COMPOSE_APP_SHORTNAME')} {total_elapsed_mins:02d}:{total_elapsed_secs:02d} ({start_timestamp} … {format_utc_timestamp(end_time)})",
             file=sys.stderr,
         )
         write_log_file_footer(command_log_file)
