@@ -68,22 +68,23 @@ const config: PlaywrightTestConfig = {
     timeout: 2 * 60_000,
     workers: Math.ceil(os.cpus().length * 0.5),
     use: {
+        actionTimeout: 2500,
         baseURL: 'https://example.com',
-        headless: true,
-        viewport: {
-            width: 1280,
-            height: 720,
+        contextOptions: {
+            ignoreHTTPSErrors: true,
+            strictSelectors: true,
         },
-        video: 'off',
+        headless: true,
+        ignoreHTTPSErrors: true,
+        locateOnlyVisible: true,
+        navigationTimeout: 20_000,
         screenshot: 'off',
         trace: 'off',
-        actionTimeout: 2500,
-        navigationTimeout: 20_000,
-        contextOptions: {
-            strictSelectors: true,
-            ignoreHTTPSErrors: true,
+        video: 'off',
+        viewport: {
+            height: 720,
+            width: 1280,
         },
-        ignoreHTTPSErrors: true,
     },
 };
 
