@@ -41,7 +41,21 @@
   ],
   "packageRules": [
     {
-      "description": "Keep LibreTranslate on Python 3.14",
+      "description": "Compile LibreTranslate requirements with Python 3.14 and refresh them separately, otherwise it fails because of incompatibility (note: checked on 2026-12-01, TODO: Remove the rule when compatibility is available upstream)",
+      "matchManagers": [
+        "pip-compile"
+      ],
+      "matchFileNames": [
+        "docker-images/libretranslate/app/requirements.in",
+        "docker-images/libretranslate/app/requirements.txt"
+      ],
+      "constraints": {
+        "python": "==3.14.*"
+      },
+      "additionalBranchPrefix": "{{#if (equals updateType 'lockFileMaintenance')}}libretranslate-{{/if}}"
+    },
+    {
+      "description": "Keep LibreTranslate Python version on 3.14, because of incompatibility with 3.15+ (note: checked on 2026-12-01, TODO: Remove the rule when compatibility is available upstream)",
       "matchManagers": [
         "pyenv"
       ],

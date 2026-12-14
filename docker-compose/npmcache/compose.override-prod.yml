@@ -26,3 +26,8 @@ services:
 
   favicons:
     <<: *common-service-options
+
+networks:
+  external-network:
+    driver_opts:
+      com.docker.network.host_ipv4: ${DOCKER_COMPOSE_NETWORK_IP}
