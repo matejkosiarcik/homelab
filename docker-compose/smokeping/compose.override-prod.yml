@@ -1,0 +1,30 @@
+x-definitions:
+  common-service-options: &common-service-options
+    restart: unless-stopped
+
+services:
+  app-backend:
+    <<: *common-service-options
+
+  app-frontend:
+    <<: *common-service-options
+
+  certificator:
+    <<: *common-service-options
+
+  apache:
+    <<: *common-service-options
+    ports:
+      - ${DOCKER_COMPOSE_NETWORK_IP}:80:80
+      - ${DOCKER_COMPOSE_NETWORK_IP}:443:443
+
+  apache-prometheus-exporter:
+    <<: *common-service-options
+
+  favicons:
+    <<: *common-service-options
+
+networks:
+  external-network:
+    driver_opts:
+      com.docker.network.host_ipv4: ${DOCKER_COMPOSE_NETWORK_IP}

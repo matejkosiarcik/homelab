@@ -1,0 +1,98 @@
+*** Targets ***
+
+probe = FPing
+menu = Top
+title = SmokePing
+remark = Network latency and packet loss
+
++ Local
+menu = Local network
+title = Local network
+
+++ Loopback
+menu = Loopback
+title = Local probe baseline
+host = 127.0.0.1
+
+++ Gateway
+menu = Homelab Router
+title = Homelab Router
+host = router.matejhome.com
+
+++ IspRouter
+menu = ISP Router
+title = ISP Router
+host = isp-router.matejhome.com
+
+++ WifiAp
+menu = WiFi AP
+title = WiFi AP
+host = wifi-ap.matejhome.com
+
+++ SwitchServerCloset
+menu = Switch Server Closet
+title = Switch Server Closet
+host = unifi-switch-server-closet.matejhome.com
+
+++ SwitchMatejDesk
+menu = Switch Matej Desk
+title = Switch Matej Desk
+host = unifi-switch-matej-desk.matejhome.com
+
+++ SwitchMonikaDesk
+menu = Switch Monika Desk
+title = Switch Monika Desk
+host = unifi-switch-monika-desk.matejhome.com
+
+++ SwitchTvCloset
+menu = Switch TV Closet
+title = Switch TV Closet
+host = unifi-switch-tv-closet.matejhome.com
+
++ Servers
+menu = Servers
+title = Homelab servers
+
+++ OdroidH3
+menu = Odroid H3
+title = Odroid H3
+host = server-odroid-h3.matejhome.com
+
+++ OdroidH4Ultra
+menu = Odroid H4 Ultra
+title = Odroid H4 Ultra
+host = server-odroid-h4-ultra.matejhome.com
+
+++ RaspberryPi4B2G
+menu = Raspberry Pi 4B 2G
+title = Raspberry Pi 4B 2G
+host = server-raspberry-pi-4b-2g.matejhome.com
+
+++ RaspberryPi4B4G
+menu = Raspberry Pi 4B 4G
+title = Raspberry Pi 4B 4G
+host = server-raspberry-pi-4b-4g.matejhome.com
+
++ Internet
+menu = Internet
+title = Internet connectivity
+
+++ Cloudflare
+menu = Cloudflare
+title = Cloudflare DNS 1.1.1.1
+host = 1.1.1.1
+
+++ Google
+menu = Google
+title = Google DNS 8.8.8.8
+host = 8.8.8.8
+
+++ GoogleAlt
+menu = Google Alt
+title = Google DNS 8.8.4.4
+host = 8.8.4.4
+
+++ Quad9
+menu = Quad9
+title = Quad9 DNS 9.9.9.9
+host = 9.9.9.9

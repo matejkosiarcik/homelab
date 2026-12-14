@@ -1,0 +1,79 @@
+x-definitions: {}
+
+name: ${DOCKER_COMPOSE_APP_SHORTNAME}
+
+services:
+  app-backend:
+    extends:
+      file: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-compose/.shared/compose.yml
+      service: template
+    # Override:
+    build:
+      dockerfile: ./docker-images/smokeping/app-backend/Dockerfile
+    container_name: ${DOCKER_COMPOSE_APP_SHORTNAME}-app-backend
+    dns: # Use internal DNS to resolve local domains
+      - 10.1.12.6
+      - 10.1.10.6
+    image: ${DOCKER_COMPOSE_APP_SHORTNAME}-app-backend:latest
+    networks: # External network necessary for ICMP probes outside the container
+      - external-network
+      - internal-network
+    sysctls: # Allow pings without NET_RAW capability
+      net.ipv4.ping_group_range: "${DOCKER_COMPOSE_GID} ${DOCKER_COMPOSE_GID}"
+    tmpfs:
+      - /homelab/cache:rw,async,noatime,nodiratime,nodev,noexec,nosuid,mode=1700,uid=${DOCKER_COMPOSE_UID},gid=${DOCKER_COMPOSE_GID}
+      - /homelab/tmpfs:rw,async,noatime,nodiratime,nodev,noexec,nosuid,mode=1700,uid=${DOCKER_COMPOSE_UID},gid=${DOCKER_COMPOSE_GID}
+    volumes:
+      - ${DOCKER_COMPOSE_APP_PATH}/app-data/app/data:/homelab/data:rw
+      - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app-backend/healthcheck:/homelab/logs/healthcheck:rw
+
+  app-frontend:
+    extends:
+      file: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-compose/.shared/compose.yml
+      service: template
+    # Override:
+    build:
+      dockerfile: ./docker-images/smokeping/app-frontend/Dockerfile
+    container_name: ${DOCKER_COMPOSE_APP_SHORTNAME}-app-frontend
+    image: ${DOCKER_COMPOSE_APP_SHORTNAME}-app-frontend:latest
+    tmpfs:
+      - /homelab/cache:rw,async,noatime,nodiratime,nodev,noexec,nosuid,mode=1700,uid=${DOCKER_COMPOSE_UID},gid=${DOCKER_COMPOSE_GID}
+      - /homelab/tmpfs:rw,async,noatime,nodiratime,nodev,noexec,nosuid,mode=1700,uid=${DOCKER_COMPOSE_UID},gid=${DOCKER_COMPOSE_GID}
+    volumes:
+      - ${DOCKER_COMPOSE_APP_PATH}/app-data/app/data:/homelab/data:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app-frontend/healthcheck:/homelab/logs/healthcheck:rw
+
+  certificator:
+    extends:
+      file: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-compose/.shared/compose.yml
+      service: certificator
+
+  apache:
+    extends:
+      file: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-compose/.shared/compose.yml
+      service: apache
+    volumes:
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/users-admins.htpasswd:/homelab/users/users-admins.htpasswd:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/users-viewers.htpasswd:/homelab/users/users-viewers.htpasswd:ro
+
+  apache-prometheus-exporter:
+    extends:
+      file: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-compose/.shared/compose.yml
+      service: apache-prometheus-exporter
+
+  favicons:
+    extends:
+      file: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-compose/.shared/compose.yml
+      service: favicons
+
+networks:
+  default:
+    driver: none
+  external-network:
+    name: ${DOCKER_COMPOSE_APP_SHORTNAME}-external-network
+    driver: bridge
+    internal: false
+  internal-network:
+    name: ${DOCKER_COMPOSE_APP_SHORTNAME}-internal-network
+    driver: bridge
+    internal: true

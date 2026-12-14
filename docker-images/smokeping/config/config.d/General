@@ -1,0 +1,13 @@
+*** General ***
+
+owner = Homelab
+contact = root@localhost
+cgiurl = http://localhost:8080/smokeping/smokeping.cgi
+changeprocessnames = no
+
+imgcache = /homelab/cache
+imgurl = /smokeping/images
+datadir = /homelab/data
+dyndir = /homelab/tmpfs/dynamic
+piddir = /homelab/tmpfs
+smokemail = /etc/smokeping/smokemail
