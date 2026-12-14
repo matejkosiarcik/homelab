@@ -8,12 +8,16 @@ scrape_configs:
 
 {%- if endpoint.path == "/metrics" %}
   {%- set endpoint_name_suffix = "app" %}
+{%- elif app.app_type == "healthchecks" and (endpoint.path | regex_fullmatch("/projects/[^/]+/metrics")) %}
+  {%- set endpoint_name_suffix = "app" %}
 {%- elif app.app_type == "homeassistant" and endpoint.path == "/api/prometheus" %}
   {%- set endpoint_name_suffix = "app" %}
 {%- elif app.app_type == "minio" and endpoint.path == "/minio/v2/metrics/cluster" %}
   {%- set endpoint_name_suffix = "app" %}
 {%- elif endpoint.path == "/.apache/metrics" %}
   {%- set endpoint_name_suffix = "proxy" %}
+{%- elif endpoint.path == "/.nginx/metrics" %}
+  {%- set endpoint_name_suffix = "nginx" %}
 {%- elif endpoint.path.startswith("/") and endpoint.path.endswith("/metrics") and endpoint.path.count("/") >= 2 %}
   {#- This extracts the <name> from "/<name>/metrics" or "/<name>/api/metrics" #}
   {%- set endpoint_name_suffix = endpoint.path.split("/")[1] %}
@@ -26,6 +30,8 @@ scrape_configs:
 
 {%- if endpoint.path.startswith("/.apache/") %}
   {%- set endpoint_secret_prefix = "proxy_" %}
+  {%- elif endpoint.path == "/.nginx/metrics" %}
+  {%- set endpoint_secret_prefix = "nginx_" %}
 {%- elif endpoint.path.startswith("/docker-sockguard/") or endpoint.path.startswith("/redis/") or endpoint.path.startswith("/runwisp/") %}
   {%- set endpoint_secret_prefix = endpoint.path.split("/")[1] | replace("-", "_") | replace(" ", "_") ~ "_" %}
 {%- else %}
