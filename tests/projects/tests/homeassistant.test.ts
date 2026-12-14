@@ -67,8 +67,8 @@ test.describe(app.title, () => {
             }
 
             const invalidUsers = [
-                { username: () => 'homelab-test' },
-                { username: lazy(() => faker.string.alpha(10)), random: true },
+                { username: () => 'homelab-test', password: lazy(() => faker.string.alpha(10)) },
+                { username: lazy(() => faker.string.alpha(10)), password: lazy(() => faker.string.alpha(10)), random: true },
             ];
             for (const user of invalidUsers) {
                 test(`UI: Unsuccessful login - ${user.random ? 'Random user' : `User ${user.username()}`}`, async ({ page }) => {
@@ -82,7 +82,7 @@ test.describe(app.title, () => {
 
                     await test.step('Attempt login', async () => {
                         await page.locator('form input[name="username"]').fill(user.username());
-                        await page.locator('form input[name="password"]').fill(faker.string.alpha(10));
+                        await page.locator('form input[name="password"]').fill(user.password());
                         await page.getByRole('button', { name: 'Log in', exact: true }).click({ noWaitAfter: true });
                     });
 

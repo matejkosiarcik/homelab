@@ -144,8 +144,8 @@ test.describe(app.title, () => {
             }
 
             const invalidUsers = [
-                { username: () => 'homelab-test' },
-                { username: lazy(() => faker.string.alpha(10)), random: true },
+                { username: () => 'homelab-test', password: lazy(() => faker.string.alphanumeric(10)) },
+                { username: lazy(() => faker.string.alpha(10)), password: lazy(() => faker.string.alphanumeric(10)), random: true },
             ];
             for (const user of invalidUsers) {
                 test(`API: Unsuccessful API Get root - ${user.random ? 'Random user' : `User ${user.username()}`}`, async () => {
@@ -153,7 +153,7 @@ test.describe(app.title, () => {
                         const response = await axios.get(instance.url, {
                             auth: {
                                 username: user.username(),
-                                password: faker.string.alphanumeric(10),
+                                password: user.password(),
                             },
                         });
                         expect(response.status, 'Response status should be unsuccessful').toStrictEqual(401);
@@ -165,7 +165,7 @@ test.describe(app.title, () => {
                         const response = await axios.get(`${instance.url}/files/download/certificate.tar.xz`, {
                             auth: {
                                 username: user.username(),
-                                password: faker.string.alphanumeric(10),
+                                password: user.password(),
                             },
                         });
                         expect(response.status, 'Response status should be unsuccessful').toStrictEqual(401);
@@ -189,7 +189,7 @@ test.describe(app.title, () => {
                         const response = await axios.get(`${instance.url}/files/download/${faker.string.alpha(10)}`, {
                             auth: {
                                 username: user.username(),
-                                password: faker.string.alphanumeric(10),
+                                password: user.password(),
                             },
                         });
                         expect(response.status, 'Response status should be unsuccessful').toStrictEqual(401);

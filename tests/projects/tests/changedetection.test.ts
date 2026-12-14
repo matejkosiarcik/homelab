@@ -1,4 +1,5 @@
 import { faker } from '@faker-js/faker';
+import { lazy } from '#/utils/lazy.ts';
 import { expect, test } from '#/playwright/test.ts';
 import { apps } from '#/utils/apps.ts';
 import { createApiRootTest, createFaviconTests, createHttpToHttpsRedirectTests, createProxyTests, createTcpTests } from '#/utils/tests.ts';
@@ -46,16 +47,16 @@ test.describe(app.title, () => {
             }
 
             const invalidUsers = [
-                { username: 'admin' },
+                { username: () => 'admin', password: lazy(() => faker.string.alpha(10)) },
             ];
             for (const user of invalidUsers) {
-                test(`UI: Unsuccessful login with wrong password - User ${user.username}`, async ({ page }) => {
+                test(`UI: Unsuccessful login with wrong password - User ${user.username()}`, async ({ page }) => {
                     await test.step('Open login', async () => {
                         await page.goto(`${instance.url}/login`);
                     });
 
                     await test.step('Attempt login', async () => {
-                        await page.locator('form input[type="password"][name="password"]').fill(faker.string.alpha(10));
+                        await page.locator('form input[type="password"][name="password"]').fill(user.password());
                         await page.locator('form button[type="submit"]:has-text("Login")').click({ noWaitAfter: true, timeout: 5000 });
                     });
 

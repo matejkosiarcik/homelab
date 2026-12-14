@@ -1,4 +1,5 @@
 import { faker } from '@faker-js/faker';
+import { lazy } from '#/utils/lazy.ts';
 import { expect, test } from '#/playwright/test.ts';
 import { apps } from '#/utils/apps.ts';
 import { axios } from '#/utils/axios.ts';
@@ -144,16 +145,16 @@ test.describe(app.title, () => {
                 }
 
                 const invalidUsers = [
-                    { username: 'admin' },
+                    { username: () => 'admin', password: lazy(() => faker.string.alphanumeric(10)) },
                 ];
                 for (const user of invalidUsers) {
-                    test(`UI: Unsuccessful login with wrong password - User ${user.username}`, async ({ page }) => {
+                    test(`UI: Unsuccessful login with wrong password - User ${user.username()}`, async ({ page }) => {
                         await test.step('Open login', async () => {
                             await page.goto(runWispUrl);
                         });
 
                         await test.step('Login', async () => {
-                            await page.locator('input[name="password"]').fill(faker.string.alphanumeric(10));
+                            await page.locator('input[name="password"]').fill(user.password());
                             await expect(page.locator('#app-sidebar'), 'Sidebar should not be visible').not.toBeVisible();
                             await expect(page.locator('text="Invalid password. Please try again."'), 'Invalid password message should not be visible').not.toBeVisible();
                             await page.locator('button[type="submit"]').click({ noWaitAfter: true });

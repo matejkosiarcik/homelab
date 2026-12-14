@@ -75,8 +75,8 @@ test.describe(app.title, () => {
             }
 
             const invalidUsers = [
-                { username: () => 'homelab-test' },
-                { username: lazy(() => faker.string.alpha(10)), random: true },
+                { username: () => 'homelab-test', password: lazy(() => faker.string.alphanumeric(10)) },
+                { username: lazy(() => faker.string.alpha(10)), password: lazy(() => faker.string.alphanumeric(10)), random: true },
             ];
             for (const user of invalidUsers) {
                 test(`UI: Unsuccessful login - ${user.random ? 'Random user' : `User ${user.username()}`}`, async ({ page }) => {
@@ -91,7 +91,7 @@ test.describe(app.title, () => {
                         // For loop necessary to overcome flakiness
                         for (let i = 0; i < 2; i++) {
                             await page.locator('form#loginform input#username').fill(user.username());
-                            await page.locator('form#loginform input#password').fill(faker.string.alphanumeric(10));
+                            await page.locator('form#loginform input#password').fill(user.password());
                             await page.locator('form#loginform button[type="button"]:has-text("Login")').click({ noWaitAfter: true });
 
                             try {

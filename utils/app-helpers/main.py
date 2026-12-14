@@ -337,6 +337,15 @@ def get_docker_containers_are_running(config_json: str, main_config: MainConfig)
     return not missing_containers
 
 
+DEPLOY_STEP_LABELS = {
+    "build": ("Building", "Build"),
+    "stop": ("Stopping", "Stop"),
+    "start": ("Starting", "Start"),
+    "secrets": ("Secrets", "Secrets"),
+}
+DEPLOY_STEP_LABEL_WIDTH = max(len(label) for labels in DEPLOY_STEP_LABELS.values() for label in labels)
+
+
 # pylint: disable=too-many-locals
 def run_with_spinner(
     command: list[str],
@@ -346,13 +355,18 @@ def run_with_spinner(
     print_output: bool,
 ):
     start_time = time.time()
-    start_timestamp = format_utc_timestamp(start_time)
+    description_width = max(DEPLOY_STEP_LABEL_WIDTH, len(description_progress), len(description_done))
+    app_name = os.environ.get("DOCKER_COMPOSE_APP_SHORTNAME")
     done = threading.Event()
     global_exit = False
     last_output_line = ""
     last_exit_code: int | None = None
 
     write_log_file_header(command_log_file)
+
+    def format_status_line(marker: str, description: str, elapsed: float) -> str:
+        elapsed_mins, elapsed_secs = divmod(int(elapsed), 60)
+        return f"{marker} {description:<{description_width}}  {app_name}  {elapsed_mins:02d}:{elapsed_secs:02d}"
 
     def subprocess_main():
         nonlocal last_exit_code
@@ -384,12 +398,11 @@ def run_with_spinner(
         spinner_index = 0
 
         if print_output:
-            print(f"{ascii_chars.down_arrow} {description_progress} {os.environ.get('DOCKER_COMPOSE_APP_SHORTNAME')} 00:00 ({start_timestamp} …)")
+            print(format_status_line(ascii_chars.down_arrow, description_progress, 0))
 
         while not done.is_set():
             elapsed = time.time() - start_time
-            elapsed_mins, elapsed_secs = divmod(int(elapsed), 60)
-            last_output_line = f"{spinner_chars[math.floor(spinner_index)]} {description_progress} {os.environ.get('DOCKER_COMPOSE_APP_SHORTNAME')} {elapsed_mins:02d}:{elapsed_secs:02d} ({start_timestamp} …) "
+            last_output_line = format_status_line(spinner_chars[math.floor(spinner_index)], description_progress, elapsed)
             if global_exit:
                 break
             if not print_output:
@@ -405,14 +418,10 @@ def run_with_spinner(
     finally:
         done.set()
         end_time = time.time()
-        total_elapsed = end_time - start_time
-        total_elapsed_mins, total_elapsed_secs = divmod(int(total_elapsed), 60)
         status_marker = ascii_chars.checkmark if last_exit_code == 0 and not global_exit else ascii_chars.cross
+        completion_line = format_status_line(status_marker, description_done, end_time - start_time)
         print(f"\r{' ' * len(last_output_line)}", end="", flush=True)
-        print(
-            f"\r{status_marker} {description_done} {os.environ.get('DOCKER_COMPOSE_APP_SHORTNAME')} {total_elapsed_mins:02d}:{total_elapsed_secs:02d} ({start_timestamp} … {format_utc_timestamp(end_time)})",
-            file=sys.stderr,
-        )
+        print(f"\r{completion_line}", file=sys.stderr)
         write_log_file_footer(command_log_file)
 
         if last_exit_code != 0 and not global_exit:
@@ -433,7 +442,7 @@ def docker_build(main_config: MainConfig):
     os.environ["SOURCE_DATE_EPOCH"] = "0"
     commands = ["docker", "buildx", "bake", *main_config.docker_buildx_bake_args]
     docker_log_file = log_dir / "docker-build.log"
-    run_with_spinner(commands, "Building", "Build", docker_log_file, False)
+    run_with_spinner(commands, *DEPLOY_STEP_LABELS["build"], docker_log_file, False)
 
 
 def docker_debug_compose(main_config: MainConfig):
@@ -447,7 +456,7 @@ def docker_debug_compose(main_config: MainConfig):
 def docker_stop(main_config: MainConfig):
     commands = ["docker", "compose", *main_config.docker_compose_args, "down", *main_config.docker_compose_command_args]
     docker_log_file = log_dir / "docker-stop.log"
-    run_with_spinner(commands, "Stopping", "Stop", docker_log_file, False)
+    run_with_spinner(commands, *DEPLOY_STEP_LABELS["stop"], docker_log_file, False)
 
 
 def clear_app_runtime_logs():
@@ -499,7 +508,7 @@ def docker_start(main_config: MainConfig):
         *(["--detach", "--wait"] if main_config.env_mode == "prod" else []),
     ]
     docker_log_file = log_dir / "docker-start.log"
-    run_with_spinner(commands, "Starting", "Start", docker_log_file, main_config.env_mode == "dev")
+    run_with_spinner(commands, *DEPLOY_STEP_LABELS["start"], docker_log_file, main_config.env_mode == "dev")
 
 
 def create_secrets(main_config: MainConfig):
@@ -509,7 +518,7 @@ def create_secrets(main_config: MainConfig):
         f"{git_dir}/utils/secrets-helpers/main.sh",
         f"--{main_config.env_mode}",
     ]
-    run_with_spinner(commands, "Secrets", "Secrets", docker_log_file, False)
+    run_with_spinner(commands, *DEPLOY_STEP_LABELS["secrets"], docker_log_file, False)
 
 
 def run_main_command(command: str, main_config: MainConfig):
@@ -591,7 +600,6 @@ def main(argv):
         subparsers.add_parser(
             "deploy",
             help="Deploy app (build + stop + start)",
-            epilog="Steps show elapsed time and the start timestamp, with the end timestamp added on completion (ISO 8601 UTC).",
         ),
         subparsers.add_parser("restart", help="Restart app (stop + start)"),
         subparsers.add_parser("secrets", help="Create secrets for this app"),

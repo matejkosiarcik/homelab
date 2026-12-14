@@ -2,6 +2,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import actualbudgetApi from '@actual-app/api';
 import { faker } from '@faker-js/faker';
+import { lazy } from '#/utils/lazy.ts';
 import { expect, test } from '#/playwright/test.ts';
 import { apps } from '#/utils/apps.ts';
 import { createApiRootTest, createFaviconTests, createHttpToHttpsRedirectTests, createProxyTests, createTcpTests } from '#/utils/tests.ts';
@@ -47,17 +48,17 @@ test.describe(app.title, () => {
             }
 
             const invalidUsers = [
-                { username: 'admin' },
+                { username: () => 'admin', password: lazy(() => faker.string.alpha(10)) },
             ];
             for (const user of invalidUsers) {
-                test(`UI: Unsuccessful login with wrong password - User ${user.username}`, async ({ page }) => {
+                test(`UI: Unsuccessful login with wrong password - User ${user.username()}`, async ({ page }) => {
                     await test.step('Open login', async () => {
                         await page.goto(instance.url);
                         await page.waitForURL(`${instance.url}/login`);
                     });
 
                     await test.step('Attempt login', async () => {
-                        await page.locator('input[type="password"][placeholder="Password"]').fill(faker.string.alpha(10));
+                        await page.locator('input[type="password"][placeholder="Password"]').fill(user.password());
                         await page.locator('button[type="button"]:has-text("Sign in")').click({ noWaitAfter: true });
                     });
 

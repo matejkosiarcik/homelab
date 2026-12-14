@@ -54,15 +54,15 @@ test.describe(app.title, () => {
             });
 
             const invalidUsers = [
-                { username: () => 'homelab-test' },
-                { username: lazy(() => faker.string.alpha(10)), random: true },
+                { username: () => 'homelab-test', password: lazy(() => faker.string.alphanumeric(24)) },
+                { username: lazy(() => faker.string.alpha(10)), password: lazy(() => faker.string.alphanumeric(24)), random: true },
             ];
             for (const user of invalidUsers) {
                 test(`API: Unsuccessful requests with invalid auth - ${user.random ? 'Random user' : `User ${user.username()}`}`, async () => {
                     for (const endpoint of ['/', '/healthz', '/metrics']) {
                         await test.step.soft(`Request ${endpoint} with invalid credentials`, async () => {
                             const response = await axios.get(`${instance.url}${endpoint}`, {
-                                auth: { username: user.username(), password: faker.string.alphanumeric(24) },
+                                auth: { username: user.username(), password: user.password() },
                             });
                             expect(response.status, 'Invalid password should be rejected').toStrictEqual(401);
                         });
