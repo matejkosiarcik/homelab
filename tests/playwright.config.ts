@@ -54,6 +54,7 @@ const projects: Project[] = [
 
 // Final config
 const config: PlaywrightTestConfig = {
+    failOnFlakyTests: true,
     forbidOnly: false,
     fullyParallel: false,
     globalSetup: path.join('playwright', 'global-setup.ts'),
@@ -80,7 +81,7 @@ const config: PlaywrightTestConfig = {
         locateOnlyVisible: true,
         navigationTimeout: 20_000,
         screenshot: 'off',
-        trace: 'off',
+        trace: 'retain-on-first-failure',
         video: 'off',
         viewport: {
             height: 720,

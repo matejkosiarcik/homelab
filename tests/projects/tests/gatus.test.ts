@@ -54,11 +54,6 @@ test.describe(app.title, () => {
                     await test.step('Open application', async () => {
                         await page.setExtraHTTPHeaders({ Authorization: `Basic ${Buffer.from(`${user.username}:${getEnv(instance.url, `${user.username}_PASSWORD`)}`).toString('base64')}` });
                         await page.goto(instance.url);
-                        try {
-                            await expect(page.locator('.animate-spin'), 'Loading spinner should be visible').toBeVisible({ timeout: 4000 });
-                        } catch {
-                            // Ignore error
-                        }
                         await expect(page.locator('.animate-spin'), 'Loading spinner should not be visible').not.toBeVisible({ timeout: 20_000 });
                     });
 
