@@ -14,7 +14,7 @@ import (
 	"homelab/entrypointutils/volume"
 )
 
-func processTemplate(input, output string) error {
+func processTemplate(input, output string, decodedVariables map[string]bool) error {
 	data, err := os.ReadFile(input)
 	if err != nil {
 		if os.IsNotExist(err) {
@@ -22,13 +22,10 @@ func processTemplate(input, output string) error {
 		}
 		return err
 	}
-	variablePattern := regexp.MustCompile(`.*\$\{?([A-Za-z_][A-Za-z0-9_]*)`)
+	variablePattern := regexp.MustCompile(`\$\{?([A-Za-z_][A-Za-z0-9_]*)`)
 	variables := make(map[string]struct{})
-	for _, line := range strings.Split(string(data), "\n") {
-		match := variablePattern.FindStringSubmatch(line)
-		if len(match) > 1 {
-			variables[match[1]] = struct{}{}
-		}
+	for _, match := range variablePattern.FindAllStringSubmatch(string(data), -1) {
+		variables[match[1]] = struct{}{}
 	}
 	names := make([]string, 0, len(variables))
 	for name := range variables {
@@ -36,7 +33,7 @@ func processTemplate(input, output string) error {
 	}
 	sort.Strings(names)
 	for _, name := range names {
-		if !strings.HasSuffix(name, "_ENCRYPTED") {
+		if !strings.HasSuffix(name, "_ENCRYPTED") || decodedVariables[name] {
 			continue
 		}
 		decoded, err := base64.StdEncoding.DecodeString(os.Getenv(name))
@@ -46,6 +43,7 @@ func processTemplate(input, output string) error {
 		if err := os.Setenv(name, strings.TrimRight(string(decoded), "\n")); err != nil {
 			return err
 		}
+		decodedVariables[name] = true
 	}
 	return envsubst.RenderFile(input, output)
 }
@@ -59,10 +57,11 @@ func run() error {
 
 	// process_template '/homelab/web.yml' '/homelab/tmpfs/web.yml'
 	// process_template '/homelab/prometheus.yml' '/homelab/tmpfs/prometheus.yml'
-	if err := processTemplate("/homelab/web.yml", "/homelab/tmpfs/web.yml"); err != nil {
+	decodedVariables := make(map[string]bool)
+	if err := processTemplate("/homelab/web.yml", "/homelab/tmpfs/web.yml", decodedVariables); err != nil {
 		return err
 	}
-	if err := processTemplate("/homelab/prometheus.yml", "/homelab/tmpfs/prometheus.yml"); err != nil {
+	if err := processTemplate("/homelab/prometheus.yml", "/homelab/tmpfs/prometheus.yml", decodedVariables); err != nil {
 		return err
 	}
 
