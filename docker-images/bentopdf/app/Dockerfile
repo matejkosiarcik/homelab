@@ -100,7 +100,7 @@ COPY --from=gitman /output/python-vendor/ /workdir/python-vendor/
 ENV GITMAN_CACHE="/root/.gitcache" \
     PATH="/workdir/python-vendor/bin:${PATH}" \
     PYTHONPATH="/workdir/python-vendor"
-COPY ./docker-images/bentopdf/app/nginx/gitman.yml /workdir/
+COPY ./docker-images/nginx/app/gitman.yml /workdir/
 COPY --from=gitconfig /output/.gitconfig /root/
 RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_gitcache \
     retry --times=3 -- gitman install --quiet --fetch
@@ -170,16 +170,6 @@ RUN mkdir -p '/workdir/ngx_brotli/deps/brotli/c/include' && \
 COPY ./docker-images/.shared/build-utils/validate-executable.sh /workdir/
 RUN sh '/workdir/validate-executable.sh' '/output/usr/sbin/nginx' --pie
 
-### Nginx config ###
-
-FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS nginx_config
-USER root
-WORKDIR /workdir
-COPY --from=bentopdf_gitman /output/bentopdf/nginx.conf /workdir/nginx.conf
-RUN test "$(grep -c '^http {$' nginx.conf)" = '1' && \
-    mkdir -p '/output' && \
-    sed '\~^http {$~a\    include /etc/nginx/nginx-homelab.conf;' './nginx.conf' >'/output/nginx.conf'
-
 ### Application build ###
 
 FROM --platform=$BUILDPLATFORM node:26.15.0-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818 AS app_build
@@ -240,6 +230,40 @@ RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcach
 COPY ./docker-images/.shared/build-utils/validate-executable.sh /workdir/
 RUN sh './validate-executable.sh' '/output/healthcheck'
 
+### Nginx config ###
+
+FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS nginx_config
+USER root
+WORKDIR /workdir
+COPY --from=bentopdf_gitman /output/bentopdf/nginx.conf /workdir/
+COPY --from=app_build /output/bentopdf/security-headers.conf /output/bentopdf/security-headers-docs.conf /output/
+COPY ./docker-images/bentopdf/app/nginx/nginx-homelab.conf /output/
+RUN test "$(grep -c '^http {$' './nginx.conf')" = '1' && \
+    sed '\~^http {$~a\    include /etc/nginx/nginx-homelab.conf;' './nginx.conf' >'/output/nginx.conf'
+
+FROM --platform=$BUILDPLATFORM python:3.15.3-slim@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d AS nginxfmt
+USER root
+WORKDIR /workdir
+COPY ./docker-images/nginx/app/nginxfmt/requirements.txt /workdir/
+ENV PIP_DISABLE_PIP_VERSION_CHECK="1" \
+    PIP_ROOT_USER_ACTION="ignore" \
+    PYTHONDONTWRITEBYTECODE="1"
+RUN --mount=type=cache,target=/root/.cache/pip,sharing=shared,id=homelab_python_pipcache \
+    python3 -m pip install --quiet --no-compile --require-hashes --requirement './requirements.txt' --target '/workdir/python-vendor'
+ENV PATH="/workdir/python-vendor/bin:${PATH}" \
+    PYTHONPATH="/workdir/python-vendor"
+COPY --from=nginx_config /output/ /output/
+RUN nginxfmt /output/*.conf
+
+FROM nginx_build AS nginx_config_final
+USER root
+WORKDIR /workdir
+COPY --from=nginxfmt /output/ /etc/nginx/
+COPY --from=nginx_build /output/etc/nginx/mime.types /etc/nginx/
+RUN --network=none mkdir -p '/etc/nginx/tmp' && \
+    '/output/usr/sbin/nginx' -t -q -c '/etc/nginx/nginx.conf' && \
+    cp -a /etc/nginx/*.conf '/output/'
+
 ### Prefinal ###
 
 FROM scratch AS homelab_dir
@@ -262,14 +286,11 @@ COPY --from=user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /output/e
 COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /output/etc/
 COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/etc/nginx/
 COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/etc/nginx/tmp/
-COPY --from=bentopdf_gitman --chown=0:0 --chmod=0444 /output/bentopdf/nginx.conf /output/etc/nginx/
-COPY --chown=0:0 --chmod=0444 ./docker-images/bentopdf/app/nginx/nginx-homelab.conf /output/etc/nginx/
-COPY --from=nginx_config --chown=0:0 --chmod=0444 /output/nginx.conf /output/etc/nginx/
-COPY --from=app_build --chown=0:0 --chmod=0444 /output/bentopdf/security-headers.conf /output/bentopdf/security-headers-docs.conf /output/etc/nginx/
 COPY --from=nginx_build --chown=0:0 --chmod=0444 /output/etc/nginx/mime.types /output/etc/nginx/
 COPY --from=nginx_build --chown=0:0 --chmod=0444 /output/etc/ssl/certs/ca-certificates.crt /output/etc/ssl/certs/
 COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/sbin/
 COPY --from=nginx_build --chown=0:0 --chmod=0111 /output/usr/sbin/nginx /output/usr/sbin/
+COPY --from=nginx_config_final --chown=0:0 --chmod=0444 /output/*.conf /output/etc/nginx/
 COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/home/
 COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/bin/
 COPY --from=healthcheck_build --chown=0:0 --chmod=0111 /output/healthcheck /output/usr/bin/

@@ -70,6 +70,33 @@ RUN apk add --no-cache tzdata && \
     cp -L '/usr/share/zoneinfo/Etc/UTC' '/usr/share/zoneinfo/Etc/GMT' '/output/usr/share/zoneinfo/Etc/' && \
     cp -L '/usr/share/zoneinfo/Europe/Bratislava' '/usr/share/zoneinfo/Europe/Prague' '/output/usr/share/zoneinfo/Europe/'
 
+### Nginx config ###
+
+FROM reportportal/service-ui:6.0.0@sha256:d7d042c4f025f613b77abf55d0443595955233f01c57e2d035f937d280ec4761 AS app
+
+FROM --platform=$BUILDPLATFORM python:3.15.3-slim@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d AS nginxfmt
+USER root
+WORKDIR /workdir
+COPY ./docker-images/nginx/app/nginxfmt/requirements.txt /workdir/
+ENV PIP_DISABLE_PIP_VERSION_CHECK="1" \
+    PIP_ROOT_USER_ACTION="ignore" \
+    PYTHONDONTWRITEBYTECODE="1"
+RUN --mount=type=cache,target=/root/.cache/pip,sharing=shared,id=homelab_python_pipcache \
+    python3 -m pip install --quiet --no-compile --require-hashes --requirement './requirements.txt' --target '/workdir/python-vendor'
+ENV PATH="/workdir/python-vendor/bin:${PATH}" \
+    PYTHONPATH="/workdir/python-vendor"
+COPY --from=app /etc/nginx/nginx.conf.template /output/
+RUN nginxfmt '/output/nginx.conf.template'
+
+FROM app AS nginx_config_final
+USER root
+WORKDIR /workdir
+COPY --from=nginxfmt /output/nginx.conf.template /output/nginx.conf
+# Validate a render with upstream defaults while keeping the template for runtime overrides
+RUN --network=none STATIC_CACHE_CONTROL='public, must-revalidate' EXTRA_NGINX_CONFIG='/etc/nginx/extra-conf.d/*.conf' \
+        envsubst '${STATIC_CACHE_CONTROL} ${EXTRA_NGINX_CONFIG}' <'/output/nginx.conf' >'/tmp/nginx.conf' && \
+    /usr/sbin/nginx -t -q -c '/tmp/nginx.conf'
+
 ### Prefinal ###
 
 FROM scratch AS homelab_dir
@@ -90,6 +117,7 @@ COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
 COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/etc/
 COPY --from=user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /output/etc/
 COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /output/etc/
+COPY --from=nginx_config_final --chown=0:0 /output/nginx.conf /output/etc/nginx/nginx.conf.template
 COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/home/
 COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/share/zoneinfo/
 COPY --from=package_tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr/share/zoneinfo/
@@ -101,7 +129,7 @@ COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 
 ### Final ###
 
-FROM reportportal/service-ui:6.0.0@sha256:d7d042c4f025f613b77abf55d0443595955233f01c57e2d035f937d280ec4761 AS final
+FROM app AS final
 USER root
 RUN --mount=type=bind,from=prefinal,source=/etc/passwd,target=/etc/passwd,readonly \
     --mount=type=bind,from=prefinal,source=/etc/group,target=/etc/group,readonly \
