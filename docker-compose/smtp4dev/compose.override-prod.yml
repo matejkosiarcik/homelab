@@ -5,9 +5,6 @@ x-definitions:
 services:
   app:
     <<: *common-service-options
-    environment:
-      HOSTNAME: ${DOCKER_COMPOSE_NETWORK_DOMAIN}
-      ServerOptions__HostName: ${DOCKER_COMPOSE_NETWORK_DOMAIN}
     ports:
       - ${DOCKER_COMPOSE_NETWORK_IP}:25:25
       # - ${DOCKER_COMPOSE_NETWORK_IP}:143:143

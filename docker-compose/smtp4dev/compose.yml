@@ -15,6 +15,9 @@ services:
       - 10.1.10.7
     env_file:
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/app.env
+    environment:
+      HOSTNAME: ${DOCKER_COMPOSE_NETWORK_DOMAIN}
+      ServerOptions__HostName: ${DOCKER_COMPOSE_NETWORK_DOMAIN}
     networks:
       - external-network
       - internal-network

@@ -22,7 +22,7 @@ log() {
 }
 
 if [ "${HOMELAB_ENV}" = 'dev' ]; then
-    domain='localhost'
+    domain="${HOMELAB_APP_EXTERNAL_DOMAIN}"
     subject_domain="${domain}"
 else
     domain='matejhome.com'
@@ -59,7 +59,15 @@ get_dev_certificate() {
     openssl_subj="/C=SK/ST=Slovakia/L=Bratislava/O=Home/OU=Homelab/CN=${subject_domain}"
     openssl genrsa -out "${tmpdir}/privkey.pem" 4096
     openssl req -sha256 -new -key "${tmpdir}/privkey.pem" -out "${tmpdir}/certificate.pem" -subj "${openssl_subj}"
-    openssl x509 -req -sha256 -days 365 -in "${tmpdir}/certificate.pem" -signkey "${tmpdir}/privkey.pem" -out "${tmpdir}/fullchain.pem"
+    if [ "${HOMELAB_ENV}" = 'dev' ]; then
+        subject_alt_names="DNS:${domain},DNS:localhost,IP:127.0.0.1"
+    else
+        subject_alt_names="DNS:${domain},DNS:${subject_domain}"
+    fi
+    printf '%s\n' "subjectAltName=${subject_alt_names}" >"${tmpdir}/extensions.cnf"
+    openssl x509 -req -sha256 -days 365 -in "${tmpdir}/certificate.pem" -signkey "${tmpdir}/privkey.pem" -extfile "${tmpdir}/extensions.cnf" -out "${tmpdir}/fullchain.pem"
+
+    rm "${tmpdir}/extensions.cnf"
 
     # Copy certificates to proper directory
     mkdir -p '/homelab/certs/letsencrypt'

@@ -195,7 +195,7 @@ ENV HUSKY="0" \
 RUN --mount=type=cache,target=/root/.npm,sharing=shared,id=homelab_nodejs_npmcache \
     NODE_OPTIONS=--dns-result-order=ipv4first npm ci --no-audit --no-fund --no-progress --no-save --loglevel=error --prefer-offline
 COPY --from=bentopdf_gitman /output/bentopdf/ /workdir/bentopdf/
-ARG HOMELAB_APP_EXTERNAL_URL="https://bentopdf.localhost"
+ARG HOMELAB_APP_EXTERNAL_URL="https://bentopdf.localhost:8443"
 ENV SITE_URL="${HOMELAB_APP_EXTERNAL_URL}"
 COPY ./docker-images/bentopdf/app/compress-zstd.mjs /workdir/compress-zstd.mjs
 RUN npm run build:all && \

@@ -6,9 +6,7 @@ services:
   app:
     <<: *common-service-options
     environment:
-      DOMAIN: ${DOCKER_COMPOSE_NETWORK_URL}
       SMTP_FROM: vaultwarden@localhost
-      VAULTWARDEN_DOMAIN: localhost
 
   certificator:
     <<: *common-service-options

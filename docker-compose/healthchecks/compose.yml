@@ -15,6 +15,9 @@ services:
       - 10.1.10.6
     env_file:
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/app.env
+    environment:
+      ALLOWED_HOSTS: ${DOCKER_COMPOSE_NETWORK_DOMAIN},app,localhost
+      SITE_ROOT: ${DOCKER_COMPOSE_NETWORK_URL}
     networks:
       - external-network
       - internal-network

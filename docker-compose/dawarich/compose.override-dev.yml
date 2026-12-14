@@ -6,12 +6,12 @@ services:
   app-main:
     <<: *common-service-options
     environment:
-      APPLICATION_HOSTS: app-main,localhost
+      DOMAIN: ${DOCKER_COMPOSE_NETWORK_DOMAIN}:8443
 
   app-sidekiq:
     <<: *common-service-options
     environment:
-      APPLICATION_HOSTS: app-main,localhost
+      DOMAIN: ${DOCKER_COMPOSE_NETWORK_DOMAIN}:8443
 
   redis:
     <<: *common-service-options

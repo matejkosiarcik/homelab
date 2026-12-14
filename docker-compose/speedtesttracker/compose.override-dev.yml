@@ -7,7 +7,6 @@ services:
     <<: *common-service-options
     environment:
       APP_DEBUG: "true"
-      APP_URL: ${DOCKER_COMPOSE_NETWORK_URL}
       SPEEDTEST_SCHEDULE: "*/5 * * * *"
 
   app-setup:

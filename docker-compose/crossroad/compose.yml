@@ -15,6 +15,9 @@ services:
     dns: # Use internal DNS
       - 10.1.12.6
       - 10.1.10.6
+    environment:
+      HOMEPAGE_ALLOWED_HOSTS: ${DOCKER_COMPOSE_NETWORK_DOMAIN},app:3000
+      HOMEPAGE_EXTERNAL_URL: ${DOCKER_COMPOSE_NETWORK_URL}
     networks:
       - external-network
       - internal-network

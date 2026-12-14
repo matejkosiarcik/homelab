@@ -5,9 +5,6 @@ x-definitions:
 services:
   app:
     <<: *common-service-options
-    environment:
-      HOSTNAME: localhost
-      ServerOptions__HostName: localhost
     ports:
       - 127.0.0.1:8025:25
       # - 127.0.0.1:8143:143

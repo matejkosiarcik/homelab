@@ -189,7 +189,7 @@ def load_app_config(main_config: MainConfig):
         app_config.app_domain = get_canonical_app_value("get_app_domain")
         app_config.app_ip = get_canonical_app_value("get_app_ip")
     else:
-        app_config.app_domain = "localhost"
+        app_config.app_domain = f"{app_config.app_shortname}.localhost"
         app_config.app_ip = "127.0.0.1"
 
 
