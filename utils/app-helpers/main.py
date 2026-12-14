@@ -355,8 +355,6 @@ def run_with_spinner(
     print_output: bool,
 ):
     start_time = time.time()
-    start_timestamp = format_utc_timestamp(start_time)
-    progress_timestamps = f"{start_timestamp} …"
     description_width = max(DEPLOY_STEP_LABEL_WIDTH, len(description_progress), len(description_done))
     app_name = os.environ.get("DOCKER_COMPOSE_APP_SHORTNAME")
     done = threading.Event()
@@ -366,9 +364,9 @@ def run_with_spinner(
 
     write_log_file_header(command_log_file)
 
-    def format_status_line(marker: str, description: str, elapsed: float, timestamps: str) -> str:
+    def format_status_line(marker: str, description: str, elapsed: float) -> str:
         elapsed_mins, elapsed_secs = divmod(int(elapsed), 60)
-        return f"{marker} {description:<{description_width}}    {app_name}    {elapsed_mins:02d}:{elapsed_secs:02d}    ({timestamps})"
+        return f"{marker} {description:<{description_width}}  {app_name}  {elapsed_mins:02d}:{elapsed_secs:02d}"
 
     def subprocess_main():
         nonlocal last_exit_code
@@ -400,11 +398,11 @@ def run_with_spinner(
         spinner_index = 0
 
         if print_output:
-            print(format_status_line(ascii_chars.down_arrow, description_progress, 0, progress_timestamps))
+            print(format_status_line(ascii_chars.down_arrow, description_progress, 0))
 
         while not done.is_set():
             elapsed = time.time() - start_time
-            last_output_line = format_status_line(spinner_chars[math.floor(spinner_index)], description_progress, elapsed, progress_timestamps)
+            last_output_line = format_status_line(spinner_chars[math.floor(spinner_index)], description_progress, elapsed)
             if global_exit:
                 break
             if not print_output:
@@ -421,7 +419,7 @@ def run_with_spinner(
         done.set()
         end_time = time.time()
         status_marker = ascii_chars.checkmark if last_exit_code == 0 and not global_exit else ascii_chars.cross
-        completion_line = format_status_line(status_marker, description_done, end_time - start_time, f"{start_timestamp} … {format_utc_timestamp(end_time)}")
+        completion_line = format_status_line(status_marker, description_done, end_time - start_time)
         print(f"\r{' ' * len(last_output_line)}", end="", flush=True)
         print(f"\r{completion_line}", file=sys.stderr)
         write_log_file_footer(command_log_file)
@@ -602,7 +600,6 @@ def main(argv):
         subparsers.add_parser(
             "deploy",
             help="Deploy app (build + stop + start)",
-            epilog="Output aligns the action, app name, elapsed time, and ISO 8601 UTC timestamps in columns separated by four spaces. The end timestamp is added on completion.",
         ),
         subparsers.add_parser("restart", help="Restart app (stop + start)"),
         subparsers.add_parser("secrets", help="Create secrets for this app"),
