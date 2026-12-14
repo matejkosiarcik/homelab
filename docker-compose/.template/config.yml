@@ -11,6 +11,18 @@ apache:
     - path: /
       target: http://example.com:12345
 
+nginx:
+  routes:
+    - path: /metrics
+      target: http://example.com:12345/metrics
+      users:
+        matej: "*"
+        prometheus: [GET, HEAD]
+    - path: /
+      target: http://example.com:12345
+      users:
+        matej: "*"
+
 favicons:
   default: /favicon.svg
 

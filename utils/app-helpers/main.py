@@ -575,8 +575,8 @@ def run_main_command(command: str, main_config: MainConfig):
             docker_stop(main_config)
             docker_start(main_config)
         else:
-            print(f"{ascii_chars.skip} Stop skipped")
-            print(f"{ascii_chars.skip} Start skipped")
+            for description in ("Stop", "Start"):
+                print(f"{ascii_chars.skip} {description:<{DEPLOY_STEP_LABEL_WIDTH}}  {os.environ.get('DOCKER_COMPOSE_APP_SHORTNAME')}  skipped")
     elif command == "restart":
         docker_stop(main_config)
         docker_start(main_config)
