@@ -5,29 +5,80 @@ sources:
     rev: master
     type: git
     params: --depth=1
+    sparse_paths:
+      -
+    links:
+      -
+    scripts:
+      -
+    patches:
+      -
   - repo: https://github.com/oetiker/rrdtool-1.x.git
     name: rrdtool
     rev: master
     type: git
     params: --depth=1
+    sparse_paths:
+      -
+    links:
+      -
+    scripts:
+      -
+    patches:
+      -
   - repo: https://github.com/schweikert/fping.git
     name: fping
     rev: develop
     type: git
     params: --depth=1
+    sparse_paths:
+      -
+    links:
+      -
+    scripts:
+      -
+    patches:
+      -
 sources_locked:
   - repo: https://github.com/oetiker/SmokePing.git
     name: smokeping
     rev: 54e23d2e48841e1579853dd45d0ed934965ef80a
     type: git
+    params:
+    sparse_paths:
+      -
+    links:
+      -
+    scripts:
+      -
+    patches:
+      -
   - repo: https://github.com/oetiker/rrdtool-1.x.git
     name: rrdtool
     rev: cef7e1a9579f4175df52f6ff88c73ee9082d79fa
     type: git
+    params:
+    sparse_paths:
+      -
+    links:
+      -
+    scripts:
+      -
+    patches:
+      -
   - repo: https://github.com/schweikert/fping.git
     name: fping
     rev: 5c36bb2641781c79052b63405e8f8e8ba9ed09ae
     type: git
+    params:
+    sparse_paths:
+      -
+    links:
+      -
+    scripts:
+      -
+    patches:
+      -
 default_group: ""
 groups:
   -

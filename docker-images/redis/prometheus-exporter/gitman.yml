@@ -16,7 +16,7 @@ sources:
 sources_locked:
   - repo: https://github.com/oliver006/redis_exporter.git
     name: redis_exporter
-    rev: f2d5fbd5dc406cf166eae27cab29330de971bf40
+    rev: bfaf07809371cbbe39e7662113f3ea6973f26269
     type: git
     params:
     sparse_paths:
