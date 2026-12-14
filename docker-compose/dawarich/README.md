@@ -17,5 +17,5 @@
 ## After initial installation
 
 - Change credentials - defaults: `demo@dawarich.app:safepassword` -> `matej@matejhome.com:<password>`
-- Add user `homelab-test` (`homelab-test@homelab.matejhome.com`)
+- Add user `homelab-test` (`homelab-test@matejhome.com`)
 - Save _API key_ in Vaultwarden

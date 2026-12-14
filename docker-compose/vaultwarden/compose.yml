@@ -12,6 +12,9 @@ services:
       dockerfile: ./docker-images/vaultwarden/app/Dockerfile
     env_file:
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/app.env
+    environment:
+      DOMAIN: ${DOCKER_COMPOSE_NETWORK_URL}
+      VAULTWARDEN_DOMAIN: ${DOCKER_COMPOSE_NETWORK_DOMAIN}
     volumes:
       - ${DOCKER_COMPOSE_APP_PATH}/app-data/app/data:/data:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app/default:/homelab/logs/default:rw

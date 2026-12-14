@@ -12,6 +12,8 @@ services:
       dockerfile: ./docker-images/ntfy/app/Dockerfile
     env_file:
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/app.env
+    environment:
+      NTFY_BASE_URL: ${DOCKER_COMPOSE_NETWORK_URL} # Must match the server URL configured in the iOS app
     networks: # Internet access required for publishing notifications through firebase
       - external-network
       - internal-network

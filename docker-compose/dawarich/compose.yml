@@ -14,6 +14,8 @@ services:
     env_file:
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/app.env
     environment:
+      APPLICATION_HOSTS: app-main,localhost,${DOCKER_COMPOSE_NETWORK_DOMAIN}
+      DOMAIN: ${DOCKER_COMPOSE_NETWORK_DOMAIN}
       MODE: app
     tmpfs:
       - /home/homelab/.cache:rw,async,noatime,nodiratime,nodev,noexec,nosuid,mode=1700,uid=${DOCKER_COMPOSE_UID},gid=${DOCKER_COMPOSE_GID}
@@ -43,6 +45,8 @@ services:
     env_file:
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/app.env
     environment:
+      APPLICATION_HOSTS: app-main,localhost,${DOCKER_COMPOSE_NETWORK_DOMAIN}
+      DOMAIN: ${DOCKER_COMPOSE_NETWORK_DOMAIN}
       MODE: sidekiq
       PROMETHEUS_EXPORTER_HOST: app-main
     healthcheck:

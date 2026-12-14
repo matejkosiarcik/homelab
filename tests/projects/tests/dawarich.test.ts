@@ -43,7 +43,7 @@ test.describe(app.title, () => {
                         headers: key ? { Authorization: `Bearer ${key}` } : {},
                         params: { start_at: '1970-01-01', end_at: '1970-01-02', per_page: 1 },
                     });
-                    expect(response.status, variant.status === 200 ? 'Response status should be successful' : 'Response status should be unsuccessful').toBe(variant.status);
+                    expect(response.status, variant.status === 200 ? 'Response status should be successful' : 'Response status should be unsuccessful').toStrictEqual(variant.status);
                     if (variant.status === 200) {
                         expect(Array.isArray(response.data), 'Response body should be an array of points').toBeTruthy();
                         expect(response.data, 'Response body should equal expected value').toStrictEqual([]);
@@ -53,7 +53,7 @@ test.describe(app.title, () => {
 
             const validUsers = [
                 { email: 'matej@matejhome.com' },
-                { email: 'homelab-test@homelab.matejhome.com' },
+                { email: 'homelab-test@matejhome.com' },
             ];
             for (const user of validUsers) {
                 test(`UI: Successful login - User ${user.email.split('@')[0]}`, async ({ page }) => {
@@ -75,8 +75,8 @@ test.describe(app.title, () => {
             }
 
             const invalidUsers = [
-                { email: () => 'homelab-test@homelab.matejhome.com', password: lazy(() => faker.string.alpha(10)) },
-                { email: lazy(() => `${faker.string.alpha(10)}@homelab.matejhome.com`), password: lazy(() => faker.string.alpha(10)), random: true },
+                { email: () => 'homelab-test@matejhome.com', password: lazy(() => faker.string.alpha(10)) },
+                { email: lazy(() => `${faker.string.alpha(10)}@matejhome.com`), password: lazy(() => faker.string.alpha(10)), random: true },
             ];
             for (const user of invalidUsers) {
                 test(`UI: Unsuccessful login - ${user.random ? 'Random user' : `User ${user.email().split('@')[0]}`}`, async ({ page }) => {

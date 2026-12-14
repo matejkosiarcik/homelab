@@ -613,11 +613,11 @@ dozzle)
 
     printf 'users:\n' >>"${initial_output}/dozzle-users.yml"
     printf '    matej:\n' >>"${initial_output}/dozzle-users.yml"
-    printf '        email: matej@%s\n' "${app_domain}" >>"${initial_output}/dozzle-users.yml"
+    printf '        email: matej@matejhome.com\n' >>"${initial_output}/dozzle-users.yml"
     printf '        name: matej\n' >>"${initial_output}/dozzle-users.yml"
     printf '        password: %s\n' "$(cat "${tmpdir}/matej-password-encrypted.txt")" >>"${initial_output}/dozzle-users.yml"
     printf '    homelab-test:\n' >>"${initial_output}/dozzle-users.yml"
-    printf '        email: homelab-test@homelab.%s\n' "${app_domain}" >>"${initial_output}/dozzle-users.yml"
+    printf '        email: homelab-test@matejhome.com\n' >>"${initial_output}/dozzle-users.yml"
     printf '        name: homelab-test\n' >>"${initial_output}/dozzle-users.yml"
     printf '        password: %s\n' "$(cat "${tmpdir}/homelab-test-password-encrypted.txt")" >>"${initial_output}/dozzle-users.yml"
 
@@ -1535,11 +1535,7 @@ pihole)
 planka)
     # Preload #
     matej_password="$(load_secret ".${app_full_name_key}.app.matej_user" dev=default)"
-    if [ "${mode}" = 'dev' ]; then
-        matej_email='matej@localhost.matejhome.com'
-    else
-        matej_email='matej@matejhome.com'
-    fi
+    matej_email='matej@matejhome.com'
     secret_key="$(load_secret ".${app_full_name_key}.app.secret_key" "dev=value=$(openssl rand -hex 64)")"
     postgres_password="$(load_secret ".${app_full_name_key}.postgres.user" dev=default)"
 
@@ -1964,11 +1960,7 @@ speedtesttracker)
     matej_password="$(load_secret ".${app_full_name_key}.app.matej_user" dev=default)"
     speedtest_run_token="$(load_secret ".${app_full_name_key}.app.api_key_writeonly" dev=empty)"
     speedtest_read_token="$(load_secret ".${app_full_name_key}.app.api_key_readonly" dev=empty)"
-    if [ "${mode}" = 'dev' ]; then
-        matej_email='matej@localhost'
-    else
-        matej_email='matej@matejhome.com'
-    fi
+    matej_email='matej@matejhome.com'
     app_key="$(load_secret ".${app_full_name_key}.app.app_key" "dev=value=$(printf 'base64:' && openssl rand -base64 32)")"
 
     # App #
