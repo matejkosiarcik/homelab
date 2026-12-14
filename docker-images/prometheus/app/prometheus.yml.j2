@@ -48,8 +48,7 @@ scrape_configs:
       username: {{ endpoint_auth_user }}
       password: ${{ "{" }}{{ app.full_name_env }}__{{ endpoint_secret_prefix | upper() }}{{ endpoint_auth_user | replace("-", "_") | upper() }}_PASSWORD{{ "}" }}
     {%- elif endpoint.auth.type == "bearer" %}
-    authorization:
-      credentials: Bearer ${{ "{" }}{{ app.full_name_env }}__{{ endpoint_secret_prefix | upper() }}{{ endpoint_auth_user | replace("-", "_") | upper() }}_TOKEN{{ "}" }}
+    bearer_token: ${{ "{" }}{{ app.full_name_env }}__{{ endpoint_secret_prefix | upper() }}{{ endpoint_auth_user | replace("-", "_") | upper() }}_TOKEN{{ "}" }}
     {%- endif %}
     static_configs:
       - targets: [{{ app.domain }}]
