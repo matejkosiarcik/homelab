@@ -6,6 +6,7 @@ import { createApiRootTest, createDockerSockguardTests, createFaviconTests, crea
 import { delay, getEnv, waitForHidden } from '#/utils/utils.ts';
 
 const app = apps.ntfy;
+const uiLock = 'ntfy-ui';
 
 test.describe(app.title, () => {
     for (const instance of app.instances) {
@@ -35,7 +36,7 @@ test.describe(app.title, () => {
                 });
             });
 
-            test('UI: Open app', async ({ page }) => {
+            test('UI: Open app', { lock: uiLock }, async ({ page }) => {
                 await test.step('Open application', async () => {
                     await page.goto(instance.url);
                 });
@@ -50,7 +51,7 @@ test.describe(app.title, () => {
                 { username: 'homelab-test' },
             ];
             for (const user of validUsers) {
-                test(`UI: Successful login - User ${user.username}`, async ({ page }) => {
+                test(`UI: Successful login - User ${user.username}`, { lock: uiLock }, async ({ page }) => {
                     await test.step('Open login', async () => {
                         await delay(2500); // Must delay tests a bit
                         await page.goto(instance.url);
@@ -74,7 +75,7 @@ test.describe(app.title, () => {
                     });
                 });
 
-                test(`API+UI: Send notification in homelab-publisher and view in ${user.username}`, async ({ page }) => {
+                test(`API+UI: Send notification in homelab-publisher and view in ${user.username}`, { lock: uiLock }, async ({ page }) => {
                     const notification = faker.string.alphanumeric(30);
                     const notificationItem = page
                         .getByRole('listitem', { name: 'Notification' })
@@ -133,7 +134,7 @@ test.describe(app.title, () => {
                 { username: faker.string.alpha(10), random: true },
             ];
             for (const user of invalidViewerUsers) {
-                test(`UI: Unsuccessful login - ${user.random ? 'Random user' : `User ${user.username}`}`, async ({ page }) => {
+                test(`UI: Unsuccessful login - ${user.random ? 'Random user' : `User ${user.username}`}`, { lock: uiLock }, async ({ page }) => {
                     const originalUrl = await test.step('Open login', async () => {
                         await delay(2500); // Must delay tests a bit
                         await page.goto(instance.url);
