@@ -57,25 +57,25 @@ async function initializePage(_page: Page): Promise<OverridenPage> {
     page._default ??= false;
     page._testid ??= baseTest.info().testId;
 
-    page.beforeClose = async function () {
+    page.beforeClose = async function (): ReturnType<OverridenPage['beforeClose']> {
         await pageSetups.get(page);
         await capturePageScreenshot(page);
         await stopPageVideoCapture(page);
     };
 
-    const close = page.close.bind(page);
-    page.close = async function (...args) {
+    const originalClose = page.close.bind(page);
+    page.close = async function (...args: Parameters<Page['close']>): ReturnType<Page['close']> {
         await page.beforeClose();
-        await close(...args);
+        await originalClose(...args);
     };
 
-    page._goto = page.goto;
+    const originalGoto = page.goto.bind(page);
     page.goto = async function (...args: Parameters<Page['goto']>): ReturnType<Page['goto']> {
         const originalUrl = page.url();
         const targetUrl = args[0];
 
         try {
-            return await (page as OverridenPage)._goto(...args);
+            return await originalGoto(...args);
         } catch (error) {
             const currentUrl = page.url();
             if (error instanceof Error) {
@@ -85,13 +85,13 @@ async function initializePage(_page: Page): Promise<OverridenPage> {
         }
     };
 
-    page._waitForURL = page.waitForURL;
+    const originalWaitForURL = page.waitForURL.bind(page);
     page.waitForURL = async function (...args: Parameters<Page['waitForURL']>): ReturnType<Page['waitForURL']> {
         const originalUrl = page.url();
         const targetUrl = args[0];
 
         try {
-            return await page._waitForURL(...args);
+            return await originalWaitForURL(...args);
         } catch (error) {
             const currentUrl = page.url();
             if (error instanceof Error) {
@@ -133,22 +133,22 @@ export async function extendContext(_context: BrowserContext): Promise<Overriden
     });
 
     // Make sure all opened pages in this context are automatically extended
-    context._newPageOriginal = context.newPage;
-    context.newPage = async function (...args) {
-        const page = (await this._newPageOriginal(...args)) as OverridenPage;
+    const originalNewPage = context.newPage.bind(context);
+    context.newPage = async function (...args: Parameters<BrowserContext['newPage']>): ReturnType<BrowserContext['newPage']> {
+        const page = (await originalNewPage(...args)) as OverridenPage;
         await extendPage(page);
         return page;
     };
 
-    const close = context.close.bind(context);
-    context.close = async function (...args) {
+    const originalClose = context.close.bind(context);
+    context.close = async function (...args: Parameters<BrowserContext['close']>): ReturnType<BrowserContext['close']> {
         for (const page of context.pages()) {
             const setupPage = pageSetups.get(page);
             if (setupPage) {
                 await (await setupPage).beforeClose();
             }
         }
-        await close(...args);
+        await originalClose(...args);
     };
 
     return context;
@@ -172,18 +172,18 @@ export async function extendBrowser(_browser: Browser): Promise<OverridenBrowser
     browser._default ??= false;
 
     // Make sure all opened pages in this browser are automatically extended
-    browser._newPageOriginal = browser.newPage;
-    browser.newPage = async function (..._args) {
-        const page = (await this._newPageOriginal(..._args)) as OverridenPage;
+    const originalNewPage = browser.newPage.bind(browser);
+    browser.newPage = async function (..._args: Parameters<Browser['newPage']>): ReturnType<Browser['newPage']> {
+        const page = (await originalNewPage(..._args)) as OverridenPage;
         await extendContext(page.context());
         await extendPage(page);
         return page;
     };
 
     // Make sure all opened contexts in this browser are automatically extended
-    browser._newContextOriginal = browser.newContext;
-    browser.newContext = async function (..._args) {
-        const context = (await this._newContextOriginal(..._args)) as OverridenContext;
+    const originalNewContext = browser.newContext.bind(browser);
+    browser.newContext = async function (..._args: Parameters<Browser['newContext']>): ReturnType<Browser['newContext']> {
+        const context = (await originalNewContext(..._args)) as OverridenContext;
         await extendContext(context);
         return context;
     };
