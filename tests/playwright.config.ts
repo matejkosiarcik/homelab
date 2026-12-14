@@ -75,7 +75,7 @@ const config: PlaywrightTestConfig = {
             height: 720,
         },
         video: 'off',
-        screenshot: 'on',
+        screenshot: 'off',
         trace: 'off',
         actionTimeout: 2500,
         navigationTimeout: 20_000,

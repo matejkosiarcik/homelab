@@ -2,6 +2,11 @@ import type { Browser, BrowserContext, Page } from '@playwright/test';
 
 export type OverridenPage = Page & {
     /**
+     * Finalize page artifacts before closing
+     */
+    beforeClose: () => Promise<void>;
+
+    /**
      * Specifies whether this is the default test fixture page (not manually opened)
      */
     _default: boolean;

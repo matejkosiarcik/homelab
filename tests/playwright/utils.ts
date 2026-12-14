@@ -3,6 +3,14 @@ import fsx from 'node:fs/promises';
 import path from 'node:path';
 import { test as baseTest, Browser, BrowserContext, Page } from '@playwright/test';
 import type { OverridenBrowser, OverridenContext, OverridenPage } from '#/types/playwright.d.ts';
+import { Log } from '#/utils/log.ts';
+
+// This is for tracking page initialization, because page can be opened from multiple places
+// and if some error happens during initialization it prevents running the close event before the initialization can finish
+const pageSetups = new WeakMap<Page, Promise<OverridenPage>>();
+
+const pageScreenshots = new WeakMap<Page, Promise<void>>();
+const pageVideoRecordings = new WeakMap<Page, Promise<void> | null>();
 
 /**
  * Return current test directory for storing artifacts
@@ -24,7 +32,18 @@ export function pageArtifactDirectory(page: OverridenPage): string {
 /**
  * Add custom properties and override some builtin functions on a playwright Page
  */
-export async function extendPage(_page: Page): Promise<OverridenPage> {
+export function extendPage(_page: Page): Promise<OverridenPage> {
+    const alreadyExtendedPage = pageSetups.get(_page);
+    if (alreadyExtendedPage) {
+        return alreadyExtendedPage;
+    }
+
+    const extendedPage = initializePage(_page);
+    pageSetups.set(_page, extendedPage);
+    return extendedPage;
+}
+
+async function initializePage(_page: Page): Promise<OverridenPage> {
     const page = (_page as OverridenPage);
 
     // Abort when the page is already overridden
@@ -37,6 +56,18 @@ export async function extendPage(_page: Page): Promise<OverridenPage> {
     page._overridden ??= true;
     page._default ??= false;
     page._testid ??= baseTest.info().testId;
+
+    page.beforeClose = async function () {
+        await pageSetups.get(page);
+        await capturePageScreenshot(page);
+        await stopPageVideoCapture(page);
+    };
+
+    const close = page.close.bind(page);
+    page.close = async function (...args) {
+        await page.beforeClose();
+        await close(...args);
+    };
 
     page._goto = page.goto;
     page.goto = async function (...args: Parameters<Page['goto']>): ReturnType<Page['goto']> {
@@ -96,19 +127,26 @@ export async function extendContext(_context: BrowserContext): Promise<Overriden
     context._default ??= false;
     context._testid ??= baseTest.info().testId;
 
+    // Include pages opened by the application, such as popups
+    context.on('page', (page) => {
+        void extendPage(page).catch((error) => Log.error(`Setting up page capture error: ${error}`));
+    });
+
     // Make sure all opened pages in this context are automatically extended
     context._newPageOriginal = context.newPage;
     context.newPage = async function (...args) {
         const page = (await this._newPageOriginal(...args)) as OverridenPage;
         await extendPage(page);
-
         return page;
     };
 
     const close = context.close.bind(context);
     context.close = async function (...args) {
         for (const page of context.pages()) {
-            await stopPageVideoCapture(page);
+            const setupPage = pageSetups.get(page);
+            if (setupPage) {
+                await (await setupPage).beforeClose();
+            }
         }
         await close(...args);
     };
@@ -153,27 +191,39 @@ export async function extendBrowser(_browser: Browser): Promise<OverridenBrowser
     return browser;
 }
 
-const videoRecordings = new WeakMap<Page, Promise<void> | null>();
-
 async function setupPageVideoCapture(page: OverridenPage): Promise<void> {
     const outputFile = path.join(pageArtifactDirectory(page), 'video.webm');
     await page.screencast.start({ path: outputFile, size: { height: 720, width: 1280 } });
-    videoRecordings.set(page, null);
+    pageVideoRecordings.set(page, null);
+}
 
-    const close = page.close.bind(page);
-    page.close = async function (...args) {
-        await stopPageVideoCapture(page);
-        await close(...args);
-    };
+async function capturePageScreenshot(page: Page): Promise<void> {
+    if (!pageSetups.has(page) || page.isClosed()) {
+        return;
+    }
+
+    let screenshot = pageScreenshots.get(page);
+    if (!screenshot) {
+        screenshot = (async () => {
+            try {
+                await page.screenshot({ path: path.join(pageArtifactDirectory(page as OverridenPage), 'screenshot.png'), timeout: 5000 });
+            } catch (error) {
+                Log.error(`Capturing page screenshot error: ${error}`);
+            }
+        })();
+        pageScreenshots.set(page, screenshot);
+    }
+    await screenshot;
 }
 
 async function stopPageVideoCapture(page: Page): Promise<void> {
-    if (!videoRecordings.has(page)) {
+    if (!pageVideoRecordings.has(page)) {
         return;
     }
-    const stopped = videoRecordings.get(page) ?? page.screencast.stop();
-    videoRecordings.set(page, stopped);
-    await stopped;
+
+    const stoppedVideo = pageVideoRecordings.get(page) ?? page.screencast.stop();
+    pageVideoRecordings.set(page, stoppedVideo);
+    await stoppedVideo;
 }
 
 /**

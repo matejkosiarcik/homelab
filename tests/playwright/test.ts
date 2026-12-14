@@ -94,24 +94,6 @@ const customTest = baseTest.extend<{
 
             const tmpDirectory = await fsx.mkdtemp(path.join(os.tmpdir(), 'test-attachments-'));
             const testDirectory = testArtifactDirectory();
-            const pageDirectories = await (async () => {
-                    if (!fs.existsSync(testDirectory)) {
-                        return [];
-                    }
-
-                    const pageDirectories = (await fsx.readdir(testDirectory, { withFileTypes: true }))
-                        .filter((entry) => entry.isDirectory() && /^page\-.+$/.test(entry.name))
-                        .map((dir) => path.resolve(path.join(dir.parentPath, dir.name)))
-                        .toSorted((lhs, rhs) => path.basename(lhs).localeCompare(path.basename(rhs)));
-                    return pageDirectories;
-            })();
-            baseTest.info().annotations.push({ description: pageDirectories.length.toFixed(0), type: 'pages-count' });
-
-            function attachmenName(options: { prefix: string, page: number, extension: string }): string {
-                const pageLabel = ` - page${pageDirectories.length > 1 ? ` ${(options.page + 1).toFixed(0)}` : ''}`;
-                return `${options.prefix}${pageLabel}${retryAttachmentLabel}.${options.extension}`;
-            }
-
             /**
              * Close all pages opened in this test
              */
@@ -141,6 +123,24 @@ const customTest = baseTest.extend<{
                 }
             } catch (error) {
                 errors.push(error);
+            }
+
+            const pageDirectories = await (async () => {
+                    if (!fs.existsSync(testDirectory)) {
+                        return [];
+                    }
+
+                    const pageDirectories = (await fsx.readdir(testDirectory, { withFileTypes: true }))
+                        .filter((entry) => entry.isDirectory() && /^page\-.+$/.test(entry.name))
+                        .map((dir) => path.resolve(path.join(dir.parentPath, dir.name)))
+                        .toSorted((lhs, rhs) => path.basename(lhs).localeCompare(path.basename(rhs)));
+                    return pageDirectories;
+            })();
+            baseTest.info().annotations.push({ description: pageDirectories.length.toFixed(0), type: 'pages-count' });
+
+            function attachmenName(options: { prefix: string, page: number, extension: string }): string {
+                const pageLabel = ` - page${pageDirectories.length > 1 ? ` ${(options.page + 1).toFixed(0)}` : ''}`;
+                return `${options.prefix}${pageLabel}${retryAttachmentLabel}.${options.extension}`;
             }
 
             /**
@@ -249,6 +249,28 @@ const customTest = baseTest.extend<{
                         }
                     }
                 })();
+            } catch (error) {
+                errors.push(error);
+            }
+
+            /**
+             * Attach screenshots from each page to test report
+             */
+            try {
+                for (const [index, directory] of pageDirectories.entries()) {
+                    const filePath = path.join(directory, 'screenshot.png');
+                    if (!fs.existsSync(filePath)) {
+                        continue;
+                    }
+
+                    const stats = await fsx.stat(filePath);
+                    if (stats.size <= 0) {
+                        continue;
+                    }
+
+                    const name = attachmenName({ prefix: 'Screenshot', page: index, extension: 'png' });
+                    await baseTest.info().attach(name, { contentType: 'image/png', path: filePath });
+                }
             } catch (error) {
                 errors.push(error);
             }
