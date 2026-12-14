@@ -5,8 +5,7 @@ import { test as baseTest, Browser, BrowserContext, Page } from '@playwright/tes
 import type { OverridenBrowser, OverridenContext, OverridenPage } from '#/types/playwright.d.ts';
 import { Log } from '#/utils/log.ts';
 
-// This is for tracking page initialization, because page can be opened from multiple places
-// and if some error happens during initialization it prevents running the close event before the initialization can finish
+// Track page initialization so it is only run once and completes before closing the page
 const pageSetups = new WeakMap<Page, Promise<OverridenPage>>();
 
 const pageScreenshots = new WeakMap<Page, Promise<void>>();
@@ -65,8 +64,20 @@ async function initializePage(_page: Page): Promise<OverridenPage> {
 
     const originalClose = page.close.bind(page);
     page.close = async function (...args: Parameters<Page['close']>): ReturnType<Page['close']> {
-        await page.beforeClose();
-        await originalClose(...args);
+        const errors: unknown[] = [];
+        try {
+            await page.beforeClose();
+        } catch (error) {
+            errors.push(error);
+        }
+        try {
+            await originalClose(...args);
+        } catch (error) {
+            errors.push(error);
+        }
+        if (errors.length > 0) {
+            throw new AggregateError(errors, 'Failed to close page');
+        }
     };
 
     const originalGoto = page.goto.bind(page);
@@ -142,13 +153,25 @@ export async function extendContext(_context: BrowserContext): Promise<Overriden
 
     const originalClose = context.close.bind(context);
     context.close = async function (...args: Parameters<BrowserContext['close']>): ReturnType<BrowserContext['close']> {
+        const errors: unknown[] = [];
         for (const page of context.pages()) {
-            const setupPage = pageSetups.get(page);
-            if (setupPage) {
-                await (await setupPage).beforeClose();
+            try {
+                const setupPage = pageSetups.get(page);
+                if (setupPage) {
+                    await (await setupPage).beforeClose();
+                }
+            } catch (error) {
+                errors.push(error);
             }
         }
-        await originalClose(...args);
+        try {
+            await originalClose(...args);
+        } catch (error) {
+            errors.push(error);
+        }
+        if (errors.length > 0) {
+            throw new AggregateError(errors, 'Failed to close context');
+        }
     };
 
     return context;

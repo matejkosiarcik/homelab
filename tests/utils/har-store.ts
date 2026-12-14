@@ -1,5 +1,5 @@
 import { URL } from 'node:url';
-import { formatISO, parseISO } from 'date-fns';
+import { formatISO } from 'date-fns';
 import { Entry as HarEntry } from 'har-format';
 
 export type AxiosHarTimings = {
@@ -33,6 +33,12 @@ type AxiosHarStoreEntry = {
     };
 };
 
+function getHeaderValues(headers: Record<string, MaybeArray<string>>, name: string): string[] {
+    return Object.entries(headers)
+        .filter(([key]) => key.toLowerCase() === name.toLowerCase())
+        .flatMap(([, value]) => [value].flat());
+}
+
 /**
  * Store axios requests/responses and output HAR files for usage in test reports
  */
@@ -64,11 +70,11 @@ export class AxiosHarStore {
             request: {
                 bodySize: entry.request.body.length,
                 cookies: (() => {
-                    const cookies = Object.entries(entry.request.headers).find(([key]) => key === 'cookie')!;
-                    if (!cookies) {
-                        return [];
-                    }
-                    return [cookies[1]].flat().map((value) => ({
+                    const cookies = getHeaderValues(entry.request.headers, 'cookie')
+                        .flatMap((header) => header.split(';'))
+                        .map((cookie) => cookie.trim())
+                        .filter((cookie) => cookie.includes('='));
+                    return cookies.map((value) => ({
                         name: value.split('=', 2)[0],
                         value: value.slice(value.indexOf('=') + 1),
                     }));
@@ -85,7 +91,7 @@ export class AxiosHarStore {
                 postData:
                     entry.request.body ?
                         {
-                            mimeType: entry.request.headers['content-type'] ? [entry.request.headers['content-type']].flat()[0].split(';')[0] : 'x-unknown',
+                            mimeType: getHeaderValues(entry.request.headers, 'content-type')[0]?.split(';')[0] ?? 'x-unknown',
                             params: undefined,
                             text: entry.request.body,
                         }
@@ -103,49 +109,26 @@ export class AxiosHarStore {
                 comment: entry.response.error || undefined,
                 content: {
                     compression: 0,
-                    mimeType: entry.response.headers['content-type'] ? [entry.response.headers['content-type']].flat()[0].split(';')[0] : 'x-unknown',
+                    mimeType: getHeaderValues(entry.response.headers, 'content-type')[0]?.split(';')[0] ?? 'x-unknown',
                     size: entry.response.body.length,
                     text: entry.response.body,
                 },
                 cookies: (() => {
-                    const cookies = Object.entries(entry.response.headers).find(([key]) => key === 'set-cookie')!;
-                    if (!cookies) {
-                        return [];
-                    }
-
-                    return [cookies[1]].flat().map((value) => ({
-                        expires: formatISO(
-                            new Date(
-                                value
-                                    .split(';')
-                                    .map((el) => el.trim())
-                                    .filter((el) => /^Expires=/.test(el))
-                                    .map((el) => el.replace(/^Expires=/, ''))[0] || parseISO('1970-01-01T00:00:00.000Z'),
-                            ),
-                        ),
-                        httpOnly: value
-                            .split(';')
-                            .map((el) => el.trim())
-                            .includes('HttpOnly'),
-                        name: value.split(';')[0].split('=', 2)[0],
-                        path:
-                            value
-                                .split(';')
-                                .map((el) => el.trim())
-                                .filter((el) => /^Path=/.test(el))
-                                .map((el) => el.replace(/^Path=/, ''))[0] || 'N/A',
-                        sameSite:
-                            value
-                                .split(';')
-                                .map((el) => el.trim())
-                                .filter((el) => /^SameSite=/.test(el))
-                                .map((el) => el.replace(/^SameSite=/, ''))[0] || 'None',
-                        secure: value
-                            .split(';')
-                            .map((el) => el.trim())
-                            .includes('Secure'),
-                        value: value.split(';')[0].includes('=') ? value.split(';')[0].slice(value.split(';')[0].indexOf('=') + 1) : '',
-                    }));
+                    return getHeaderValues(entry.response.headers, 'set-cookie').map((value) => {
+                        const parts = value.split(';').map((part) => part.trim());
+                        const cookie = parts[0];
+                        const expires = parts.find((part) => /^expires=/i.test(part))?.slice('expires='.length);
+                        const expiresTime = expires ? Date.parse(expires) : NaN;
+                        return {
+                            expires: Number.isNaN(expiresTime) ? undefined : formatISO(new Date(expiresTime)),
+                            httpOnly: parts.some((part) => part.toLowerCase() === 'httponly'),
+                            name: cookie.split('=', 2)[0],
+                            path: parts.find((part) => /^path=/i.test(part))?.slice('path='.length) || 'N/A',
+                            sameSite: parts.find((part) => /^samesite=/i.test(part))?.slice('samesite='.length) || 'None',
+                            secure: parts.some((part) => part.toLowerCase() === 'secure'),
+                            value: cookie.includes('=') ? cookie.slice(cookie.indexOf('=') + 1) : '',
+                        };
+                    });
                 })(),
                 headers:
                     Object.entries(entry.response.headers)

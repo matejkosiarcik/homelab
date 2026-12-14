@@ -104,7 +104,11 @@ const customTest = baseTest.extend<{
                     .filter((page) => (page as OverridenPage)._testid === testId)
                     .filter((page) => page.isClosed() === false);
                 for (const page of pages) {
-                    await page.close();
+                    try {
+                        await page.close();
+                    } catch (error) {
+                        errors.push(error);
+                    }
                 }
             } catch (error) {
                 errors.push(error);
@@ -119,7 +123,11 @@ const customTest = baseTest.extend<{
                     .filter((context) => (context as OverridenContext)._testid === testId)
                     .filter((context) => context.isClosed() === false);
                 for (const context of contexts) {
-                    await context.close();
+                    try {
+                        await context.close();
+                    } catch (error) {
+                        errors.push(error);
+                    }
                 }
             } catch (error) {
                 errors.push(error);

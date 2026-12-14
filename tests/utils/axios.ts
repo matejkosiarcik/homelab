@@ -315,7 +315,7 @@ export function getAxiosResponseHeaders(responseOrError: AxiosError | AxiosRespo
             (output, _key) => {
                 const key = capitalize(_key);
                 const values = output[key] ?? [];
-                values.push(headers[_key]);
+                values.push(...[headers[_key]].flat().map(String));
                 output[key] = values;
                 return output;
             },

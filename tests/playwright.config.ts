@@ -55,7 +55,7 @@ const projects: Project[] = [
 // Final config
 const config: PlaywrightTestConfig = {
     failOnFlakyTests: true,
-    forbidOnly: false,
+    forbidOnly: !!process.env['CI'],
     fullyParallel: false,
     globalSetup: path.join('playwright', 'global-setup.ts'),
     globalTeardown: path.join('playwright', 'global-teardown.ts'),
