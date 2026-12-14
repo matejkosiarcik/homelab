@@ -1,4 +1,5 @@
 import { faker } from '@faker-js/faker';
+import { lazy } from '#/utils/lazy.ts';
 import { expect, test } from '#/playwright/test.ts';
 import { apps } from '#/utils/apps.ts';
 import { axios } from '#/utils/axios.ts';
@@ -53,15 +54,15 @@ test.describe(app.title, () => {
             });
 
             const invalidUsers = [
-                { username: 'homelab-test' },
-                { username: faker.string.alpha(10), random: true },
+                { username: () => 'homelab-test' },
+                { username: lazy(() => faker.string.alpha(10)), random: true },
             ];
             for (const user of invalidUsers) {
-                test(`API: Unsuccessful requests with invalid auth - ${user.random ? 'Random user' : `User ${user.username}`}`, async () => {
+                test(`API: Unsuccessful requests with invalid auth - ${user.random ? 'Random user' : `User ${user.username()}`}`, async () => {
                     for (const endpoint of ['/', '/healthz', '/metrics']) {
                         await test.step.soft(`Request ${endpoint} with invalid credentials`, async () => {
                             const response = await axios.get(`${instance.url}${endpoint}`, {
-                                auth: { username: user.username, password: faker.string.alphanumeric(24) },
+                                auth: { username: user.username(), password: faker.string.alphanumeric(24) },
                             });
                             expect(response.status, 'Invalid password should be rejected').toStrictEqual(401);
                         });

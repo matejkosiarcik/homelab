@@ -1,4 +1,5 @@
 import { faker } from '@faker-js/faker';
+import { lazy } from '#/utils/lazy.ts';
 import { expect, test } from '#/playwright/test.ts';
 import { apps } from '#/utils/apps.ts';
 import { axios } from '#/utils/axios.ts';
@@ -65,15 +66,15 @@ test.describe(app.title, () => {
             }
 
             const invalidUsers = [
-                { username: 'homelab-test' },
-                { username: faker.string.alpha(10), random: true },
+                { username: () => 'homelab-test' },
+                { username: lazy(() => faker.string.alpha(10)), random: true },
             ];
             for (const user of invalidUsers) {
-                test(`API: Unsuccessful get root - ${user.random ? 'Random user' : `User ${user.username}`}`, async () => {
+                test(`API: Unsuccessful get root - ${user.random ? 'Random user' : `User ${user.username()}`}`, async () => {
                     await test.step('Request server', async () => {
                         const response = await axios.get(`${instance.url}/`, {
                             auth: {
-                                username: user.username,
+                                username: user.username(),
                                 password: faker.string.alpha(10),
                             },
                             validateStatus: () => true,

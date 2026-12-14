@@ -1,4 +1,5 @@
 import { faker } from '@faker-js/faker';
+import { lazy } from '#/utils/lazy.ts';
 import { expect, test } from '#/playwright/test.ts';
 import { apps } from '#/utils/apps.ts';
 import { axios } from '#/utils/axios.ts';
@@ -96,30 +97,31 @@ test.describe(app.title, () => {
             const apiKeys = [
                 {
                     title: 'full API key',
-                    key: getEnv(instance.url, 'API_KEY_READWRITE'),
+                    key: () => getEnv(instance.url, 'API_KEY_READWRITE'),
                     status: 200,
                 },
                 {
                     title: 'readonly API key',
-                    key: getEnv(instance.url, 'API_KEY_READONLY'),
+                    key: () => getEnv(instance.url, 'API_KEY_READONLY'),
                     status: 200,
                 },
                 {
                     title: 'wrong API key',
-                    key: faker.string.alpha(10),
+                    key: lazy(() => faker.string.alpha(10)),
                     status: 401,
                 },
                 {
                     title: 'missing API key',
-                    key: undefined,
+                    key: () => undefined,
                     status: 401,
                 }
             ];
             for (const variant of apiKeys) {
                 test(`API: List checks (${variant.title})`, async () => {
                     const headers: Record<string, string> = {};
-                    if (!!variant.key) {
-                        headers['X-Api-Key'] = variant.key;
+                    const key = variant.key();
+                    if (key) {
+                        headers['X-Api-Key'] = key;
                     }
                     await test.step('Request server', async () => {
                         const response = await axios.get(`${instance.url}/api/v3/checks`, { headers: headers });
@@ -129,8 +131,9 @@ test.describe(app.title, () => {
 
                 test(`API: List badges (${variant.title})`, async () => {
                     const headers: Record<string, string> = {};
-                    if (!!variant.key) {
-                        headers['X-Api-Key'] = variant.key;
+                    const key = variant.key();
+                    if (key) {
+                        headers['X-Api-Key'] = key;
                     }
                     await test.step('Request server', async () => {
                         const response = await axios.get(`${instance.url}/api/v3/badges`, { headers: headers });
@@ -141,8 +144,9 @@ test.describe(app.title, () => {
                 test(`API: List channels (${variant.title})`, async () => {
                     test.skip(variant.title.toLowerCase().includes('readonly')); // TODO: Find the reason this fails
                     const headers: Record<string, string> = {};
-                    if (!!variant.key) {
-                        headers['X-Api-Key'] = variant.key;
+                    const key = variant.key();
+                    if (key) {
+                        headers['X-Api-Key'] = key;
                     }
                     await test.step('Request server', async () => {
                         const response = await axios.get(`${instance.url}/api/v3/channels`, { headers: headers });
@@ -175,11 +179,11 @@ test.describe(app.title, () => {
             }
 
             const invalidUsers = [
-                { email: 'homelab-test@homelab.matejhome.com' },
-                { email: `${faker.string.alpha(10)}@homelab.matejhome.com`, random: true },
+                { email: () => 'homelab-test@homelab.matejhome.com' },
+                { email: lazy(() => `${faker.string.alpha(10)}@homelab.matejhome.com`), random: true },
             ];
             for (const user of invalidUsers) {
-                test(`UI: Unsuccessful login - ${user.random ? 'Random user' : `User ${user.email.split('@')[0]}`}`, async ({ page }) => {
+                test(`UI: Unsuccessful login - ${user.random ? 'Random user' : `User ${user.email().split('@')[0]}`}`, async ({ page }) => {
                     const originalUrl = await test.step('Open login', async () => {
                         await page.goto(instance.url);
                         await page.waitForURL(/\/accounts\/login\/?$/);
@@ -187,7 +191,7 @@ test.describe(app.title, () => {
                     });
 
                     await test.step('Attempt login', async () => {
-                        await page.locator('input[name="email"]').fill(user.email);
+                        await page.locator('input[name="email"]').fill(user.email());
                         await page.locator('input[name="password"]').fill(faker.string.alpha(10));
                         await page.locator('button[type="submit"]:has-text("Log In")').click({ noWaitAfter: true, timeout: 10_000 });
                     });

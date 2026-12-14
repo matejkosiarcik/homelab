@@ -1,4 +1,5 @@
 import { faker } from '@faker-js/faker';
+import { lazy } from '#/utils/lazy.ts';
 import { expect, test } from '#/playwright/test.ts';
 import { apps } from '#/utils/apps.ts';
 import { createApiRootTest, createFaviconTests, createHttpToHttpsRedirectTests, createProxyTests, createTcpTests } from '#/utils/tests.ts';
@@ -46,18 +47,18 @@ test.describe(app.title, () => {
             }
 
             const invalidUsers = [
-                { email: 'homelab-test@homelab.matejhome.com' },
-                { email: `${faker.string.alpha(10)}@homelab.matejhome.com`, random: true },
+                { email: () => 'homelab-test@homelab.matejhome.com' },
+                { email: lazy(() => `${faker.string.alpha(10)}@homelab.matejhome.com`), random: true },
             ];
             for (const user of invalidUsers) {
-                test(`UI: Unsuccessful login - ${user.random ? 'Random user' : `User ${user.email.split('@')[0]}`}`, async ({ page }) => {
+                test(`UI: Unsuccessful login - ${user.random ? 'Random user' : `User ${user.email().split('@')[0]}`}`, async ({ page }) => {
                     await test.step('Open login', async () => {
                         await page.goto(instance.url);
                         await page.waitForURL(`${instance.url}/auth?redirect=%2F`);
                     });
 
                     await test.step('Attempt login', async () => {
-                        await page.locator('form input#email').fill(user.email);
+                        await page.locator('form input#email').fill(user.email());
                         await page.locator('form input#password').fill(faker.string.alpha(10));
                         await page.locator('form button[type="submit"]:has-text("Sign in")').click({ noWaitAfter: true });
                     });

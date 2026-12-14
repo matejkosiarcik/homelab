@@ -1,4 +1,5 @@
 import { faker } from '@faker-js/faker';
+import { lazy } from '#/utils/lazy.ts';
 import { expect, test } from '#/playwright/test.ts';
 import { apps } from '#/utils/apps.ts';
 import { axios } from '#/utils/axios.ts';
@@ -85,17 +86,17 @@ test.describe.skip(app.title, () => {
             }
 
             const invalidUsers = [
-                { username: faker.string.alpha(10), random: true },
+                { username: lazy(() => faker.string.alpha(10)), random: true },
             ];
             for (const user of invalidUsers) {
-                test(`UI: Unsuccessful full login - ${user.random ? 'Random user' : `User ${user.username}`}`, async ({ page }) => {
+                test(`UI: Unsuccessful full login - ${user.random ? 'Random user' : `User ${user.username()}`}`, async ({ page }) => {
                     await test.step('Open login', async () => {
                         await page.goto(instance.url);
                         await page.waitForURL(`${instance.url}/`);
                     });
 
                     await test.step('Attempt login', async () => {
-                        await page.locator('form input[name="username"]').fill(user.username);
+                        await page.locator('form input[name="username"]').fill(user.username());
                         await page.locator('form input[name="password"]').fill(faker.string.alpha(10));
                         await page.locator('.button:has-text("Login")').click({ noWaitAfter: true });
                     });
@@ -106,14 +107,14 @@ test.describe.skip(app.title, () => {
                     });
                 });
 
-                test(`UI: Unsuccessful embed open - ${user.random ? 'Random user' : `User ${user.username}`}`, async ({ page }) => {
+                test(`UI: Unsuccessful embed open - ${user.random ? 'Random user' : `User ${user.username()}`}`, async ({ page }) => {
                     await test.step('Open login', async () => {
                         await page.goto(`${instance.url}/picture/1/frame/`);
                         await page.waitForURL(`${instance.url}/picture/1/frame/`);
                     });
 
                     await test.step('Attempt login', async () => {
-                        await page.locator('form input[name="username"]').fill(user.username);
+                        await page.locator('form input[name="username"]').fill(user.username());
                         await page.locator('form input[name="password"]').fill(faker.string.alpha(10));
                         await page.locator('.button:has-text("Login")').click({ noWaitAfter: true });
                     });
@@ -124,11 +125,11 @@ test.describe.skip(app.title, () => {
                     });
                 });
 
-                test(`API: Unsuccessful stream open - ${user.random ? 'Random user' : `User ${user.username}`}`, async () => {
+                test(`API: Unsuccessful stream open - ${user.random ? 'Random user' : `User ${user.username()}`}`, async () => {
                     await test.step('Request server', async () => {
                         const response = await axios.get(`${instance.url}/stream`, {
                             auth: {
-                                username: user.username,
+                                username: user.username(),
                                 password: faker.string.alpha(10),
                             },
                         });

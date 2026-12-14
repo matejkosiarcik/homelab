@@ -1,4 +1,5 @@
 import { faker } from '@faker-js/faker';
+import { lazy } from '../../utils/lazy';
 import { expect, test } from '#/playwright/test.ts';
 import { apps } from '#/utils/apps.ts';
 import { axios } from '#/utils/axios.ts';
@@ -128,11 +129,11 @@ test.describe(app.title, () => {
             }
 
             const invalidViewerUsers = [
-                { username: 'homelab-test' },
-                { username: faker.string.alpha(10), random: true },
+                { username: () => 'homelab-test' },
+                { username: lazy(() => faker.string.alpha(10)), random: true },
             ];
             for (const user of invalidViewerUsers) {
-                test(`UI: Unsuccessful login - ${user.random ? 'Random user' : `User ${user.username}`}`, { lock: uiLock }, async ({ page }) => {
+                test(`UI: Unsuccessful login - ${user.random ? 'Random user' : `User ${user.username()}`}`, { lock: uiLock }, async ({ page }) => {
                     const originalUrl = await test.step('Open login', async () => {
                         await page.goto(instance.url);
                         await waitForHidden(page.locator('#splash'));
@@ -145,14 +146,14 @@ test.describe(app.title, () => {
                     });
 
                     await test.step('Attempt login', async () => {
-                        await page.locator('.MuiDialogContent-root input#username').fill(user.username);
+                        await page.locator('.MuiDialogContent-root input#username').fill(user.username());
                         await page.locator('.MuiDialogContent-root input#password').fill(faker.string.alpha(10));
                         await expect(page.locator('.MuiDialogActions-root button:has-text("Login")'), 'Login button should be enabled').toBeEnabled();
                         await page.locator('.MuiDialogActions-root button:has-text("Login")').click({ noWaitAfter: true });
                     });
 
                     await test.step('Validate unsuccessful login', async () => {
-                        await expect(page.locator('.MuiDialog-container'), 'Authorization dialog should contain the unauthorized user message').toContainText(`User ${user.username} not authorized`);
+                        await expect(page.locator('.MuiDialog-container'), 'Authorization dialog should contain the unauthorized user message').toContainText(`User ${user.username()} not authorized`);
                         await expect(page, 'URL should not change').toHaveURL(originalUrl);
                     });
                 });
@@ -160,19 +161,19 @@ test.describe(app.title, () => {
 
             const invalidPublisherUsers2 = [
                 {
-                    username: 'homelab-test',
+                    username: () => 'homelab-test',
                 },
                 {
-                    username: faker.string.alpha(10),
+                    username: lazy(() => faker.string.alpha(10)),
                     random: true,
                 },
             ];
             for (const user of invalidPublisherUsers2) {
-                test(`API: Unsuccessful send notification - ${user.random ? 'Random user' : `User ${user.username}`}`, async () => {
+                test(`API: Unsuccessful send notification - ${user.random ? 'Random user' : `User ${user.username()}`}`, async () => {
                     await test.step('Request server', async () => {
                         const response = await axios.request({
                             auth: {
-                                username: user.username,
+                                username: user.username(),
                                 password: faker.string.alpha(10),
                             },
                             data: faker.string.alphanumeric(30),
