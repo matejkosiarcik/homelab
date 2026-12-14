@@ -57,14 +57,14 @@ test.describe(app.title, () => {
                         await waitForHidden(page.locator('#splash'));
                         await page.getByRole('button', { name: 'Subscribe to topic', exact: true }).click({ noWaitAfter: true });
                         await page.locator('.MuiDialogContent-root input#topic').fill('test');
-                        await delay(100);
+                        await expect(page.locator('.MuiDialogActions-root button:has-text("Subscribe")'), 'Subscribe button should be enabled').toBeEnabled();
                         await page.locator('.MuiDialogActions-root button:has-text("Subscribe")').click({ noWaitAfter: true });
                     });
 
                     await test.step('Login', async () => {
                         await page.locator('.MuiDialogContent-root input#username').fill(user.username);
                         await page.locator('.MuiDialogContent-root input#password').fill(getEnv(instance.url, `${user.username}_PASSWORD`));
-                        await delay(250);
+                        await expect(page.locator('.MuiDialogActions-root button:has-text("Login")'), 'Login button should be enabled').toBeEnabled();
                         await page.locator('.MuiDialogActions-root button:has-text("Login")').click({ noWaitAfter: true, timeout: 4000 });
                     });
 
@@ -86,14 +86,14 @@ test.describe(app.title, () => {
                         await waitForHidden(page.locator('#splash'));
                         await page.getByRole('button', { name: 'Subscribe to topic', exact: true }).click({ noWaitAfter: true });
                         await page.locator('.MuiDialogContent-root input#topic').fill('test');
-                        await delay(100);
+                        await expect(page.locator('.MuiDialogActions-root button:has-text("Subscribe")'), 'Subscribe button should be enabled').toBeEnabled();
                         await page.locator('.MuiDialogActions-root button:has-text("Subscribe")').click({ noWaitAfter: true });
                     });
 
                     await test.step('Login', async () => {
                         await page.locator('.MuiDialogContent-root input#username').fill(user.username);
                         await page.locator('.MuiDialogContent-root input#password').fill(getEnv(instance.url, `${user.username}_PASSWORD`));
-                        await delay(100);
+                        await expect(page.locator('.MuiDialogActions-root button:has-text("Login")'), 'Login button should be enabled').toBeEnabled();
                         await page.locator('.MuiDialogActions-root button:has-text("Login")').click({ noWaitAfter: true });
                     });
 
@@ -141,7 +141,7 @@ test.describe(app.title, () => {
                         const loginUrl = page.url();
                         await page.getByRole('button', { name: 'Subscribe to topic', exact: true }).click({ noWaitAfter: true });
                         await page.locator('.MuiDialogContent-root input#topic').fill('test');
-                        await delay(100);
+                        await expect(page.locator('.MuiDialogActions-root button:has-text("Subscribe")'), 'Subscribe button should be enabled').toBeEnabled();
                         await page.locator('.MuiDialogActions-root button:has-text("Subscribe")').click({ noWaitAfter: true });
                         return loginUrl;
                     });
@@ -149,7 +149,7 @@ test.describe(app.title, () => {
                     await test.step('Attempt login', async () => {
                         await page.locator('.MuiDialogContent-root input#username').fill(user.username);
                         await page.locator('.MuiDialogContent-root input#password').fill(faker.string.alpha(10));
-                        await delay(100);
+                        await expect(page.locator('.MuiDialogActions-root button:has-text("Login")'), 'Login button should be enabled').toBeEnabled();
                         await page.locator('.MuiDialogActions-root button:has-text("Login")').click({ noWaitAfter: true });
                     });
 
