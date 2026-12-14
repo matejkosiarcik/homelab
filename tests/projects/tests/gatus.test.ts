@@ -78,13 +78,13 @@ test.describe(app.title, () => {
             }
 
             const invalidUsers = [
-                { username: () => 'homelab-test' },
-                { username: lazy(() => faker.string.alpha(10)), random: true },
+                { username: () => 'homelab-test', password: lazy(() => faker.string.alphanumeric(10)) },
+                { username: lazy(() => faker.string.alpha(10)), password: lazy(() => faker.string.alphanumeric(10)), random: true },
             ];
             for (const user of invalidUsers) {
                 test(`UI: Unsuccessful app open with bad password - ${user.random ? 'Random user' : `User ${user.username()}`}`, async ({ page }) => {
                     await test.step('Attempt open with invalid credentials', async () => {
-                        await page.setExtraHTTPHeaders({ Authorization: `Basic ${Buffer.from(`${user.username()}:${faker.string.alphanumeric(10)}`).toString('base64')}` });
+                        await page.setExtraHTTPHeaders({ Authorization: `Basic ${Buffer.from(`${user.username()}:${user.password()}`).toString('base64')}` });
                         await page.goto(instance.url);
                     });
 
@@ -109,7 +109,7 @@ test.describe(app.title, () => {
                         const response = await axios.get(instance.url, {
                             auth: {
                                 username: user.username(),
-                                password: faker.string.alphanumeric(10),
+                                password: user.password(),
                             },
                         });
                         expect(response.status, 'Response status should be unsuccessful').toStrictEqual(401);

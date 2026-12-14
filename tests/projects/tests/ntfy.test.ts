@@ -129,8 +129,8 @@ test.describe(app.title, () => {
             }
 
             const invalidViewerUsers = [
-                { username: () => 'homelab-test' },
-                { username: lazy(() => faker.string.alpha(10)), random: true },
+                { username: () => 'homelab-test', password: lazy(() => faker.string.alpha(10)) },
+                { username: lazy(() => faker.string.alpha(10)), password: lazy(() => faker.string.alpha(10)), random: true },
             ];
             for (const user of invalidViewerUsers) {
                 test(`UI: Unsuccessful login - ${user.random ? 'Random user' : `User ${user.username()}`}`, { lock: uiLock }, async ({ page }) => {
@@ -147,7 +147,7 @@ test.describe(app.title, () => {
 
                     await test.step('Attempt login', async () => {
                         await page.locator('.MuiDialogContent-root input#username').fill(user.username());
-                        await page.locator('.MuiDialogContent-root input#password').fill(faker.string.alpha(10));
+                        await page.locator('.MuiDialogContent-root input#password').fill(user.password());
                         await expect(page.locator('.MuiDialogActions-root button:has-text("Login")'), 'Login button should be enabled').toBeEnabled();
                         await page.locator('.MuiDialogActions-root button:has-text("Login")').click({ noWaitAfter: true });
                     });
@@ -162,9 +162,11 @@ test.describe(app.title, () => {
             const invalidPublisherUsers2 = [
                 {
                     username: () => 'homelab-test',
+                    password: lazy(() => faker.string.alpha(10)),
                 },
                 {
                     username: lazy(() => faker.string.alpha(10)),
+                    password: lazy(() => faker.string.alpha(10)),
                     random: true,
                 },
             ];
@@ -174,7 +176,7 @@ test.describe(app.title, () => {
                         const response = await axios.request({
                             auth: {
                                 username: user.username(),
-                                password: faker.string.alpha(10),
+                                password: user.password(),
                             },
                             data: faker.string.alphanumeric(30),
                             maxRedirects: 0,

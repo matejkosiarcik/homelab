@@ -64,7 +64,7 @@ test.describe.skip(app.title, () => {
             }
 
             const invalidUsers = [
-                { email: lazy(() => `${faker.string.alpha(10)}@homelab.matejhome.com`), random: true },
+                { email: lazy(() => `${faker.string.alpha(10)}@homelab.matejhome.com`), password: lazy(() => faker.string.alpha(10)), random: true },
             ];
             for (const user of invalidUsers) {
                 test(`UI: Unsuccessful login - ${user.random ? 'Random user' : `User ${user.email().split('@')[0]}`}`, async ({ page }) => {
@@ -79,7 +79,7 @@ test.describe.skip(app.title, () => {
                         await page.locator('form input[type="email"]').fill(user.email());
                         await page.locator('form button:has-text("Continue")').click({ noWaitAfter: true });
                         await page.locator('form input[type="password"]').waitFor({ state: 'visible', timeout: 2000 });
-                        await page.locator('form input[type="password"]').fill(faker.string.alpha(10));
+                        await page.locator('form input[type="password"]').fill(user.password());
                         await page.locator('form button:has-text("Log in with master password")').click({ noWaitAfter: true });
                     });
 

@@ -1,5 +1,6 @@
 import nodeDns from 'node:dns/promises';
 import { faker } from '@faker-js/faker';
+import { lazy } from '#/utils/lazy.ts';
 import { expect, test } from '#/playwright/test.ts';
 import { apps } from '#/utils/apps.ts';
 import { createApiRootTest, createDockerSockguardTests, createFaviconTests, createGenericPrometheusTests, createHttpToHttpsRedirectTests, createHttpsRootRedirectTest, createProxyTests, createTcpTests } from '#/utils/tests.ts';
@@ -178,10 +179,10 @@ test.describe(app.title, () => {
             }
 
             const invalidUsers = [
-                { username: 'admin' },
+                { username: () => 'admin', password: lazy(() => faker.string.alpha(10)) },
             ];
             for (const user of invalidUsers) {
-                test(`UI: Unsuccessful login with wrong password - User ${user.username}`, async ({ page }) => {
+                test(`UI: Unsuccessful login with wrong password - User ${user.username()}`, async ({ page }) => {
                     const originalUrl = await test.step('Open login', async () => {
                         await page.goto(instance.url);
                         await page.waitForURL(`${instance.url}/admin/login`);
@@ -189,7 +190,7 @@ test.describe(app.title, () => {
                     });
 
                     await test.step('Attempt login', async () => {
-                        await page.locator('form#loginform input[type="password"]').fill(faker.string.alpha(10));
+                        await page.locator('form#loginform input[type="password"]').fill(user.password());
                         await page.locator('form#loginform button[type="submit"]').click({ noWaitAfter: true });
                     });
 

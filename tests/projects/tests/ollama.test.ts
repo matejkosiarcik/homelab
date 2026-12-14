@@ -66,8 +66,8 @@ test.describe(app.title, () => {
             }
 
             const invalidUsers = [
-                { username: () => 'homelab-test' },
-                { username: lazy(() => faker.string.alpha(10)), random: true },
+                { username: () => 'homelab-test', password: lazy(() => faker.string.alpha(10)) },
+                { username: lazy(() => faker.string.alpha(10)), password: lazy(() => faker.string.alpha(10)), random: true },
             ];
             for (const user of invalidUsers) {
                 test(`API: Unsuccessful get root - ${user.random ? 'Random user' : `User ${user.username()}`}`, async () => {
@@ -75,7 +75,7 @@ test.describe(app.title, () => {
                         const response = await axios.get(`${instance.url}/`, {
                             auth: {
                                 username: user.username(),
-                                password: faker.string.alpha(10),
+                                password: user.password(),
                             },
                             validateStatus: () => true,
                         });

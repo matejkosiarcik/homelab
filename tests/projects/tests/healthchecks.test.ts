@@ -179,8 +179,8 @@ test.describe(app.title, () => {
             }
 
             const invalidUsers = [
-                { email: () => 'homelab-test@homelab.matejhome.com' },
-                { email: lazy(() => `${faker.string.alpha(10)}@homelab.matejhome.com`), random: true },
+                { email: () => 'homelab-test@homelab.matejhome.com', password: lazy(() => faker.string.alpha(10)) },
+                { email: lazy(() => `${faker.string.alpha(10)}@homelab.matejhome.com`), password: lazy(() => faker.string.alpha(10)), random: true },
             ];
             for (const user of invalidUsers) {
                 test(`UI: Unsuccessful login - ${user.random ? 'Random user' : `User ${user.email().split('@')[0]}`}`, async ({ page }) => {
@@ -192,7 +192,7 @@ test.describe(app.title, () => {
 
                     await test.step('Attempt login', async () => {
                         await page.locator('input[name="email"]').fill(user.email());
-                        await page.locator('input[name="password"]').fill(faker.string.alpha(10));
+                        await page.locator('input[name="password"]').fill(user.password());
                         await page.locator('button[type="submit"]:has-text("Log In")').click({ noWaitAfter: true, timeout: 10_000 });
                     });
 

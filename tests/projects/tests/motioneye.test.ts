@@ -86,7 +86,7 @@ test.describe.skip(app.title, () => {
             }
 
             const invalidUsers = [
-                { username: lazy(() => faker.string.alpha(10)), random: true },
+                { username: lazy(() => faker.string.alpha(10)), password: lazy(() => faker.string.alpha(10)), random: true },
             ];
             for (const user of invalidUsers) {
                 test(`UI: Unsuccessful full login - ${user.random ? 'Random user' : `User ${user.username()}`}`, async ({ page }) => {
@@ -97,7 +97,7 @@ test.describe.skip(app.title, () => {
 
                     await test.step('Attempt login', async () => {
                         await page.locator('form input[name="username"]').fill(user.username());
-                        await page.locator('form input[name="password"]').fill(faker.string.alpha(10));
+                        await page.locator('form input[name="password"]').fill(user.password());
                         await page.locator('.button:has-text("Login")').click({ noWaitAfter: true });
                     });
 
@@ -115,7 +115,7 @@ test.describe.skip(app.title, () => {
 
                     await test.step('Attempt login', async () => {
                         await page.locator('form input[name="username"]').fill(user.username());
-                        await page.locator('form input[name="password"]').fill(faker.string.alpha(10));
+                        await page.locator('form input[name="password"]').fill(user.password());
                         await page.locator('.button:has-text("Login")').click({ noWaitAfter: true });
                     });
 
@@ -130,7 +130,7 @@ test.describe.skip(app.title, () => {
                         const response = await axios.get(`${instance.url}/stream`, {
                             auth: {
                                 username: user.username(),
-                                password: faker.string.alpha(10),
+                                password: user.password(),
                             },
                         });
                         expect(response.status, 'Response status should be unsuccessful').toStrictEqual(401);
