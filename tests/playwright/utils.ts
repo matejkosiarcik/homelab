@@ -3,7 +3,6 @@ import fsx from 'node:fs/promises';
 import path from 'node:path';
 import { test as baseTest, Browser, BrowserContext, Page } from '@playwright/test';
 import type { OverridenBrowser, OverridenContext, OverridenPage } from '#/types/playwright.d.ts';
-import { Log } from '#/utils/log.ts';
 
 /**
  * Return current test directory for storing artifacts
@@ -74,6 +73,7 @@ export async function extendPage(_page: Page): Promise<OverridenPage> {
     await setupPageConsoleCapture(page);
     await setupPageErrorCapture(page);
     await setupPageHarCapture(page);
+    await setupPageVideoCapture(page);
 
     return page;
 }
@@ -102,15 +102,15 @@ export async function extendContext(_context: BrowserContext): Promise<Overriden
         const page = (await this._newPageOriginal(...args)) as OverridenPage;
         await extendPage(page);
 
-        const extension = path.extname(await page.video()?.path() ?? '.webm').slice(1);
-        const newVideoPath = path.join(pageArtifactDirectory(page), `video.${extension}`);
-        try {
-            void page.video()?.saveAs(newVideoPath);
-        } catch (error) {
-            Log.warn(`Saving page video error: ${error}`);
-        }
-
         return page;
+    };
+
+    const close = context.close.bind(context);
+    context.close = async function (...args) {
+        for (const page of context.pages()) {
+            await stopPageVideoCapture(page);
+        }
+        await close(...args);
     };
 
     return context;
@@ -133,44 +133,47 @@ export async function extendBrowser(_browser: Browser): Promise<OverridenBrowser
     browser._overridden ??= true;
     browser._default ??= false;
 
-    const videoDirectory = path.join(testArtifactDirectory(), 'videos');
-    await fsx.mkdir(videoDirectory, { recursive: true });
-
     // Make sure all opened pages in this browser are automatically extended
     browser._newPageOriginal = browser.newPage;
     browser.newPage = async function (..._args) {
-        const args = (_args as Parameters<Browser['newPage']>)[0] ?? {};
-        args.recordVideo = {
-            dir: videoDirectory,
-            size: { height: 720, width: 1280 },
-        };
-        const page = (await this._newPageOriginal(args)) as OverridenPage;
+        const page = (await this._newPageOriginal(..._args)) as OverridenPage;
+        await extendContext(page.context());
         await extendPage(page);
-
-        const extension = path.extname(await page.video()?.path() ?? '.webm').slice(1);
-        const newVideoPath = path.join(pageArtifactDirectory(page), `video.${extension}`);
-        try {
-            void page.video()?.saveAs(newVideoPath);
-        } catch (error) {
-            Log.warn(`Saving page video error: ${error}`);
-        }
         return page;
     };
 
     // Make sure all opened contexts in this browser are automatically extended
     browser._newContextOriginal = browser.newContext;
     browser.newContext = async function (..._args) {
-        const args = (_args as Parameters<Browser['newContext']>)[0] ?? {};
-        args.recordVideo = {
-            dir: videoDirectory,
-            size: { height: 720, width: 1280 },
-        };
-        const context = (await this._newContextOriginal(args)) as OverridenContext;
+        const context = (await this._newContextOriginal(..._args)) as OverridenContext;
         await extendContext(context);
         return context;
     };
 
     return browser;
+}
+
+const videoRecordings = new WeakMap<Page, Promise<void> | null>();
+
+async function setupPageVideoCapture(page: OverridenPage): Promise<void> {
+    const outputFile = path.join(pageArtifactDirectory(page), 'video.webm');
+    await page.screencast.start({ path: outputFile, size: { height: 720, width: 1280 } });
+    videoRecordings.set(page, null);
+
+    const close = page.close.bind(page);
+    page.close = async function (...args) {
+        await stopPageVideoCapture(page);
+        await close(...args);
+    };
+}
+
+async function stopPageVideoCapture(page: Page): Promise<void> {
+    if (!videoRecordings.has(page)) {
+        return;
+    }
+    const stopped = videoRecordings.get(page) ?? page.screencast.stop();
+    videoRecordings.set(page, stopped);
+    await stopped;
 }
 
 /**
