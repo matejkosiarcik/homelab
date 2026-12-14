@@ -69,7 +69,7 @@ COPY --from=gitman /output/python-vendor/ /workdir/python-vendor/
 ENV GITMAN_CACHE="/root/.gitcache" \
     PATH="/workdir/python-vendor/bin:${PATH}" \
     PYTHONPATH="/workdir/python-vendor"
-COPY ./docker-images/file-server/app/nginx/gitman.yml /workdir/
+COPY ./docker-images/nginx/app/gitman.yml /workdir/
 COPY --from=gitconfig /output/.gitconfig /root/
 RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_gitcache \
     retry --times=3 -- gitman install --quiet --fetch
@@ -272,6 +272,30 @@ RUN rm -f '/workdir/www/placeholder.txt' && \
     mkdir -p '/output/www' && \
     cp -a '/workdir/www' '/output/'
 
+### Nginx config ###
+
+FROM --platform=$BUILDPLATFORM python:3.15.3-slim@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d AS nginxfmt
+USER root
+WORKDIR /workdir
+COPY ./docker-images/nginx/app/nginxfmt/requirements.txt /workdir/
+ENV PIP_DISABLE_PIP_VERSION_CHECK="1" \
+    PIP_ROOT_USER_ACTION="ignore" \
+    PYTHONDONTWRITEBYTECODE="1"
+RUN --mount=type=cache,target=/root/.cache/pip,sharing=shared,id=homelab_python_pipcache \
+    python3 -m pip install --quiet --no-compile --require-hashes --requirement './requirements.txt' --target '/workdir/python-vendor'
+ENV PATH="/workdir/python-vendor/bin:${PATH}" \
+    PYTHONPATH="/workdir/python-vendor"
+COPY ./docker-images/file-server/app/nginx/nginx.conf /output/
+RUN nginxfmt '/output/nginx.conf'
+
+FROM nginx_build AS nginx_config_final
+USER root
+WORKDIR /workdir
+COPY --from=errors_build /output/mime.types /etc/nginx/
+COPY --from=nginxfmt /output/nginx.conf /output/
+RUN --network=none mkdir -p '/homelab/logs/default' && \
+    '/output/usr/sbin/nginx' -t -q -c '/output/nginx.conf'
+
 ### Prefinal ###
 
 FROM scratch AS homelab_dir
@@ -304,9 +328,9 @@ COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/bin/
 COPY --from=healthcheck_build --chown=0:0 --chmod=0111 /output/healthcheck /output/usr/bin/
 COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/etc/nginx/
 COPY --from=errors_build --chown=0:0 --chmod=0444 /output/mime.types /output/etc/nginx/
-COPY --chown=0:0 --chmod=0444 ./docker-images/file-server/app/nginx/nginx.conf /output/etc/nginx/
 COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/sbin/
 COPY --from=nginx_build --chown=0:0 --chmod=0111 /output/usr/sbin/nginx /output/usr/sbin/
+COPY --from=nginx_config_final --chown=0:0 --chmod=0444 /output/nginx.conf /output/etc/nginx/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/home/homelab/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/

@@ -155,6 +155,30 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_apache_us
     rm -rf /var/lib/apt/lists/* && \
     sed -E 's~^command=/usr/sbin/cron .+~command=supercronic /homelab/crontab.cron~' <'/etc/supervisor/conf.d/supervisord.conf' | sponge '/etc/supervisor/conf.d/supervisord.conf'
 
+### Nginx config ###
+
+FROM --platform=$BUILDPLATFORM python:3.15.3-slim@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d AS nginxfmt
+USER root
+WORKDIR /workdir
+COPY ./docker-images/nginx/app/nginxfmt/requirements.txt /workdir/
+ENV PIP_DISABLE_PIP_VERSION_CHECK="1" \
+    PIP_ROOT_USER_ACTION="ignore" \
+    PYTHONDONTWRITEBYTECODE="1"
+RUN --mount=type=cache,target=/root/.cache/pip,sharing=shared,id=homelab_python_pipcache \
+    python3 -m pip install --quiet --no-compile --require-hashes --requirement './requirements.txt' --target '/workdir/python-vendor'
+ENV PATH="/workdir/python-vendor/bin:${PATH}" \
+    PYTHONPATH="/workdir/python-vendor"
+COPY --from=adventurelog_backend /etc/nginx/nginx.conf /output/
+RUN nginxfmt '/output/nginx.conf'
+
+FROM adventurelog_backend AS nginx_config_final
+USER root
+WORKDIR /workdir
+COPY --from=nginxfmt /output/nginx.conf /etc/nginx/
+RUN --network=none /usr/sbin/nginx -t -q && \
+    mkdir -p '/output' && \
+    cp -a '/etc/nginx/nginx.conf' '/output/nginx.conf'
+
 ### Prefinal ###
 
 FROM scratch AS homelab_dir
@@ -176,6 +200,7 @@ COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
 COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/etc/
 COPY --from=user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /output/etc/
 COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /output/etc/
+COPY --from=nginx_config_final --chown=0:0 /output/nginx.conf /output/etc/nginx/
 COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/home/
 COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/etc/supervisor/
 COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/share/zoneinfo/

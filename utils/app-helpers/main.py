@@ -18,6 +18,7 @@ import time
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import TextIO
 
 
 def get_app_and_git_dirs() -> tuple[Path, Path]:
@@ -131,6 +132,22 @@ with open(
     )
 
 
+def tty_supports_color(stream: TextIO) -> bool:
+    return stream.isatty() and os.environ.get("TERM") not in (None, "", "dumb")
+
+
+@dataclass(frozen=True)
+class AnsiColors:
+    reset: str = "\033[0m"
+    red: str = "\033[31m"
+    green: str = "\033[32m"
+    yellow: str = "\033[33m"
+    cyan: str = "\033[36m"
+
+
+ansi_colors = AnsiColors()
+
+
 @dataclass
 class AsciiChars:
     checkmark: str = "✔"
@@ -139,13 +156,10 @@ class AsciiChars:
     down_arrow: str = "↓"
 
     def __post_init__(self):
-        def tty_supports_color():
-            return sys.stdout.isatty() and os.environ.get("TERM") not in (None, "", "dumb")
-
-        if tty_supports_color():
-            self.checkmark = f"\033[32m{self.checkmark}\033[0m"
-            self.cross = f"\033[31m{self.cross}\033[0m"
-            self.skip = f"\033[36m{self.skip}\033[0m"
+        if tty_supports_color(sys.stdout):
+            self.checkmark = f"{ansi_colors.green}{self.checkmark}{ansi_colors.reset}"
+            self.cross = f"{ansi_colors.red}{self.cross}{ansi_colors.reset}"
+            self.skip = f"{ansi_colors.cyan}{self.skip}{ansi_colors.reset}"
 
 
 ascii_chars = AsciiChars()
@@ -364,9 +378,15 @@ def run_with_spinner(
 
     write_log_file_header(command_log_file)
 
-    def format_status_line(marker: str, description: str, elapsed: float) -> str:
+    def format_status_line(marker: str, description: str, elapsed: float, stream: TextIO) -> str:
         elapsed_mins, elapsed_secs = divmod(int(elapsed), 60)
-        return f"{marker} {description:<{description_width}}  {app_name}  {elapsed_mins:02d}:{elapsed_secs:02d}"
+        elapsed_text = f"{elapsed_mins:02d}:{elapsed_secs:02d}"
+        if tty_supports_color(stream):
+            if elapsed > 10 * 60:
+                elapsed_text = f"{ansi_colors.red}{elapsed_text}{ansi_colors.reset}"
+            elif elapsed > 2 * 60:
+                elapsed_text = f"{ansi_colors.yellow}{elapsed_text}{ansi_colors.reset}"
+        return f"{marker} {description:<{description_width}}  {app_name}  {elapsed_text}"
 
     def subprocess_main():
         nonlocal last_exit_code
@@ -398,11 +418,11 @@ def run_with_spinner(
         spinner_index = 0
 
         if print_output:
-            print(format_status_line(ascii_chars.down_arrow, description_progress, 0))
+            print(format_status_line(ascii_chars.down_arrow, description_progress, 0, sys.stdout))
 
         while not done.is_set():
             elapsed = time.time() - start_time
-            last_output_line = format_status_line(spinner_chars[math.floor(spinner_index)], description_progress, elapsed)
+            last_output_line = format_status_line(spinner_chars[math.floor(spinner_index)], description_progress, elapsed, sys.stdout)
             if global_exit:
                 break
             if not print_output:
@@ -419,7 +439,7 @@ def run_with_spinner(
         done.set()
         end_time = time.time()
         status_marker = ascii_chars.checkmark if last_exit_code == 0 and not global_exit else ascii_chars.cross
-        completion_line = format_status_line(status_marker, description_done, end_time - start_time)
+        completion_line = format_status_line(status_marker, description_done, end_time - start_time, sys.stderr)
         print(f"\r{' ' * len(last_output_line)}", end="", flush=True)
         print(f"\r{completion_line}", file=sys.stderr)
         write_log_file_footer(command_log_file)

@@ -32,6 +32,24 @@ RUN mkdir -p '/output' && \
 
 ### Dependencies ###
 
+FROM golang:1.27.5-alpine@sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1 AS envsubst_build
+USER root
+WORKDIR /workdir
+RUN apk add --no-cache binutils file
+COPY ./docker-images/.shared/dependencies/envsubst/go.mod /workdir/
+# hadolint ignore=DL3062 # False positive - a specific version is used
+RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
+    --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
+    envsubst_version="$(awk '/github.com\/a8m\/envsubst/ {print $NF; exit}' '/workdir/go.mod')" && \
+    test -n "${envsubst_version}" && \
+    CGO_ENABLED='0' GOOS='linux' go install -ldflags='-s -w -buildid=' -installsuffix cgo -buildvcs=false -trimpath "github.com/a8m/envsubst/cmd/envsubst@${envsubst_version}" && \
+    strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/go/bin/envsubst' && \
+    mkdir -p '/output' && \
+    mv '/go/bin/envsubst' '/output/envsubst' && \
+    chmod 0111 '/output/envsubst'
+COPY ./docker-images/.shared/build-utils/validate-executable.sh /workdir/
+RUN sh '/workdir/validate-executable.sh' '/output/envsubst'
+
 FROM golang:1.27.5-alpine@sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1 AS entrypoint_build
 USER root
 WORKDIR /workdir/placeholder.d/placeholder.d/entrypoint
@@ -70,6 +88,35 @@ RUN apk add --no-cache tzdata && \
     cp -L '/usr/share/zoneinfo/Etc/UTC' '/usr/share/zoneinfo/Etc/GMT' '/output/usr/share/zoneinfo/Etc/' && \
     cp -L '/usr/share/zoneinfo/Europe/Bratislava' '/usr/share/zoneinfo/Europe/Prague' '/output/usr/share/zoneinfo/Europe/'
 
+### Nginx config ###
+
+FROM reportportal/service-ui:6.0.0@sha256:d7d042c4f025f613b77abf55d0443595955233f01c57e2d035f937d280ec4761 AS app
+
+FROM --platform=$BUILDPLATFORM python:3.15.3-slim@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d AS nginxfmt
+USER root
+WORKDIR /workdir
+COPY ./docker-images/nginx/app/nginxfmt/requirements.txt /workdir/
+ENV PIP_DISABLE_PIP_VERSION_CHECK="1" \
+    PIP_ROOT_USER_ACTION="ignore" \
+    PYTHONDONTWRITEBYTECODE="1"
+RUN --mount=type=cache,target=/root/.cache/pip,sharing=shared,id=homelab_python_pipcache \
+    python3 -m pip install --quiet --no-compile --require-hashes --requirement './requirements.txt' --target '/workdir/python-vendor'
+ENV PATH="/workdir/python-vendor/bin:${PATH}" \
+    PYTHONPATH="/workdir/python-vendor"
+COPY --from=app /etc/nginx/nginx.conf.template /output/
+RUN nginxfmt '/output/nginx.conf.template'
+
+FROM app AS nginx_config_final
+USER root
+WORKDIR /workdir
+COPY --from=nginxfmt /output/nginx.conf.template /output/nginx.conf
+COPY --from=envsubst_build --chmod=0111 /output/envsubst /usr/local/bin/envsubst
+# hadolint ignore=SC2016
+RUN --network=none sed 's~[$]~$$~g; s~[$][$]{STATIC_CACHE_CONTROL}~${STATIC_CACHE_CONTROL}~g; s~[$][$]{EXTRA_NGINX_CONFIG}~${EXTRA_NGINX_CONFIG}~g' '/output/nginx.conf' >'/tmp/nginx.conf.template' && \
+    STATIC_CACHE_CONTROL='public, must-revalidate' EXTRA_NGINX_CONFIG='/etc/nginx/extra-conf.d/*.conf' \
+        envsubst -no-digit -no-unset -i '/tmp/nginx.conf.template' -o '/tmp/nginx.conf' && \
+    /usr/sbin/nginx -t -q -c '/tmp/nginx.conf'
+
 ### Prefinal ###
 
 FROM scratch AS homelab_dir
@@ -90,6 +137,7 @@ COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
 COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/etc/
 COPY --from=user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /output/etc/
 COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /output/etc/
+COPY --from=nginx_config_final --chown=0:0 /output/nginx.conf /output/etc/nginx/nginx.conf.template
 COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/home/
 COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/share/zoneinfo/
 COPY --from=package_tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr/share/zoneinfo/
@@ -101,7 +149,7 @@ COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 
 ### Final ###
 
-FROM reportportal/service-ui:6.0.0@sha256:d7d042c4f025f613b77abf55d0443595955233f01c57e2d035f937d280ec4761 AS final
+FROM app AS final
 USER root
 RUN --mount=type=bind,from=prefinal,source=/etc/passwd,target=/etc/passwd,readonly \
     --mount=type=bind,from=prefinal,source=/etc/group,target=/etc/group,readonly \

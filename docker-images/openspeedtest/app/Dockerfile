@@ -87,6 +87,31 @@ RUN mkdir -p '/output/app' '/output/original/etc/nginx/conf.d' && \
     cp -a '/docker-entrypoint.sh' '/entrypoint.sh' '/output/app/' && \
     cp -a '/etc/nginx/conf.d/.' '/output/original/etc/nginx/conf.d'
 
+### Nginx config ###
+
+FROM --platform=$BUILDPLATFORM python:3.15.3-slim@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d AS nginxfmt
+USER root
+WORKDIR /workdir
+COPY ./docker-images/nginx/app/nginxfmt/requirements.txt /workdir/
+ENV PIP_DISABLE_PIP_VERSION_CHECK="1" \
+    PIP_ROOT_USER_ACTION="ignore" \
+    PYTHONDONTWRITEBYTECODE="1"
+RUN --mount=type=cache,target=/root/.cache/pip,sharing=shared,id=homelab_python_pipcache \
+    python3 -m pip install --quiet --no-compile --require-hashes --requirement './requirements.txt' --target '/workdir/python-vendor'
+ENV PATH="/workdir/python-vendor/bin:${PATH}" \
+    PYTHONPATH="/workdir/python-vendor"
+COPY --from=app /etc/nginx/nginx.conf /output/
+COPY --from=app /output/original/ /output/original/
+RUN nginxfmt '/output/nginx.conf' /output/original/etc/nginx/conf.d/*.conf
+
+FROM app AS nginx_config_final
+USER root
+WORKDIR /workdir
+COPY --from=nginxfmt /output/nginx.conf /etc/nginx/
+COPY --from=nginxfmt /output/original/etc/nginx/conf.d/ /etc/nginx/conf.d/
+RUN --network=none nginx -t -q && \
+    cp -a '/etc/nginx/nginx.conf' '/output/nginx.conf'
+
 ### Prefinal ###
 
 FROM scratch AS homelab_dir
@@ -99,7 +124,7 @@ COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /hom
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/app/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/original/
 COPY --from=app --chown=homelab:homelab /output/app/ /homelab/app/
-COPY --from=app --chown=homelab:homelab /output/original/ /homelab/original/
+COPY --from=nginxfmt --chown=homelab:homelab /output/original/ /homelab/original/
 COPY --from=entrypoint_build --chown=homelab:homelab --chmod=0100 /output/entrypoint /homelab/
 
 FROM scratch AS prefinal
@@ -111,6 +136,7 @@ COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
 COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/etc/
 COPY --from=user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /output/etc/
 COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /output/etc/
+COPY --from=nginx_config_final --chown=homelab:homelab /output/nginx.conf /output/etc/nginx/
 COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/home/
 COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/share/zoneinfo/
 COPY --from=package_tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr/share/zoneinfo/
