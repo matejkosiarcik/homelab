@@ -32,6 +32,24 @@ RUN mkdir -p '/output' && \
 
 ### Dependencies ###
 
+FROM golang:1.27.5-alpine@sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1 AS envsubst_build
+USER root
+WORKDIR /workdir
+RUN apk add --no-cache binutils file
+COPY ./docker-images/.shared/dependencies/envsubst/go.mod /workdir/
+# hadolint ignore=DL3062 # False positive - a specific version is used
+RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
+    --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
+    envsubst_version="$(awk '/github.com\/a8m\/envsubst/ {print $NF; exit}' '/workdir/go.mod')" && \
+    test -n "${envsubst_version}" && \
+    CGO_ENABLED='0' GOOS='linux' go install -ldflags='-s -w -buildid=' -installsuffix cgo -buildvcs=false -trimpath "github.com/a8m/envsubst/cmd/envsubst@${envsubst_version}" && \
+    strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/go/bin/envsubst' && \
+    mkdir -p '/output' && \
+    mv '/go/bin/envsubst' '/output/envsubst' && \
+    chmod 0111 '/output/envsubst'
+COPY ./docker-images/.shared/build-utils/validate-executable.sh /workdir/
+RUN sh '/workdir/validate-executable.sh' '/output/envsubst'
+
 FROM golang:1.27.5-alpine@sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1 AS entrypoint_build
 USER root
 WORKDIR /workdir/placeholder.d/placeholder.d/entrypoint
@@ -92,9 +110,11 @@ FROM app AS nginx_config_final
 USER root
 WORKDIR /workdir
 COPY --from=nginxfmt /output/nginx.conf.template /output/nginx.conf
+COPY --from=envsubst_build --chmod=0111 /output/envsubst /usr/local/bin/envsubst
 # Validate a render with upstream defaults while keeping the template for runtime overrides
-RUN --network=none STATIC_CACHE_CONTROL='public, must-revalidate' EXTRA_NGINX_CONFIG='/etc/nginx/extra-conf.d/*.conf' \
-        envsubst '${STATIC_CACHE_CONTROL} ${EXTRA_NGINX_CONFIG}' <'/output/nginx.conf' >'/tmp/nginx.conf' && \
+RUN --network=none sed 's~\$~$$~g; s~$${STATIC_CACHE_CONTROL}~${STATIC_CACHE_CONTROL}~g; s~$${EXTRA_NGINX_CONFIG}~${EXTRA_NGINX_CONFIG}~g' '/output/nginx.conf' >'/tmp/nginx.conf.template' && \
+    STATIC_CACHE_CONTROL='public, must-revalidate' EXTRA_NGINX_CONFIG='/etc/nginx/extra-conf.d/*.conf' \
+        envsubst -no-digit -no-unset -i '/tmp/nginx.conf.template' -o '/tmp/nginx.conf' && \
     /usr/sbin/nginx -t -q -c '/tmp/nginx.conf'
 
 ### Prefinal ###
