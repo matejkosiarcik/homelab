@@ -4,7 +4,7 @@ sources:
     name: apr-util
     rev: 1.6.x
     type: git
-    params: --depth=1
+    params: --depth=1 --no-single-branch
     sparse_paths:
       -
     links:
@@ -17,7 +17,7 @@ sources:
     name: apr
     rev: 1.7.x
     type: git
-    params: --depth=1
+    params: --depth=1 --no-single-branch
     sparse_paths:
       -
     links:
@@ -30,7 +30,7 @@ sources:
     name: httpd
     rev: 2.4.x
     type: git
-    params: --depth=1
+    params: --depth=1 --no-single-branch
     sparse_paths:
       -
     links:
