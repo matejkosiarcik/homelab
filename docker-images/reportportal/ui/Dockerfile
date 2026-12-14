@@ -111,8 +111,8 @@ USER root
 WORKDIR /workdir
 COPY --from=nginxfmt /output/nginx.conf.template /output/nginx.conf
 COPY --from=envsubst_build --chmod=0111 /output/envsubst /usr/local/bin/envsubst
-# Validate a render with upstream defaults while keeping the template for runtime overrides
-RUN --network=none sed 's~\$~$$~g; s~$${STATIC_CACHE_CONTROL}~${STATIC_CACHE_CONTROL}~g; s~$${EXTRA_NGINX_CONFIG}~${EXTRA_NGINX_CONFIG}~g' '/output/nginx.conf' >'/tmp/nginx.conf.template' && \
+# hadolint ignore=SC2016
+RUN --network=none sed 's~$~$$~g;s~$${STATIC_CACHE_CONTROL}~${STATIC_CACHE_CONTROL}~g;s~$${EXTRA_NGINX_CONFIG}~${EXTRA_NGINX_CONFIG}~g;s~$$~$~g;' '/output/nginx.conf' >'/tmp/nginx.conf.template' && \
     STATIC_CACHE_CONTROL='public, must-revalidate' EXTRA_NGINX_CONFIG='/etc/nginx/extra-conf.d/*.conf' \
         envsubst -no-digit -no-unset -i '/tmp/nginx.conf.template' -o '/tmp/nginx.conf' && \
     /usr/sbin/nginx -t -q -c '/tmp/nginx.conf'
