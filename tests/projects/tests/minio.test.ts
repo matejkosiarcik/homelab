@@ -1,5 +1,6 @@
 import { faker } from '@faker-js/faker';
 import UserAgent from 'user-agents';
+import { lazy } from '#/utils/lazy.ts';
 import { expect, test } from '#/playwright/test.ts';
 import { apps } from '#/utils/apps.ts';
 import { axios } from '#/utils/axios.ts';
@@ -183,11 +184,11 @@ test.describe(app.title, () => {
             }
 
             const invalidUsers = [
-                { username: 'homelab-test' },
-                { username: faker.string.alpha(10), random: true },
+                { username: () => 'homelab-test' },
+                { username: lazy(() => faker.string.alpha(10)), random: true },
             ];
             for (const user of invalidUsers) {
-                test(`UI: Unsuccessful login - ${user.random ? 'Random user' : `User ${user.username}`}`, async ({ page }) => {
+                test(`UI: Unsuccessful login - ${user.random ? 'Random user' : `User ${user.username()}`}`, async ({ page }) => {
                     const originalUrl = await test.step('Open login', async () => {
                         await page.goto(instance.url.ui);
                         await page.waitForURL(`${instance.url.ui}/login`);
@@ -195,7 +196,7 @@ test.describe(app.title, () => {
                     });
 
                     await test.step('Attempt login', async () => {
-                        await page.locator('input#accessKey').fill(user.username);
+                        await page.locator('input#accessKey').fill(user.username());
                         await page.locator('input#secretKey').fill(faker.string.alpha(10));
                         await page.locator('button#do-login[type="submit"]').click({ noWaitAfter: true });
                     });

@@ -78,8 +78,14 @@ export function createTcpTests(url: string, _ports: number | number[], _options?
                 const host = url.replace(/^.*?:\/\//, '');
                 const socket = new net.Socket();
                 const promiseSocket = new PromiseSocket(socket);
-                await promiseSocket.connect(port, host);
-                await promiseSocket.end();
+                const timeout = setTimeout(() => socket.destroy(new Error(`TCP connection to ${host}:${port} timed out`)), 5000);
+                try {
+                    await promiseSocket.connect(port, host);
+                    await promiseSocket.end();
+                } finally {
+                    clearTimeout(timeout);
+                    socket.destroy();
+                }
             });
         }
     });

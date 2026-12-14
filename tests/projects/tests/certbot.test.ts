@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { faker } from '@faker-js/faker';
 import { execa } from 'execa';
+import { lazy } from '#/utils/lazy.ts';
 import { expect, test } from '#/playwright/test.ts';
 import { apps } from '#/utils/apps.ts';
 import { axios } from '#/utils/axios.ts';
@@ -143,15 +144,15 @@ test.describe(app.title, () => {
             }
 
             const invalidUsers = [
-                { username: 'homelab-test' },
-                { username: faker.string.alpha(10), random: true },
+                { username: () => 'homelab-test' },
+                { username: lazy(() => faker.string.alpha(10)), random: true },
             ];
             for (const user of invalidUsers) {
-                test(`API: Unsuccessful API Get root - ${user.random ? 'Random user' : `User ${user.username}`}`, async () => {
+                test(`API: Unsuccessful API Get root - ${user.random ? 'Random user' : `User ${user.username()}`}`, async () => {
                     await test.step('Request server', async () => {
                         const response = await axios.get(instance.url, {
                             auth: {
-                                username: user.username,
+                                username: user.username(),
                                 password: faker.string.alphanumeric(10),
                             },
                         });
@@ -159,11 +160,11 @@ test.describe(app.title, () => {
                     });
                 });
 
-                test(`API: Get certificate - ${user.random ? 'Random user' : `User ${user.username}`}`, async () => {
+                test(`API: Get certificate - ${user.random ? 'Random user' : `User ${user.username()}`}`, async () => {
                     await test.step('Request server', async () => {
                         const response = await axios.get(`${instance.url}/files/download/certificate.tar.xz`, {
                             auth: {
-                                username: user.username,
+                                username: user.username(),
                                 password: faker.string.alphanumeric(10),
                             },
                         });
@@ -171,11 +172,11 @@ test.describe(app.title, () => {
                     });
                 });
 
-                test(`API: Get random download subpath without password - ${user.random ? 'Random user' : `User ${user.username}`}`, async () => {
+                test(`API: Get random download subpath without password - ${user.random ? 'Random user' : `User ${user.username()}`}`, async () => {
                     await test.step('Request server', async () => {
                         const response = await axios.get(`${instance.url}/files/download/${faker.string.alpha(10)}`, {
                             auth: {
-                                username: user.username,
+                                username: user.username(),
                                 password: '',
                             },
                         });
@@ -183,11 +184,11 @@ test.describe(app.title, () => {
                     });
                 });
 
-                test(`API: Get random download subpath with bad password - ${user.random ? 'Random user' : `User ${user.username}`}`, async () => {
+                test(`API: Get random download subpath with bad password - ${user.random ? 'Random user' : `User ${user.username()}`}`, async () => {
                     await test.step('Request server', async () => {
                         const response = await axios.get(`${instance.url}/files/download/${faker.string.alpha(10)}`, {
                             auth: {
-                                username: user.username,
+                                username: user.username(),
                                 password: faker.string.alphanumeric(10),
                             },
                         });

@@ -94,6 +94,45 @@ const customTest = baseTest.extend<{
 
             const tmpDirectory = await fsx.mkdtemp(path.join(os.tmpdir(), 'test-attachments-'));
             const testDirectory = testArtifactDirectory();
+            /**
+             * Close all pages opened in this test
+             */
+            try {
+                const pages = browser
+                    .contexts()
+                    .flatMap((context) => context.pages())
+                    .filter((page) => (page as OverridenPage)._testid === testId)
+                    .filter((page) => page.isClosed() === false);
+                for (const page of pages) {
+                    try {
+                        await page.close();
+                    } catch (error) {
+                        errors.push(error);
+                    }
+                }
+            } catch (error) {
+                errors.push(error);
+            }
+
+            /**
+             * Close all contexts opened in this test
+             */
+            try {
+                const contexts = browser
+                    .contexts()
+                    .filter((context) => (context as OverridenContext)._testid === testId)
+                    .filter((context) => context.isClosed() === false);
+                for (const context of contexts) {
+                    try {
+                        await context.close();
+                    } catch (error) {
+                        errors.push(error);
+                    }
+                }
+            } catch (error) {
+                errors.push(error);
+            }
+
             const pageDirectories = await (async () => {
                     if (!fs.existsSync(testDirectory)) {
                         return [];
@@ -110,37 +149,6 @@ const customTest = baseTest.extend<{
             function attachmenName(options: { prefix: string, page: number, extension: string }): string {
                 const pageLabel = ` - page${pageDirectories.length > 1 ? ` ${(options.page + 1).toFixed(0)}` : ''}`;
                 return `${options.prefix}${pageLabel}${retryAttachmentLabel}.${options.extension}`;
-            }
-
-            /**
-             * Close all pages opened in this test
-             */
-            try {
-                const pages = browser
-                    .contexts()
-                    .flatMap((context) => context.pages())
-                    .filter((page) => (page as OverridenPage)._testid === testId)
-                    .filter((page) => page.isClosed() === false);
-                for (const page of pages) {
-                    await page.close();
-                }
-            } catch (error) {
-                errors.push(error);
-            }
-
-            /**
-             * Close all contexts opened in this test
-             */
-            try {
-                const contexts = browser
-                    .contexts()
-                    .filter((context) => (context as OverridenContext)._testid === testId)
-                    .filter((context) => context.isClosed() === false);
-                for (const context of contexts) {
-                    await context.close();
-                }
-            } catch (error) {
-                errors.push(error);
             }
 
             /**
@@ -249,6 +257,33 @@ const customTest = baseTest.extend<{
                         }
                     }
                 })();
+            } catch (error) {
+                errors.push(error);
+            }
+
+            /**
+             * Attach screenshots from each page to test report
+             */
+            try {
+                for (const [index, directory] of pageDirectories.entries()) {
+                    for (const { filename, prefix } of [
+                        { filename: 'screenshot.png', prefix: 'Screenshot' },
+                        { filename: 'screenshot-full.png', prefix: 'Screenshot (full)' },
+                    ]) {
+                        const filePath = path.join(directory, filename);
+                        if (!fs.existsSync(filePath)) {
+                            continue;
+                        }
+
+                        const stats = await fsx.stat(filePath);
+                        if (stats.size <= 0) {
+                            continue;
+                        }
+
+                        const name = attachmenName({ prefix, page: index, extension: 'png' });
+                        await baseTest.info().attach(name, { contentType: 'image/png', path: filePath });
+                    }
+                }
             } catch (error) {
                 errors.push(error);
             }

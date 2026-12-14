@@ -93,9 +93,13 @@ class MainConfig:  # pylint: disable=too-many-instance-attributes
     docker_compose_command_args: list[str] = field(default_factory=list)
 
 
+def format_utc_timestamp(timestamp: float) -> str:
+    return datetime.fromtimestamp(timestamp, UTC).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+
+
 class LogFormatter(logging.Formatter):
     def format(self, record: logging.LogRecord) -> str:
-        timestamp = datetime.fromtimestamp(record.created, UTC).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+        timestamp = format_utc_timestamp(record.created)
         message = record.getMessage().strip()
         if record.exc_info:
             message = f"{message}\n{self.formatException(record.exc_info)}"
@@ -342,6 +346,7 @@ def run_with_spinner(
     print_output: bool,
 ):
     start_time = time.time()
+    start_timestamp = format_utc_timestamp(start_time)
     done = threading.Event()
     global_exit = False
     last_output_line = ""
@@ -379,12 +384,12 @@ def run_with_spinner(
         spinner_index = 0
 
         if print_output:
-            print(f"{ascii_chars.down_arrow} {description_progress} {os.environ.get('DOCKER_COMPOSE_APP_SHORTNAME')} 00:00")
+            print(f"{ascii_chars.down_arrow} {description_progress} {os.environ.get('DOCKER_COMPOSE_APP_SHORTNAME')} 00:00 ({start_timestamp} …)")
 
         while not done.is_set():
             elapsed = time.time() - start_time
             elapsed_mins, elapsed_secs = divmod(int(elapsed), 60)
-            last_output_line = f"{spinner_chars[math.floor(spinner_index)]} {description_progress} {os.environ.get('DOCKER_COMPOSE_APP_SHORTNAME')} {elapsed_mins:02d}:{elapsed_secs:02d} "
+            last_output_line = f"{spinner_chars[math.floor(spinner_index)]} {description_progress} {os.environ.get('DOCKER_COMPOSE_APP_SHORTNAME')} {elapsed_mins:02d}:{elapsed_secs:02d} ({start_timestamp} …) "
             if global_exit:
                 break
             if not print_output:
@@ -399,12 +404,13 @@ def run_with_spinner(
         done.set()
     finally:
         done.set()
-        total_elapsed = time.time() - start_time
+        end_time = time.time()
+        total_elapsed = end_time - start_time
         total_elapsed_mins, total_elapsed_secs = divmod(int(total_elapsed), 60)
         status_marker = ascii_chars.checkmark if last_exit_code == 0 and not global_exit else ascii_chars.cross
         print(f"\r{' ' * len(last_output_line)}", end="", flush=True)
         print(
-            f"\r{status_marker} {description_done} {os.environ.get('DOCKER_COMPOSE_APP_SHORTNAME')} {total_elapsed_mins:02d}:{total_elapsed_secs:02d} ",
+            f"\r{status_marker} {description_done} {os.environ.get('DOCKER_COMPOSE_APP_SHORTNAME')} {total_elapsed_mins:02d}:{total_elapsed_secs:02d} ({start_timestamp} … {format_utc_timestamp(end_time)})",
             file=sys.stderr,
         )
         write_log_file_footer(command_log_file)
@@ -582,7 +588,11 @@ def main(argv):
     subcommands = [
         subparsers.add_parser("build", help="Build this app"),
         subparsers.add_parser("debug-compose", help="Dump resolved compose config for this app"),
-        subparsers.add_parser("deploy", help="Deploy app (build + stop + start)"),
+        subparsers.add_parser(
+            "deploy",
+            help="Deploy app (build + stop + start)",
+            epilog="Steps show elapsed time and the start timestamp, with the end timestamp added on completion (ISO 8601 UTC).",
+        ),
         subparsers.add_parser("restart", help="Restart app (stop + start)"),
         subparsers.add_parser("secrets", help="Create secrets for this app"),
         subparsers.add_parser("start", help="Start app"),

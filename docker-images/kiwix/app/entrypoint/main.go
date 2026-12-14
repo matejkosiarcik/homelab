@@ -41,7 +41,7 @@ func run() error {
 	}
 	defer reader.Close()
 	defer writer.Close()
-	worker := exec.Command("xargs", "-n1", "sh", "/homelab/main.sh")
+	worker := exec.Command("xargs", "-0", "-n1", "sh", "/homelab/main.sh")
 	worker.Stdin, worker.Stdout, worker.Stderr = reader, os.Stdout, os.Stderr
 	if err := worker.Start(); err != nil {
 		return err
@@ -56,7 +56,7 @@ func run() error {
 	watcherDone := make(chan error, 1)
 	go func() {
 		watcherDone <- watcher.Watch(func(path string, _ fswatch.Events) error {
-			if _, err := fmt.Fprintln(writer, path); err != nil {
+			if _, err := fmt.Fprint(writer, path, "\x00"); err != nil {
 				return fmt.Errorf("send file change to worker: %w", err)
 			}
 			return nil

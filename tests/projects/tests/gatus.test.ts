@@ -1,4 +1,5 @@
 import { faker } from '@faker-js/faker';
+import { lazy } from '#/utils/lazy.ts';
 import { expect, test } from '#/playwright/test.ts';
 import { apps } from '#/utils/apps.ts';
 import { axios } from '#/utils/axios.ts';
@@ -54,11 +55,6 @@ test.describe(app.title, () => {
                     await test.step('Open application', async () => {
                         await page.setExtraHTTPHeaders({ Authorization: `Basic ${Buffer.from(`${user.username}:${getEnv(instance.url, `${user.username}_PASSWORD`)}`).toString('base64')}` });
                         await page.goto(instance.url);
-                        try {
-                            await expect(page.locator('.animate-spin'), 'Loading spinner should be visible').toBeVisible({ timeout: 4000 });
-                        } catch {
-                            // Ignore error
-                        }
                         await expect(page.locator('.animate-spin'), 'Loading spinner should not be visible').not.toBeVisible({ timeout: 20_000 });
                     });
 
@@ -82,13 +78,13 @@ test.describe(app.title, () => {
             }
 
             const invalidUsers = [
-                { username: 'homelab-test' },
-                { username: faker.string.alpha(10), random: true },
+                { username: () => 'homelab-test' },
+                { username: lazy(() => faker.string.alpha(10)), random: true },
             ];
             for (const user of invalidUsers) {
-                test(`UI: Unsuccessful app open with bad password - ${user.random ? 'Random user' : `User ${user.username}`}`, async ({ page }) => {
+                test(`UI: Unsuccessful app open with bad password - ${user.random ? 'Random user' : `User ${user.username()}`}`, async ({ page }) => {
                     await test.step('Attempt open with invalid credentials', async () => {
-                        await page.setExtraHTTPHeaders({ Authorization: `Basic ${Buffer.from(`${user.username}:${faker.string.alphanumeric(10)}`).toString('base64')}` });
+                        await page.setExtraHTTPHeaders({ Authorization: `Basic ${Buffer.from(`${user.username()}:${faker.string.alphanumeric(10)}`).toString('base64')}` });
                         await page.goto(instance.url);
                     });
 
@@ -97,9 +93,9 @@ test.describe(app.title, () => {
                     });
                 });
 
-                test(`UI: Unsuccessful app open without password - ${user.random ? 'Random user' : `User ${user.username}`}`, async ({ page }) => {
+                test(`UI: Unsuccessful app open without password - ${user.random ? 'Random user' : `User ${user.username()}`}`, async ({ page }) => {
                     await test.step('Attempt open without a password', async () => {
-                        await page.setExtraHTTPHeaders({ Authorization: `Basic ${Buffer.from(`${user.username}:`).toString('base64')}` });
+                        await page.setExtraHTTPHeaders({ Authorization: `Basic ${Buffer.from(`${user.username()}:`).toString('base64')}` });
                         await page.goto(instance.url);
                     });
 
@@ -108,11 +104,11 @@ test.describe(app.title, () => {
                     });
                 });
 
-                test(`API: Unsuccessful API Get root - ${user.random ? 'Random user' : `User ${user.username}`}`, async () => {
+                test(`API: Unsuccessful API Get root - ${user.random ? 'Random user' : `User ${user.username()}`}`, async () => {
                     await test.step('Request server', async () => {
                         const response = await axios.get(instance.url, {
                             auth: {
-                                username: user.username,
+                                username: user.username(),
                                 password: faker.string.alphanumeric(10),
                             },
                         });

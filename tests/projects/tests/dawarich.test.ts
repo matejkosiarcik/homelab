@@ -1,4 +1,5 @@
 import { faker } from '@faker-js/faker';
+import { lazy } from '#/utils/lazy.ts';
 import { expect, test } from '#/playwright/test.ts';
 import { apps } from '#/utils/apps.ts';
 import { axios } from '#/utils/axios.ts';
@@ -32,7 +33,7 @@ test.describe(app.title, () => {
 
             const apiKeyVariants = [
                 { title: 'valid API key', key: () => getEnv(instance.url, 'MATEJ_API_KEY'), status: 200 },
-                { title: 'invalid API key', key: () => faker.string.alphanumeric(32), status: 401 },
+                { title: 'invalid API key', key: lazy(() => faker.string.alphanumeric(32)), status: 401 },
                 { title: 'missing API key', key: () => undefined, status: 401 },
             ];
             for (const variant of apiKeyVariants) {
@@ -74,17 +75,17 @@ test.describe(app.title, () => {
             }
 
             const invalidUsers = [
-                { email: 'homelab-test@homelab.matejhome.com' },
-                { email: `${faker.string.alpha(10)}@homelab.matejhome.com`, random: true },
+                { email: () => 'homelab-test@homelab.matejhome.com' },
+                { email: lazy(() => `${faker.string.alpha(10)}@homelab.matejhome.com`), random: true },
             ];
             for (const user of invalidUsers) {
-                test(`UI: Unsuccessful login - ${user.random ? 'Random user' : `User ${user.email.split('@')[0]}`}`, async ({ page }) => {
+                test(`UI: Unsuccessful login - ${user.random ? 'Random user' : `User ${user.email().split('@')[0]}`}`, async ({ page }) => {
                     await test.step('Open login', async () => {
                         await page.goto(`${instance.url}/users/sign_in`);
                     });
 
                     await test.step('Attempt login', async () => {
-                        await page.locator('input#user_email[type="email"]').fill(user.email);
+                        await page.locator('input#user_email[type="email"]').fill(user.email());
                         await page.locator('input#user_password[type="password"]').fill(faker.string.alpha(10));
                         await page.locator('input[type="submit"][value="Log in"]').click({ noWaitAfter: true });
                     });

@@ -1,4 +1,5 @@
 import { faker } from '@faker-js/faker';
+import { lazy } from '#/utils/lazy.ts';
 import { expect, test } from '#/playwright/test.ts';
 import { apps } from '#/utils/apps.ts';
 import { axios } from '#/utils/axios.ts';
@@ -63,10 +64,10 @@ test.describe.skip(app.title, () => {
             }
 
             const invalidUsers = [
-                { email: `${faker.string.alpha(10)}@homelab.matejhome.com`, random: true },
+                { email: lazy(() => `${faker.string.alpha(10)}@homelab.matejhome.com`), random: true },
             ];
             for (const user of invalidUsers) {
-                test(`UI: Unsuccessful login - ${user.random ? 'Random user' : `User ${user.email.split('@')[0]}`}`, async ({ page }) => {
+                test(`UI: Unsuccessful login - ${user.random ? 'Random user' : `User ${user.email().split('@')[0]}`}`, async ({ page }) => {
                     const originalUrl = await test.step('Open login', async () => {
                         await page.goto(instance.url);
                         await page.waitForURL(`${instance.url}/#/login`);
@@ -75,7 +76,7 @@ test.describe.skip(app.title, () => {
                     });
 
                     await test.step('Attempt login', async () => {
-                        await page.locator('form input[type="email"]').fill(user.email);
+                        await page.locator('form input[type="email"]').fill(user.email());
                         await page.locator('form button:has-text("Continue")').click({ noWaitAfter: true });
                         await page.locator('form input[type="password"]').waitFor({ state: 'visible', timeout: 2000 });
                         await page.locator('form input[type="password"]').fill(faker.string.alpha(10));

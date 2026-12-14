@@ -1,4 +1,5 @@
 import { faker } from '@faker-js/faker';
+import { lazy } from '#/utils/lazy.ts';
 import { expect, test } from '#/playwright/test.ts';
 import { apps } from '#/utils/apps.ts';
 import { createApiRootTest, createFaviconTests, createGenericPrometheusTests, createHttpToHttpsRedirectTests, createProxyTests, createTcpTests } from '#/utils/tests.ts';
@@ -60,10 +61,10 @@ test.describe(app.title, () => {
             }
 
             const invalidUsers = [
-                { username: faker.string.alpha(10), random: true },
+                { username: lazy(() => faker.string.alpha(10)), random: true },
             ];
             for (const user of invalidUsers) {
-                test(`UI: Unsuccessful login - ${user.random ? 'Random user' : `User ${user.username}`}`, async ({ page }) => {
+                test(`UI: Unsuccessful login - ${user.random ? 'Random user' : `User ${user.username()}`}`, async ({ page }) => {
                     await test.step('Open login', async () => {
                         await page.goto(instance.url);
                         await page.waitForURL(`${instance.url}/dashboard`);
@@ -72,7 +73,7 @@ test.describe(app.title, () => {
                     });
 
                     await test.step('Attempt login', async () => {
-                        await page.locator('form input[autocomplete="username"]').fill(user.username);
+                        await page.locator('form input[autocomplete="username"]').fill(user.username());
                         await page.locator('form input[type="password"]').fill(faker.string.alpha(10));
                         await page.locator('form button[type="submit"]:has-text("Log In")').click({ noWaitAfter: true });
                     });

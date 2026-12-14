@@ -1,11 +1,13 @@
 import { faker } from '@faker-js/faker';
+import { lazy } from '../../utils/lazy';
 import { expect, test } from '#/playwright/test.ts';
 import { apps } from '#/utils/apps.ts';
 import { axios } from '#/utils/axios.ts';
 import { createApiRootTest, createDockerSockguardTests, createFaviconTests, createHttpToHttpsRedirectTests, createProxyTests, createTcpTests } from '#/utils/tests.ts';
-import { delay, getEnv, waitForHidden } from '#/utils/utils.ts';
+import { getEnv, waitForHidden } from '#/utils/utils.ts';
 
 const app = apps.ntfy;
+const uiLock = 'ntfy-ui';
 
 test.describe(app.title, () => {
     for (const instance of app.instances) {
@@ -35,7 +37,7 @@ test.describe(app.title, () => {
                 });
             });
 
-            test('UI: Open app', async ({ page }) => {
+            test('UI: Open app', { lock: uiLock }, async ({ page }) => {
                 await test.step('Open application', async () => {
                     await page.goto(instance.url);
                 });
@@ -50,21 +52,20 @@ test.describe(app.title, () => {
                 { username: 'homelab-test' },
             ];
             for (const user of validUsers) {
-                test(`UI: Successful login - User ${user.username}`, async ({ page }) => {
+                test(`UI: Successful login - User ${user.username}`, { lock: uiLock }, async ({ page }) => {
                     await test.step('Open login', async () => {
-                        await delay(2500); // Must delay tests a bit
                         await page.goto(instance.url);
                         await waitForHidden(page.locator('#splash'));
                         await page.getByRole('button', { name: 'Subscribe to topic', exact: true }).click({ noWaitAfter: true });
                         await page.locator('.MuiDialogContent-root input#topic').fill('test');
-                        await delay(100);
+                        await expect(page.locator('.MuiDialogActions-root button:has-text("Subscribe")'), 'Subscribe button should be enabled').toBeEnabled();
                         await page.locator('.MuiDialogActions-root button:has-text("Subscribe")').click({ noWaitAfter: true });
                     });
 
                     await test.step('Login', async () => {
                         await page.locator('.MuiDialogContent-root input#username').fill(user.username);
                         await page.locator('.MuiDialogContent-root input#password').fill(getEnv(instance.url, `${user.username}_PASSWORD`));
-                        await delay(250);
+                        await expect(page.locator('.MuiDialogActions-root button:has-text("Login")'), 'Login button should be enabled').toBeEnabled();
                         await page.locator('.MuiDialogActions-root button:has-text("Login")').click({ noWaitAfter: true, timeout: 4000 });
                     });
 
@@ -74,26 +75,25 @@ test.describe(app.title, () => {
                     });
                 });
 
-                test(`API+UI: Send notification in homelab-publisher and view in ${user.username}`, async ({ page }) => {
+                test(`API+UI: Send notification in homelab-publisher and view in ${user.username}`, { lock: uiLock }, async ({ page }) => {
                     const notification = faker.string.alphanumeric(30);
                     const notificationItem = page
                         .getByRole('listitem', { name: 'Notification' })
                         .filter({ hasText: notification });
 
                     await test.step('Open subscription', async () => {
-                        await delay(2500); // Must delay tests a bit
                         await page.goto(instance.url);
                         await waitForHidden(page.locator('#splash'));
                         await page.getByRole('button', { name: 'Subscribe to topic', exact: true }).click({ noWaitAfter: true });
                         await page.locator('.MuiDialogContent-root input#topic').fill('test');
-                        await delay(100);
+                        await expect(page.locator('.MuiDialogActions-root button:has-text("Subscribe")'), 'Subscribe button should be enabled').toBeEnabled();
                         await page.locator('.MuiDialogActions-root button:has-text("Subscribe")').click({ noWaitAfter: true });
                     });
 
                     await test.step('Login', async () => {
                         await page.locator('.MuiDialogContent-root input#username').fill(user.username);
                         await page.locator('.MuiDialogContent-root input#password').fill(getEnv(instance.url, `${user.username}_PASSWORD`));
-                        await delay(100);
+                        await expect(page.locator('.MuiDialogActions-root button:has-text("Login")'), 'Login button should be enabled').toBeEnabled();
                         await page.locator('.MuiDialogActions-root button:has-text("Login")').click({ noWaitAfter: true });
                     });
 
@@ -129,32 +129,31 @@ test.describe(app.title, () => {
             }
 
             const invalidViewerUsers = [
-                { username: 'homelab-test' },
-                { username: faker.string.alpha(10), random: true },
+                { username: () => 'homelab-test' },
+                { username: lazy(() => faker.string.alpha(10)), random: true },
             ];
             for (const user of invalidViewerUsers) {
-                test(`UI: Unsuccessful login - ${user.random ? 'Random user' : `User ${user.username}`}`, async ({ page }) => {
+                test(`UI: Unsuccessful login - ${user.random ? 'Random user' : `User ${user.username()}`}`, { lock: uiLock }, async ({ page }) => {
                     const originalUrl = await test.step('Open login', async () => {
-                        await delay(2500); // Must delay tests a bit
                         await page.goto(instance.url);
                         await waitForHidden(page.locator('#splash'));
                         const loginUrl = page.url();
                         await page.getByRole('button', { name: 'Subscribe to topic', exact: true }).click({ noWaitAfter: true });
                         await page.locator('.MuiDialogContent-root input#topic').fill('test');
-                        await delay(100);
+                        await expect(page.locator('.MuiDialogActions-root button:has-text("Subscribe")'), 'Subscribe button should be enabled').toBeEnabled();
                         await page.locator('.MuiDialogActions-root button:has-text("Subscribe")').click({ noWaitAfter: true });
                         return loginUrl;
                     });
 
                     await test.step('Attempt login', async () => {
-                        await page.locator('.MuiDialogContent-root input#username').fill(user.username);
+                        await page.locator('.MuiDialogContent-root input#username').fill(user.username());
                         await page.locator('.MuiDialogContent-root input#password').fill(faker.string.alpha(10));
-                        await delay(100);
+                        await expect(page.locator('.MuiDialogActions-root button:has-text("Login")'), 'Login button should be enabled').toBeEnabled();
                         await page.locator('.MuiDialogActions-root button:has-text("Login")').click({ noWaitAfter: true });
                     });
 
                     await test.step('Validate unsuccessful login', async () => {
-                        await expect(page.locator('.MuiDialog-container'), 'Authorization dialog should contain the unauthorized user message').toContainText(`User ${user.username} not authorized`);
+                        await expect(page.locator('.MuiDialog-container'), 'Authorization dialog should contain the unauthorized user message').toContainText(`User ${user.username()} not authorized`);
                         await expect(page, 'URL should not change').toHaveURL(originalUrl);
                     });
                 });
@@ -162,20 +161,19 @@ test.describe(app.title, () => {
 
             const invalidPublisherUsers2 = [
                 {
-                    username: 'homelab-test',
+                    username: () => 'homelab-test',
                 },
                 {
-                    username: faker.string.alpha(10),
+                    username: lazy(() => faker.string.alpha(10)),
                     random: true,
                 },
             ];
             for (const user of invalidPublisherUsers2) {
-                test(`API: Unsuccessful send notification - ${user.random ? 'Random user' : `User ${user.username}`}`, async () => {
-                    await delay(2500); // Must delay tests a bit
+                test(`API: Unsuccessful send notification - ${user.random ? 'Random user' : `User ${user.username()}`}`, async () => {
                     await test.step('Request server', async () => {
                         const response = await axios.request({
                             auth: {
-                                username: user.username,
+                                username: user.username(),
                                 password: faker.string.alpha(10),
                             },
                             data: faker.string.alphanumeric(30),

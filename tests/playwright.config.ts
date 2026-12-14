@@ -54,7 +54,8 @@ const projects: Project[] = [
 
 // Final config
 const config: PlaywrightTestConfig = {
-    forbidOnly: false,
+    failOnFlakyTests: true,
+    forbidOnly: !!process.env['CI'],
     fullyParallel: false,
     globalSetup: path.join('playwright', 'global-setup.ts'),
     globalTeardown: path.join('playwright', 'global-teardown.ts'),
@@ -63,27 +64,29 @@ const config: PlaywrightTestConfig = {
     projects: projects,
     reporter: reporters,
     reportSlowTests: null,
-    retries: 0,
+    retries: 1,
+    retryStrategy: 'isolated',
     testDir: path.join('projects', 'tests'),
     timeout: 2 * 60_000,
     workers: Math.ceil(os.cpus().length * 0.5),
     use: {
-        baseURL: 'https://example.com',
-        headless: true,
-        viewport: {
-            width: 1280,
-            height: 720,
-        },
-        video: 'off',
-        screenshot: 'on',
-        trace: 'off',
         actionTimeout: 2500,
-        navigationTimeout: 20_000,
+        baseURL: 'https://example.com',
         contextOptions: {
-            strictSelectors: true,
             ignoreHTTPSErrors: true,
+            strictSelectors: true,
         },
+        headless: true,
         ignoreHTTPSErrors: true,
+        locateOnlyVisible: true,
+        navigationTimeout: 20_000,
+        screenshot: 'off',
+        trace: 'retain-on-first-failure',
+        video: 'off',
+        viewport: {
+            height: 720,
+            width: 1280,
+        },
     },
 };
 
