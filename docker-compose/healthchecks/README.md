@@ -25,6 +25,6 @@
     - `https://gotify.matejhome.com` + token
 - Generate api-key / api-key (readonly) / ping-key and save it in Vaultwarden
 - Run script to create all healthchecks
-- Create non-admin `homelab-test@homelab.matejhome.com` account
+- Create non-admin `homelab-test@matejhome.com` account
     - Turn on password authentication
     - Disable email reminders

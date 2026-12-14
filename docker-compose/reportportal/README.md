@@ -58,7 +58,7 @@ Subservices:
 ## After initial installation
 
 - Login with default user: `admin@reportportal.internal`
-- Invite users `matej@matejhome.com` and `homelab-test@homelab.matejhome.com`
+- Invite users `matej@matejhome.com` and `homelab-test@matejhome.com`
 - Remove default projects
 - Create projects:
     - Homelab - invite `matej`

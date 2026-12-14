@@ -617,7 +617,7 @@ dozzle)
     printf '        name: matej\n' >>"${initial_output}/dozzle-users.yml"
     printf '        password: %s\n' "$(cat "${tmpdir}/matej-password-encrypted.txt")" >>"${initial_output}/dozzle-users.yml"
     printf '    homelab-test:\n' >>"${initial_output}/dozzle-users.yml"
-    printf '        email: homelab-test@homelab.matejhome.com\n' >>"${initial_output}/dozzle-users.yml"
+    printf '        email: homelab-test@matejhome.com\n' >>"${initial_output}/dozzle-users.yml"
     printf '        name: homelab-test\n' >>"${initial_output}/dozzle-users.yml"
     printf '        password: %s\n' "$(cat "${tmpdir}/homelab-test-password-encrypted.txt")" >>"${initial_output}/dozzle-users.yml"
 
