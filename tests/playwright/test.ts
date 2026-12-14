@@ -258,18 +258,23 @@ const customTest = baseTest.extend<{
              */
             try {
                 for (const [index, directory] of pageDirectories.entries()) {
-                    const filePath = path.join(directory, 'screenshot.png');
-                    if (!fs.existsSync(filePath)) {
-                        continue;
-                    }
+                    for (const { filename, prefix } of [
+                        { filename: 'screenshot.png', prefix: 'Screenshot' },
+                        { filename: 'screenshot-full.png', prefix: 'Screenshot (full)' },
+                    ]) {
+                        const filePath = path.join(directory, filename);
+                        if (!fs.existsSync(filePath)) {
+                            continue;
+                        }
 
-                    const stats = await fsx.stat(filePath);
-                    if (stats.size <= 0) {
-                        continue;
-                    }
+                        const stats = await fsx.stat(filePath);
+                        if (stats.size <= 0) {
+                            continue;
+                        }
 
-                    const name = attachmenName({ prefix: 'Screenshot', page: index, extension: 'png' });
-                    await baseTest.info().attach(name, { contentType: 'image/png', path: filePath });
+                        const name = attachmenName({ prefix, page: index, extension: 'png' });
+                        await baseTest.info().attach(name, { contentType: 'image/png', path: filePath });
+                    }
                 }
             } catch (error) {
                 errors.push(error);

@@ -205,10 +205,15 @@ async function capturePageScreenshot(page: Page): Promise<void> {
     let screenshot = pageScreenshots.get(page);
     if (!screenshot) {
         screenshot = (async () => {
-            try {
-                await page.screenshot({ path: path.join(pageArtifactDirectory(page as OverridenPage), 'screenshot.png'), timeout: 5000 });
-            } catch (error) {
-                Log.error(`Capturing page screenshot error: ${error}`);
+            for (const { filename, fullPage } of [
+                { filename: 'screenshot.png', fullPage: false },
+                { filename: 'screenshot-full.png', fullPage: true },
+            ]) {
+                try {
+                    await page.screenshot({ path: path.join(pageArtifactDirectory(page as OverridenPage), filename), fullPage, timeout: 5000 });
+                } catch (error) {
+                    Log.error(`Capturing page screenshot ${filename} error: ${error}`);
+                }
             }
         })();
         pageScreenshots.set(page, screenshot);
