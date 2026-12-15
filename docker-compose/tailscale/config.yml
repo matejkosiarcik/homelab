@@ -3,8 +3,8 @@ app:
 
 apache:
   metrics-endpoints:
-    - path: /*/metrics
     - path: /metrics
+    - path: /*/metrics
   upstream-url:
     - path: /healthz
       target: http://app-tailnet:9002/healthz

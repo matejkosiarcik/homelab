@@ -155,6 +155,7 @@ convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/svg/specifi
 convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/svg/tailscale-light.svg" "${output_dir}/tailscale.png"
 convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/png/technitium.png" "${output_dir}/technitium.png"
 convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/svg/teslamate-light.svg" "${output_dir}/teslamate.png"
+convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/svg/tinyauth.svg" "${output_dir}/tinyauth.png"
 convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/svg/ubuntu-linux.svg" "${output_dir}/ubuntu.png"
 convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/svg/unbound.svg" "${output_dir}/unbound.png"
 convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/png/vaultwarden-light.png" "${output_dir}/vaultwarden.png"

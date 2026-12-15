@@ -3,8 +3,8 @@ app:
 
 apache:
   metrics-endpoints:
-    - path: /*/metrics
     - path: /metrics
+    - path: /*/metrics
   upstream-url:
     - path: /metrics
       target: http://app-prometheus-exporter:9167/metrics

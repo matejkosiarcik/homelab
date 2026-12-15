@@ -29,6 +29,9 @@ flowchart LR
             docker_stats_exporter -->|"localhost:2376"| docker_stats_stunnel
         end
         style app fill:#ffffff00,stroke:#aabbccff,stroke-width:5px,rx:8px,ry:8px;
+        nginx("<div class='custom-node'><img src='../../../../icons/nginx.png' /><p>Nginx<br/>gateway</p></div>")
+        nginx_prometheus_exporter("<div class='custom-node'><img src='../../../../icons/nginx.png' /><p>Nginx<br/>prometheus<br/>exporter</p></div>")
+        tinyauth("<div class='custom-node'><img src='../../../../icons/tinyauth.png' /><p>Tinyauth</p></div>")
         docker_sockguard("<div class='custom-node'><img src='../../../../icons/placeholder.png' /><p>Docker<br/>Sockguard</p></div>")
         subgraph docker_socket_proxy["Docker socket proxy container"]
             docker_socket_stunnel("<div class='custom-node'><img src='../../../../icons/placeholder.png' /><p>stunnel</p></div>")
@@ -40,14 +43,17 @@ flowchart LR
         docker("<div class='custom-node'><img src='../../../../icons/docker.png' /><p>Docker<br/>host</p></div>")
 
         inbound_interface -->|":80,443"| apache_proxy
-        apache_proxy -->|"/metrics"| docker_stats_exporter
-        apache_proxy -->|"/*"| file_server
+        apache_proxy -->|"/*"| nginx
+        nginx -->|"auth check"| tinyauth
+        nginx -->|"/metrics<br/>(authorized)"| docker_stats_exporter
+        nginx -->|"/*<br/>(authorized)"| file_server
         apache_certificate_watcher -.-|"fs"| certificator
         apache_prometheus_exporter -.->|"/.apache/status"| apache_proxy -->|"/.apache/metrics"| apache_prometheus_exporter
+        apache_proxy -->|"/.nginx/metrics"| nginx_prometheus_exporter -.->|"/stub_status"| nginx
         apache_proxy -->|"/favicon.{ico,png}"| favicons
         docker_stats_stunnel -.->|"Docker TCP with mTLS"| docker_sockguard -.->|"Docker TCP with mTLS"| docker_socket_stunnel
         docker_socket_haproxy -.->|"docker sock"| docker
-        apache_proxy -->|"/docker-sockguard/metrics"| docker_sockguard
+        nginx -->|"/docker-sockguard/metrics (authorized)"| docker_sockguard
     end
 
     subgraph others_1["Others"]
