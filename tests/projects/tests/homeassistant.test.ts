@@ -59,7 +59,7 @@ test.describe(app.title, () => {
                     });
 
                     await test.step('Validate successful login', async () => {
-                        await page.waitForURL(`${instance.url}/home/overview`);
+                        await page.waitForURL(`${instance.url}/dashboard-main/home`);
                         await expect(page.locator('home-assistant'), 'Home Assistant interface should be visible').toBeVisible();
                         await expect(page.locator('ha-sidebar'), 'Sidebar should be visible').toBeVisible();
                     });
