@@ -208,7 +208,7 @@ COPY --chown=homelab:homelab --chmod=0444 ./docker-images/renovatebot/app/config
 
 ### Final ###
 
-FROM renovate/renovate:45.32.5-full@sha256:b69c1337891de5ce1fb0f1981d00bde628fb21e9eff6934c0254aec2587f5e25 AS final
+FROM renovate/renovate:45.35.2-full@sha256:3da61c846c3ac6ff175a14bbc22acea6480e005be92db978b330d30ffb884e73 AS final
 USER root
 RUN --mount=type=bind,from=prefinal,source=/etc/passwd,target=/etc/passwd,readonly \
     --mount=type=bind,from=prefinal,source=/etc/group,target=/etc/group,readonly \
