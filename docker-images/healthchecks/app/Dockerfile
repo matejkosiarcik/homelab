@@ -104,7 +104,7 @@ COPY --chown=homelab:homelab ./docker-images/healthchecks/app/icons/healthchecks
 
 ### Final ###
 
-FROM healthchecks/healthchecks:v5.0@sha256:ba6276c008de510930749f61646ba21f52413c211248297eb4896e4b0d1a8d2e AS final
+FROM healthchecks/healthchecks:v5.1@sha256:b9bbb91f605a57715808cb0c356e7e426727cd0223cc4138d1d2ef07b073f09b AS final
 USER root
 RUN rm -rf '/usr/share/zoneinfo'
 COPY --from=prefinal /output/ /
