@@ -202,6 +202,28 @@ services:
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/file-server/default:/homelab/logs/default:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/file-server/healthcheck:/homelab/logs/healthcheck:rw
 
+  nginx:
+    extends:
+      service: template
+    # Override:
+    build:
+      dockerfile: ./docker-images/nginx/app/Dockerfile
+    container_name: ${DOCKER_COMPOSE_APP_SHORTNAME}-nginx
+    image: ${DOCKER_COMPOSE_APP_SHORTNAME}-nginx:latest
+    volumes:
+      - ${DOCKER_COMPOSE_APP_PATH}/app-logs/nginx/healthcheck:/homelab/logs/healthcheck:rw
+
+  nginx-prometheus-exporter:
+    extends:
+      service: template
+    # Override:
+    build:
+      dockerfile: ./docker-images/nginx/prometheus-exporter/Dockerfile
+    container_name: ${DOCKER_COMPOSE_APP_SHORTNAME}-nginx-prometheus-exporter
+    image: ${DOCKER_COMPOSE_APP_SHORTNAME}-nginx-prometheus-exporter:latest
+    volumes:
+      - ${DOCKER_COMPOSE_APP_PATH}/app-logs/nginx-prometheus-exporter/healthcheck:/homelab/logs/healthcheck:rw
+
   script-app-setup:
     extends:
       service: template
@@ -214,6 +236,21 @@ services:
       - /homelab/tmpfs:rw,async,noatime,nodiratime,nodev,noexec,nosuid,mode=1700,uid=${DOCKER_COMPOSE_UID},gid=${DOCKER_COMPOSE_GID}
     volumes:
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/script-app-setup/healthcheck:/homelab/logs/healthcheck:rw
+
+  tinyauth:
+    extends:
+      service: template
+    # Override:
+    build:
+      dockerfile: ./docker-images/tinyauth/app/Dockerfile
+    container_name: ${DOCKER_COMPOSE_APP_SHORTNAME}-tinyauth
+    environment:
+      TINYAUTH_APPURL: ${DOCKER_COMPOSE_NETWORK_URL}
+    image: ${DOCKER_COMPOSE_APP_SHORTNAME}-tinyauth:latest
+    volumes:
+      - ${DOCKER_COMPOSE_APP_PATH}/app-data/tinyauth/data:/homelab/data:rw
+      - ${DOCKER_COMPOSE_APP_PATH}/app-logs/tinyauth/healthcheck:/homelab/logs/healthcheck:rw
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/tinyauth-users.txt:/homelab/users/users.htpasswd:ro
 
   redis:
     extends:
