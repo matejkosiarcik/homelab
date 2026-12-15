@@ -26,5 +26,5 @@ fi
 
 # Add prefix to paths: "/api", "/health", "/healthz", "/metrics"
 while IFS= read -r file; do
-    sed -E 's~([^[:alnum:]])/(api|healthz?|metrics)([^[:alnum:]])~\1/runwisp/\2\3~g' <"${file}" | sponge "${file}"
+    sed -E 's~([/^])\\/(api|healthz?|metrics)([^[:alnum:]])~\1\\/runwisp\\/\2\3~g; s~([^[:alnum:].\\])/(api|healthz?|metrics)([^[:alnum:]])~\1/runwisp/\2\3~g' <"${file}" | sponge "${file}"
 done <"${text_files_list}"
