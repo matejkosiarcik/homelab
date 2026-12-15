@@ -385,9 +385,9 @@ lexilang==1.0.7 \
     --hash=sha256:195fcc02b28366e6e71484ffba77f7dc1dcc962ecf9633322f79305b9f6605f7 \
     --hash=sha256:6d406accbebd12906d884c7dfa787765e1fb86acc2fa4dc6dc688081d21f8fdd
     # via libretranslate
-libretranslate==1.10.0 \
-    --hash=sha256:0a246734c254e288926f65ecf1f1982d538748f560b25acc05703c6a99a59d3d \
-    --hash=sha256:da4483f546438662ec8fecedaec9342a4b613b81a6443734bd9d3ea53b594cdf
+libretranslate==1.11.0 \
+    --hash=sha256:b0b770409cebdb2333bed75c9315eedcf454c514ad4a67953e0f421cadd85eee \
+    --hash=sha256:df899bc1f73871a1bca90775d32dd4de9a4735485f11a431ff989302a76d9e49
     # via -r requirements.in
 limits==5.8.0 \
     --hash=sha256:ae1b008a43eb43073c3c579398bd4eb4c795de60952532dc24720ab45e1ac6b8 \
