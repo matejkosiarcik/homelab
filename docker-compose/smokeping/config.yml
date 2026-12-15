@@ -2,6 +2,8 @@ app:
   name: SmokePing
 
 apache:
+  metrics-endpoints:
+    - path: /*/metrics
   upstream-url:
     - path: /
       target: http://app-frontend:8080
