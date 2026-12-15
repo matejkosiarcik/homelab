@@ -250,7 +250,7 @@ services:
     volumes:
       - ${DOCKER_COMPOSE_APP_PATH}/app-data/tinyauth/data:/homelab/data:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/tinyauth/healthcheck:/homelab/logs/healthcheck:rw
-      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/tinyauth-users.txt:/homelab/users/users.htpasswd:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/tinyauth-users.htpasswd:/homelab/users/users.htpasswd:ro
 
   redis:
     extends:
