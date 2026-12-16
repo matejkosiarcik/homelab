@@ -209,9 +209,21 @@ services:
     build:
       dockerfile: ./docker-images/nginx/app/Dockerfile
     container_name: ${DOCKER_COMPOSE_APP_SHORTNAME}-nginx
+    dns: # Use blackhole DNS
+      - 10.1.12.7
+      - 10.1.10.7
+    networks:
+      - external-network
+      - internal-network
     image: ${DOCKER_COMPOSE_APP_SHORTNAME}-nginx:latest
+    tmpfs:
+      - /tmp/nginx:rw,async,noatime,nodiratime,nodev,noexec,nosuid,mode=1700,uid=${DOCKER_COMPOSE_UID},gid=${DOCKER_COMPOSE_GID}
     volumes:
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/nginx/healthcheck:/homelab/logs/healthcheck:rw
+      - ${DOCKER_COMPOSE_APP_PATH}/app-data/certs/letsencrypt:/homelab/certs/letsencrypt:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/proxy-prometheus.htpasswd:/homelab/users/proxy-prometheus.htpasswd:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/proxy-status.htpasswd:/homelab/users/proxy-status.htpasswd:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-runtime/nginx/status-socket:/homelab/run/nginx-status-socket:rw
 
   nginx-prometheus-exporter:
     extends:
@@ -223,6 +235,7 @@ services:
     image: ${DOCKER_COMPOSE_APP_SHORTNAME}-nginx-prometheus-exporter:latest
     volumes:
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/nginx-prometheus-exporter/healthcheck:/homelab/logs/healthcheck:rw
+      - ${DOCKER_COMPOSE_APP_PATH}/app-runtime/nginx/status-socket:/homelab/run/nginx-status-socket:ro
 
   script-app-setup:
     extends:
