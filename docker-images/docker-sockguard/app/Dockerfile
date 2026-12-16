@@ -29,7 +29,7 @@ RUN mkdir -p '/output/bin' && \
 FROM alpine:3.25@sha256:5cae533270ab7301a6d13ec3c452b0c9e5b5072dd042cd66a03b3d870b7ee0f1 AS busybox
 USER root
 WORKDIR /workdir
-RUN apk add --no-cache --no-progress file binutils
+RUN apk add --no-cache --no-progress grep file binutils
 COPY --from=busybox_source /output/bin/busybox /output/bin/busybox
 COPY ./docker-images/.shared/build-utils/validate-executable.sh /workdir/
 RUN find '/output/bin' -type f \( -exec sh '/workdir/validate-executable.sh' {} \; -o -exec false {} + \)
@@ -37,12 +37,12 @@ RUN find '/output/bin' -type f \( -exec sh '/workdir/validate-executable.sh' {} 
 FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_dir
 USER root
 WORKDIR /workdir
-RUN mkdir -p '/output/empty.d'
+RUN mkdir --parents '/output/empty.d'
 
 FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_file
 USER root
 WORKDIR /workdir
-RUN mkdir -p '/output' && \
+RUN mkdir --parents '/output' && \
     touch '/output/empty.txt'
 
 ### Dependencies ###
@@ -52,18 +52,18 @@ USER root
 WORKDIR /workdir
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_envsubst_build_aptcache \
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_envsubst_build_aptlibcache \
-    apt-get update -qq && \
-    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
+    apt-get update --quiet=2 && \
+    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
         binutils file >'/dev/null' && \
-    rm -rf /var/lib/apt/lists/*
+    rm --recursive --force /var/lib/apt/lists/*
 COPY ./docker-images/.shared/dependencies/envsubst/go.mod /workdir/
 # hadolint ignore=DL3062 # False positive - a specific version is used
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
-    envsubst_version="$(grep "github.com/a8m/envsubst" <'/workdir/go.mod' | cut -d ' ' -f 3)" && \
+    envsubst_version="$(grep "github.com/a8m/envsubst" <'/workdir/go.mod' | cut --delimiter ' ' --fields 3)" && \
     CGO_ENABLED='0' GOOS='linux' go install -installsuffix cgo -ldflags='-s -w -buildid=' -buildvcs=false -trimpath "github.com/a8m/envsubst/cmd/envsubst@${envsubst_version}" && \
     strip --strip-all --remove-section='.comment' '/go/bin/envsubst' && \
-    mkdir -p '/output' && \
+    mkdir --parents '/output' && \
     mv '/go/bin/envsubst' '/output/envsubst' && \
     chmod 0111 '/output/envsubst'
 COPY ./docker-images/.shared/build-utils/validate-executable.sh /workdir/
@@ -72,7 +72,7 @@ RUN sh './validate-executable.sh' '/output/envsubst'
 FROM golang:1.27.5-alpine@sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1 AS entrypoint_build
 USER root
 WORKDIR /workdir/placeholder.d/placeholder.d/entrypoint
-RUN apk add --no-cache binutils file
+RUN apk add --no-cache grep binutils file
 COPY ./docker-images/.shared/entrypoint-go-utils/ /workdir/.shared/entrypoint-go-utils/
 COPY ./docker-images/docker-sockguard/app/entrypoint/main.go ./docker-images/docker-sockguard/app/entrypoint/go.mod ./docker-images/docker-sockguard/app/entrypoint/go.sum /workdir/placeholder.d/placeholder.d/entrypoint/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
@@ -88,7 +88,7 @@ RUN sh '/workdir/validate-executable.sh' '/output/entrypoint'
 FROM golang:1.27.5-alpine@sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1 AS healthcheck_build
 USER root
 WORKDIR /workdir
-RUN apk add --no-cache binutils file
+RUN apk add --no-cache grep binutils file
 COPY ./docker-images/.shared/healthcheck/main.go ./docker-images/.shared/healthcheck/go.mod ./docker-images/.shared/healthcheck/go.sum /workdir/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
@@ -117,7 +117,7 @@ COPY --from=envsubst_build --chmod=0111 /output/envsubst /usr/bin/
 ARG HOMELAB_APP_TYPE="placeholder" \
     HOMELAB_APP_SHORTNAME="placeholder"
 COPY ./docker-images/docker-sockguard/app/config/${HOMELAB_APP_TYPE}.yaml /workdir/sockguard.yaml
-RUN mkdir -p '/output' && \
+RUN mkdir --parents '/output' && \
     envsubst -no-digit -no-unset -no-empty -i '/workdir/sockguard.yaml' -o '/output/sockguard.yaml'
 
 ### App ###

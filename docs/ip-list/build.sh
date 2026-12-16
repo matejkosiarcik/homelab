@@ -1,6 +1,13 @@
 #!/bin/sh
 set -euf
 
+# Prefer GNU rm when it is installed with a separate executable name
+if command -v grm >'/dev/null' 2>&1; then
+    rm() {
+        command grm "$@"
+    }
+fi
+
 # Define portable datetime format
 date_supports_milliseconds="$(date '+%3N')"
 case "${date_supports_milliseconds}" in
@@ -16,7 +23,7 @@ readme_filepath="${script_dir}/README.md"
 app_entry_parser_filepath="${script_dir}/parse-app-entry.sh"
 
 tmpdir="$(mktemp -d)"
-trap 'rm -rf "${tmpdir}"' EXIT HUP INT TERM
+trap 'rm --recursive --force "${tmpdir}"' EXIT HUP INT TERM
 
 app_entries_filepath="${tmpdir}/app-entries.txt"
 table_filepath="${tmpdir}/table.md"

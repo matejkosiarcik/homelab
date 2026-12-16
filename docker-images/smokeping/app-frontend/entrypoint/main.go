@@ -59,7 +59,7 @@ func run() error {
 
 	// log INFO 'Waiting for SmokePing backend'
 	// if ! timeout 30s sh -c '
-	//     until find "/homelab/data" -type f -name "*.rrd" | grep -q .; do
+	//     until find "/homelab/data" -type f -name "*.rrd" | grep --quiet .; do
 	//         sleep 1
 	//     done
 	// '; then

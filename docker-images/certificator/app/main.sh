@@ -32,13 +32,13 @@ fi
 load_certificate='0'
 certificate_file='/homelab/certs/letsencrypt/fullchain.pem'
 if [ -e "${certificate_file}" ]; then
-    if [ "$(openssl x509 -noout -subject -in "${certificate_file}" | sed -E 's~^.*CN\s*=\s*([a-zA-Z0-9*.]+).*$~\1~')" != "${subject_domain}" ]; then
+    if [ "$(openssl x509 -noout -subject -in "${certificate_file}" | sed --regexp-extended 's~^.*CN\s*=\s*([a-zA-Z0-9*.]+).*$~\1~')" != "${subject_domain}" ]; then
         log INFO 'Loading certificate (previous certificate has wrong domain)'
         load_certificate='1'
     elif ! openssl x509 -checkend "$((60 * 60 * 24 * 30))" -noout -in "${certificate_file}" >'/dev/null'; then
         log INFO 'Loading certificate (previous certificate is about to expire)'
         load_certificate='1'
-    elif [ "${HOMELAB_ENV}" = 'prod' ] && [ "$(openssl x509 -noout -issuer -in "${certificate_file}" | sed -E 's~^issuer=~~')" = "$(openssl x509 -noout -subject -in "${certificate_file}" | sed -E 's~^subject=~~')" ]; then
+    elif [ "${HOMELAB_ENV}" = 'prod' ] && [ "$(openssl x509 -noout -issuer -in "${certificate_file}" | sed --regexp-extended 's~^issuer=~~')" = "$(openssl x509 -noout -subject -in "${certificate_file}" | sed --regexp-extended 's~^subject=~~')" ]; then
         log INFO 'Loading certificate (previous certificate is self-signed)'
         load_certificate='1'
     fi
@@ -71,11 +71,11 @@ get_dev_certificate() {
 
     # Copy certificates to proper directory
     mkdir -p '/homelab/certs/letsencrypt'
-    find '/homelab/certs/letsencrypt' -mindepth 1 -maxdepth 1 -exec rm -rf {} \;
+    find '/homelab/certs/letsencrypt' -mindepth 1 -maxdepth 1 -exec rm --recursive --force {} \;
     find "${tmpdir}" -mindepth 1 -maxdepth 1 -type f -exec sh -c 'mv "${1}" "/homelab/certs/letsencrypt/$(basename "${1}")"' - {} \;
 
     # Cleanup
-    rm -rf "${tmpdir}"
+    rm --recursive --force "${tmpdir}"
 }
 
 get_prod_certificate() {
@@ -93,11 +93,11 @@ get_prod_certificate() {
 
     # Copy certificates to proper directory
     mkdir -p '/homelab/certs/letsencrypt'
-    find '/homelab/certs/letsencrypt' -mindepth 1 -maxdepth 1 -exec rm -rf {} \;
+    find '/homelab/certs/letsencrypt' -mindepth 1 -maxdepth 1 -exec rm --recursive --force {} \;
     find "${tmpdir}/certs" -mindepth 1 -maxdepth 1 -type f -exec sh -c 'mv "${1}" "/homelab/certs/letsencrypt/$(basename "${1}")"' - {} \;
 
     # Cleanup
-    rm -rf "${tmpdir}"
+    rm --recursive --force "${tmpdir}"
 }
 
 check_certbot_availability() {

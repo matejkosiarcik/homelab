@@ -28,13 +28,13 @@ fi
 
 log INFO 'Checking DNS authentication'
 date="$(date +'%Y-%m-%dT%H:%M:%S')"
-websupport_request_signature="$(printf 'GET /v2/check %s' "$(date -u -d "${date}" +'%s')" | openssl dgst -sha1 -hmac "${WEBSUPPORT_API_SECRET}" | sed -E 's~^.* ~~')"
+websupport_request_signature="$(printf 'GET /v2/check %s' "$(date -u -d "${date}" +'%s')" | openssl dgst -sha1 -hmac "${WEBSUPPORT_API_SECRET}" | sed --regexp-extended 's~^.* ~~')"
 curl -s --fail -X GET \
     -u "${WEBSUPPORT_API_KEY}:${websupport_request_signature}" \
     -H "Date: $(date -u -d "${date}" +'%a, %d %b %Y %H:%M:%S GMT')" \
     'https://rest.websupport.sk/v2/check' >'/dev/null'
 
-# This is for a subdomain "_acme-challenge.$(printf '%s' "${CERTBOT_DOMAIN}" | sed -E 's~\..+$~~')"
+# This is for a subdomain "_acme-challenge.$(printf '%s' "${CERTBOT_DOMAIN}" | sed --regexp-extended 's~\..+$~~')"
 log INFO "Adding new DNS TXT record _acme-challenge: ${CERTBOT_VALIDATION}"
 record_payload="{
     \"type\": \"TXT\",
@@ -46,7 +46,7 @@ record_payload="{
     \"weight\": 0
 }"
 date="$(date +'%Y-%m-%dT%H:%M:%S')"
-websupport_request_signature="$(printf 'POST /v2/service/%s/dns/record %s' "${WEBSUPPORT_SERVICE_ID}" "$(date -u -d "${date}" +'%s')" | openssl dgst -sha1 -hmac "${WEBSUPPORT_API_SECRET}" | sed -E 's~^.* ~~')"
+websupport_request_signature="$(printf 'POST /v2/service/%s/dns/record %s' "${WEBSUPPORT_SERVICE_ID}" "$(date -u -d "${date}" +'%s')" | openssl dgst -sha1 -hmac "${WEBSUPPORT_API_SECRET}" | sed --regexp-extended 's~^.* ~~')"
 curl -s --fail -X POST \
     -u "${WEBSUPPORT_API_KEY}:${websupport_request_signature}" \
     -H 'Accept: application/json' \

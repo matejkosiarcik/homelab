@@ -29,7 +29,7 @@ RUN mkdir -p '/output/bin' && \
 FROM alpine:3.25@sha256:5cae533270ab7301a6d13ec3c452b0c9e5b5072dd042cd66a03b3d870b7ee0f1 AS busybox
 USER root
 WORKDIR /workdir
-RUN apk add --no-cache --no-progress file binutils
+RUN apk add --no-cache --no-progress grep file binutils
 COPY --from=busybox_source /output/bin/busybox /output/bin/busybox
 COPY ./docker-images/.shared/build-utils/validate-executable.sh /workdir/
 RUN find '/output/bin' -type f \( -exec sh '/workdir/validate-executable.sh' {} \; -o -exec false {} + \)
@@ -37,12 +37,12 @@ RUN find '/output/bin' -type f \( -exec sh '/workdir/validate-executable.sh' {} 
 FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_dir
 USER root
 WORKDIR /workdir
-RUN mkdir -p '/output/empty.d'
+RUN mkdir --parents '/output/empty.d'
 
 FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_file
 USER root
 WORKDIR /workdir
-RUN mkdir -p '/output' && \
+RUN mkdir --parents '/output' && \
     touch '/output/empty.txt'
 
 ### Build config ###
@@ -52,25 +52,25 @@ USER root
 WORKDIR /workdir
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_gitconfig_aptcache \
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_gitconfig_aptlibcache \
-    apt-get update -qq && \
-    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
+    apt-get update --quiet=2 && \
+    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
         ca-certificates curl >'/dev/null' && \
-    rm -rf /var/lib/apt/lists/* && \
+    rm --recursive --force /var/lib/apt/lists/* && \
     printf '' >'/root/.gitconfig'
 # TODO: Re-enable cache below:
 # COPY ./docker-images/.shared/anticache.txt /workdir/
 # RUN printf '' >/root/.gitconfig && \
 #     { curl --fail --silent 'https://gitcache-github.matejhome.com' || exit 0; } && \
 #     git config --global 'url.https://gitcache-github.matejhome.com/.insteadOf' 'https://github.com/'
-RUN mkdir -p '/output' && \
-    cp -a '/root/.gitconfig' '/output/.gitconfig'
+RUN mkdir --parents '/output' && \
+    cp --archive '/root/.gitconfig' '/output/.gitconfig'
 
 ### Dependencies ###
 
 FROM golang:1.27.5-alpine@sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1 AS entrypoint_build
 USER root
 WORKDIR /workdir/placeholder.d/placeholder.d/entrypoint
-RUN apk add --no-cache binutils file
+RUN apk add --no-cache grep binutils file
 COPY ./docker-images/.shared/entrypoint-go-utils/ /workdir/.shared/entrypoint-go-utils/
 COPY ./docker-images/unbound/app/entrypoint/main.go ./docker-images/unbound/app/entrypoint/go.mod ./docker-images/unbound/app/entrypoint/go.sum /workdir/placeholder.d/placeholder.d/entrypoint/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
@@ -95,7 +95,7 @@ RUN --mount=type=cache,target=/root/.cache/pip,sharing=shared,id=homelab_python_
 FROM golang:1.27.5-alpine@sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1 AS healthcheck_build
 USER root
 WORKDIR /workdir
-RUN apk add --no-cache binutils file
+RUN apk add --no-cache grep binutils file
 COPY ./docker-images/.shared/healthcheck/main.go ./docker-images/.shared/healthcheck/go.mod ./docker-images/.shared/healthcheck/go.sum /workdir/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
@@ -111,10 +111,10 @@ USER root
 WORKDIR /workdir
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_yq_aptcache \
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_yq_aptlibcache \
-    apt-get update -qq && \
-    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
+    apt-get update --quiet=2 && \
+    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
         jq python3 python3-pip >'/dev/null' && \
-    rm -rf /var/lib/apt/lists/*
+    rm --recursive --force /var/lib/apt/lists/*
 COPY ./docker-images/.shared/dependencies/yq/requirements.txt /workdir/
 ENV PIP_DISABLE_PIP_VERSION_CHECK="1" \
     PIP_ROOT_USER_ACTION="ignore" \
@@ -129,10 +129,10 @@ USER root
 WORKDIR /workdir
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_jinja_aptcache \
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_jinja_aptlibcache \
-    apt-get update -qq && \
-    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
+    apt-get update --quiet=2 && \
+    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
         jq python3 python3-pip >'/dev/null' && \
-    rm -rf /var/lib/apt/lists/*
+    rm --recursive --force /var/lib/apt/lists/*
 COPY ./docker-images/.shared/dependencies/jinja/requirements.txt /workdir/
 COPY ./docker-images/.shared/jinja-utils/custom_filters.py /output/python-vendor/custom_filters.py
 ENV PIP_DISABLE_PIP_VERSION_CHECK="1" \
@@ -172,16 +172,16 @@ RUN printf 'env:\n' >>'./config-data.yml' && \
     printf '  HOMELAB_APP_SHORTNAME: %s\n' "${HOMELAB_APP_SHORTNAME}" >>'./config-data.yml' && \
     printf '  HOMELAB_APP_TYPE: %s\n' "${HOMELAB_APP_TYPE}" >>'./config-data.yml' && \
     printf '  HOMELAB_ENV: %s\n' "${HOMELAB_ENV}" >>'./config-data.yml' && \
-    mkdir -p '/output' && \
-    cp -a '/workdir/config-data.yml' '/output/config-data.yml'
+    mkdir --parents '/output' && \
+    cp --archive '/workdir/config-data.yml' '/output/config-data.yml'
 
 FROM yq AS config_2
 USER root
 WORKDIR /workdir
 COPY --from=config_1 /output/config-data.yml /workdir/
 RUN yq . './config-data.yml' >'./config-data.json' && \
-    mkdir -p '/output' && \
-    cp -a '/workdir/config-data.json' '/output/config-data.json'
+    mkdir --parents '/output' && \
+    cp --archive '/workdir/config-data.json' '/output/config-data.json'
 
 FROM jinja AS config_3
 USER root
@@ -195,22 +195,22 @@ RUN jinja2 --strict --filter custom_filters './unbound.conf.j2' './config-data.j
         cat './unbound.conf' >&2 && \
         exit 1; \
     fi && \
-    mkdir -p '/output' && \
-    cp -a '/workdir/unbound.conf' '/output/unbound.conf'
+    mkdir --parents '/output' && \
+    cp --archive '/workdir/unbound.conf' '/output/unbound.conf'
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS config_4
 USER root
 WORKDIR /workdir
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_unbound_config_aptcache \
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_unbound_config_aptlibcache \
-    apt-get update -qq && \
-    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
+    apt-get update --quiet=2 && \
+    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
         moreutils >'/dev/null' && \
-    rm -rf /var/lib/apt/lists/*
+    rm --recursive --force /var/lib/apt/lists/*
 COPY --from=config_3 /output/unbound.conf /workdir/
 RUN cat -s './unbound.conf' | sponge './unbound.conf' && \
-    mkdir -p '/output' && \
-    cp -a '/workdir/unbound.conf' '/output/unbound.conf'
+    mkdir --parents '/output' && \
+    cp --archive '/workdir/unbound.conf' '/output/unbound.conf'
 
 ### App ###
 
@@ -219,10 +219,10 @@ USER root
 WORKDIR /workdir
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_unbound_gitman_aptcache \
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_unbound_gitman_aptlibcache \
-    apt-get update -qq && \
-    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
+    apt-get update --quiet=2 && \
+    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
         git retry >'/dev/null' && \
-    rm -rf /var/lib/apt/lists/*
+    rm --recursive --force /var/lib/apt/lists/*
 COPY --from=gitman /output/python-vendor/ /workdir/python-vendor/
 ENV GITMAN_CACHE="/root/.gitcache" \
     PATH="/workdir/python-vendor/bin:${PATH}" \
@@ -234,16 +234,16 @@ RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_g
     if [ "$(git -C '/workdir/gitman-repositories/unbound' rev-parse --is-shallow-repository)" = 'true' ]; then \
         retry --times=3 -- git -C '/workdir/gitman-repositories/unbound' fetch --unshallow origin; \
     fi && \
-    tag="$(git -C '/workdir/gitman-repositories/unbound' tag --merged HEAD --list 'release-*' | grep -E '^release-[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)" && \
-    version="$(printf '%s\n' "${tag}" | sed -nE 's~^release-([0-9]+\.[0-9]+\.[0-9]+)$~\1~p')" && \
+    tag="$(git -C '/workdir/gitman-repositories/unbound' tag --merged HEAD --list 'release-*' | grep --extended-regexp '^release-[0-9]+\.[0-9]+\.[0-9]+$' | sort --version-sort | tail --lines 1)" && \
+    version="$(printf '%s\n' "${tag}" | sed --quiet --regexp-extended 's~^release-([0-9]+\.[0-9]+\.[0-9]+)$~\1~p')" && \
     test -n "${version}" && \
-    mkdir -p '/output' && \
+    mkdir --parents '/output' && \
     printf '%s\n' "${version}" >'/output/unbound-version.txt'
 
 FROM alpine:3.25@sha256:5cae533270ab7301a6d13ec3c452b0c9e5b5072dd042cd66a03b3d870b7ee0f1 AS unbound_build
 USER root
 WORKDIR /workdir
-RUN apk add --no-cache --no-progress build-base ca-certificates curl expat-dev expat-static file binutils libevent-dev libevent-static linux-headers openssl-dev openssl-libs-static
+RUN apk add --no-cache --no-progress grep build-base ca-certificates curl expat-dev expat-static file binutils libevent-dev libevent-static linux-headers openssl-dev openssl-libs-static
 COPY --from=unbound_gitman /output/unbound-version.txt /workdir/
 RUN unbound_version="$(cat '/workdir/unbound-version.txt')" && \
     curl --fail --silent --show-error --location --retry 5 --retry-connrefused --retry-max-time 60 \

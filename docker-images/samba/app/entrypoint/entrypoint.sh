@@ -39,11 +39,11 @@ if [ ! -d '/var/lib/samba' ]; then
 fi
 
 # Test user account exists
-if ! grep -Eq "^${SAMBA_GROUP}:" '/etc/group'; then
+if ! grep --extended-regexp --quiet "^${SAMBA_GROUP}:" '/etc/group'; then
     log ERROR "$(printf 'Group %s not available' "${SAMBA_GROUP}")"
     exit 1
 fi
-if ! grep -Eq "^${SAMBA_USERNAME}:" '/etc/passwd'; then
+if ! grep --extended-regexp --quiet "^${SAMBA_USERNAME}:" '/etc/passwd'; then
     log ERROR "$(printf 'User %s not available' "${SAMBA_GROUP}")"
     exit 1
 fi

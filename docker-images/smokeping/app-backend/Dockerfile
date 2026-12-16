@@ -29,7 +29,7 @@ RUN mkdir -p '/output/bin' && \
 FROM alpine:3.25@sha256:5cae533270ab7301a6d13ec3c452b0c9e5b5072dd042cd66a03b3d870b7ee0f1 AS busybox
 USER root
 WORKDIR /workdir
-RUN apk add --no-cache file binutils
+RUN apk add --no-cache grep file binutils
 COPY --from=busybox_source /output/bin/busybox /output/bin/busybox
 COPY ./docker-images/.shared/build-utils/validate-executable.sh /workdir/
 RUN strip --strip-all --remove-section='.comment' --remove-section='.note.gnu.build-id' '/output/bin/busybox' && \
@@ -38,12 +38,12 @@ RUN strip --strip-all --remove-section='.comment' --remove-section='.note.gnu.bu
 FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_dir
 USER root
 WORKDIR /workdir
-RUN mkdir -p '/output/empty.d'
+RUN mkdir --parents '/output/empty.d'
 
 FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_file
 USER root
 WORKDIR /workdir
-RUN mkdir -p '/output' && \
+RUN mkdir --parents '/output' && \
     touch '/output/empty.txt'
 
 ### Dependencies ###
@@ -51,7 +51,7 @@ RUN mkdir -p '/output' && \
 FROM golang:1.27.5-alpine@sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1 AS entrypoint_build
 USER root
 WORKDIR /workdir/placeholder.d/placeholder.d/entrypoint
-RUN apk add --no-cache binutils file
+RUN apk add --no-cache grep binutils file
 COPY ./docker-images/.shared/entrypoint-go-utils/ /workdir/.shared/entrypoint-go-utils/
 COPY ./docker-images/smokeping/app-backend/entrypoint/main.go ./docker-images/smokeping/app-backend/entrypoint/go.mod /workdir/placeholder.d/placeholder.d/entrypoint/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
@@ -66,7 +66,7 @@ RUN sh '/workdir/validate-executable.sh' '/output/entrypoint'
 FROM golang:1.27.5-alpine@sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1 AS healthcheck_build
 USER root
 WORKDIR /workdir
-RUN apk add --no-cache binutils file
+RUN apk add --no-cache grep binutils file
 COPY ./docker-images/.shared/healthcheck/main.go ./docker-images/.shared/healthcheck/go.mod ./docker-images/.shared/healthcheck/go.sum /workdir/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
@@ -82,10 +82,10 @@ USER root
 WORKDIR /workdir
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_package_ca_certificates_aptcache \
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_package_ca_certificates_aptlibcache \
-    apt-get update -qq && \
-    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
+    apt-get update --quiet=2 && \
+    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
         ca-certificates >'/dev/null' && \
-    rm -rf /var/lib/apt/lists/*
+    rm --recursive --force /var/lib/apt/lists/*
 
 FROM --platform=$BUILDPLATFORM alpine:3.25@sha256:5cae533270ab7301a6d13ec3c452b0c9e5b5072dd042cd66a03b3d870b7ee0f1 AS package_tzdata
 USER root
@@ -99,10 +99,11 @@ RUN apk add --no-cache tzdata && \
 FROM --platform=$BUILDPLATFORM alpine:3.25@sha256:5cae533270ab7301a6d13ec3c452b0c9e5b5072dd042cd66a03b3d870b7ee0f1 AS smokeping_config
 USER root
 WORKDIR /workdir
+RUN apk add --no-cache sed
 COPY ./docker-images/smokeping/config/config.conf /output/etc/smokeping/config
 COPY ./docker-images/smokeping/config/config.d/ /output/etc/smokeping/config.d/
 ARG HOMELAB_APP_EXTERNAL_URL="http://localhost:8080"
-RUN sed -i "s~^cgiurl =.*~cgiurl = ${HOMELAB_APP_EXTERNAL_URL}/smokeping/smokeping.cgi~" '/output/etc/smokeping/config.d/General'
+RUN sed --in-place "s~^cgiurl =.*~cgiurl = ${HOMELAB_APP_EXTERNAL_URL}/smokeping/smokeping.cgi~" '/output/etc/smokeping/config.d/General'
 
 ### App ###
 
@@ -121,10 +122,10 @@ USER root
 WORKDIR /workdir
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_smokeping_gitman_aptcache \
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_smokeping_gitman_aptlibcache \
-    apt-get update -qq && \
-    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
+    apt-get update --quiet=2 && \
+    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
         git retry >'/dev/null' && \
-    rm -rf /var/lib/apt/lists/*
+    rm --recursive --force /var/lib/apt/lists/*
 COPY --from=gitman /output/python-vendor/ /workdir/python-vendor/
 ENV GITMAN_CACHE="/root/.gitcache" \
     PATH="/workdir/python-vendor/bin:${PATH}" \
@@ -132,13 +133,13 @@ ENV GITMAN_CACHE="/root/.gitcache" \
 COPY ./docker-images/smokeping/gitman.yml /workdir/
 RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_gitcache \
     retry --times=3 -- gitman install --quiet --fetch && \
-    mkdir -p '/output' && \
+    mkdir --parents '/output' && \
     for project in smokeping rrdtool fping; do \
         repository="/workdir/gitman-repositories/${project}" && \
         if [ "$(git -C "${repository}" rev-parse --is-shallow-repository)" = 'true' ]; then \
             retry --times=3 -- git -C "${repository}" fetch --unshallow --tags origin; \
         fi && \
-        tag="$(git -C "${repository}" tag --merged HEAD --list | grep -E '^v?[0-9]+\.[0-9]+(\.[0-9]+)?$' | sed 's~^v~~' | sort -V | tail -n 1)" && \
+        tag="$(git -C "${repository}" tag --merged HEAD --list | grep --extended-regexp '^v?[0-9]+\.[0-9]+(\.[0-9]+)?$' | sed 's~^v~~' | sort --version-sort | tail --lines 1)" && \
         test -n "${tag}" && \
         printf '%s\n' "${tag}" >"/output/${project}-version.txt" || exit 1; \
     done
@@ -146,7 +147,7 @@ RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_g
 FROM alpine:3.25@sha256:5cae533270ab7301a6d13ec3c452b0c9e5b5072dd042cd66a03b3d870b7ee0f1 AS rrdtool_build
 USER root
 WORKDIR /workdir
-RUN apk add --no-cache build-base ca-certificates curl glib-dev glib-static pcre2-static perl-dev pkgconf
+RUN apk add --no-cache coreutils grep build-base ca-certificates curl glib-dev glib-static pcre2-static perl-dev pkgconf
 COPY --from=smokeping_gitman /output/rrdtool-version.txt /workdir/
 RUN version="$(cat '/workdir/rrdtool-version.txt')" && \
     curl --fail --silent --show-error --location --retry 5 --retry-connrefused --retry-max-time 60 \
@@ -169,10 +170,10 @@ RUN perl -0777 -i -pe 's~(\nint\nrrd_restore\(\.\.\.\).*?)(?=\nint\nrrd_flushcac
         LDFROM="\$(OBJECT) /workdir/rrdtool/src/.libs/librrd.a -Wl,-Bstatic $(pkg-config --static --libs glib-2.0) -Wl,-Bdynamic -lm" \
         LDDLFLAGS='-shared -Wl,--gc-sections,--build-id=none,--exclude-libs,ALL' && \
     make pure_install DESTDIR='/output' && \
-    rm -r '/output/usr/share/man' && \
+    rm --recursive '/output/usr/share/man' && \
     strip --strip-unneeded --remove-section='.comment' '/output/usr/lib/perl5/vendor_perl/auto/RRDs/RRDs.so' && \
     readelf -d '/output/usr/lib/perl5/vendor_perl/auto/RRDs/RRDs.so' >'/workdir/rrds-dynamic.txt' && \
-    if grep -E '\(NEEDED\).*(librrd|libglib|libpcre|libxml|libcairo|libpango)|\(TEXTREL\)' '/workdir/rrds-dynamic.txt'; then \
+    if grep --extended-regexp '\(NEEDED\).*(librrd|libglib|libpcre|libxml|libcairo|libpango)|\(TEXTREL\)' '/workdir/rrds-dynamic.txt'; then \
         printf '%s\n' 'Unexpected shared library dependency in backend RRDs' >&2; exit 1; \
     fi && \
     perl -I'/output/usr/lib/perl5/vendor_perl' -I'/output/usr/share/perl5/vendor_perl' -MRRDs -e 'print "$RRDs::VERSION\n"'
@@ -180,7 +181,7 @@ RUN perl -0777 -i -pe 's~(\nint\nrrd_restore\(\.\.\.\).*?)(?=\nint\nrrd_flushcac
 FROM alpine:3.25@sha256:5cae533270ab7301a6d13ec3c452b0c9e5b5072dd042cd66a03b3d870b7ee0f1 AS fping_build
 USER root
 WORKDIR /workdir
-RUN apk add --no-cache build-base ca-certificates curl file binutils
+RUN apk add --no-cache grep build-base ca-certificates curl file binutils
 COPY --from=smokeping_gitman /output/fping-version.txt /workdir/
 RUN version="$(cat '/workdir/fping-version.txt')" && \
     curl --fail --silent --show-error --location --retry 5 --retry-connrefused --retry-max-time 60 \
@@ -201,7 +202,7 @@ RUN sh '/workdir/validate-executable.sh' '/output/fping'
 FROM alpine:3.25@sha256:5cae533270ab7301a6d13ec3c452b0c9e5b5072dd042cd66a03b3d870b7ee0f1 AS smokeping_build
 USER root
 WORKDIR /workdir
-RUN apk add --no-cache ca-certificates curl make perl
+RUN apk add --no-cache sed ca-certificates curl make perl
 COPY --from=rrdtool_build /output/ /
 COPY --from=smokeping_gitman /output/smokeping-version.txt /workdir/
 RUN version="$(cat '/workdir/smokeping-version.txt')" && \
@@ -221,12 +222,12 @@ RUN './configure' --prefix='/usr/share/smokeping' --bindir='/usr/sbin' --sysconf
     cp './etc/smokemail.dist' '/output/etc/smokeping/smokemail' && \
     cp './LICENSE' './COPYRIGHT' '/output/usr/share/smokeping/' && \
     rm '/output/usr/sbin/smokeinfo' '/output/usr/sbin/smokeping_cgi' '/output/usr/sbin/tSmoke' && \
-    sed -i 's~$FindBin::RealBin/../etc/config~/etc/smokeping/config~g' '/output/usr/sbin/smokeping' && \
+    sed --in-place 's~$FindBin::RealBin/../etc/config~/etc/smokeping/config~g' '/output/usr/sbin/smokeping' && \
     chmod 0555 '/output/usr/sbin/smokeping' && \
     chmod 0444 '/output/etc/smokeping/basepage.html' '/output/etc/smokeping/smokemail' && \
-    sed -i 's~if ( $RRDs::VERSION >= 1.199908 ){~{~g' '/output/usr/share/smokeping/lib/Smokeping.pm' '/output/usr/share/smokeping/lib/Smokeping/Graphs.pm'
+    sed --in-place 's~if ( $RRDs::VERSION >= 1.199908 ){~{~g' '/output/usr/share/smokeping/lib/Smokeping.pm' '/output/usr/share/smokeping/lib/Smokeping/Graphs.pm'
 # Explicit call syntax lets Perl compile unused graph code without a graph binding
-RUN sed -i 's~RRDs::graph @task~RRDs::graph(@task)~g' '/output/usr/share/smokeping/lib/Smokeping.pm' '/output/usr/share/smokeping/lib/Smokeping/Graphs.pm'
+RUN sed --in-place 's~RRDs::graph @task~RRDs::graph(@task)~g' '/output/usr/share/smokeping/lib/Smokeping.pm' '/output/usr/share/smokeping/lib/Smokeping/Graphs.pm'
 
 FROM alpine:3.25@sha256:5cae533270ab7301a6d13ec3c452b0c9e5b5072dd042cd66a03b3d870b7ee0f1 AS runtime
 USER root

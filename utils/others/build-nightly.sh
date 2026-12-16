@@ -1,6 +1,13 @@
 #!/bin/sh
 set -euf
 
+# Prefer GNU sed when it is installed with a separate executable name
+if command -v gsed >'/dev/null' 2>&1; then
+    sed() {
+        command gsed "$@"
+    }
+fi
+
 # Define portable datetime format
 date_supports_milliseconds="$(date '+%3N')"
 case "${date_supports_milliseconds}" in
@@ -27,7 +34,7 @@ find '.' -type d -mindepth 2 -maxdepth 2 | while IFS= read -r dir; do
     if [ ! -f "${dir}/Dockerfile" ]; then
         continue
     fi
-    docker_image_name="$(printf '%s' "${dir}" | sed -E 's~^./~~;s~/~--~g')"
+    docker_image_name="$(printf '%s' "${dir}" | sed --regexp-extended 's~^./~~;s~/~--~g')"
     log INFO "$(printf 'Building %s as %s' "${dir}" "${docker_image_name}")"
     docker build '.' --file "${dir}/Dockerfile" --tag "${docker_image_name}:nightly"
 done

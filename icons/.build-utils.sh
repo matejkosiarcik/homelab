@@ -1,6 +1,20 @@
 #!/bin/sh
 set -euf
 
+# Prefer GNU rm when it is installed with a separate executable name
+if command -v grm >'/dev/null' 2>&1; then
+    rm() {
+        command grm "$@"
+    }
+fi
+
+# Prefer GNU sed when it is installed with a separate executable name
+if command -v gsed >'/dev/null' 2>&1; then
+    sed() {
+        command gsed "$@"
+    }
+fi
+
 icons_dir="$(git rev-parse --show-toplevel)/icons"
 PATH="${PATH}:$(dirname "${0}")/node_modules/.bin"
 tmpdir="$(mktemp -d)"
@@ -19,7 +33,7 @@ prepare_output_dir() {
     # ${1} - output directory
 
     if [ "${only_pattern:-}" = '' ]; then
-        rm -rf "${1}"
+        rm --recursive --force "${1}"
     fi
     mkdir -p "${1}"
 }
@@ -34,7 +48,7 @@ should_generate_icon() {
 
     pattern="$(printf '%s' "${only_pattern}" | tr '-' '|')"
     for filepath in "${@}"; do
-        if printf '%s\n' "${filepath}" | grep -qE ".*(?:${pattern}).*" >'/dev/null'; then
+        if printf '%s\n' "${filepath}" | grep --quiet --extended-regexp ".*(?:${pattern}).*" >'/dev/null'; then
             return 0 # An input or output file matches -> return positive code
         fi
     done
@@ -57,23 +71,23 @@ optimize_image() {
     tmpdir2="$(mktemp -d)"
     tmpfile2="${tmpdir2}/$(basename "${1}")"
 
-    if printf '%s' "$(basename "${1}")" | grep -E '\.png$' >'/dev/null' 2>&1; then
+    if printf '%s' "$(basename "${1}")" | grep --extended-regexp '\.png$' >'/dev/null' 2>&1; then
         cp "${1}" "${tmpfile2}"
         oxipng --opt max --strip safe --force "${tmpfile2}"
         if [ "$(wc -c <"${tmpdir2}/$(basename "${1}")")" -lt "$(wc -c <"${1}")" ]; then
             mv "${tmpfile2}" "${1}"
         fi
-        rm -f "${tmpfile2}"
+        rm --force "${tmpfile2}"
 
         cp "${1}" "${tmpfile2}"
         zopflipng --iterations=100 --filters=01234mepb --lossy_8bit --lossy_transparent -y "${tmpfile2}" "${tmpfile2}"
         if [ "$(wc -c <"${tmpdir2}/$(basename "${1}")")" -lt "$(wc -c <"${1}")" ]; then
             mv "${tmpfile2}" "${1}"
         fi
-        rm -f "${tmpfile2}"
+        rm --force "${tmpfile2}"
     fi
 
-    rm -rf "${tmpdir}2"
+    rm --recursive --force "${tmpdir}2"
 }
 
 convert_image_draft() {
@@ -86,7 +100,7 @@ convert_image_draft() {
     fi
 
     mkdir -p "$(dirname "${3}")"
-    command="$(printf '%s' "${1}" | sed -E "s~INPUT_FILE~'$(printf '%s' "${2}" | tr '&' ':')'~g;s~OUTPUT_FILE~'${3}'~g;s~RESOLUTION~'${default_image_size}'~g" | tr ':' '&')"
+    command="$(printf '%s' "${1}" | sed --regexp-extended "s~INPUT_FILE~'$(printf '%s' "${2}" | tr '&' ':')'~g;s~OUTPUT_FILE~'${3}'~g;s~RESOLUTION~'${default_image_size}'~g" | tr ':' '&')"
     eval "${command}"
 }
 
@@ -101,7 +115,7 @@ convert_image_draft_2() {
     fi
 
     mkdir -p "$(dirname "${4}")"
-    command="$(printf '%s' "${1}" | sed -E "s~INPUT_FILE1~'$(printf '%s' "${2}" | tr '&' ':')'~g;s~INPUT_FILE2~'$(printf '%s' "${3}" | tr '&' ':')'~g;s~OUTPUT_FILE~'${4}'~g;s~RESOLUTION~'${default_image_size}'~g" | tr ':' '&')"
+    command="$(printf '%s' "${1}" | sed --regexp-extended "s~INPUT_FILE1~'$(printf '%s' "${2}" | tr '&' ':')'~g;s~INPUT_FILE2~'$(printf '%s' "${3}" | tr '&' ':')'~g;s~OUTPUT_FILE~'${4}'~g;s~RESOLUTION~'${default_image_size}'~g" | tr ':' '&')"
     eval "${command}"
 }
 
@@ -117,7 +131,7 @@ convert_image_draft_3() {
     fi
 
     mkdir -p "$(dirname "${5}")"
-    command="$(printf '%s' "${1}" | sed -E "s~INPUT_FILE1~'$(printf '%s' "${2}" | tr '&' ':')'~g;s~INPUT_FILE2~'$(printf '%s' "${3}" | tr '&' ':')'~g;s~INPUT_FILE3~'$(printf '%s' "${4}" | tr '&' ':')'~g;s~OUTPUT_FILE~'${5}'~g;s~RESOLUTION~'${default_image_size}'~g" | tr ':' '&')"
+    command="$(printf '%s' "${1}" | sed --regexp-extended "s~INPUT_FILE1~'$(printf '%s' "${2}" | tr '&' ':')'~g;s~INPUT_FILE2~'$(printf '%s' "${3}" | tr '&' ':')'~g;s~INPUT_FILE3~'$(printf '%s' "${4}" | tr '&' ':')'~g;s~OUTPUT_FILE~'${5}'~g;s~RESOLUTION~'${default_image_size}'~g" | tr ':' '&')"
     eval "${command}"
 }
 
@@ -144,7 +158,7 @@ convert_ico() {
     fi
 
     mkdir -p "$(dirname "${2}")"
-    rm -f "${2}"
+    rm --force "${2}"
     # shellcheck disable=SC2086
     png2ico "${2}" --colors 16 ${1}
 }

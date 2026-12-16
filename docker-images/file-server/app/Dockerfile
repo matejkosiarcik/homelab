@@ -22,7 +22,7 @@ RUN sh '/workdir/create-user.sh' && \
 FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_dir
 USER root
 WORKDIR /workdir
-RUN mkdir -p '/output/empty.d'
+RUN mkdir --parents '/output/empty.d'
 
 ### Build config ###
 
@@ -31,18 +31,18 @@ USER root
 WORKDIR /workdir
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_gitconfig_aptcache \
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_gitconfig_aptlibcache \
-    apt-get update -qq && \
-    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
+    apt-get update --quiet=2 && \
+    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
         ca-certificates curl >'/dev/null' && \
-    rm -rf /var/lib/apt/lists/* && \
+    rm --recursive --force /var/lib/apt/lists/* && \
     printf '' >'/root/.gitconfig'
 # TODO: Re-enable cache below
 # COPY ./docker-images/.shared/anticache.txt /workdir/
 # RUN printf '' >/root/.gitconfig && \
 #     { curl --fail --silent 'https://gitcache-github.matejhome.com' || exit 0; } && \
 #     git config --global 'url.https://gitcache-github.matejhome.com/.insteadOf' 'https://github.com/'
-RUN mkdir -p '/output' && \
-    cp -a '/root/.gitconfig' '/output/.gitconfig'
+RUN mkdir --parents '/output' && \
+    cp --archive '/root/.gitconfig' '/output/.gitconfig'
 
 FROM --platform=$BUILDPLATFORM python:3.15.3-slim@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d AS gitman
 USER root
@@ -61,10 +61,10 @@ USER root
 WORKDIR /workdir
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_nginx_gitman_aptcache \
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_nginx_gitman_aptlibcache \
-    apt-get update -qq && \
-    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
+    apt-get update --quiet=2 && \
+    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
         git retry >'/dev/null' && \
-    rm -rf /var/lib/apt/lists/*
+    rm --recursive --force /var/lib/apt/lists/*
 COPY --from=gitman /output/python-vendor/ /workdir/python-vendor/
 ENV GITMAN_CACHE="/root/.gitcache" \
     PATH="/workdir/python-vendor/bin:${PATH}" \
@@ -80,17 +80,17 @@ RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_g
     else \
         retry --times=3 -- git fetch --tags origin; \
     fi && \
-    tag="$(git tag --merged HEAD --list 'release-*' | grep -E '^release-[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)" && \
+    tag="$(git tag --merged HEAD --list 'release-*' | grep --extended-regexp '^release-[0-9]+\.[0-9]+\.[0-9]+$' | sort --version-sort | tail --lines 1)" && \
     test -n "${tag}" && \
     git checkout --detach "${tag}" && \
-    rm -rf '/workdir/gitman-repositories/nginx/.git' && \
-    mkdir -p '/output' && \
+    rm --recursive --force '/workdir/gitman-repositories/nginx/.git' && \
+    mkdir --parents '/output' && \
     mv '/workdir/gitman-repositories/nginx' '/output/nginx'
 
 FROM alpine:3.25@sha256:5cae533270ab7301a6d13ec3c452b0c9e5b5072dd042cd66a03b3d870b7ee0f1 AS nginx_build
 USER root
 WORKDIR /workdir/nginx
-RUN apk add --no-cache \
+RUN apk add --no-cache grep \
         binutils build-base file linux-headers pcre2-dev pcre2-static zlib-dev zlib-static
 COPY --from=nginx_gitman /output/nginx/ /workdir/nginx/
 RUN sh './auto/configure' \
@@ -124,10 +124,10 @@ USER root
 WORKDIR /workdir
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_npmconfig_aptcache \
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_npmconfig_aptlibcache \
-    apt-get update -qq && \
-    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
+    apt-get update --quiet=2 && \
+    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
         ca-certificates curl >'/dev/null' && \
-    rm -rf /var/lib/apt/lists/* && \
+    rm --recursive --force /var/lib/apt/lists/* && \
     touch '/root/.npmrc'
 # TODO: Re-enable cache below:
 # COPY ./docker-images/.shared/anticache.txt /workdir/
@@ -135,8 +135,8 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_npmconfig
 #     { curl --fail --silent https://npmcache.matejhome.com || exit 0; } && \
 #     npm config set proxy https://npmcache.matejhome.com && \
 #     npm config set https-proxy https://npmcache.matejhome.com
-RUN mkdir -p '/output' && \
-    cp -a '/root/.npmrc' '/output/.npmrc'
+RUN mkdir --parents '/output' && \
+    cp --archive '/root/.npmrc' '/output/.npmrc'
 
 ### Error page ###
 
@@ -149,10 +149,10 @@ COPY ./docker-images/file-server/app/errors/package-lock.json ./docker-images/fi
 # hadolint ignore=DL3016 # The version is read from the locked rolldown dependency
 RUN --mount=type=cache,target=/root/.npm,sharing=shared,id=homelab_nodejs_npmcache \
     NODE_OPTIONS=--dns-result-order=ipv4first npm ci --no-audit --no-fund --no-progress --no-save --loglevel=error --prefer-offline && \
-    if [ "$(uname -m)" = 'x86_64' ] && ! grep --quiet --word-regexp 'avx2' '/proc/cpuinfo'; then \
+    if [ "$(uname --machine)" = 'x86_64' ] && ! grep --quiet --word-regexp 'avx2' '/proc/cpuinfo'; then \
         rolldown_version="$(node --print 'require("./node_modules/rolldown/package.json").version')" && \
         printf '%s\n' "Detected an x86_64 CPU without AVX2; using Rolldown ${rolldown_version}'s WASM binding." && \
-        tmpdir="$(mktemp -d)" && \
+        tmpdir="$(mktemp --directory)" && \
         npm install --prefix "${tmpdir}" --no-save --package-lock=false --ignore-scripts --no-audit --no-fund --loglevel=error --force "@rolldown/binding-wasm32-wasi@${rolldown_version}" && \
         copy_missing() { \
             source_dir="$1"; \
@@ -181,25 +181,25 @@ RUN --mount=type=cache,target=/root/.npm,sharing=shared,id=homelab_nodejs_npmcac
 COPY ./docker-images/file-server/app/errors/eleventy.config.js ./docker-images/file-server/app/errors/generate-mime-types.js ./docker-images/file-server/app/errors/postcss.config.js ./docker-images/file-server/app/errors/terser.json ./docker-images/file-server/app/errors/vite.config.ts ./docker-images/file-server/app/errors/tsconfig.json /workdir/
 COPY ./docker-images/file-server/app/errors/src/ /workdir/src/
 COPY ./docker-images/.shared/html-errors/_includes/ /workdir/src/_includes/
-RUN if [ "$(uname -m)" = 'x86_64' ] && ! grep --quiet --word-regexp 'avx2' '/proc/cpuinfo'; then \
+RUN if [ "$(uname --machine)" = 'x86_64' ] && ! grep --quiet --word-regexp 'avx2' '/proc/cpuinfo'; then \
         NAPI_RS_FORCE_WASI=error npm run build:docker && \
     true; else \
         npm run build:docker && \
     true; fi && \
-    mkdir -p '/output' && \
+    mkdir --parents '/output' && \
     node './generate-mime-types.js' >'/output/mime.types' && \
     npx modclean --patterns default:safe --run --error-halt && \
     npx node-prune && \
     npm prune --production && \
-    mkdir -p '/output/dist' && \
-    cp -a '/workdir/dist/out/.' '/output/'
+    mkdir --parents '/output/dist' && \
+    cp --archive '/workdir/dist/out/.' '/output/'
 
 ### Dependencies ###
 
 FROM golang:1.27.5-alpine@sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1 AS entrypoint_build
 USER root
 WORKDIR /workdir/placeholder.d/placeholder.d/entrypoint
-RUN apk add --no-cache binutils file
+RUN apk add --no-cache grep binutils file
 COPY ./docker-images/.shared/entrypoint-go-utils/ /workdir/.shared/entrypoint-go-utils/
 COPY ./docker-images/file-server/app/entrypoint/main.go ./docker-images/file-server/app/entrypoint/go.mod ./docker-images/file-server/app/entrypoint/go.sum /workdir/placeholder.d/placeholder.d/entrypoint/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
@@ -215,7 +215,7 @@ RUN sh '/workdir/validate-executable.sh' '/output/entrypoint'
 FROM golang:1.27.5-alpine@sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1 AS healthcheck_build
 USER root
 WORKDIR /workdir
-RUN apk add --no-cache binutils file
+RUN apk add --no-cache grep binutils file
 COPY ./docker-images/.shared/healthcheck/main.go ./docker-images/.shared/healthcheck/go.mod ./docker-images/.shared/healthcheck/go.sum /workdir/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
@@ -258,7 +258,7 @@ ARG HOMELAB_COPY_PATH_1_SRC="./docker-images/file-server/app/placeholder.txt" \
     HOMELAB_COPY_PATH_8_DEST="" \
     HOMELAB_COPY_PATH_9_SRC="./docker-images/file-server/app/placeholder.txt" \
     HOMELAB_COPY_PATH_9_DEST=""
-RUN mkdir -p '/workdir/www'
+RUN mkdir --parents '/workdir/www'
 COPY "${HOMELAB_COPY_PATH_1_SRC}" "/workdir/www/${HOMELAB_COPY_PATH_1_DEST}"
 COPY "${HOMELAB_COPY_PATH_2_SRC}" "/workdir/www/${HOMELAB_COPY_PATH_2_DEST}"
 COPY "${HOMELAB_COPY_PATH_3_SRC}" "/workdir/www/${HOMELAB_COPY_PATH_3_DEST}"
@@ -268,9 +268,9 @@ COPY "${HOMELAB_COPY_PATH_6_SRC}" "/workdir/www/${HOMELAB_COPY_PATH_6_DEST}"
 COPY "${HOMELAB_COPY_PATH_7_SRC}" "/workdir/www/${HOMELAB_COPY_PATH_7_DEST}"
 COPY "${HOMELAB_COPY_PATH_8_SRC}" "/workdir/www/${HOMELAB_COPY_PATH_8_DEST}"
 COPY "${HOMELAB_COPY_PATH_9_SRC}" "/workdir/www/${HOMELAB_COPY_PATH_9_DEST}"
-RUN rm -f '/workdir/www/placeholder.txt' && \
-    mkdir -p '/output/www' && \
-    cp -a '/workdir/www' '/output/'
+RUN rm --force '/workdir/www/placeholder.txt' && \
+    mkdir --parents '/output/www' && \
+    cp --archive '/workdir/www' '/output/'
 
 ### Nginx config ###
 

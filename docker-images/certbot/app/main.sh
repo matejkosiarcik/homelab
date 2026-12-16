@@ -27,7 +27,7 @@ certificate_archive_file='/homelab/data/certificate.tar.xz'
 
 create_certificate='0'
 if [ -e "${certificate_file}" ]; then
-    if [ "$(openssl x509 -noout -subject -in "${certificate_file}" | sed -E 's~^subject\s*=\s*CN\s*=\s*~~')" != "*.${domain}" ]; then
+    if [ "$(openssl x509 -noout -subject -in "${certificate_file}" | sed --regexp-extended 's~^subject\s*=\s*CN\s*=\s*~~')" != "*.${domain}" ]; then
         log INFO 'Renewing certificate (wrong domain)'
         create_certificate='1'
     elif ! openssl x509 -checkend "$((60 * 60 * 24 * 45))" -noout -in "${certificate_file}" >'/dev/null'; then
@@ -50,7 +50,7 @@ if [ -e "${certificate_archive_file}" ]; then
     tmp_certificate_file="${tmpdir}/fullchain.pem"
 
     certificate_valid='1'
-    if [ "$(openssl x509 -noout -subject -in "${tmp_certificate_file}" | sed -E 's~^subject\s*=\s*CN\s*=\s*~~')" != "*.${domain}" ]; then
+    if [ "$(openssl x509 -noout -subject -in "${tmp_certificate_file}" | sed --regexp-extended 's~^subject\s*=\s*CN\s*=\s*~~')" != "*.${domain}" ]; then
         log INFO 'Renewing certificate archive (wrong domain)'
         certificate_valid='0'
     elif ! openssl x509 -checkend "$((60 * 60 * 24 * 45))" -noout -in "${tmp_certificate_file}" >'/dev/null'; then
@@ -62,9 +62,9 @@ if [ -e "${certificate_archive_file}" ]; then
     if [ "${certificate_valid}" = '1' ]; then
         log INFO 'Existing certificate archive is valid'
         mkdir -p '/homelab/certs/letsencrypt'
-        find '/homelab/certs/letsencrypt' -mindepth 1 -maxdepth 1 -exec rm -rf {} \;
+        find '/homelab/certs/letsencrypt' -mindepth 1 -maxdepth 1 -exec rm --recursive --force {} \;
         tar -xJf "${certificate_archive_file}" -C '/homelab/certs/letsencrypt' --strip-components=1
-        rm -rf "${tmpdir}"
+        rm --recursive --force "${tmpdir}"
         exit 0
     fi
 fi
@@ -82,7 +82,7 @@ fi
 
 log INFO 'Checking DNS authentication'
 date="$(date +'%Y-%m-%dT%H:%M:%S')"
-websupport_request_signature="$(printf 'GET /v2/check %s' "$(date -u -d "${date}" +'%s')" | openssl dgst -sha1 -hmac "${WEBSUPPORT_API_SECRET}" | sed -E 's~^.* ~~')"
+websupport_request_signature="$(printf 'GET /v2/check %s' "$(date -u -d "${date}" +'%s')" | openssl dgst -sha1 -hmac "${WEBSUPPORT_API_SECRET}" | sed --regexp-extended 's~^.* ~~')"
 curl -s --fail -X GET \
     -u "${WEBSUPPORT_API_KEY}:${websupport_request_signature}" \
     -H "Date: $(date -u -d "${date}" +'%a, %d %b %Y %H:%M:%S GMT')" \
@@ -90,7 +90,7 @@ curl -s --fail -X GET \
 
 log INFO 'Loading leftover DNS records'
 date="$(date +'%Y-%m-%dT%H:%M:%S')"
-websupport_request_signature="$(printf 'GET /v2/service/%s/dns/record %s' "${WEBSUPPORT_SERVICE_ID}" "$(date -u -d "${date}" +'%s')" | openssl dgst -sha1 -hmac "${WEBSUPPORT_API_SECRET}" | sed -E 's~^.* ~~')"
+websupport_request_signature="$(printf 'GET /v2/service/%s/dns/record %s' "${WEBSUPPORT_SERVICE_ID}" "$(date -u -d "${date}" +'%s')" | openssl dgst -sha1 -hmac "${WEBSUPPORT_API_SECRET}" | sed --regexp-extended 's~^.* ~~')"
 record_ids="$(curl -s --fail -X GET \
     -u "${WEBSUPPORT_API_KEY}:${websupport_request_signature}" \
     -H 'Accept: application/json' \
@@ -106,7 +106,7 @@ printf '%s\n' "${record_ids}" | while read -r record_id; do
     fi
     log INFO "$(printf 'Deleting leftover DNS record %s' "${record_id}")"
     date="$(date +'%Y-%m-%dT%H:%M:%S')"
-    websupport_request_signature="$(printf 'DELETE /v2/service/%s/dns/record/%s %s' "${WEBSUPPORT_SERVICE_ID}" "${record_id}" "$(date -u -d "${date}" +'%s')" | openssl dgst -sha1 -hmac "${WEBSUPPORT_API_SECRET}" | sed -E 's~^.* ~~')"
+    websupport_request_signature="$(printf 'DELETE /v2/service/%s/dns/record/%s %s' "${WEBSUPPORT_SERVICE_ID}" "${record_id}" "$(date -u -d "${date}" +'%s')" | openssl dgst -sha1 -hmac "${WEBSUPPORT_API_SECRET}" | sed --regexp-extended 's~^.* ~~')"
     curl -s --fail -X DELETE \
         -u "${WEBSUPPORT_API_KEY}:${websupport_request_signature}" \
         -H 'Accept: application/json' \
@@ -139,18 +139,18 @@ else
     log INFO 'Archiving certificate'
     tar -chJf '/etc/letsencrypt/live/certificate.tar.xz' -C '/etc/letsencrypt/live' --transform="s~^${domain}~certificate~" "${domain}"
     if [ -e "${certificate_archive_file}" ]; then
-        rm -rf "${certificate_archive_file}"
+        rm --recursive --force "${certificate_archive_file}"
     fi
     mv '/etc/letsencrypt/live/certificate.tar.xz' "${certificate_archive_file}"
     mkdir -p '/homelab/certs/letsencrypt'
-    find '/homelab/certs/letsencrypt' -mindepth 1 -maxdepth 1 -exec rm -rf {} \;
+    find '/homelab/certs/letsencrypt' -mindepth 1 -maxdepth 1 -exec rm --recursive --force {} \;
     tar -xJf "${certificate_archive_file}" -C '/homelab/certs/letsencrypt' --strip-components=1
 fi
 
 ## Cleanup TXT records ##
 log INFO 'Loading created DNS records'
 date="$(date +'%Y-%m-%dT%H:%M:%S')"
-websupport_request_signature="$(printf 'GET /v2/service/%s/dns/record %s' "${WEBSUPPORT_SERVICE_ID}" "$(date -u -d "${date}" +'%s')" | openssl dgst -sha1 -hmac "${WEBSUPPORT_API_SECRET}" | sed -E 's~^.* ~~')"
+websupport_request_signature="$(printf 'GET /v2/service/%s/dns/record %s' "${WEBSUPPORT_SERVICE_ID}" "$(date -u -d "${date}" +'%s')" | openssl dgst -sha1 -hmac "${WEBSUPPORT_API_SECRET}" | sed --regexp-extended 's~^.* ~~')"
 record_ids="$(curl -s --fail -X GET \
     -u "${WEBSUPPORT_API_KEY}:${websupport_request_signature}" \
     -H 'Accept: application/json' \
@@ -167,7 +167,7 @@ printf '%s\n' "${record_ids}" | while read -r record_id; do
     fi
     log INFO "$(printf 'Deleting created DNS record %s' "${record_id}")"
     date="$(date +'%Y-%m-%dT%H:%M:%S')"
-    websupport_request_signature="$(printf 'DELETE /v2/service/%s/dns/record/%s %s' "${WEBSUPPORT_SERVICE_ID}" "${record_id}" "$(date -u -d "${date}" +'%s')" | openssl dgst -sha1 -hmac "${WEBSUPPORT_API_SECRET}" | sed -E 's~^.* ~~')"
+    websupport_request_signature="$(printf 'DELETE /v2/service/%s/dns/record/%s %s' "${WEBSUPPORT_SERVICE_ID}" "${record_id}" "$(date -u -d "${date}" +'%s')" | openssl dgst -sha1 -hmac "${WEBSUPPORT_API_SECRET}" | sed --regexp-extended 's~^.* ~~')"
     curl -s --fail -X DELETE \
         -u "${WEBSUPPORT_API_KEY}:${websupport_request_signature}" \
         -H 'Accept: application/json' \

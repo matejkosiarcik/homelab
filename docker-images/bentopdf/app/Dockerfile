@@ -20,7 +20,7 @@ RUN sh '/workdir/create-user.sh' && \
 FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_dir
 USER root
 WORKDIR /workdir
-RUN mkdir -p '/output/empty.d'
+RUN mkdir --parents '/output/empty.d'
 
 ### Build config ###
 
@@ -29,18 +29,18 @@ USER root
 WORKDIR /workdir
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_gitconfig_aptcache \
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_gitconfig_aptlibcache \
-    apt-get update -qq && \
-    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
+    apt-get update --quiet=2 && \
+    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
         ca-certificates curl >'/dev/null' && \
-    rm -rf /var/lib/apt/lists/* && \
+    rm --recursive --force /var/lib/apt/lists/* && \
     printf '' >'/root/.gitconfig'
 # TODO: Re-enable cache below
 # COPY ./docker-images/.shared/anticache.txt /workdir/
 # RUN printf '' >/root/.gitconfig && \
 #     { curl --fail --silent 'https://gitcache-github.matejhome.com' || exit 0; } && \
 #     git config --global 'url.https://gitcache-github.matejhome.com/.insteadOf' 'https://github.com/'
-RUN mkdir -p '/output' && \
-    cp -a '/root/.gitconfig' '/output/.gitconfig'
+RUN mkdir --parents '/output' && \
+    cp --archive '/root/.gitconfig' '/output/.gitconfig'
 
 ### Source ###
 
@@ -59,10 +59,10 @@ USER root
 WORKDIR /workdir
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_bentopdf_gitman_aptcache \
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_bentopdf_gitman_aptlibcache \
-    apt-get update -qq && \
-    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
+    apt-get update --quiet=2 && \
+    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
         git retry >'/dev/null' && \
-    rm -rf /var/lib/apt/lists/*
+    rm --recursive --force /var/lib/apt/lists/*
 COPY --from=gitman /output/python-vendor/ /workdir/python-vendor/
 ENV GITMAN_CACHE="/root/.gitcache" \
     PATH="/workdir/python-vendor/bin:${PATH}" \
@@ -78,11 +78,11 @@ RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_g
     else \
         retry --times=3 -- git fetch --tags origin; \
     fi && \
-    tag="$(git tag --merged HEAD --list 'v*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)" && \
+    tag="$(git tag --merged HEAD --list 'v*' | grep --extended-regexp '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort --version-sort | tail --lines 1)" && \
     test -n "${tag}" && \
     git checkout --detach "${tag}" && \
-    rm -rf '.git' && \
-    mkdir -p '/output' && \
+    rm --recursive --force '.git' && \
+    mkdir --parents '/output' && \
     mv '/workdir/gitman-repositories/bentopdf' '/output/bentopdf'
 
 ### Nginx ###
@@ -92,10 +92,10 @@ USER root
 WORKDIR /workdir
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_nginx_gitman_aptcache \
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_nginx_gitman_aptlibcache \
-    apt-get update -qq && \
-    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
+    apt-get update --quiet=2 && \
+    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
         git retry >'/dev/null' && \
-    rm -rf /var/lib/apt/lists/*
+    rm --recursive --force /var/lib/apt/lists/*
 COPY --from=gitman /output/python-vendor/ /workdir/python-vendor/
 ENV GITMAN_CACHE="/root/.gitcache" \
     PATH="/workdir/python-vendor/bin:${PATH}" \
@@ -111,11 +111,11 @@ RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_g
     else \
         retry --times=3 -- git fetch --tags origin; \
     fi && \
-    tag="$(git tag --merged HEAD --list 'release-*' | grep -E '^release-[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)" && \
+    tag="$(git tag --merged HEAD --list 'release-*' | grep --extended-regexp '^release-[0-9]+\.[0-9]+\.[0-9]+$' | sort --version-sort | tail --lines 1)" && \
     test -n "${tag}" && \
     git checkout --detach "${tag}" && \
-    rm -rf '/workdir/gitman-repositories/nginx/.git' '/workdir/gitman-repositories/ngx_brotli/.git' '/workdir/gitman-repositories/ngx_zstd/.git' && \
-    mkdir -p '/output' && \
+    rm --recursive --force '/workdir/gitman-repositories/nginx/.git' '/workdir/gitman-repositories/ngx_brotli/.git' '/workdir/gitman-repositories/ngx_zstd/.git' && \
+    mkdir --parents '/output' && \
     mv '/workdir/gitman-repositories/nginx' '/output/nginx' && \
     mv '/workdir/gitman-repositories/ngx_brotli' '/output/ngx_brotli' && \
     mv '/workdir/gitman-repositories/ngx_zstd' '/output/ngx_zstd'
@@ -123,7 +123,7 @@ RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_g
 FROM alpine:3.25@sha256:5cae533270ab7301a6d13ec3c452b0c9e5b5072dd042cd66a03b3d870b7ee0f1 AS nginx_build
 USER root
 WORKDIR /workdir/nginx
-RUN apk add --no-cache \
+RUN apk add --no-cache grep \
         binutils brotli-dev brotli-static build-base ca-certificates file linux-headers openssl-dev openssl-libs-static pcre2-dev pcre2-static zlib-dev zlib-static zstd-dev zstd-static
 COPY --from=nginx_gitman /output/nginx/ /workdir/nginx/
 COPY --from=nginx_gitman /output/ngx_brotli/ /workdir/ngx_brotli/
@@ -191,19 +191,19 @@ COPY ./docker-images/bentopdf/app/compress-zstd.mjs /workdir/compress-zstd.mjs
 RUN npm run build:all && \
     node '/workdir/compress-zstd.mjs' '/workdir/bentopdf/dist' && \
     for file in '/workdir/bentopdf/dist/CHANGELOG.md' '/workdir/bentopdf/dist/.well-known/funding-manifest-urls' '/workdir/bentopdf/dist/_headers' '/workdir/bentopdf/dist/funding.json'; do \
-        rm -f "$file" "$file.br" "$file.gz" "$file.zst"; \
+        rm --force "$file" "$file.br" "$file.gz" "$file.zst"; \
     done && \
     find '/workdir/bentopdf/dist' -type f \( -name '*.d.ts' -o -name '*.d.mts' -o -name '*.js.map' -o -name '*.mjs.map' -o -name '*.css.map' \) \
-        -exec sh -c 'for file do rm -f "$file" "$file.br" "$file.gz" "$file.zst"; done' sh {} + && \
-    mkdir -p '/output/bentopdf' && \
-    cp -a '/workdir/bentopdf/dist' '/workdir/bentopdf/nginx.conf' '/workdir/bentopdf/security-headers.conf' '/workdir/bentopdf/security-headers-docs.conf' '/output/bentopdf/'
+        -exec sh -c 'for file do rm --force "$file" "$file.br" "$file.gz" "$file.zst"; done' sh {} + && \
+    mkdir --parents '/output/bentopdf' && \
+    cp --archive '/workdir/bentopdf/dist' '/workdir/bentopdf/nginx.conf' '/workdir/bentopdf/security-headers.conf' '/workdir/bentopdf/security-headers-docs.conf' '/output/bentopdf/'
 
 ### Entrypoint ###
 
 FROM golang:1.27.5-alpine@sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1 AS entrypoint_build
 USER root
 WORKDIR /workdir/placeholder.d/placeholder.d/entrypoint
-RUN apk add --no-cache binutils file
+RUN apk add --no-cache grep binutils file
 COPY ./docker-images/.shared/entrypoint-go-utils/ /workdir/.shared/entrypoint-go-utils/
 COPY ./docker-images/bentopdf/app/entrypoint/main.go ./docker-images/bentopdf/app/entrypoint/go.mod ./docker-images/bentopdf/app/entrypoint/go.sum /workdir/placeholder.d/placeholder.d/entrypoint/
 RUN --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
@@ -219,7 +219,7 @@ RUN sh '/workdir/validate-executable.sh' '/output/entrypoint'
 FROM golang:1.27.5-alpine@sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1 AS healthcheck_build
 USER root
 WORKDIR /workdir
-RUN apk add --no-cache binutils file
+RUN apk add --no-cache grep binutils file
 COPY ./docker-images/.shared/healthcheck/main.go ./docker-images/.shared/healthcheck/go.mod ./docker-images/.shared/healthcheck/go.sum /workdir/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
@@ -238,7 +238,7 @@ WORKDIR /workdir
 COPY --from=bentopdf_gitman /output/bentopdf/nginx.conf /workdir/
 COPY --from=app_build /output/bentopdf/security-headers.conf /output/bentopdf/security-headers-docs.conf /output/
 COPY ./docker-images/bentopdf/app/nginx/nginx-homelab.conf /output/
-RUN test "$(grep -c '^http {$' './nginx.conf')" = '1' && \
+RUN test "$(grep --count '^http {$' './nginx.conf')" = '1' && \
     sed '\~^http {$~a\    include /etc/nginx/nginx-homelab.conf;' './nginx.conf' >'/output/nginx.conf'
 
 FROM --platform=$BUILDPLATFORM python:3.15.3-slim@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d AS nginxfmt

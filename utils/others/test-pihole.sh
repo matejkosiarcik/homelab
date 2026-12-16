@@ -24,7 +24,7 @@ log() {
 i=1
 tail -n +2 <"${HOME}/Downloads/majestic_million.csv" | while read -r entry; do
     domain="$(printf '%s' "${entry}" | cut -d, -f3)"
-    if printf '%s' "${domain}" | grep -E -e '\.cn$' -e 'wixsite\.com$' -e 'cloudfront\.net$' -e 'blogspot\.com$' -e 'gouv\.fr$' >'/dev/null' 2>&1; then
+    if printf '%s' "${domain}" | grep --extended-regexp --regexp '\.cn$' --regexp 'wixsite\.com$' --regexp 'cloudfront\.net$' --regexp 'blogspot\.com$' --regexp 'gouv\.fr$' >'/dev/null' 2>&1; then
         continue
     fi
 

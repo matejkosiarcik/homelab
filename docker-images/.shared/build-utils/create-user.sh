@@ -33,7 +33,7 @@ fi
 
 # Determine nologin shell
 nologinshell="$(getent passwd nobody | cut -d: -f7)"
-if printf '%s' "${nologinshell}" | grep -vE '/nologin$' >'/dev/null' 2>&1; then
+if printf '%s' "${nologinshell}" | grep --invert-match --extended-regexp '/nologin$' >'/dev/null' 2>&1; then
     log WARNING "$(printf 'Unknown nologin shell: %s' "${nologinshell}")"
     nologinshell='/bin/false'
 fi

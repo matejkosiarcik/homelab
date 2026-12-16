@@ -28,7 +28,7 @@ gatus:
 
 healthchecks:
   - slug: certificator
-  - slug: backend-misc
+  - slug: backend-internal-job
     schedule: "0 0 * * *"
 
 prometheus:

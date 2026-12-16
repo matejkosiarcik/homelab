@@ -1,6 +1,20 @@
 #!/bin/sh
 set -euf
 
+# Prefer GNU rm when it is installed with a separate executable name
+if command -v grm >'/dev/null' 2>&1; then
+    rm() {
+        command grm "$@"
+    }
+fi
+
+# Prefer GNU sed when it is installed with a separate executable name
+if command -v gsed >'/dev/null' 2>&1; then
+    sed() {
+        command gsed "$@"
+    }
+fi
+
 # Define portable datetime format
 date_supports_milliseconds="$(date '+%3N')"
 case "${date_supports_milliseconds}" in
@@ -78,7 +92,7 @@ optimize_diagram() {
     #     cp "${tmpfile}" "${1}"
     # fi
 
-    rm -rf "${tmpdir}"
+    rm --recursive --force "${tmpdir}"
 }
 
 # Mermaid CLI generates the PNG diagram with unbalanced margins on left and right side, so this function fixes it
@@ -90,15 +104,15 @@ center_diagram() {
 
     magick "${homelab_png}" -bordercolor '#222230' -border 11x0 -crop "${homelab_size}+0+0" +repage "${homelab_tmpfile}"
     cp "${homelab_tmpfile}" "${homelab_png}"
-    rm -rf "${homelab_tmpdir}"
+    rm --recursive --force "${homelab_tmpdir}"
 }
 
 build_diagram() {
     # ${1} - diagram name
     input_file="$(basename "${1}")"
-    input_extension="$(printf '%s' "${1}" | sed -E 's~^.+\.~~')"
-    output_file="$(printf '%s' "${1}" | sed -E 's~src/~~;s~\.[^.]+$~.png~')"
-    output_extension="$(printf '%s' "${output_file}" | sed -E 's~^.+\.~~')"
+    input_extension="$(printf '%s' "${1}" | sed --regexp-extended 's~^.+\.~~')"
+    output_file="$(printf '%s' "${1}" | sed --regexp-extended 's~src/~~;s~\.[^.]+$~.png~')"
+    output_extension="$(printf '%s' "${output_file}" | sed --regexp-extended 's~^.+\.~~')"
     mkdir -p "$(dirname "${diagrams_dir}/out/${output_file}")"
 
     log INFO "Building ${input_file}"
@@ -107,7 +121,7 @@ build_diagram() {
         mmdc --scale 3 --backgroundColor '#222230' --input "${diagrams_dir}/${1}" --output "${diagrams_dir}/out/${output_file}" --cssFile "${diagrams_dir}/style.css"
     elif [ "${input_extension}" = 'ts' ]; then
         tsx "${diagrams_dir}/${1}"
-        drawio -x -f png --scale 2 --border 100 -o "${diagrams_dir}/out/${output_file}" "${diagrams_dir}/$(printf '%s' "${1}" | sed -E 's~\.ts$~~').drawio"
+        drawio -x -f png --scale 2 --border 100 -o "${diagrams_dir}/out/${output_file}" "${diagrams_dir}/$(printf '%s' "${1}" | sed --regexp-extended 's~\.ts$~~').drawio"
     elif [ "${input_extension}" = 'drawio' ]; then
         drawio -x -f png --scale 2 --border 100 -o "${diagrams_dir}/out/${output_file}" "${diagrams_dir}/${1}"
     fi

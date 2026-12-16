@@ -76,72 +76,12 @@ convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/svg/unbound
 
 ## Prebuilds ##
 
+convert_image_full "${input_dir}/prebuild/lets-encrypt.png" "${output_dir}/certbot.png"
 convert_image_full "${input_dir}/prebuild/dockercache.png" "${output_dir}/dockercache.png"
 convert_image_full "${input_dir}/prebuild/dockerstats.png" "${output_dir}/dockerstats.png"
 convert_image_full "${input_dir}/prebuild/gitcache.png" "${output_dir}/gitcache.png"
 convert_image_full "${input_dir}/prebuild/npmcache.png" "${output_dir}/npmcache.png"
 convert_image_full "${input_dir}/prebuild/ollama.png" "${output_dir}/ollama.png"
-convert_image_full "${input_dir}/prebuild/lets-encrypt.png" "${output_dir}/certbot.png"
-
-## Dozzle Agent ##
-
-output_dir="$(git rev-parse --show-toplevel)/docker-images/dozzle/agent/icons"
-prepare_output_dir "${output_dir}"
-convert_image_full "${input_dir}/prebuild/dozzleagent.png" "${output_dir}/favicon.png"
-convert_image_draft 'magick -background none INPUT_FILE -resize 16x16 -density 1200 OUTPUT_FILE' "${input_dir}/prebuild/dozzleagent.png" "${tmpdir}/dozzleagent-favicon-16.png"
-optimize_image "${tmpdir}/dozzleagent-favicon-16.png"
-convert_image_draft 'magick -background none INPUT_FILE -resize 32x32 -density 1200 OUTPUT_FILE' "${input_dir}/prebuild/dozzleagent.png" "${tmpdir}/dozzleagent-favicon-32.png"
-optimize_image "${tmpdir}/dozzleagent-favicon-32.png"
-convert_ico "${tmpdir}/dozzleagent-favicon-16.png ${tmpdir}/dozzleagent-favicon-32.png" "${output_dir}/favicon.ico"
-rm -f "${tmpdir}/dozzleagent-favicon-16.png" "${tmpdir}/dozzleagent-favicon-32.png"
-
-## Test favicons ##
-
-output_dir="$(git rev-parse --show-toplevel)/docker-images/favicons/app/test-icons"
-prepare_output_dir "${output_dir}"
-convert_image_full "${input_dir}/gitman-repositories/kubernetes-community/icons/svg/resources/unlabeled/ns.svg" "${output_dir}/test.png"
-convert_image_draft 'magick -background none INPUT_FILE -resize 16x16 -density 1200 OUTPUT_FILE' "${input_dir}/gitman-repositories/kubernetes-community/icons/svg/resources/unlabeled/ns.svg" "${tmpdir}/test-16.png"
-optimize_image "${tmpdir}/test-16.png"
-convert_image_draft 'magick -background none INPUT_FILE -resize 32x32 -density 1200 OUTPUT_FILE' "${input_dir}/gitman-repositories/kubernetes-community/icons/svg/resources/unlabeled/ns.svg" "${tmpdir}/test-32.png"
-optimize_image "${tmpdir}/test-32.png"
-convert_ico "${tmpdir}/test-16.png ${tmpdir}/test-32.png" "${output_dir}/test.ico"
-rm -f "${tmpdir}/test-16.png" "${tmpdir}/test-32.png"
-
-## PreBudget ##
-
-output_dir="$(git rev-parse --show-toplevel)/docker-images/prebudget/icons"
-prepare_output_dir "${output_dir}"
-convert_image_full "${input_dir}/prebuild/prebudget.png" "${output_dir}/favicon.png"
-convert_image_draft 'magick -background none INPUT_FILE -resize 16x16 -density 1200 OUTPUT_FILE' "${input_dir}/prebuild/prebudget.png" "${tmpdir}/prebudget-favicon-16.png"
-optimize_image "${tmpdir}/prebudget-favicon-16.png"
-convert_image_draft 'magick -background none INPUT_FILE -resize 32x32 -density 1200 OUTPUT_FILE' "${input_dir}/prebuild/prebudget.png" "${tmpdir}/prebudget-favicon-32.png"
-optimize_image "${tmpdir}/prebudget-favicon-32.png"
-convert_ico "${tmpdir}/prebudget-favicon-16.png ${tmpdir}/prebudget-favicon-32.png" "${output_dir}/favicon.ico"
-rm -f "${tmpdir}/prebudget-favicon-16.png" "${tmpdir}/prebudget-favicon-32.png"
-
-## Smtp4dev ###
-
-output_dir="$(git rev-parse --show-toplevel)/docker-images/smtp4dev/app/icons"
-prepare_output_dir "${output_dir}"
-convert_image_full "${tmpdir}/other/smtp4dev-favicon.png" "${output_dir}/favicon.png"
-convert_image_draft 'magick -background none INPUT_FILE -resize 16x16 -density 1200 OUTPUT_FILE' "${tmpdir}/other/smtp4dev-favicon.png" "${tmpdir}/smtp4dev-favicon-16.png"
-optimize_image "${tmpdir}/smtp4dev-favicon-16.png"
-convert_image_draft 'magick -background none INPUT_FILE -resize 32x32 -density 1200 OUTPUT_FILE' "${tmpdir}/other/smtp4dev-favicon.png" "${tmpdir}/smtp4dev-favicon-32.png"
-optimize_image "${tmpdir}/smtp4dev-favicon-32.png"
-convert_ico "${tmpdir}/smtp4dev-favicon-16.png ${tmpdir}/smtp4dev-favicon-32.png" "${output_dir}/favicon.ico"
-rm -f "${tmpdir}/smtp4dev-favicon-16.png" "${tmpdir}/smtp4dev-favicon-32.png"
-
-# Renovatebot
-
-output_dir="$(git rev-parse --show-toplevel)/docker-images/renovatebot/app/icons"
-prepare_output_dir "${output_dir}"
-convert_image_full "${tmpdir}/other/renovatebot.png" "${output_dir}/favicon.png"
-convert_image_draft 'magick -background none INPUT_FILE -resize 16x16 -density 1200 OUTPUT_FILE' "${tmpdir}/other/renovatebot.png" "${tmpdir}/renovatebot-16.png"
-optimize_image "${tmpdir}/renovatebot-16.png"
-convert_image_draft 'magick -background none INPUT_FILE -resize 32x32 -density 1200 OUTPUT_FILE' "${tmpdir}/other/renovatebot.png" "${tmpdir}/renovatebot-32.png"
-optimize_image "${tmpdir}/renovatebot-32.png"
-convert_ico "${tmpdir}/renovatebot-16.png ${tmpdir}/renovatebot-32.png" "${output_dir}/favicon.ico"
-rm -f "${tmpdir}/renovatebot-16.png" "${tmpdir}/renovatebot-32.png"
 
 ## Crossroad ##
 
@@ -153,9 +93,69 @@ optimize_image "${tmpdir}/crossroad-favicon-16.png"
 convert_image_draft 'magick -background none INPUT_FILE -resize 32x32 -density 1200 OUTPUT_FILE' "${tmpdir}/other/crossroads.svg" "${tmpdir}/crossroad-favicon-32.png"
 optimize_image "${tmpdir}/crossroad-favicon-32.png"
 convert_ico "${tmpdir}/crossroad-favicon-16.png ${tmpdir}/crossroad-favicon-32.png" "${output_dir}/favicon.ico"
-rm -f "${tmpdir}/crossroad-favicon-16.png" "${tmpdir}/crossroad-favicon-32.png"
+rm --force "${tmpdir}/crossroad-favicon-16.png" "${tmpdir}/crossroad-favicon-32.png"
+
+## Dozzle Agent ##
+
+output_dir="$(git rev-parse --show-toplevel)/docker-images/dozzle/agent/icons"
+prepare_output_dir "${output_dir}"
+convert_image_full "${input_dir}/prebuild/dozzleagent.png" "${output_dir}/favicon.png"
+convert_image_draft 'magick -background none INPUT_FILE -resize 16x16 -density 1200 OUTPUT_FILE' "${input_dir}/prebuild/dozzleagent.png" "${tmpdir}/dozzleagent-favicon-16.png"
+optimize_image "${tmpdir}/dozzleagent-favicon-16.png"
+convert_image_draft 'magick -background none INPUT_FILE -resize 32x32 -density 1200 OUTPUT_FILE' "${input_dir}/prebuild/dozzleagent.png" "${tmpdir}/dozzleagent-favicon-32.png"
+optimize_image "${tmpdir}/dozzleagent-favicon-32.png"
+convert_ico "${tmpdir}/dozzleagent-favicon-16.png ${tmpdir}/dozzleagent-favicon-32.png" "${output_dir}/favicon.ico"
+rm --force "${tmpdir}/dozzleagent-favicon-16.png" "${tmpdir}/dozzleagent-favicon-32.png"
+
+## PreBudget ##
+
+output_dir="$(git rev-parse --show-toplevel)/docker-images/prebudget/icons"
+prepare_output_dir "${output_dir}"
+convert_image_full "${input_dir}/prebuild/prebudget.png" "${output_dir}/favicon.png"
+convert_image_draft 'magick -background none INPUT_FILE -resize 16x16 -density 1200 OUTPUT_FILE' "${input_dir}/prebuild/prebudget.png" "${tmpdir}/prebudget-favicon-16.png"
+optimize_image "${tmpdir}/prebudget-favicon-16.png"
+convert_image_draft 'magick -background none INPUT_FILE -resize 32x32 -density 1200 OUTPUT_FILE' "${input_dir}/prebuild/prebudget.png" "${tmpdir}/prebudget-favicon-32.png"
+optimize_image "${tmpdir}/prebudget-favicon-32.png"
+convert_ico "${tmpdir}/prebudget-favicon-16.png ${tmpdir}/prebudget-favicon-32.png" "${output_dir}/favicon.ico"
+rm --force "${tmpdir}/prebudget-favicon-16.png" "${tmpdir}/prebudget-favicon-32.png"
+
+# Renovatebot
+
+output_dir="$(git rev-parse --show-toplevel)/docker-images/renovatebot/app/icons"
+prepare_output_dir "${output_dir}"
+convert_image_full "${tmpdir}/other/renovatebot.png" "${output_dir}/favicon.png"
+convert_image_draft 'magick -background none INPUT_FILE -resize 16x16 -density 1200 OUTPUT_FILE' "${tmpdir}/other/renovatebot.png" "${tmpdir}/renovatebot-16.png"
+optimize_image "${tmpdir}/renovatebot-16.png"
+convert_image_draft 'magick -background none INPUT_FILE -resize 32x32 -density 1200 OUTPUT_FILE' "${tmpdir}/other/renovatebot.png" "${tmpdir}/renovatebot-32.png"
+optimize_image "${tmpdir}/renovatebot-32.png"
+convert_ico "${tmpdir}/renovatebot-16.png ${tmpdir}/renovatebot-32.png" "${output_dir}/favicon.ico"
+rm --force "${tmpdir}/renovatebot-16.png" "${tmpdir}/renovatebot-32.png"
+
+## Smtp4dev ###
+
+output_dir="$(git rev-parse --show-toplevel)/docker-images/smtp4dev/app/icons"
+prepare_output_dir "${output_dir}"
+convert_image_full "${tmpdir}/other/smtp4dev-favicon.png" "${output_dir}/favicon.png"
+convert_image_draft 'magick -background none INPUT_FILE -resize 16x16 -density 1200 OUTPUT_FILE' "${tmpdir}/other/smtp4dev-favicon.png" "${tmpdir}/smtp4dev-favicon-16.png"
+optimize_image "${tmpdir}/smtp4dev-favicon-16.png"
+convert_image_draft 'magick -background none INPUT_FILE -resize 32x32 -density 1200 OUTPUT_FILE' "${tmpdir}/other/smtp4dev-favicon.png" "${tmpdir}/smtp4dev-favicon-32.png"
+optimize_image "${tmpdir}/smtp4dev-favicon-32.png"
+convert_ico "${tmpdir}/smtp4dev-favicon-16.png ${tmpdir}/smtp4dev-favicon-32.png" "${output_dir}/favicon.ico"
+rm --force "${tmpdir}/smtp4dev-favicon-16.png" "${tmpdir}/smtp4dev-favicon-32.png"
+
+## Test favicons ##
+
+output_dir="$(git rev-parse --show-toplevel)/docker-images/favicons/app/test-icons"
+prepare_output_dir "${output_dir}"
+convert_image_full "${input_dir}/gitman-repositories/kubernetes-community/icons/svg/resources/unlabeled/ns.svg" "${output_dir}/test.png"
+convert_image_draft 'magick -background none INPUT_FILE -resize 16x16 -density 1200 OUTPUT_FILE' "${input_dir}/gitman-repositories/kubernetes-community/icons/svg/resources/unlabeled/ns.svg" "${tmpdir}/test-16.png"
+optimize_image "${tmpdir}/test-16.png"
+convert_image_draft 'magick -background none INPUT_FILE -resize 32x32 -density 1200 OUTPUT_FILE' "${input_dir}/gitman-repositories/kubernetes-community/icons/svg/resources/unlabeled/ns.svg" "${tmpdir}/test-32.png"
+optimize_image "${tmpdir}/test-32.png"
+convert_ico "${tmpdir}/test-16.png ${tmpdir}/test-32.png" "${output_dir}/test.ico"
+rm --force "${tmpdir}/test-16.png" "${tmpdir}/test-32.png"
 
 ### Cleanup ###
 
-rm -rf "${tmpdir}"
+rm --recursive --force "${tmpdir}"
 unset tmpdir

@@ -1,6 +1,13 @@
 #!/bin/sh
 set -euf
 
+# Prefer GNU sed when it is installed with a separate executable name
+if command -v gsed >'/dev/null' 2>&1; then
+    sed() {
+        command gsed "$@"
+    }
+fi
+
 # Define portable datetime format
 date_supports_milliseconds="$(date '+%3N' 2>&1)"
 case "${date_supports_milliseconds}" in
@@ -24,7 +31,7 @@ log() {
 # This is equal to dirname
 get_app_short_name_machine() {
     # Arg 1 - App directory path
-    basename "${1}" | sed -E 's~^\.~~'
+    basename "${1}" | sed --regexp-extended 's~^\.~~'
 }
 
 get_app_type() {
@@ -59,12 +66,12 @@ get_server_name_pretty() {
 
 get_server_name_machine() {
     # Arg 1 - App directory path
-    get_server_name_pretty "${1}" | tr '[:upper:]' '[:lower:]' | sed -E 's~(\[|\]|\(|\)|\{|\}|\_|\+|\ |\-)~-~g;s~\-+~-~g'
+    get_server_name_pretty "${1}" | tr '[:upper:]' '[:lower:]' | sed --regexp-extended 's~(\[|\]|\(|\)|\{|\}|\_|\+|\ |\-)~-~g;s~\-+~-~g'
 }
 
 get_server_name_env() {
     # Arg 1 - App directory path
-    get_server_name_machine "${1}" | sed -E 's~-~_~g' | tr '[:lower:]' '[:upper:]'
+    get_server_name_machine "${1}" | sed --regexp-extended 's~-~_~g' | tr '[:lower:]' '[:upper:]'
 }
 
 get_app_full_name_pretty() {
@@ -82,7 +89,7 @@ get_app_full_name_pretty() {
         if [ "$(get_app_type "${1}")" = "$(get_app_short_name_machine "${1}")" ]; then
             app_instance_prettyname=''
         else
-            app_instance_prettyname="$(get_app_short_name_machine "${1}" | sed -E "s~^$(get_app_type "${1}")\-~~;s~\-~ ~g")"
+            app_instance_prettyname="$(get_app_short_name_machine "${1}" | sed --regexp-extended "s~^$(get_app_type "${1}")\-~~;s~\-~ ~g")"
         fi
     fi
 
@@ -91,17 +98,17 @@ get_app_full_name_pretty() {
         app_prettyname="${app_prettyname} - ${app_instance_prettyname}"
     fi
 
-    printf '%s\n' "${app_prettyname}" | sed -E "s~<<server>>~$(get_server_name_pretty "${1}")~g"
+    printf '%s\n' "${app_prettyname}" | sed --regexp-extended "s~<<server>>~$(get_server_name_pretty "${1}")~g"
 }
 
 get_app_full_name_machine() {
     # Arg 1 - App directory path
-    get_app_full_name_pretty "${1}" | tr '[:upper:]' '[:lower:]' | sed -E 's~(\[|\]|\(|\)|\{|\}|\_|\+|\ |\-)~-~g;s~\-+~-~g'
+    get_app_full_name_pretty "${1}" | tr '[:upper:]' '[:lower:]' | sed --regexp-extended 's~(\[|\]|\(|\)|\{|\}|\_|\+|\ |\-)~-~g;s~\-+~-~g'
 }
 
 get_app_full_name_env() {
     # Arg 1 - App directory path
-    get_app_full_name_machine "${1}" | sed -E 's~-~_~g' | tr '[:lower:]' '[:upper:]'
+    get_app_full_name_machine "${1}" | sed --regexp-extended 's~-~_~g' | tr '[:lower:]' '[:upper:]'
 }
 
 get_app_domain() {

@@ -174,7 +174,7 @@ func run() error {
 	// properties_file='/config/data/system.properties'
 	// if [ -f "${properties_file}" ]; then
 	//     properties_tmp="$(mktemp)"
-	//     sed -E '
+	//     sed --regexp-extended '
 	//         /^(db|statdb)\.mongo\.uri=/ {
 	//             s~([?&])tls\\?=(true|false)~\1tls\\=true~g
 	//             /[?&]tls\\?=true/! {
@@ -183,7 +183,7 @@ func run() error {
 	//             }
 	//         }
 	//     ' "${properties_file}" >"${properties_tmp}"
-	//     if [ "$(grep -Ec '^(db|statdb)\.mongo\.uri=.*[?&]tls\\?=true([&]|$)' "${properties_tmp}")" -ne 2 ]; then
+	//     if [ "$(grep --extended-regexp --count '^(db|statdb)\.mongo\.uri=.*[?&]tls\\?=true([&]|$)' "${properties_tmp}")" -ne 2 ]; then
 	//         rm -f "${properties_tmp}"
 	//         log ERROR 'Could not enable TLS in both MongoDB URIs'
 	//         exit 1

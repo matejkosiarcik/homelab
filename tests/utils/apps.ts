@@ -188,6 +188,15 @@ export const apps = {
             { url: 'https://netalertx.matejhome.com', title: 'Main', enabled: false },
         ],
     },
+    nodeexporter: {
+        title: 'NodeExporter',
+        instances: [
+            { url: 'https://nodeexporter-odroid-h3.matejhome.com', title: 'Odroid H3' },
+            { url: 'https://nodeexporter-odroid-h4-ultra.matejhome.com', title: 'Odroid H4 Ultra' },
+            { url: 'https://nodeexporter-raspberry-pi-4b-2g.matejhome.com', title: 'Raspberry Pi 4B 2GB' },
+            { url: 'https://nodeexporter-raspberry-pi-4b-4g.matejhome.com', title: 'Raspberry Pi 4B 4GB' },
+        ],
+    },
     npmcache: {
         title: 'NPM Cache',
         instances: [
@@ -199,15 +208,6 @@ export const apps = {
         title: 'Ntfy',
         instances: [
             { url: 'https://ntfy.matejhome.com', title: 'Main' },
-        ],
-    },
-    nodeexporter: {
-        title: 'NodeExporter',
-        instances: [
-            { url: 'https://nodeexporter-odroid-h3.matejhome.com', title: 'Odroid H3' },
-            { url: 'https://nodeexporter-odroid-h4-ultra.matejhome.com', title: 'Odroid H4 Ultra' },
-            { url: 'https://nodeexporter-raspberry-pi-4b-2g.matejhome.com', title: 'Raspberry Pi 4B 2GB' },
-            { url: 'https://nodeexporter-raspberry-pi-4b-4g.matejhome.com', title: 'Raspberry Pi 4B 4GB' },
         ],
     },
     ollama: {
