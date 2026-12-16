@@ -1607,21 +1607,17 @@ prometheus)
 
     # App #
     printf 'matej,%s\n' "${matej_password}" >>"${initial_output}/.secrets.csv"
-    printf 'PROMETHEUS__MATEJ_PASSWORD_ENCRYPTED="%s"\n' "$(hash_password_bcrypt "${matej_password}" | base64 -w 0)" >>"${initial_output}/app.env"
     write_http_auth_user matej "${matej_password}" users-viewers
     write_http_auth_user matej "${matej_password}" users-admins
 
     printf 'homelab-viewer,%s\n' "${homelab_viewer_password}" >>"${initial_output}/.secrets.csv"
-    printf 'PROMETHEUS__HOMELAB_VIEWER_PASSWORD_ENCRYPTED="%s"\n' "$(hash_password_bcrypt "${homelab_viewer_password}" | base64 -w 0)" >>"${initial_output}/app.env"
-    printf 'PROMETHEUS__HOMELAB_VIEWER_PASSWORD="%s"\n' "${homelab_viewer_password}" >>"${initial_output}/app.env"
     write_http_auth_user homelab-viewer "${homelab_viewer_password}" users-viewers
 
     printf 'homelab-test,%s\n' "${homelab_test_password}" >>"${initial_output}/.secrets.csv"
-    printf 'PROMETHEUS__HOMELAB_TEST_PASSWORD_ENCRYPTED="%s"\n' "$(hash_password_bcrypt "${homelab_test_password}" | base64 -w 0)" >>"${initial_output}/app.env"
     write_http_auth_user homelab-test "${homelab_test_password}" users-viewers
 
     printf 'app-prometheus,%s\n' "${prometheus_password}" >>"${initial_output}/.secrets.csv"
-    printf 'PROMETHEUS__PROMETHEUS_PASSWORD_ENCRYPTED="%s"\n' "$(hash_password_bcrypt "${prometheus_password}" | base64 -w 0)" >>"${initial_output}/app.env"
+    write_http_auth_user prometheus "${prometheus_password}" prometheus
 
     # Other apps metrics credentials #
     printf 'DAWARICH__APP_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.dawarich.metrics.prometheus_user' dev=real)" >>"${initial_output}/app.env"

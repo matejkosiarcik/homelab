@@ -154,7 +154,6 @@ COPY --from=user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /etc/
 COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/
 COPY --from=prometheus_config --chown=homelab:homelab --chmod=0444 /output/prometheus.yml /homelab/
-COPY --chown=homelab:homelab --chmod=0444 ./docker-images/prometheus/app/web.yml /homelab/
 COPY --from=entrypoint_build --chown=homelab:homelab --chmod=0100 /output/entrypoint /homelab/
 
 FROM scratch AS prefinal
@@ -202,6 +201,6 @@ LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.vendor="Matej Kosiarcik" \
     org.opencontainers.image.version="1.0.0"
 USER homelab:homelab
-HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{url: 'http://localhost:9090', basicAuthUsername: 'homelab-viewer', basicAuthPassword: '${PROMETHEUS__HOMELAB_VIEWER_PASSWORD}'}" ]
+HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{url: 'http://localhost:9090/-/ready'}" ]
 ENTRYPOINT [ "/homelab/entrypoint" ]
 CMD []
