@@ -62,6 +62,7 @@ local_tz = datetime.now().astimezone().tzinfo
 start_datestr = os.environ["START_DATE"] if os.environ.get("START_DATE") is not None else datetime.now(local_tz).strftime(r"%Y-%m-%d_%H-%M-%S")
 
 main_log_dir = app_dir / "app-logs"
+runtime_dir = app_dir / "app-runtime"
 log_dir = main_log_dir / ".meta"
 log_file_main = log_dir / "task.log"
 
@@ -479,18 +480,21 @@ def docker_stop(main_config: MainConfig):
     run_with_spinner(commands, *DEPLOY_STEP_LABELS["stop"], docker_log_file, False)
 
 
-def clear_app_runtime_logs():
-    for log_entry in os.scandir(main_log_dir):
-        if log_entry.name == log_dir.name:
+def clear_app_runtime_data():
+    for directory in (main_log_dir, runtime_dir):
+        if not directory.exists():
             continue
-        if log_entry.is_dir(follow_symlinks=False):
-            shutil.rmtree(log_entry.path)
-        else:
-            os.unlink(log_entry.path)
+        for entry in os.scandir(directory):
+            if directory == main_log_dir and entry.name == log_dir.name:
+                continue
+            if entry.is_dir(follow_symlinks=False):
+                shutil.rmtree(entry.path)
+            else:
+                os.unlink(entry.path)
 
 
 def docker_start(main_config: MainConfig):
-    clear_app_runtime_logs()
+    clear_app_runtime_data()
 
     config_json = get_docker_compose_config(main_config)
     config_obj = json.loads(config_json)
