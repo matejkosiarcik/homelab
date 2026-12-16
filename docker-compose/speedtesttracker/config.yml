@@ -25,6 +25,8 @@ healthchecks:
   - slug: certificator
   - slug: app
     schedule: "15 * * * *"
+  - slug: app-internal-job
+    schedule: "* * * * *"
 
 prometheus:
   enabled: true
