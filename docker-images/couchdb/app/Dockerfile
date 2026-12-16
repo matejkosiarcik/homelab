@@ -73,7 +73,7 @@ RUN apk add --no-cache tzdata && \
 
 ### App ###
 
-FROM couchdb:3.5.3@sha256:0ba6b4b8dd823232185fa2c7de04634b925be62f97c9b7cbece7dd9119470e17 AS app
+FROM couchdb:3.5.4@sha256:7a230ebf27b5889f263108ea3d3bb37ae3337302c4a40520ded6571690425214 AS app
 USER root
 WORKDIR /workdir
 RUN mkdir -p '/output/original/opt/couchdb/etc/local.d' && \
@@ -114,7 +114,7 @@ COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 
 ### Final ###
 
-FROM couchdb:3.5.3@sha256:0ba6b4b8dd823232185fa2c7de04634b925be62f97c9b7cbece7dd9119470e17 AS final
+FROM couchdb:3.5.4@sha256:7a230ebf27b5889f263108ea3d3bb37ae3337302c4a40520ded6571690425214 AS final
 USER root
 RUN rm -rf '/usr/share/zoneinfo' '/opt/couchdb/etc/local.d'
 COPY --from=prefinal /output/ /
