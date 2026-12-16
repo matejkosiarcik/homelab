@@ -20,6 +20,9 @@ tests/
 **/app-logs-*/
 **/app-logs.*/
 **/app-logs/
+**/app-runtime-*/
+**/app-runtime.*/
+**/app-runtime/
 **/app-secrets-*/
 **/app-secrets.*/
 **/app-secrets/
