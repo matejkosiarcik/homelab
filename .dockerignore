@@ -2,9 +2,9 @@
 **/compose*.yml
 **/Taskfile.yml
 .git/
-secrets/
 ansible/
 docs/
+secrets/
 tests/
 
 # Usual stuff from gitignore below
@@ -27,16 +27,16 @@ tests/
 **/tmp/
 
 # For deployment
-**/sites/.current
-**/servers/.current
 **/.deployment/
+**/servers/.current
+**/sites/.current
 **/worktree-*
 
 # OS stuff
+**/*~
 **/._*
 **/.DS_Store
 **/[Dd]esktop.ini
-**/*~
 **/Thumbs.db
 
 # Editors:
@@ -55,11 +55,11 @@ tests/
 # dependencies
 **/.mypy_cache/
 **/*Brewfile.lock.json
+**/__pycache__/
 **/build/
 **/dist/
 **/gitman-repositories/
 **/node_modules/
 **/python-vendor/
-**/venv/
 **/target/
-**/__pycache__/
+**/venv/

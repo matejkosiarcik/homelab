@@ -87,12 +87,12 @@ convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/svg/datadog
 convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/svg/dawarich.svg" "${output_dir}/dawarich.png"
 convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/svg/debian-linux.svg" "${output_dir}/debian.png"
 convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/svg/digital-ocean.svg" "${output_dir}/digitalocean.png"
-convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/svg/donetick.svg" "${output_dir}/donetick.png"
 convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/png/powerdns.png" "${output_dir}/dnsdist.png"
+convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/svg/donetick.svg" "${output_dir}/donetick.png"
 convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/svg/fedora.svg" "${output_dir}/fedora.png"
 convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/svg/files.svg" "${output_dir}/files.png"
-convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/png/forgejo.png" "${output_dir}/forgejo.png"
 convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/svg/filezilla.svg" "${output_dir}/filezilla.png"
+convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/png/forgejo.png" "${output_dir}/forgejo.png"
 convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/svg/gentoo-linux.svg" "${output_dir}/gentoo.png"
 convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/svg/git.svg" "${output_dir}/git.png"
 convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/svg/gitea.svg" "${output_dir}/gitea.png"
@@ -105,8 +105,8 @@ convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/svg/graylog
 convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/svg/headscale.svg" "${output_dir}/headscale.png"
 convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/png/homepage.png" "${output_dir}/homepage.png"
 convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/svg/immich.svg" "${output_dir}/immich.png"
-convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/svg/jenkins.svg" "${output_dir}/jenkins.png"
 convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/svg/jellystat-dark.svg" "${output_dir}/jellystat.png"
+convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/svg/jenkins.svg" "${output_dir}/jenkins.png"
 convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/svg/kali-linux.svg" "${output_dir}/kali.png"
 convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/svg/kiwix-light.svg" "${output_dir}/kiwix.png"
 convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/png/koffan.png" "${output_dir}/koffan.png"
@@ -118,10 +118,10 @@ convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/png/lubelog
 convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/svg/apple-light.svg" "${output_dir}/macos.png"
 convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/svg/manjaro-linux.svg" "${output_dir}/manjaro.png"
 convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/svg/nagios.svg" "${output_dir}/nagios.png"
-convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/svg/netdata.svg" "${output_dir}/netdata.png"
 convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/png/netalertx.png" "${output_dir}/netalertx.png"
-convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/png/nexus.png" "${output_dir}/nexus.png"
+convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/svg/netdata.svg" "${output_dir}/netdata.png"
 convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/svg/nextcloud.svg" "${output_dir}/nextcloud.png"
+convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/png/nexus.png" "${output_dir}/nexus.png"
 convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/svg/nginx.svg" "${output_dir}/nginx.png"
 convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/svg/nixos.svg" "${output_dir}/nixos.png"
 convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/svg/prometheus-node-exporter.svg" "${output_dir}/nodeexporter.png"
@@ -150,8 +150,8 @@ convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/svg/redis.s
 convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/png/rocky-linux.png" "${output_dir}/rockylinux.png"
 convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/svg/samba-server.svg" "${output_dir}/samba.png"
 convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/png/smokeping.png" "${output_dir}/smokeping.png"
-convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/png/statping.png" "${output_dir}/statping.png"
 convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/svg/specifically-clementines.svg" "${output_dir}/specifically-clementines.png"
+convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/png/statping.png" "${output_dir}/statping.png"
 convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/svg/tailscale-light.svg" "${output_dir}/tailscale.png"
 convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/png/technitium.png" "${output_dir}/technitium.png"
 convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/svg/teslamate-light.svg" "${output_dir}/teslamate.png"
@@ -172,24 +172,23 @@ convert_image_full "${input_dir}/gitman-repositories/homer-icons/png/cadvisor.pn
 convert_image_full "${input_dir}/gitman-repositories/homer-icons/png/changedetection.png" "${output_dir}/changedetection.png"
 convert_image_full "${input_dir}/gitman-repositories/homer-icons/svg/chrome.svg" "${output_dir}/chrome.png"
 convert_image_full "${input_dir}/gitman-repositories/homer-icons/png/chromium.png" "${output_dir}/chromium.png"
+convert_image_full "${input_dir}/gitman-repositories/homer-icons/png/azuredns.png" "${output_dir}/dns.png"
 convert_image_full "${input_dir}/gitman-repositories/homer-icons/png/docker-moby.png" "${output_dir}/docker.png"
 convert_image_full "${input_dir}/gitman-repositories/homer-icons/png/dozzle.png" "${output_dir}/dozzle.png"
-convert_image_full "${input_dir}/gitman-repositories/homer-icons/png/azuredns.png" "${output_dir}/dns.png"
 convert_image_full "${input_dir}/gitman-repositories/homer-icons/svg/filebrowser.svg" "${output_dir}/filebrowser.png"
+convert_image_draft 'magick -background none -bordercolor transparent INPUT_FILE -resize RESOLUTION -density 1200 -fill black -colorize 100% OUTPUT_FILE' "${input_dir}/gitman-repositories/homer-icons/svg/github.svg" "${tmpdir}/github.png"
+convert_image_full "${tmpdir}/github.png" "${output_dir}/github.png"
+rm --force "${tmpdir}/github.png"
 convert_image_full "${input_dir}/gitman-repositories/homer-icons/svg/jellyfin.svg" "${output_dir}/jellyfin.png"
 convert_image_full "${input_dir}/gitman-repositories/homer-icons/png/minio.png" "${output_dir}/minio.png"
 convert_image_full "${input_dir}/gitman-repositories/homer-icons/svg/mongodb.svg" "${output_dir}/mongodb.png"
 convert_image_full "${input_dir}/gitman-repositories/homer-icons/png/motioneye.png" "${output_dir}/motioneye.png"
-convert_image_full "${input_dir}/gitman-repositories/homer-icons/png/omada.png" "${output_dir}/tp-link-omada.png"
 convert_image_full "${input_dir}/gitman-repositories/homer-icons/svg/prometheus.svg" "${output_dir}/prometheus.png"
 convert_image_full "${input_dir}/gitman-repositories/homer-icons/png/tp-link.png" "${output_dir}/tp-link.png"
+convert_image_full "${input_dir}/gitman-repositories/homer-icons/png/omada.png" "${output_dir}/tp-link-omada.png"
 convert_image_full "${input_dir}/gitman-repositories/homer-icons/png/tvheadend.png" "${output_dir}/tvheadend.png"
 convert_image_full "${input_dir}/gitman-repositories/homer-icons/svg/ubiquiti.svg" "${output_dir}/unifi.png"
 convert_image_full "${input_dir}/gitman-repositories/homer-icons/svg/uptime-kuma.svg" "${output_dir}/uptimekuma.png"
-
-convert_image_draft 'magick -background none -bordercolor transparent INPUT_FILE -resize RESOLUTION -density 1200 -fill black -colorize 100% OUTPUT_FILE' "${input_dir}/gitman-repositories/homer-icons/svg/github.svg" "${tmpdir}/github.png"
-convert_image_full "${tmpdir}/github.png" "${output_dir}/github.png"
-rm --force "${tmpdir}/github.png"
 
 ### Kubernetes Icons ###
 
@@ -219,25 +218,21 @@ convert_image_full "${tmpdir}/13_05_osa_icons_svg/osa_device-usb-wifi.svg" "${ou
 
 ## VRT Icons ##
 
+convert_image_draft 'perl -0pe "s~<g id=\"id3\">.+?</g>~~gms" <INPUT_FILE >OUTPUT_FILE' "${input_dir}/gitman-repositories/dia-vrt-sheets/SVG/VRT Energy Management/Single-phase Energy Meter (DIN).svg" "${tmpdir}/elecricity-meter.svg"
+convert_image_full "${tmpdir}/elecricity-meter.svg" "${output_dir}/elecricity-meter.png"
+rm --force "${tmpdir}/elecricity-meter.svg"
+
 convert_image_draft 'perl -0pe "s~<g id=\"id3\">.+?</g>~~gms" <INPUT_FILE >OUTPUT_FILE' "${input_dir}/gitman-repositories/dia-vrt-sheets/SVG/VRT Clients & Peripherals/Laptop 3.svg" "${tmpdir}/notebook.svg"
 convert_image_full "${tmpdir}/notebook.svg" "${output_dir}/notebook.png"
 rm --force "${tmpdir}/notebook.svg"
 
-convert_image_draft 'perl -0pe "s~<g id=\"id3\">.+?</g>~~gms" <INPUT_FILE >OUTPUT_FILE' "${input_dir}/gitman-repositories/dia-vrt-sheets/SVG/VRT Networking & Communications/Router.svg" "${tmpdir}/router.svg"
-convert_image_full "${tmpdir}/router.svg" "${output_dir}/router.png"
-rm --force "${tmpdir}/router.svg"
-
-convert_image_draft 'perl -0pe "s~<g id=\"id3\">.+?</g>~~gms" <INPUT_FILE >OUTPUT_FILE' "${input_dir}/gitman-repositories/dia-vrt-sheets/SVG/VRT Networking & Communications/Switch 2.svg" "${tmpdir}/switch.svg"
-convert_image_full "${tmpdir}/switch.svg" "${output_dir}/switch.png"
-rm --force "${tmpdir}/switch.svg"
-
-convert_image_draft 'perl -0pe "s~<g id=\"id3\">.+?</g>~~gms" <INPUT_FILE >OUTPUT_FILE' "${input_dir}/gitman-repositories/dia-vrt-sheets/SVG/VRT Networking & Communications/Wireless Access Point 2.svg" "${tmpdir}/wifi-ap.svg"
-convert_image_full "${tmpdir}/wifi-ap.svg" "${output_dir}/wifi-ap.png"
-rm --force "${tmpdir}/wifi-ap.svg"
-
 convert_image_draft 'perl -0pe "s~<g id=\"id3\">.+?</g>~~gms" <INPUT_FILE >OUTPUT_FILE' "${input_dir}/gitman-repositories/dia-vrt-sheets/SVG/VRT Servers/Server Rack - Open.svg" "${tmpdir}/rack.svg"
 convert_image_full "${tmpdir}/rack.svg" "${output_dir}/rack.png"
 rm --force "${tmpdir}/rack.svg"
+
+convert_image_draft 'perl -0pe "s~<g id=\"id3\">.+?</g>~~gms" <INPUT_FILE >OUTPUT_FILE' "${input_dir}/gitman-repositories/dia-vrt-sheets/SVG/VRT Networking & Communications/Router.svg" "${tmpdir}/router.svg"
+convert_image_full "${tmpdir}/router.svg" "${output_dir}/router.png"
+rm --force "${tmpdir}/router.svg"
 
 convert_image_draft 'perl -0pe "s~<g id=\"id3\">.+?</g>~~gms" <INPUT_FILE >OUTPUT_FILE' "${input_dir}/gitman-repositories/dia-vrt-sheets/SVG/VRT Servers/Tower Server 1.svg" "${tmpdir}/server-big.svg"
 convert_image_full "${tmpdir}/server-big.svg" "${output_dir}/server-big.png"
@@ -247,21 +242,25 @@ convert_image_draft 'perl -0pe "s~<g id=\"id3\">.+?</g>~~gms" <INPUT_FILE >OUTPU
 convert_image_full "${tmpdir}/server-medium.svg" "${output_dir}/server-medium.png"
 rm --force "${tmpdir}/server-medium.svg"
 
-convert_image_draft 'perl -0pe "s~<g id=\"id3\">.+?</g>~~gms" <INPUT_FILE >OUTPUT_FILE' "${input_dir}/gitman-repositories/dia-vrt-sheets/SVG/VRT Servers/Appliance 1.svg" "${tmpdir}/server-small.svg"
-convert_image_full "${tmpdir}/server-small.svg" "${output_dir}/server-small.png"
-rm --force "${tmpdir}/server-small.svg"
-
 convert_image_draft 'perl -0pe "s~<g id=\"id3\">.+?</g>~~gms" <INPUT_FILE >OUTPUT_FILE' "${input_dir}/gitman-repositories/dia-vrt-sheets/SVG/VRT Networking & Communications/Dial-up Modem 1.svg" "${tmpdir}/server-mini.svg"
 convert_image_full "${tmpdir}/server-mini.svg" "${output_dir}/server-mini.png"
 rm --force "${tmpdir}/server-mini.svg"
+
+convert_image_draft 'perl -0pe "s~<g id=\"id3\">.+?</g>~~gms" <INPUT_FILE >OUTPUT_FILE' "${input_dir}/gitman-repositories/dia-vrt-sheets/SVG/VRT Servers/Appliance 1.svg" "${tmpdir}/server-small.svg"
+convert_image_full "${tmpdir}/server-small.svg" "${output_dir}/server-small.png"
+rm --force "${tmpdir}/server-small.svg"
 
 convert_image_draft 'perl -0pe "s~<g id=\"id3\">.+?</g>~~gms" <INPUT_FILE >OUTPUT_FILE' "${input_dir}/gitman-repositories/dia-vrt-sheets/SVG/VRT Networking & Communications/Dial-up Modem 2.svg" "${tmpdir}/set-top-box.svg"
 convert_image_full "${tmpdir}/set-top-box.svg" "${output_dir}/set-top-box.png"
 rm --force "${tmpdir}/set-top-box.svg"
 
-convert_image_draft 'perl -0pe "s~<g id=\"id3\">.+?</g>~~gms" <INPUT_FILE >OUTPUT_FILE' "${input_dir}/gitman-repositories/dia-vrt-sheets/SVG/VRT Energy Management/Single-phase Energy Meter (DIN).svg" "${tmpdir}/elecricity-meter.svg"
-convert_image_full "${tmpdir}/elecricity-meter.svg" "${output_dir}/elecricity-meter.png"
-rm --force "${tmpdir}/elecricity-meter.svg"
+convert_image_draft 'perl -0pe "s~<g id=\"id3\">.+?</g>~~gms" <INPUT_FILE >OUTPUT_FILE' "${input_dir}/gitman-repositories/dia-vrt-sheets/SVG/VRT Networking & Communications/Switch 2.svg" "${tmpdir}/switch.svg"
+convert_image_full "${tmpdir}/switch.svg" "${output_dir}/switch.png"
+rm --force "${tmpdir}/switch.svg"
+
+convert_image_draft 'perl -0pe "s~<g id=\"id3\">.+?</g>~~gms" <INPUT_FILE >OUTPUT_FILE' "${input_dir}/gitman-repositories/dia-vrt-sheets/SVG/VRT Networking & Communications/Wireless Access Point 2.svg" "${tmpdir}/wifi-ap.svg"
+convert_image_full "${tmpdir}/wifi-ap.svg" "${output_dir}/wifi-ap.png"
+rm --force "${tmpdir}/wifi-ap.svg"
 
 ## Other Icons ###
 
@@ -275,10 +274,10 @@ convert_image_full "${tmpdir}/other/crossroads.svg" "${output_dir}/crossroads.pn
 convert_image_full "${tmpdir}/other/filesystem-watcher.svg" "${output_dir}/filesystem-watcher.png"
 convert_image_full "${tmpdir}/other/freebsd.svg" "${output_dir}/freebsd.png"
 convert_image_full "${tmpdir}/other/gatus.png" "${output_dir}/gatus.png"
-convert_image_full "${tmpdir}/other/iot.png" "${output_dir}/localthings.png"
 convert_image_full "${tmpdir}/other/graphics-card.png" "${output_dir}/graphics-card.png"
 convert_image_full "${tmpdir}/other/iot.png" "${output_dir}/iot.png"
 convert_image_full "${tmpdir}/other/litestream-custom.svg" "${output_dir}/litestream.png"
+convert_image_full "${tmpdir}/other/iot.png" "${output_dir}/localthings.png"
 convert_image_full "${tmpdir}/other/odroid.png" "${output_dir}/odroid.png"
 convert_image_full "${tmpdir}/other/old-tv.png" "${output_dir}/old-tv.png"
 convert_image_full "${tmpdir}/other/open-router.png" "${output_dir}/open-router.png"
@@ -293,6 +292,8 @@ convert_image_full "${tmpdir}/other/renovatebot.png" "${output_dir}/renovatebot.
 convert_image_full "${tmpdir}/other/reportportal.svg" "${output_dir}/reportportal.png"
 convert_image_full "${tmpdir}/other/runwisp.svg" "${output_dir}/runwisp.png"
 convert_image_full "${tmpdir}/other/stable-diffusion.png" "${output_dir}/stable-diffusion.png"
+convert_image_draft 'magick INPUT_FILE -fuzz 5% -transparent white OUTPUT_FILE' "${tmpdir}/other/tv.png" "${tmpdir}/tv.png"
+convert_image_full "${tmpdir}/tv.png" "${output_dir}/tv.png"
 convert_image_full "${tmpdir}/other/vnc.png" "${output_dir}/vnc.png"
 convert_image_full "${tmpdir}/other/webcamera.png" "${output_dir}/webcamera.png"
 convert_image_full "${tmpdir}/other/websupport.png" "${output_dir}/websupport.png"
@@ -300,27 +301,24 @@ convert_image_full "${tmpdir}/other/wiktionary.svg" "${output_dir}/wiktionary.pn
 convert_image_full "${tmpdir}/other/windshift.svg" "${output_dir}/windshift.png"
 convert_image_full "${tmpdir}/other/www.png" "${output_dir}/www.png"
 
-convert_image_draft 'magick INPUT_FILE -fuzz 5% -transparent white OUTPUT_FILE' "${tmpdir}/other/tv.png" "${tmpdir}/tv.png"
-convert_image_full "${tmpdir}/tv.png" "${output_dir}/tv.png"
-
 ### Prebuild ###
 
 # General prebuilds
 convert_image_full "${input_dir}/prebuild/apt-cache.png" "${output_dir}/apt-cacher-ng.png"
-convert_image_full "${input_dir}/prebuild/certificator.png" "${output_dir}/certificator.png"
 convert_image_full "${input_dir}/prebuild/backup-script.png" "${output_dir}/backup-script.png"
+convert_image_full "${input_dir}/prebuild/certificator.png" "${output_dir}/certificator.png"
 convert_image_full "${input_dir}/prebuild/docker-registry.png" "${output_dir}/docker-registry.png"
 convert_image_full "${input_dir}/prebuild/dockerstats.png" "${output_dir}/dockerstats.png"
 convert_image_full "${input_dir}/prebuild/dozzleagent.png" "${output_dir}/dozzleagent.png"
 convert_image_full "${input_dir}/prebuild/dozzleagents.png" "${output_dir}/dozzleagents.png"
 convert_image_full "${input_dir}/prebuild/gitcache.png" "${output_dir}/gitcache.png"
 convert_image_full "${input_dir}/prebuild/npmcache.png" "${output_dir}/npmcache.png"
+convert_image_full "${input_dir}/prebuild/personal-devices.png" "${output_dir}/personal-devices.png"
 convert_image_full "${input_dir}/prebuild/public-dns.png" "${output_dir}/public-dns.png"
 convert_image_full "${input_dir}/prebuild/renovatebot-cronjob.png" "${output_dir}/renovatebot-cronjob.png"
 convert_image_full "${input_dir}/prebuild/reportportal-migrations.png" "${output_dir}/reportportal-migrations.png"
-convert_image_full "${input_dir}/prebuild/personal-devices.png" "${output_dir}/personal-devices.png"
-convert_image_full "${input_dir}/prebuild/smart-home-devices.png" "${output_dir}/smart-home-devices.png"
 convert_image_full "${input_dir}/prebuild/servers.png" "${output_dir}/servers.png"
+convert_image_full "${input_dir}/prebuild/smart-home-devices.png" "${output_dir}/smart-home-devices.png"
 convert_image_full "${input_dir}/prebuild/squid.png" "${output_dir}/squid.png"
 convert_image_full "${input_dir}/prebuild/unbound-blackhole.png" "${output_dir}/unbound-blackhole.png"
 

@@ -17,16 +17,16 @@ test-report/
 tmp/
 
 # For deployment
+/.deployment/
 /sites/.current
 /sites/*/servers/.current
-/.deployment/
 /worktree-*
 
 # OS stuff
+*~
 ._*
 .DS_Store
 [Dd]esktop.ini
-*~
 Thumbs.db
 
 # Editors:
@@ -44,13 +44,13 @@ Package Control.*
 
 # dependencies
 .mypy_cache/
+.ruff_cache/
 *Brewfile.lock.json
+__pycache__/
 build/
 dist/
 gitman-repositories/
 node_modules/
 python-vendor/
-venv/
 target/
-__pycache__/
-.ruff_cache/
+venv/

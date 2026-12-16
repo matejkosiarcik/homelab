@@ -32,8 +32,8 @@ jobs:
           tmpfile="$(mktemp)"
           trap 'rm --force "$tmpfile"' EXIT HUP INT TERM
 
-          find '.' -type f -path './sites/*/servers/*/docker-apps/*/config/config.yml' -not -path '*/.*' | while IFS= read -r config_path; do
-            path="$(dirname "$(dirname "$config_path")")"
+          find '.' -type f -path './sites/*/servers/*/docker-apps/*/config/config.yml' -not -path '*/.*' |
+            sed 's~/config/config\.yml$~~' | LC_ALL=C sort | while IFS= read -r path; do
             if basename "$path" | grep --quiet --extended-regexp '^\.' >'/dev/null' 2>&1; then
               continue
             fi

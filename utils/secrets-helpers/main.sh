@@ -380,24 +380,6 @@ bentopdf)
     touch "${initial_output}/favicons.env"
     ;;
 
-changedetection)
-    # Preload #
-    admin_password="$(load_secret ".${app_full_name_key}.app.admin_user" dev=default)"
-
-    # App #
-    printf 'admin,%s\n' "${admin_password}" >>"${initial_output}/.secrets.csv"
-
-    # Apache #
-    write_default_proxy_users "${app_full_name_key}"
-
-    # Certificator #
-    write_certificator_users
-    write_healthcheck_url "${app_full_name_machine}" certificator
-
-    # Favicons #
-    touch "${initial_output}/favicons.env"
-    ;;
-
 certbot)
     # Preload #
     certbot_matej_password="$(load_secret ".${app_full_name_key}.app.matej_user" dev=default)"
@@ -442,6 +424,24 @@ certbot)
 
     # Apache #
     write_default_proxy_users "${app_full_name_key}"
+
+    # Favicons #
+    touch "${initial_output}/favicons.env"
+    ;;
+
+changedetection)
+    # Preload #
+    admin_password="$(load_secret ".${app_full_name_key}.app.admin_user" dev=default)"
+
+    # App #
+    printf 'admin,%s\n' "${admin_password}" >>"${initial_output}/.secrets.csv"
+
+    # Apache #
+    write_default_proxy_users "${app_full_name_key}"
+
+    # Certificator #
+    write_certificator_users
+    write_healthcheck_url "${app_full_name_machine}" certificator
 
     # Favicons #
     touch "${initial_output}/favicons.env"
