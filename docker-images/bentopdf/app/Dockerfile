@@ -120,7 +120,7 @@ RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_g
     mv '/workdir/gitman-repositories/ngx_brotli' '/output/ngx_brotli' && \
     mv '/workdir/gitman-repositories/ngx_zstd' '/output/ngx_zstd'
 
-FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS nginx_build
+FROM alpine:3.25@sha256:5cae533270ab7301a6d13ec3c452b0c9e5b5072dd042cd66a03b3d870b7ee0f1 AS nginx_build
 USER root
 WORKDIR /workdir/nginx
 RUN apk add --no-cache \

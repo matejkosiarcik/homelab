@@ -201,7 +201,7 @@ RUN tag="$(cat '/workdir/curl-tag.txt')" && \
     chmod 0111 '/output/curl' && \
     rm -rf "${tmpdir}"
 
-FROM --platform=$BUILDPLATFORM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS package_tzdata
+FROM --platform=$BUILDPLATFORM alpine:3.25@sha256:5cae533270ab7301a6d13ec3c452b0c9e5b5072dd042cd66a03b3d870b7ee0f1 AS package_tzdata
 USER root
 WORKDIR /workdir
 RUN apk add --no-cache tzdata py3-tzdata && \
