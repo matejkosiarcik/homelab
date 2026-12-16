@@ -25,13 +25,7 @@ export function createDockerSockguardTests(url: string, invalidUsers: Prometheus
             users: [
                 { username: 'prometheus', passwordEnv: 'DOCKER_SOCKGUARD_PROMETHEUS_PASSWORD' }
             ],
-            invalidUsers: [
-                { username: 'prometheus', passwordEnv: 'PROXY_PROMETHEUS_PASSWORD' },
-                { username: 'proxy-prometheus', passwordEnv: 'PROXY_PROMETHEUS_PASSWORD' },
-                { username: 'proxy-status', passwordEnv: 'PROXY_STATUS_PASSWORD' },
-                { username: 'status', passwordEnv: 'PROXY_STATUS_PASSWORD' },
-                ...invalidUsers,
-            ],
+            invalidUsers: invalidUsers,
         },
         [
             'sockguard_build_info',
@@ -381,6 +375,64 @@ export function createProxyTests(url: string, _options?: { redirect?: boolean | 
             });
         }
 
+    });
+}
+
+export function createNginxPrometheusTests(url: string) {
+    return createGenericPrometheusTests(
+        `${url}/.nginx/metrics`,
+        'Nginx',
+        { type: 'basic', users: [{ username: 'prometheus', passwordEnv: 'PROXY_PROMETHEUS_PASSWORD' }] },
+        [
+            'nginx_connections_accepted',
+            'nginx_connections_active',
+            'nginx_connections_handled',
+            'nginx_connections_reading',
+            'nginx_connections_waiting',
+            'nginx_connections_writing',
+            'nginx_exporter_build_info',
+            'nginx_http_requests_total',
+            'nginx_up',
+        ],
+        { validatePathCaseVariants: true, invalidMethodStatuses: [401, 405] },
+    );
+}
+
+export function createNginxStatusTests(url: string) {
+    test('API: Nginx status', async () => {
+        const statusUrl = `${url}/.nginx/status`;
+        const variants = [
+            { title: 'no credentials', auth: undefined, status: 401 },
+            { title: 'empty password', auth: { username: 'status', password: '' }, status: 401 },
+            { title: 'wrong password', auth: { username: 'status', password: faker.string.alphanumeric(10) }, status: 401 },
+            { title: 'wrong username/password', auth: { username: faker.string.alphanumeric(10), password: faker.string.alphanumeric(10) }, status: 401 },
+            { title: 'unauthorized user', auth: { username: 'prometheus', password: getEnv(url, 'PROXY_PROMETHEUS_PASSWORD') }, status: 401 },
+            { title: 'successful', auth: { username: 'status', password: getEnv(url, 'PROXY_STATUS_PASSWORD') }, status: 200 },
+        ];
+        for (const variant of variants) {
+            await test.step.soft(`Request ${variant.title}`, async () => {
+                const response = await axios.get(statusUrl, { ...(variant.auth ? { auth: variant.auth } : {}), maxRedirects: 0 });
+                expect(response.status, variant.status === 200 ? 'Response status should be successful' : 'Response status should be unsuccessful').toStrictEqual(variant.status);
+                if (variant.status === 200) {
+                    expect(response.data, 'Response body should contain nginx status').toMatch(/^Active connections: [0-9]+/m);
+                }
+            });
+        }
+
+        await test.step.soft('Status path is case-insensitive and requires the status user', async () => {
+            const statusUrlUppercase = `${url}/.NGINX/STATUS`;
+            expect((await axios.get(statusUrlUppercase)).status).toStrictEqual(401);
+            const response = await axios.get(statusUrlUppercase, {
+                auth: { username: 'status', password: getEnv(url, 'PROXY_STATUS_PASSWORD') },
+            });
+            expect(response.status).toStrictEqual(200);
+            expect(response.data).toMatch(/^Active connections: [0-9]+/m);
+        });
+
+        await test.step.soft('Request with non-readonly method', async () => {
+            const response = await axios.post(statusUrl, '', { auth: { username: 'status', password: getEnv(url, 'PROXY_STATUS_PASSWORD') }, maxRedirects: 0 });
+            expect(response.status, 'Response status should be unsuccessful').toStrictEqual(401);
+        });
     });
 }
 
