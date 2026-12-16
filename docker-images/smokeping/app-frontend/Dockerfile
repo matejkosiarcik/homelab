@@ -26,7 +26,7 @@ RUN mkdir -p '/output/bin' && \
     cp '/bin/busybox' '/output/bin/busybox' && \
     chmod 0111 '/output/bin/busybox'
 
-FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS busybox
+FROM alpine:3.25@sha256:5cae533270ab7301a6d13ec3c452b0c9e5b5072dd042cd66a03b3d870b7ee0f1 AS busybox
 USER root
 WORKDIR /workdir
 RUN apk add --no-cache file binutils
@@ -87,7 +87,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_package_c
         ca-certificates >'/dev/null' && \
     rm -rf /var/lib/apt/lists/*
 
-FROM --platform=$BUILDPLATFORM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS package_tzdata
+FROM --platform=$BUILDPLATFORM alpine:3.25@sha256:5cae533270ab7301a6d13ec3c452b0c9e5b5072dd042cd66a03b3d870b7ee0f1 AS package_tzdata
 USER root
 WORKDIR /workdir
 RUN apk add --no-cache tzdata && \
@@ -96,7 +96,7 @@ RUN apk add --no-cache tzdata && \
     cp -L '/usr/share/zoneinfo/Etc/UTC' '/usr/share/zoneinfo/Etc/GMT' '/output/usr/share/zoneinfo/Etc/' && \
     cp -L '/usr/share/zoneinfo/Europe/Bratislava' '/usr/share/zoneinfo/Europe/Prague' '/output/usr/share/zoneinfo/Europe/'
 
-FROM --platform=$BUILDPLATFORM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS smokeping_config
+FROM --platform=$BUILDPLATFORM alpine:3.25@sha256:5cae533270ab7301a6d13ec3c452b0c9e5b5072dd042cd66a03b3d870b7ee0f1 AS smokeping_config
 USER root
 WORKDIR /workdir
 COPY ./docker-images/smokeping/config/config.conf /output/etc/smokeping/config
@@ -143,7 +143,7 @@ RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_g
         printf '%s\n' "${tag}" >"/output/${project}-version.txt" || exit 1; \
     done
 
-FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS rrdtool_build
+FROM alpine:3.25@sha256:5cae533270ab7301a6d13ec3c452b0c9e5b5072dd042cd66a03b3d870b7ee0f1 AS rrdtool_build
 USER root
 WORKDIR /workdir
 RUN apk add --no-cache build-base ca-certificates cairo-dev curl glib-dev libpng-dev pango-dev perl-dev pkgconf
@@ -177,7 +177,7 @@ RUN perl -0777 -i -pe 's~(\nint\nrrd_restore\(\.\.\.\).*?)(?=\nint\nrrd_flushcac
     fi && \
     perl -I'/output/usr/lib/perl5/vendor_perl' -I'/output/usr/share/perl5/vendor_perl' -MRRDs -e 'print "$RRDs::VERSION\n"'
 
-FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS smokeping_build
+FROM alpine:3.25@sha256:5cae533270ab7301a6d13ec3c452b0c9e5b5072dd042cd66a03b3d870b7ee0f1 AS smokeping_build
 USER root
 WORKDIR /workdir
 RUN apk add --no-cache ca-certificates cairo curl glib libpng make pango perl
@@ -212,7 +212,7 @@ RUN './configure' --prefix='/usr/share/smokeping' --bindir='/usr/bin' --sysconfd
         '/output/etc/smokeping/basepage.html' >'/output/usr/share/webapps/smokeping/favicon.png' && \
     test -s '/output/usr/share/webapps/smokeping/favicon.png'
 
-FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS runtime
+FROM alpine:3.25@sha256:5cae533270ab7301a6d13ec3c452b0c9e5b5072dd042cd66a03b3d870b7ee0f1 AS runtime
 USER root
 WORKDIR /workdir
 RUN apk add --no-cache cairo coreutils font-dejavu libpng lighttpd pango lddtree \

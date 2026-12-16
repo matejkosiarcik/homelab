@@ -75,14 +75,14 @@ RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcach
 COPY ./docker-images/.shared/build-utils/validate-executable.sh '/workdir/'
 RUN sh '/workdir/validate-executable.sh' '/output/healthcheck'
 
-FROM --platform=$BUILDPLATFORM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS package_ca_certificates
+FROM --platform=$BUILDPLATFORM alpine:3.25@sha256:5cae533270ab7301a6d13ec3c452b0c9e5b5072dd042cd66a03b3d870b7ee0f1 AS package_ca_certificates
 USER root
 WORKDIR /workdir
 RUN apk add --no-cache ca-certificates && \
     mkdir -p '/output/etc/ssl/certs' && \
     cp -a '/etc/ssl/certs/ca-certificates.crt' '/output/etc/ssl/certs/'
 
-FROM --platform=$BUILDPLATFORM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS package_tzdata
+FROM --platform=$BUILDPLATFORM alpine:3.25@sha256:5cae533270ab7301a6d13ec3c452b0c9e5b5072dd042cd66a03b3d870b7ee0f1 AS package_tzdata
 USER root
 WORKDIR /workdir
 RUN apk add --no-cache tzdata && \
@@ -122,7 +122,7 @@ RUN case "${HOMELAB_BUILD_ENV}" in \
     envsubst -no-digit -no-unset -no-empty -i '/workdir/tailscaled.json' -o "/output/homelab/config/cap-${capability}.hujson" && \
     chmod 0444 "/output/homelab/config/cap-${capability}.hujson"
 
-FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS tailscale_binaries
+FROM alpine:3.25@sha256:5cae533270ab7301a6d13ec3c452b0c9e5b5072dd042cd66a03b3d870b7ee0f1 AS tailscale_binaries
 USER root
 WORKDIR /workdir
 RUN apk add --no-cache binutils file
