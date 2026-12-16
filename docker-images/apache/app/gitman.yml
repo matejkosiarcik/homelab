@@ -68,7 +68,7 @@ sources_locked:
       -
   - repo: https://github.com/apache/httpd.git
     name: httpd
-    rev: c277c3eebabeba193f330f1f342f88229acec163
+    rev: 9ea9de42797d89c936a4da6e31f50f461950fe87
     type: git
     params:
     sparse_paths:
