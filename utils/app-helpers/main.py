@@ -505,15 +505,9 @@ def docker_start(main_config: MainConfig):
 
     # Precreate all volumes - this ensures proper directory permissions
     for volume in volumes:
-        created = False
         if not Path(volume).exists():
             Path(volume).mkdir(parents=True, exist_ok=True)
-            created = True
-            os.chmod(volume, mode=0o755)  # TODO: Remove this line and uncomment code below
-        if created or volume.startswith(str(app_dir)):
-            pass  # TODO: Re-enable code below
-            # os.chown(volume, uid=current_user, gid=current_user_group)
-            # os.chmod(volume, mode=0o755)  # TODO: Change to 0o750
+            os.chmod(volume, mode=0o755)
 
     commands = [
         "docker",
