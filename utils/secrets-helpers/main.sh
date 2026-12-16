@@ -1787,7 +1787,7 @@ prometheus)
     write_healthcheck_url "${app_full_name_machine}" certificator
 
     # Favicons #
-    printf 'FAVICON_PASSWORD=%s\n' "${homelab_viewer_password}" >>"${initial_output}/favicons.env"
+    touch "${initial_output}/favicons.env"
     ;;
 
 renovatebot)
