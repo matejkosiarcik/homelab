@@ -3,6 +3,17 @@
 Follow the repository's established coding guidelines, standards, and conventions when making changes.
 Do not end comments with a period.
 
+## Application directories
+
+Each app has multiple types of directories it uses, namely:
+
+- `app-data` contains important service data that must be persisted and backed up regularly.
+- `app-logs` contains application service logs that do not need persistence or backups.
+- `app-secrets` contains static secrets generated for the application or for other applications it uses, including
+  passwords, usernames, API keys, and password hashes.
+- `app-runtime` contains service data needed during the application lifecycle that does not need persistence or backups.
+  For example, Unix sockets must remain available while the application is running but can be recreated on each build.
+
 ## JavaScript and TypeScript
 
 - Use Axios for API requests in Playwright tests and other Node.js scripts.
@@ -83,9 +94,8 @@ configuration, integrations, or generated assets.
   defaults (dropped capabilities, read-only filesystem, no-new-privileges, init, and restrictive `tmpfs`), then grant
   only the writable paths or privileges the application requires.
 - Reuse and extend shared services such as Apache and Certificator rather than recreating their responsibilities.
-- Prefer local directory bind mounts for persistent data and logs. Store them under `app-data/<service>/<purpose>`
-  (for example, `app-data/app/data`) and `app-logs/<service>/<purpose>` (for example,
-  `app-logs/apache/healthcheck`).
+- Prefer local directory bind mounts for application data and logs. Store them under `app-<dir>/<service>/<purpose>`
+  (for example, `app-data/app/data`, `app-logs/apache/healthcheck`, or `app-runtime/nginx/status-socket`).
 - Apply least privilege to capabilities, mounts, and networks. Add external network access only when the application
   needs the internet or another local service. Use blackhole DNS for an application that needs IP access but no domain
   resolution; use internal DNS for local-only access without internet.
