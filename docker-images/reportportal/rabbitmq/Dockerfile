@@ -22,12 +22,12 @@ RUN sh '/workdir/create-user.sh' && \
 FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_dir
 USER root
 WORKDIR /workdir
-RUN mkdir -p '/output/empty.d'
+RUN mkdir --parents '/output/empty.d'
 
 FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_file
 USER root
 WORKDIR /workdir
-RUN mkdir -p '/output' && \
+RUN mkdir --parents '/output' && \
     touch '/output/empty.txt'
 
 ### Dependencies ###
@@ -106,7 +106,7 @@ FROM bitnamilegacy/rabbitmq:4.1.3-debian-12-r1@sha256:9e635efba43143807c003fd52c
 USER root
 RUN --mount=type=bind,from=prefinal,source=/etc/passwd,target=/etc/passwd,readonly \
     --mount=type=bind,from=prefinal,source=/etc/group,target=/etc/group,readonly \
-    rm -rf '/usr/share/zoneinfo' && \
+    rm --recursive --force '/usr/share/zoneinfo' && \
     chown -R 'homelab:homelab' '/opt/bitnami/rabbitmq'
 COPY --from=prefinal /output/ /
 

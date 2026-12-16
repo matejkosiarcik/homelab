@@ -22,12 +22,12 @@ RUN sh '/workdir/create-user.sh' && \
 FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_dir
 USER root
 WORKDIR /workdir
-RUN mkdir -p '/output/empty.d'
+RUN mkdir --parents '/output/empty.d'
 
 FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_file
 USER root
 WORKDIR /workdir
-RUN mkdir -p '/output' && \
+RUN mkdir --parents '/output' && \
     touch '/output/empty.txt'
 
 ### Build config ###
@@ -37,10 +37,10 @@ USER root
 WORKDIR /workdir
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_npmconfig_aptcache \
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_npmconfig_aptlibcache \
-    apt-get update -qq && \
-    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
+    apt-get update --quiet=2 && \
+    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
         ca-certificates curl >'/dev/null' && \
-    rm -rf /var/lib/apt/lists/* && \
+    rm --recursive --force /var/lib/apt/lists/* && \
     touch '/root/.npmrc'
 # TODO: Re-enable cache below:
 # COPY ./docker-images/.shared/anticache.txt /workdir/
@@ -48,8 +48,8 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_npmconfig
 #     { curl --fail --silent https://npmcache.matejhome.com || exit 0; } && \
 #     npm config set proxy https://npmcache.matejhome.com && \
 #     npm config set https-proxy https://npmcache.matejhome.com
-RUN mkdir -p '/output' && \
-    cp -a '/root/.npmrc' '/output/.npmrc'
+RUN mkdir --parents '/output' && \
+    cp --archive '/root/.npmrc' '/output/.npmrc'
 
 ### Dependencies ###
 
@@ -58,10 +58,10 @@ USER root
 WORKDIR /workdir
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_yq_aptcache \
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_yq_aptlibcache \
-    apt-get update -qq && \
-    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
+    apt-get update --quiet=2 && \
+    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
         jq python3 python3-pip >'/dev/null' && \
-    rm -rf /var/lib/apt/lists/*
+    rm --recursive --force /var/lib/apt/lists/*
 COPY ./docker-images/.shared/dependencies/yq/requirements.txt /workdir/
 ENV PIP_DISABLE_PIP_VERSION_CHECK="1" \
     PIP_ROOT_USER_ACTION="ignore" \
@@ -76,10 +76,10 @@ USER root
 WORKDIR /workdir
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_jinja_aptcache \
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_jinja_aptlibcache \
-    apt-get update -qq && \
-    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
+    apt-get update --quiet=2 && \
+    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
         jq python3 python3-pip >'/dev/null' && \
-    rm -rf /var/lib/apt/lists/*
+    rm --recursive --force /var/lib/apt/lists/*
 COPY ./docker-images/.shared/dependencies/jinja/requirements.txt /workdir/
 COPY ./docker-images/.shared/jinja-utils/custom_filters.py /output/python-vendor/custom_filters.py
 ENV PIP_DISABLE_PIP_VERSION_CHECK="1" \
@@ -151,8 +151,8 @@ ARG CROSSROAD_TYPE="placeholder"
 RUN yq --exit-status --arg crossroad_type "${CROSSROAD_TYPE}" 'any(.apps[]; .app_type == $crossroad_type or (.app_type | startswith($crossroad_type + "-")))' '/workdir/app-entries.yml' >'/dev/null' && \
     yq --in-place --yaml-output --arg crossroad_type "${CROSSROAD_TYPE}" '.apps |= map(select(.app_type == $crossroad_type or (.app_type | startswith($crossroad_type + "-"))))' '/workdir/app-entries.yml' && \
     yq '.' '/workdir/app-entries.yml' >'/workdir/apps.json' && \
-    mkdir -p '/output' && \
-    cp -a '/workdir/apps.json' '/output/apps.json'
+    mkdir --parents '/output' && \
+    cp --archive '/workdir/apps.json' '/output/apps.json'
 
 FROM jinja AS homepage_config
 USER root
@@ -165,8 +165,8 @@ RUN jinja2 --strict --filter custom_filters './services.yaml.j2' './apps.json' -
         cat './services.yaml' >&2 && \
         exit 1; \
     fi && \
-    mkdir -p '/output' && \
-    cp -a '/workdir/services.yaml' '/output/services.yaml'
+    mkdir --parents '/output' && \
+    cp --archive '/workdir/services.yaml' '/output/services.yaml'
 
 ### App ###
 
@@ -183,8 +183,8 @@ RUN npm run build && \
     npx modclean --patterns default:safe --run --error-halt && \
     npx node-prune && \
     npm prune --production && \
-    mkdir -p '/output' && \
-    cp -a '/workdir/dist' '/output/'
+    mkdir --parents '/output' && \
+    cp --archive '/workdir/dist' '/output/'
 
 FROM ghcr.io/gethomepage/homepage:v2.10.0@sha256:4bc3722255a9265326a963ec0897fd4281a3431f7506e0b4f72dd51187f2242f AS app
 USER root

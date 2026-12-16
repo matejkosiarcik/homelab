@@ -71,11 +71,11 @@ get_dev_certificate() {
 
     # Copy certificates to proper directory
     mkdir -p '/homelab/certs/letsencrypt'
-    find '/homelab/certs/letsencrypt' -mindepth 1 -maxdepth 1 -exec rm -rf {} \;
+    find '/homelab/certs/letsencrypt' -mindepth 1 -maxdepth 1 -exec rm --recursive --force {} \;
     find "${tmpdir}" -mindepth 1 -maxdepth 1 -type f -exec sh -c 'mv "${1}" "/homelab/certs/letsencrypt/$(basename "${1}")"' - {} \;
 
     # Cleanup
-    rm -rf "${tmpdir}"
+    rm --recursive --force "${tmpdir}"
 }
 
 get_prod_certificate() {
@@ -93,11 +93,11 @@ get_prod_certificate() {
 
     # Copy certificates to proper directory
     mkdir -p '/homelab/certs/letsencrypt'
-    find '/homelab/certs/letsencrypt' -mindepth 1 -maxdepth 1 -exec rm -rf {} \;
+    find '/homelab/certs/letsencrypt' -mindepth 1 -maxdepth 1 -exec rm --recursive --force {} \;
     find "${tmpdir}/certs" -mindepth 1 -maxdepth 1 -type f -exec sh -c 'mv "${1}" "/homelab/certs/letsencrypt/$(basename "${1}")"' - {} \;
 
     # Cleanup
-    rm -rf "${tmpdir}"
+    rm --recursive --force "${tmpdir}"
 }
 
 check_certbot_availability() {

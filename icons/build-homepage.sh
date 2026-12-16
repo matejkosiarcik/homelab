@@ -188,7 +188,7 @@ convert_image_full "${tmpdir}/other/iot.png" "${output_dir}/localthings.png"
 convert_image_full "${tmpdir}/other/odroid.png" "${output_dir}/odroid.png"
 convert_image_draft 'magick -density 2000 -background none INPUT_FILE -resize RESOLUTION -fill "#F2CA30" -colorize 100% OUTPUT_FILE' "${tmpdir}/other/openbsd.svg" "${tmpdir}/openbsd.png"
 convert_image_full "${tmpdir}/openbsd.png" "${output_dir}/openbsd.png"
-rm -f "${tmpdir}/openbsd.png"
+rm --force "${tmpdir}/openbsd.png"
 convert_image_full "${tmpdir}/other/raspberry-pi.svg" "${output_dir}/raspberry-pi.png"
 convert_image_full "${tmpdir}/other/renovatebot.png" "${output_dir}/renovatebot.png"
 convert_image_full "${tmpdir}/other/reportportal.svg" "${output_dir}/reportportal.png"
@@ -258,5 +258,5 @@ convert_image_full "${input_dir}/gitman-repositories/homer-icons/svg/uptime-kuma
 
 ### Cleanup ###
 
-rm -rf "${tmpdir}"
+rm --recursive --force "${tmpdir}"
 unset tmpdir

@@ -22,12 +22,12 @@ RUN sh '/workdir/create-user.sh' && \
 FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_dir
 USER root
 WORKDIR /workdir
-RUN mkdir -p '/output/empty.d'
+RUN mkdir --parents '/output/empty.d'
 
 FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_file
 USER root
 WORKDIR /workdir
-RUN mkdir -p '/output' && \
+RUN mkdir --parents '/output' && \
     touch '/output/empty.txt'
 
 ### Build config ###
@@ -37,18 +37,18 @@ USER root
 WORKDIR /workdir
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_gitconfig_aptcache \
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_gitconfig_aptlibcache \
-    apt-get update -qq && \
-    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
+    apt-get update --quiet=2 && \
+    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
         ca-certificates curl >'/dev/null' && \
-    rm -rf /var/lib/apt/lists/* && \
+    rm --recursive --force /var/lib/apt/lists/* && \
     printf '' >'/root/.gitconfig'
 # TODO: Re-enable cache below:
 # COPY ./docker-images/.shared/anticache.txt /workdir/
 # RUN printf '' >/root/.gitconfig && \
 #     { curl --fail --silent 'https://gitcache-github.matejhome.com' || exit 0; } && \
 #     git config --global 'url.https://gitcache-github.matejhome.com/.insteadOf' 'https://github.com/'
-RUN mkdir -p '/output' && \
-    cp -a '/root/.gitconfig' '/output/.gitconfig'
+RUN mkdir --parents '/output' && \
+    cp --archive '/root/.gitconfig' '/output/.gitconfig'
 
 ### Dependencies ###
 
@@ -82,10 +82,10 @@ USER root
 WORKDIR /workdir
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_package_ca_certificates_aptcache \
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_package_ca_certificates_aptlibcache \
-    apt-get update -qq && \
-    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
+    apt-get update --quiet=2 && \
+    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
         ca-certificates >'/dev/null' && \
-    rm -rf /var/lib/apt/lists/*
+    rm --recursive --force /var/lib/apt/lists/*
 
 FROM golang:1.27.5-alpine@sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1 AS healthcheck_build
 USER root
@@ -117,10 +117,10 @@ USER root
 WORKDIR /workdir
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_pihole_prometheus_exporter_gitman_aptcache \
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_pihole_prometheus_exporter_gitman_aptlibcache \
-    apt-get update -qq && \
-    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
+    apt-get update --quiet=2 && \
+    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
         git retry >'/dev/null' && \
-    rm -rf /var/lib/apt/lists/*
+    rm --recursive --force /var/lib/apt/lists/*
 COPY --from=gitman /output/python-vendor/ /workdir/python-vendor/
 ENV GITMAN_CACHE="/root/.gitcache" \
     PATH="/workdir/python-vendor/bin:${PATH}" \
@@ -132,29 +132,29 @@ RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_g
     if [ "$(git -C '/workdir/gitman-repositories/pihole-exporter' rev-parse --is-shallow-repository)" = 'true' ]; then \
         retry --times=3 -- git -C '/workdir/gitman-repositories/pihole-exporter' fetch --unshallow origin; \
     fi && \
-    tag="$(git -C '/workdir/gitman-repositories/pihole-exporter' tag --merged HEAD --list 'v*' | grep --extended-regexp '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)" && \
+    tag="$(git -C '/workdir/gitman-repositories/pihole-exporter' tag --merged HEAD --list 'v*' | grep --extended-regexp '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort --version-sort | tail --lines 1)" && \
     version="${tag}" && \
     test -n "${version}" && \
-    mkdir -p '/output' && \
+    mkdir --parents '/output' && \
     printf '%s\n' "${version}" >'/output/pihole-exporter-version.txt' && \
-    rm -rf '/workdir/gitman-repositories/pihole-exporter/.git'
+    rm --recursive --force '/workdir/gitman-repositories/pihole-exporter/.git'
 
 FROM golang:1.27.5-trixie@sha256:0927a69e8e51ee2a7c8a9eebd81faf0dc9b363f3192a7e84f8c9b41635565f3c AS pihole_prometheus_exporter_build
 USER root
 WORKDIR /workdir
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_pihole_prometheus_exporter_build_aptcache \
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_pihole_prometheus_exporter_build_aptlibcache \
-    apt-get update -qq && \
-    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
+    apt-get update --quiet=2 && \
+    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
         binutils file >'/dev/null' && \
-    rm -rf /var/lib/apt/lists/*
+    rm --recursive --force /var/lib/apt/lists/*
 COPY --from=pihole_prometheus_exporter_gitman /output/pihole-exporter-version.txt /workdir/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     version="$(cat '/workdir/pihole-exporter-version.txt')" && \
     go mod init 'homelab-pihole-exporter-build' && \
     go get "github.com/eko/pihole-exporter@${version}" && \
-    mkdir -p '/output' && \
+    mkdir --parents '/output' && \
     CGO_ENABLED='0' GOOS='linux' go build -installsuffix cgo -ldflags="-s -w -buildid= -X main.version=${version}" -buildvcs=false -trimpath -o '/output/pihole-exporter' 'github.com/eko/pihole-exporter' && \
     strip --strip-all --remove-section='.comment' '/output/pihole-exporter' && \
     chmod 0111 '/output/pihole-exporter'

@@ -1,4 +1,6 @@
+brew "coreutils"
 brew "gnu-sed"
+brew "grep"
 brew "imagemagick"
 brew "jq"
 brew "minio-mc"

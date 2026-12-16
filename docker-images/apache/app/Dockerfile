@@ -11,10 +11,10 @@ USER root
 WORKDIR /workdir
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_apache_user_setup_aptcache \
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_apache_user_setup_aptlibcache \
-    apt-get update -qq && \
-    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
+    apt-get update --quiet=2 && \
+    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
         moreutils && \
-    rm -rf /var/lib/apt/lists/*
+    rm --recursive --force /var/lib/apt/lists/*
 COPY --from=user_setup_base /etc/group /etc/passwd /etc/
 COPY ./docker-images/.shared/build-utils/create-user.sh /workdir/
 ARG GID=1000 \
@@ -31,12 +31,12 @@ RUN sh '/workdir/create-user.sh' && \
 FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_dir
 USER root
 WORKDIR /workdir
-RUN mkdir -p '/output/empty.d'
+RUN mkdir --parents '/output/empty.d'
 
 FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_file
 USER root
 WORKDIR /workdir
-RUN mkdir -p '/output' && \
+RUN mkdir --parents '/output' && \
     touch '/output/empty.txt'
 
 ### Build config ###
@@ -46,10 +46,10 @@ USER root
 WORKDIR /workdir
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_npmconfig_aptcache \
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_npmconfig_aptlibcache \
-    apt-get update -qq && \
-    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
+    apt-get update --quiet=2 && \
+    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
         ca-certificates curl >'/dev/null' && \
-    rm -rf /var/lib/apt/lists/* && \
+    rm --recursive --force /var/lib/apt/lists/* && \
     touch '/root/.npmrc'
 # TODO: Re-enable cache below:
 # COPY ./docker-images/.shared/anticache.txt /workdir/
@@ -57,8 +57,8 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_npmconfig
 #     { curl --fail --silent https://npmcache.matejhome.com || exit 0; } && \
 #     npm config set proxy https://npmcache.matejhome.com && \
 #     npm config set https-proxy https://npmcache.matejhome.com
-RUN mkdir -p '/output' && \
-    cp -a '/root/.npmrc' '/output/.npmrc'
+RUN mkdir --parents '/output' && \
+    cp --archive '/root/.npmrc' '/output/.npmrc'
 
 ### Dependencies ###
 
@@ -67,10 +67,10 @@ USER root
 WORKDIR /workdir
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_yq_aptcache \
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_yq_aptlibcache \
-    apt-get update -qq && \
-    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
+    apt-get update --quiet=2 && \
+    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
         jq python3 python3-pip >'/dev/null' && \
-    rm -rf /var/lib/apt/lists/*
+    rm --recursive --force /var/lib/apt/lists/*
 COPY ./docker-images/.shared/dependencies/yq/requirements.txt /workdir/
 ENV PIP_DISABLE_PIP_VERSION_CHECK="1" \
     PIP_ROOT_USER_ACTION="ignore" \
@@ -85,10 +85,10 @@ USER root
 WORKDIR /workdir
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_jinja_aptcache \
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_jinja_aptlibcache \
-    apt-get update -qq && \
-    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
+    apt-get update --quiet=2 && \
+    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
         jq python3 python3-pip >'/dev/null' && \
-    rm -rf /var/lib/apt/lists/*
+    rm --recursive --force /var/lib/apt/lists/*
 COPY ./docker-images/.shared/dependencies/jinja/requirements.txt /workdir/
 COPY ./docker-images/.shared/jinja-utils/custom_filters.py /output/python-vendor/custom_filters.py
 ENV PIP_DISABLE_PIP_VERSION_CHECK="1" \
@@ -147,8 +147,8 @@ ARG HOMELAB_APP_TYPE=".template" \
 COPY ./docker-compose/${HOMELAB_APP_TYPE}/config.yml /workdir/
 # hadolint ignore=SC2016
 RUN yq --arg homelab_env "${HOMELAB_ENV}" 'if .apache."upstream-url" == null then . else (.apache."upstream-url") |= map(select(.env == null or .env == $homelab_env) | del(.env)) end' 'config.yml' >'config.json' && \
-    mkdir -p '/output' && \
-    cp -a '/workdir/config.json' '/output/config.json'
+    mkdir --parents '/output' && \
+    cp --archive '/workdir/config.json' '/output/config.json'
 
 FROM jinja AS htaccess_config_2
 USER root
@@ -161,8 +161,8 @@ RUN jinja2 --strict --filter custom_filters './.htaccess-extra.j2' './config.jso
         cat './.htaccess-extra' >&2 && \
         exit 1; \
     fi && \
-    mkdir -p '/output' && \
-    cp -a '/workdir/.htaccess-extra' '/output/.htaccess-extra'
+    mkdir --parents '/output' && \
+    cp --archive '/workdir/.htaccess-extra' '/output/.htaccess-extra'
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS htaccess_config_3
 USER root
@@ -171,8 +171,8 @@ COPY --from=htaccess_config_2 /output/.htaccess-extra /workdir/
 COPY ./docker-images/apache/app/htaccess/.htaccess /workdir/
 RUN sed --expression '/## INSERT_EXTRA_REDIRECTS ##/{' --expression 'r /workdir/.htaccess-extra' --expression 'd'  --expression '}' <'/workdir/.htaccess' >'/workdir/.htaccess-final' && \
     mv '/workdir/.htaccess-final' '/workdir/.htaccess' && \
-    mkdir -p '/output' && \
-    cp -a '/workdir/.htaccess' '/output/.htaccess'
+    mkdir --parents '/output' && \
+    cp --archive '/workdir/.htaccess' '/output/.htaccess'
 
 FROM jinja AS apache_config_2
 USER root
@@ -185,8 +185,8 @@ RUN jinja2 --strict --filter custom_filters './apache.conf-extra.j2' './config.j
         cat './apache.conf-extra' >&2 && \
         exit 1; \
     fi && \
-    mkdir -p '/output' && \
-    cp -a '/workdir/apache.conf-extra' '/output/apache.conf-extra'
+    mkdir --parents '/output' && \
+    cp --archive '/workdir/apache.conf-extra' '/output/apache.conf-extra'
 
 FROM yq AS apache_error_documents
 USER root
@@ -194,8 +194,8 @@ WORKDIR /workdir
 COPY ./docker-images/apache/app/errors/src/_data/errors.yml /workdir/
 RUN yq -r '[.[] | select(.enabled != false) | "ErrorDocument " + (.code | tostring) + " /.apache/errors/" + (.code | tostring) + "/index.html"] | .[]' './errors.yml' >'./apache-error-documents.conf' && \
     test -s './apache-error-documents.conf' && \
-    mkdir -p '/output' && \
-    cp -a '/workdir/apache-error-documents.conf' '/output/apache-error-documents.conf'
+    mkdir --parents '/output' && \
+    cp --archive '/workdir/apache-error-documents.conf' '/output/apache-error-documents.conf'
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS apache_config_3
 USER root
@@ -207,8 +207,8 @@ RUN sed --expression '/# <<INSERT_EXTRA_REVERSE_PROXY>>/{' --expression 'r /work
         --expression '/# <<INSERT_CUSTOM_ERROR_DOCUMENTS>>/{' --expression 'r /workdir/apache-error-documents.conf' --expression 'd' --expression '}' \
         <'/workdir/apache.conf' >'/workdir/apache.conf-final' && \
     mv '/workdir/apache.conf-final' '/workdir/apache.conf' && \
-    mkdir -p '/output' && \
-    cp -a '/workdir/apache.conf' '/output/apache.conf'
+    mkdir --parents '/output' && \
+    cp --archive '/workdir/apache.conf' '/output/apache.conf'
 
 ### App ###
 
@@ -221,10 +221,10 @@ COPY ./docker-images/apache/app/errors/package-lock.json ./docker-images/apache/
 # hadolint ignore=DL3016 # The version is read from the locked rolldown dependency
 RUN --mount=type=cache,target=/root/.npm,sharing=shared,id=homelab_nodejs_npmcache \
     NODE_OPTIONS=--dns-result-order=ipv4first npm ci --no-audit --no-fund --no-progress --no-save --loglevel=error --prefer-offline && \
-    if [ "$(uname -m)" = 'x86_64' ] && ! grep --quiet --word-regexp 'avx2' '/proc/cpuinfo'; then \
+    if [ "$(uname --machine)" = 'x86_64' ] && ! grep --quiet --word-regexp 'avx2' '/proc/cpuinfo'; then \
         rolldown_version="$(node --print 'require("./node_modules/rolldown/package.json").version')" && \
         printf '%s\n' "Detected an x86_64 CPU without AVX2; using Rolldown ${rolldown_version}'s WASM binding." && \
-        tmpdir="$(mktemp -d)" && \
+        tmpdir="$(mktemp --directory)" && \
         npm install --prefix "${tmpdir}" --no-save --package-lock=false --ignore-scripts --no-audit --no-fund --loglevel=error --force "@rolldown/binding-wasm32-wasi@${rolldown_version}" && \
         copy_missing() { \
             source_dir="$1"; \
@@ -253,7 +253,7 @@ RUN --mount=type=cache,target=/root/.npm,sharing=shared,id=homelab_nodejs_npmcac
 COPY ./docker-images/apache/app/errors/eleventy.config.js ./docker-images/apache/app/errors/postcss.config.js ./docker-images/apache/app/errors/terser.json ./docker-images/apache/app/errors/vite.config.ts ./docker-images/apache/app/errors/tsconfig.json /workdir/
 COPY ./docker-images/apache/app/errors/src/ /workdir/src/
 COPY ./docker-images/.shared/html-errors/_includes/ /workdir/src/_includes/
-RUN if [ "$(uname -m)" = 'x86_64' ] && ! grep --quiet --word-regexp 'avx2' '/proc/cpuinfo'; then \
+RUN if [ "$(uname --machine)" = 'x86_64' ] && ! grep --quiet --word-regexp 'avx2' '/proc/cpuinfo'; then \
         NAPI_RS_FORCE_WASI=error npm run build:docker && \
     true; else \
         npm run build:docker && \
@@ -261,8 +261,8 @@ RUN if [ "$(uname -m)" = 'x86_64' ] && ! grep --quiet --word-regexp 'avx2' '/pro
     npx modclean --patterns default:safe --run --error-halt && \
     npx node-prune && \
     npm prune --production && \
-    mkdir -p '/output/dist' && \
-    cp -a '/workdir/dist/out' '/output/dist/'
+    mkdir --parents '/output/dist' && \
+    cp --archive '/workdir/dist/out' '/output/dist/'
 
 ### Prefinal ###
 
@@ -310,13 +310,13 @@ FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672
 USER root
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_apache_final_aptcache \
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_apache_final_aptlibcache \
-    apt-get update -qq && \
-    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
+    apt-get update --quiet=2 && \
+    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
         apache2 && \
-    rm -rf /var/lib/apt/lists/* && \
+    rm --recursive --force /var/lib/apt/lists/* && \
     a2enmod auth_basic env headers http2 macro proxy proxy_http proxy_http2 proxy_wstunnel reqtimeout rewrite ssl status && \
     a2dismod -f alias && \
-    rm -rf \
+    rm --recursive --force \
         '/etc/apache2/sites-enabled/'* \
         '/etc/apache2/sites-available' \
         '/etc/apache2/conf-available/localized-error-pages.conf' \
@@ -369,7 +369,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_apache_fi
         '/var/cache/apache2' \
         '/var/lib/apache2' \
         '/var/www' && \
-    rm -f \
+    rm --force \
         '/etc/apache2/mods-available/alias.conf' \
         '/etc/apache2/mods-available/alias.load' \
         '/usr/share/apache2/apache2-maintscript-helper' \
@@ -392,7 +392,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_apache_fi
         '/usr/sbin/check_forensic' \
         '/usr/sbin/httxt2dbm' \
         '/usr/sbin/split-logfile' && \
-    rm -rf '/usr/share/zoneinfo'
+    rm --recursive --force '/usr/share/zoneinfo'
 COPY --from=prefinal /output/ /
 WORKDIR /homelab
 # For debugging enable following modules: dump_io log_forensic

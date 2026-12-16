@@ -22,12 +22,12 @@ RUN sh '/workdir/create-user.sh' && \
 FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_dir
 USER root
 WORKDIR /workdir
-RUN mkdir -p '/output/empty.d'
+RUN mkdir --parents '/output/empty.d'
 
 FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_file
 USER root
 WORKDIR /workdir
-RUN mkdir -p '/output' && \
+RUN mkdir --parents '/output' && \
     touch '/output/empty.txt'
 
 ### Dependencies ###
@@ -112,8 +112,8 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_postgres_
     apt-get update -qq && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
         openssl && \
-    rm -rf /var/lib/apt/lists/* && \
-    rm -rf '/usr/share/zoneinfo'
+    rm --recursive --force /var/lib/apt/lists/* && \
+    rm --recursive --force '/usr/share/zoneinfo'
 COPY --from=prefinal /output/ /
 ENV HOME="/home/homelab" \
     HOMELAB_CONTAINER_NAME="postgres" \

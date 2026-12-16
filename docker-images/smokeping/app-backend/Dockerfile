@@ -38,12 +38,12 @@ RUN strip --strip-all --remove-section='.comment' --remove-section='.note.gnu.bu
 FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_dir
 USER root
 WORKDIR /workdir
-RUN mkdir -p '/output/empty.d'
+RUN mkdir --parents '/output/empty.d'
 
 FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_file
 USER root
 WORKDIR /workdir
-RUN mkdir -p '/output' && \
+RUN mkdir --parents '/output' && \
     touch '/output/empty.txt'
 
 ### Dependencies ###
@@ -82,10 +82,10 @@ USER root
 WORKDIR /workdir
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_package_ca_certificates_aptcache \
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_package_ca_certificates_aptlibcache \
-    apt-get update -qq && \
-    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
+    apt-get update --quiet=2 && \
+    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
         ca-certificates >'/dev/null' && \
-    rm -rf /var/lib/apt/lists/*
+    rm --recursive --force /var/lib/apt/lists/*
 
 FROM --platform=$BUILDPLATFORM alpine:3.25@sha256:5cae533270ab7301a6d13ec3c452b0c9e5b5072dd042cd66a03b3d870b7ee0f1 AS package_tzdata
 USER root
@@ -122,10 +122,10 @@ USER root
 WORKDIR /workdir
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_smokeping_gitman_aptcache \
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_smokeping_gitman_aptlibcache \
-    apt-get update -qq && \
-    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
+    apt-get update --quiet=2 && \
+    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
         git retry >'/dev/null' && \
-    rm -rf /var/lib/apt/lists/*
+    rm --recursive --force /var/lib/apt/lists/*
 COPY --from=gitman /output/python-vendor/ /workdir/python-vendor/
 ENV GITMAN_CACHE="/root/.gitcache" \
     PATH="/workdir/python-vendor/bin:${PATH}" \
@@ -133,13 +133,13 @@ ENV GITMAN_CACHE="/root/.gitcache" \
 COPY ./docker-images/smokeping/gitman.yml /workdir/
 RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_gitcache \
     retry --times=3 -- gitman install --quiet --fetch && \
-    mkdir -p '/output' && \
+    mkdir --parents '/output' && \
     for project in smokeping rrdtool fping; do \
         repository="/workdir/gitman-repositories/${project}" && \
         if [ "$(git -C "${repository}" rev-parse --is-shallow-repository)" = 'true' ]; then \
             retry --times=3 -- git -C "${repository}" fetch --unshallow --tags origin; \
         fi && \
-        tag="$(git -C "${repository}" tag --merged HEAD --list | grep --extended-regexp '^v?[0-9]+\.[0-9]+(\.[0-9]+)?$' | sed 's~^v~~' | sort -V | tail -n 1)" && \
+        tag="$(git -C "${repository}" tag --merged HEAD --list | grep --extended-regexp '^v?[0-9]+\.[0-9]+(\.[0-9]+)?$' | sed 's~^v~~' | sort --version-sort | tail --lines 1)" && \
         test -n "${tag}" && \
         printf '%s\n' "${tag}" >"/output/${project}-version.txt" || exit 1; \
     done
@@ -147,7 +147,7 @@ RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_g
 FROM alpine:3.25@sha256:5cae533270ab7301a6d13ec3c452b0c9e5b5072dd042cd66a03b3d870b7ee0f1 AS rrdtool_build
 USER root
 WORKDIR /workdir
-RUN apk add --no-cache grep build-base ca-certificates curl glib-dev glib-static pcre2-static perl-dev pkgconf
+RUN apk add --no-cache coreutils grep build-base ca-certificates curl glib-dev glib-static pcre2-static perl-dev pkgconf
 COPY --from=smokeping_gitman /output/rrdtool-version.txt /workdir/
 RUN version="$(cat '/workdir/rrdtool-version.txt')" && \
     curl --fail --silent --show-error --location --retry 5 --retry-connrefused --retry-max-time 60 \
@@ -170,7 +170,7 @@ RUN perl -0777 -i -pe 's~(\nint\nrrd_restore\(\.\.\.\).*?)(?=\nint\nrrd_flushcac
         LDFROM="\$(OBJECT) /workdir/rrdtool/src/.libs/librrd.a -Wl,-Bstatic $(pkg-config --static --libs glib-2.0) -Wl,-Bdynamic -lm" \
         LDDLFLAGS='-shared -Wl,--gc-sections,--build-id=none,--exclude-libs,ALL' && \
     make pure_install DESTDIR='/output' && \
-    rm -r '/output/usr/share/man' && \
+    rm --recursive '/output/usr/share/man' && \
     strip --strip-unneeded --remove-section='.comment' '/output/usr/lib/perl5/vendor_perl/auto/RRDs/RRDs.so' && \
     readelf -d '/output/usr/lib/perl5/vendor_perl/auto/RRDs/RRDs.so' >'/workdir/rrds-dynamic.txt' && \
     if grep --extended-regexp '\(NEEDED\).*(librrd|libglib|libpcre|libxml|libcairo|libpango)|\(TEXTREL\)' '/workdir/rrds-dynamic.txt'; then \

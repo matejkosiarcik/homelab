@@ -42,7 +42,7 @@ RUN sh '/workdir/create-user.sh' && \
 FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_dir
 USER root
 WORKDIR /workdir
-RUN mkdir -p '/output/empty.d'
+RUN mkdir --parents '/output/empty.d'
 
 ### Dependencies ###
 
@@ -102,10 +102,10 @@ USER root
 WORKDIR /workdir
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_tailscale_config_aptcache \
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_tailscale_config_aptlibcache \
-    apt-get update -qq && \
-    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
+    apt-get update --quiet=2 && \
+    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
         jq >'/dev/null' && \
-    rm -rf /var/lib/apt/lists/*
+    rm --recursive --force /var/lib/apt/lists/*
 ARG HOMELAB_BUILD_ENV=dev
 COPY --from=tailscale_base /usr/local/bin/tailscale /usr/local/bin/tailscale
 COPY --from=envsubst_build --chmod=0111 /output/envsubst /usr/local/bin/envsubst
@@ -118,7 +118,7 @@ RUN case "${HOMELAB_BUILD_ENV}" in \
     export HOMELAB_TAILSCALE_HOSTNAME && \
     capability="$(tailscale version --json | jq -er '.cap | select(type == "number" and . > 0 and floor == .)')" && \
     test -n "${capability}" && \
-    mkdir -p '/output/homelab/config' && \
+    mkdir --parents '/output/homelab/config' && \
     envsubst -no-digit -no-unset -no-empty -i '/workdir/tailscaled.json' -o "/output/homelab/config/cap-${capability}.hujson" && \
     chmod 0444 "/output/homelab/config/cap-${capability}.hujson"
 

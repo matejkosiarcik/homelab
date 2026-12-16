@@ -22,12 +22,12 @@ RUN sh '/workdir/create-user.sh' && \
 FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_dir
 USER root
 WORKDIR /workdir
-RUN mkdir -p '/output/empty.d'
+RUN mkdir --parents '/output/empty.d'
 
 FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_file
 USER root
 WORKDIR /workdir
-RUN mkdir -p '/output' && \
+RUN mkdir --parents '/output' && \
     touch '/output/empty.txt'
 
 ### Dependencies ###
@@ -108,7 +108,7 @@ COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 # hadolint ignore=DL3029
 FROM --platform=linux/amd64 postgis/postgis:19-3.7@sha256:1052936115a52e738342c49d26b1e3904394ff823754bc984b927aead0fb2e9f AS final
 USER root
-RUN rm -rf '/usr/share/zoneinfo'
+RUN rm --recursive --force '/usr/share/zoneinfo'
 COPY --from=prefinal /output/ /
 ENV HOME="/home/homelab" \
     HOMELAB_CONTAINER_NAME="postgis" \

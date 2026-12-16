@@ -419,14 +419,14 @@
         fi
 
         if [ -e './nodesource_setup.sh' ]; then
-          rm -f './nodesource_setup.sh'
+          rm --force './nodesource_setup.sh'
         fi
 
         curl --fail --silent --show-error --location --retry 5 --retry-connrefused --retry-max-time 60 \
           --output './nodesource_setup.sh' \
           'https://deb.nodesource.com/setup_lts.x'
         sudo -E bash './nodesource_setup.sh'
-        rm -f './nodesource_setup.sh'
+        rm --force './nodesource_setup.sh'
         sudo apt-get install -y nodejs
         printf 'CHANGED\n'
         node --version

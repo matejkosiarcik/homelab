@@ -5,6 +5,9 @@ SHELL := /bin/sh
 .SHELLFLAGS := -ec
 PROJECT_DIR := $(abspath $(dir $(MAKEFILE_LIST)))
 
+# Find GNU binaries on the system
+COMMAND_RM := $(shell command -v grm || command -v rm)
+
 # Define portable datetime format
 define_log_function = log_timestamp() { date_supports_milliseconds="$$(date '+%3N')"; case "$${date_supports_milliseconds}" in [0-9][0-9][0-9]) milliseconds_format='%3N' ;; *) milliseconds_format='000' ;; esac; date -u "+%Y-%m-%dT%H:%M:%S.$${milliseconds_format}Z"; }; log() { log_level="$$1"; shift; log_timestamp="$$(log_timestamp)"; printf '%s\n' "$${*}" | while IFS= read -r log_message || [ -n "$${log_message}" ]; do printf '%s [%s]: %s\n' "$${log_timestamp}" "$$log_level" "$${log_message}"; done >&2; }
 
@@ -158,7 +161,7 @@ clean:
 		-name 'test-report' -or \
 		-name 'vendor' -or \
 		-name 'venv' \
-	\) -prune -exec rm -rf {} \;
+	\) -prune -exec "$(COMMAND_RM)" --recursive --force {} \;
 
 	$(define_log_function); log INFO 'Repository cleaned'
 	printf '\n'

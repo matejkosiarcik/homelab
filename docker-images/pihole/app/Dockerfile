@@ -11,10 +11,10 @@ USER root
 WORKDIR /workdir
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_pihole_user_setup_aptcache \
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_pihole_user_setup_aptlibcache \
-    apt-get update -qq && \
-    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
+    apt-get update --quiet=2 && \
+    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
         moreutils && \
-    rm -rf /var/lib/apt/lists/*
+    rm --recursive --force /var/lib/apt/lists/*
 COPY --from=user_setup_base /etc/group /etc/passwd /etc/
 COPY ./docker-images/.shared/build-utils/create-user.sh /workdir/
 ARG GID=1000 \
@@ -31,12 +31,12 @@ RUN sh '/workdir/create-user.sh' && \
 FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_dir
 USER root
 WORKDIR /workdir
-RUN mkdir -p '/output/empty.d'
+RUN mkdir --parents '/output/empty.d'
 
 FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_file
 USER root
 WORKDIR /workdir
-RUN mkdir -p '/output' && \
+RUN mkdir --parents '/output' && \
     touch '/output/empty.txt'
 
 ### Dependencies ###
@@ -61,10 +61,10 @@ USER root
 WORKDIR /workdir
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_yq_aptcache \
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_yq_aptlibcache \
-    apt-get update -qq && \
-    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
+    apt-get update --quiet=2 && \
+    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
         jq python3 python3-pip >'/dev/null' && \
-    rm -rf /var/lib/apt/lists/*
+    rm --recursive --force /var/lib/apt/lists/*
 COPY ./docker-images/.shared/dependencies/yq/requirements.txt /workdir/
 ENV PIP_DISABLE_PIP_VERSION_CHECK="1" \
     PIP_ROOT_USER_ACTION="ignore" \
@@ -113,7 +113,7 @@ WORKDIR /workdir
 COPY ./docker-images/.shared/build-utils/parse-app-entry-utils.sh ./docker-images/pihole/app/parse-app-entry.sh ./docker-images/pihole/app/extra-domains.txt /workdir/
 COPY --from=homelab_repository_current_config /output/sites/home/servers/ /workdir/sites/home/servers/
 COPY --from=homelab_repository_current_config /output/docker-compose/ /workdir/docker-compose/
-RUN mkdir -p '/workdir/config' '/workdir/config/FTL' && \
+RUN mkdir --parents '/workdir/config' '/workdir/config/FTL' && \
     find '/workdir/sites/home/servers' -path '/workdir/sites/home/servers/*/docker-apps/*' -mindepth 3 -maxdepth 3 -type d -not -name '.*' -print0 | xargs -0 -I% sh '/workdir/parse-app-entry.sh' % '/workdir/app-domains.txt' && \
     cat '/workdir/app-domains.txt' | sed --regexp-extended 's~ *#.*$~~' | grep --extended-regexp --invert-match '^$' | sed --regexp-extended 's~#.*$~~;s~  ~ ~g;s~^ +~~;s~ +$~~' | grep --invert-match --extended-regexp '^ *$' | sort --version-sort >'/workdir/config/custom-domains-apps.txt' && \
     cat '/workdir/extra-domains.txt' | sed --regexp-extended 's~ *#.*$~~' | grep --extended-regexp --invert-match '^$' | sed --regexp-extended 's~#.*$~~;s~  ~ ~g;s~^ +~~;s~ +$~~' | grep --invert-match --extended-regexp '^ *$' | sort --version-sort >'/workdir/config/custom-domains-extra.txt' && \
@@ -124,8 +124,8 @@ RUN mkdir -p '/workdir/config' '/workdir/config/FTL' && \
     printf '%s\n' "[ $(sed --regexp-extended 's~^(.*) (.*)$~"\1,\2"~' <'/workdir/config/custom-domains-type-cname.txt' | tr '\n' ',' | sed --regexp-extended 's~,$~~;s~","~", "~g') ]" >'/workdir/config/FTL/dns.cnameRecords.txt' && \
     sed --regexp-extended 's~\.matejhome\.com~~;s~^([0-9]+)\.([0-9]+)\.([0-9]+)\.([0-9]+) ~\4.\3.\2.\1.in-addr.arpa ~' <'/workdir/config/custom-domains-type-a.txt' >'/workdir/config/custom-domains-type-ptr.txt' && \
     printf '%s\n' "[ \"local-ttl=600\", \"ptr-record=1.0.0.127,localhost\", $(sed --regexp-extended 's~^(.*) (.*)$~"ptr-record=\1,\2"~' <'/workdir/config/custom-domains-type-ptr.txt' | tr '\n' ',' | sed --regexp-extended 's~,$~~;s~","~", "~g') ]" >'/workdir/config/FTL/misc.dnsmasq_lines.txt' && \
-    mkdir -p '/output/config/' && \
-    cp -a '/workdir/config/.' '/output/config/'
+    mkdir --parents '/output/config/' && \
+    cp --archive '/workdir/config/.' '/output/config/'
 
 FROM python:3.15.3-slim@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d AS pihole_config_devices
 USER root
@@ -133,7 +133,7 @@ WORKDIR /workdir
 COPY ./docker-images/pihole/app/clients-groups.csv ./docker-images/pihole/app/unfurl-clients-groups.py /workdir/
 COPY --from=pihole_config_domains /output/config/custom-domains-apps.txt /workdir/
 COPY --from=pihole_config_domains /output/config/custom-domains-all.txt /workdir/config/
-RUN mkdir -p '/output' && \
+RUN mkdir --parents '/output' && \
     python3 '/workdir/unfurl-clients-groups.py' '/workdir/clients-groups.csv' '/workdir/config/custom-domains-all.txt' '/workdir/custom-domains-apps.txt' '/output/clients-groups.txt'
 
 FROM scratch AS pihole_config_final

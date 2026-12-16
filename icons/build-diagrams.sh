@@ -189,7 +189,7 @@ convert_image_full "${input_dir}/gitman-repositories/homer-icons/svg/uptime-kuma
 
 convert_image_draft 'magick -background none -bordercolor transparent INPUT_FILE -resize RESOLUTION -density 1200 -fill black -colorize 100% OUTPUT_FILE' "${input_dir}/gitman-repositories/homer-icons/svg/github.svg" "${tmpdir}/github.png"
 convert_image_full "${tmpdir}/github.png" "${output_dir}/github.png"
-rm -f "${tmpdir}/github.png"
+rm --force "${tmpdir}/github.png"
 
 ### Kubernetes Icons ###
 
@@ -221,47 +221,47 @@ convert_image_full "${tmpdir}/13_05_osa_icons_svg/osa_device-usb-wifi.svg" "${ou
 
 convert_image_draft 'perl -0pe "s~<g id=\"id3\">.+?</g>~~gms" <INPUT_FILE >OUTPUT_FILE' "${input_dir}/gitman-repositories/dia-vrt-sheets/SVG/VRT Clients & Peripherals/Laptop 3.svg" "${tmpdir}/notebook.svg"
 convert_image_full "${tmpdir}/notebook.svg" "${output_dir}/notebook.png"
-rm -f "${tmpdir}/notebook.svg"
+rm --force "${tmpdir}/notebook.svg"
 
 convert_image_draft 'perl -0pe "s~<g id=\"id3\">.+?</g>~~gms" <INPUT_FILE >OUTPUT_FILE' "${input_dir}/gitman-repositories/dia-vrt-sheets/SVG/VRT Networking & Communications/Router.svg" "${tmpdir}/router.svg"
 convert_image_full "${tmpdir}/router.svg" "${output_dir}/router.png"
-rm -f "${tmpdir}/router.svg"
+rm --force "${tmpdir}/router.svg"
 
 convert_image_draft 'perl -0pe "s~<g id=\"id3\">.+?</g>~~gms" <INPUT_FILE >OUTPUT_FILE' "${input_dir}/gitman-repositories/dia-vrt-sheets/SVG/VRT Networking & Communications/Switch 2.svg" "${tmpdir}/switch.svg"
 convert_image_full "${tmpdir}/switch.svg" "${output_dir}/switch.png"
-rm -f "${tmpdir}/switch.svg"
+rm --force "${tmpdir}/switch.svg"
 
 convert_image_draft 'perl -0pe "s~<g id=\"id3\">.+?</g>~~gms" <INPUT_FILE >OUTPUT_FILE' "${input_dir}/gitman-repositories/dia-vrt-sheets/SVG/VRT Networking & Communications/Wireless Access Point 2.svg" "${tmpdir}/wifi-ap.svg"
 convert_image_full "${tmpdir}/wifi-ap.svg" "${output_dir}/wifi-ap.png"
-rm -f "${tmpdir}/wifi-ap.svg"
+rm --force "${tmpdir}/wifi-ap.svg"
 
 convert_image_draft 'perl -0pe "s~<g id=\"id3\">.+?</g>~~gms" <INPUT_FILE >OUTPUT_FILE' "${input_dir}/gitman-repositories/dia-vrt-sheets/SVG/VRT Servers/Server Rack - Open.svg" "${tmpdir}/rack.svg"
 convert_image_full "${tmpdir}/rack.svg" "${output_dir}/rack.png"
-rm -f "${tmpdir}/rack.svg"
+rm --force "${tmpdir}/rack.svg"
 
 convert_image_draft 'perl -0pe "s~<g id=\"id3\">.+?</g>~~gms" <INPUT_FILE >OUTPUT_FILE' "${input_dir}/gitman-repositories/dia-vrt-sheets/SVG/VRT Servers/Tower Server 1.svg" "${tmpdir}/server-big.svg"
 convert_image_full "${tmpdir}/server-big.svg" "${output_dir}/server-big.png"
-rm -f "${tmpdir}/server-big.svg"
+rm --force "${tmpdir}/server-big.svg"
 
 convert_image_draft 'perl -0pe "s~<g id=\"id3\">.+?</g>~~gms" <INPUT_FILE >OUTPUT_FILE' "${input_dir}/gitman-repositories/dia-vrt-sheets/SVG/VRT Servers/Network Attached Storage 1.svg" "${tmpdir}/server-medium.svg"
 convert_image_full "${tmpdir}/server-medium.svg" "${output_dir}/server-medium.png"
-rm -f "${tmpdir}/server-medium.svg"
+rm --force "${tmpdir}/server-medium.svg"
 
 convert_image_draft 'perl -0pe "s~<g id=\"id3\">.+?</g>~~gms" <INPUT_FILE >OUTPUT_FILE' "${input_dir}/gitman-repositories/dia-vrt-sheets/SVG/VRT Servers/Appliance 1.svg" "${tmpdir}/server-small.svg"
 convert_image_full "${tmpdir}/server-small.svg" "${output_dir}/server-small.png"
-rm -f "${tmpdir}/server-small.svg"
+rm --force "${tmpdir}/server-small.svg"
 
 convert_image_draft 'perl -0pe "s~<g id=\"id3\">.+?</g>~~gms" <INPUT_FILE >OUTPUT_FILE' "${input_dir}/gitman-repositories/dia-vrt-sheets/SVG/VRT Networking & Communications/Dial-up Modem 1.svg" "${tmpdir}/server-mini.svg"
 convert_image_full "${tmpdir}/server-mini.svg" "${output_dir}/server-mini.png"
-rm -f "${tmpdir}/server-mini.svg"
+rm --force "${tmpdir}/server-mini.svg"
 
 convert_image_draft 'perl -0pe "s~<g id=\"id3\">.+?</g>~~gms" <INPUT_FILE >OUTPUT_FILE' "${input_dir}/gitman-repositories/dia-vrt-sheets/SVG/VRT Networking & Communications/Dial-up Modem 2.svg" "${tmpdir}/set-top-box.svg"
 convert_image_full "${tmpdir}/set-top-box.svg" "${output_dir}/set-top-box.png"
-rm -f "${tmpdir}/set-top-box.svg"
+rm --force "${tmpdir}/set-top-box.svg"
 
 convert_image_draft 'perl -0pe "s~<g id=\"id3\">.+?</g>~~gms" <INPUT_FILE >OUTPUT_FILE' "${input_dir}/gitman-repositories/dia-vrt-sheets/SVG/VRT Energy Management/Single-phase Energy Meter (DIN).svg" "${tmpdir}/elecricity-meter.svg"
 convert_image_full "${tmpdir}/elecricity-meter.svg" "${output_dir}/elecricity-meter.png"
-rm -f "${tmpdir}/elecricity-meter.svg"
+rm --force "${tmpdir}/elecricity-meter.svg"
 
 ## Other Icons ###
 
@@ -284,7 +284,7 @@ convert_image_full "${tmpdir}/other/old-tv.png" "${output_dir}/old-tv.png"
 convert_image_full "${tmpdir}/other/open-router.png" "${output_dir}/open-router.png"
 convert_image_draft 'magick -density 2000 -background none INPUT_FILE -resize RESOLUTION -fill "#F2CA30" -colorize 100% OUTPUT_FILE' "${tmpdir}/other/openbsd.svg" "${tmpdir}/openbsd.png"
 convert_image_full "${tmpdir}/openbsd.png" "${output_dir}/openbsd.png"
-rm -f "${tmpdir}/openbsd.png"
+rm --force "${tmpdir}/openbsd.png"
 convert_image_full "${tmpdir}/other/photos.png" "${output_dir}/photos.png"
 convert_image_full "${tmpdir}/other/picture.png" "${output_dir}/picture.png"
 convert_image_full "${tmpdir}/other/playwright.svg" "${output_dir}/playwright.png"
@@ -378,5 +378,5 @@ convert_image_full "${input_dir}/prebuild/zfs-prometheus-exporter.png" "${output
 
 ### Cleanup ###
 
-rm -rf "${tmpdir}"
+rm --recursive --force "${tmpdir}"
 unset tmpdir

@@ -1,6 +1,13 @@
 #!/bin/sh
 set -euf
 
+# Prefer GNU rm when it is installed with a separate executable name
+if command -v grm >'/dev/null' 2>&1; then
+    rm() {
+        command grm "$@"
+    }
+fi
+
 # Define portable datetime format
 date_supports_milliseconds="$(date '+%3N')"
 case "${date_supports_milliseconds}" in
@@ -50,7 +57,7 @@ load_secret() {
     printf '%s\n' "${secret}"
 }
 
-rm -f './.secrets.env'
+rm --force './.secrets.env'
 
 {
     set -euf

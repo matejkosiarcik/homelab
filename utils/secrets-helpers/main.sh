@@ -1,6 +1,13 @@
 #!/bin/sh
 set -euf
 
+# Prefer GNU rm when it is installed with a separate executable name
+if command -v grm >'/dev/null' 2>&1; then
+    rm() {
+        command grm "$@"
+    }
+fi
+
 # Define portable datetime format
 date_supports_milliseconds="$(date '+%3N')"
 case "${date_supports_milliseconds}" in
@@ -106,14 +113,14 @@ load_secret() {
             openssl req -new -sha256 -key "${tmpdir_dozzle_agent_cert}/key.pem" -out "${tmpdir_dozzle_agent_cert}/request.csr" -subj "/C=SK/ST=Slovakia/L=Bratislava/O=Homelab"
             openssl x509 -req -sha256 -in "${tmpdir_dozzle_agent_cert}/request.csr" -signkey "${tmpdir_dozzle_agent_cert}/key.pem" -out "${tmpdir_dozzle_agent_cert}/cert.pem" -days 3650
             main_secret="$(base64 -w 0 <"${tmpdir_dozzle_agent_cert}/key.pem")"
-            rm -rf "${tmpdir_dozzle_agent_cert}"
+            rm --recursive --force "${tmpdir_dozzle_agent_cert}"
         elif [ "${1}" = '.dozzle.agent.cert' ]; then
             tmpdir_dozzle_agent_cert="$(mktemp -d "${tmpdir}/dozzle-agent.XXXXXX")"
             openssl genpkey -algorithm RSA -out "${tmpdir_dozzle_agent_cert}/key.pem" -pkeyopt rsa_keygen_bits:4096
             openssl req -new -sha256 -key "${tmpdir_dozzle_agent_cert}/key.pem" -out "${tmpdir_dozzle_agent_cert}/request.csr" -subj "/C=SK/ST=Slovakia/L=Bratislava/O=Homelab"
             openssl x509 -req -sha256 -in "${tmpdir_dozzle_agent_cert}/request.csr" -signkey "${tmpdir_dozzle_agent_cert}/key.pem" -out "${tmpdir_dozzle_agent_cert}/cert.pem" -days 3650
             main_secret="$(base64 -w 0 <"${tmpdir_dozzle_agent_cert}/cert.pem")"
-            rm -rf "${tmpdir_dozzle_agent_cert}"
+            rm --recursive --force "${tmpdir_dozzle_agent_cert}"
         fi
     else
         main_secret="$(sops --decrypt --config "${git_root_dir}/secrets/.sops.yml" "${git_root_dir}/secrets/secrets.enc.yml" | yq -r "${1}")"
@@ -184,7 +191,7 @@ hash_password_bcrypt() {
 
     printf '%s' "${1}" | chronic htpasswd -c -B -i "${tmpdir}/bcrypt-password-placeholder.txt" 'placeholder'
     sed --regexp-extended 's~^placeholder:~~' <"${tmpdir}/bcrypt-password-placeholder.txt"
-    rm -f "${tmpdir}/bcrypt-password-placeholder.txt"
+    rm --force "${tmpdir}/bcrypt-password-placeholder.txt"
 }
 
 write_default_proxy_users() {
@@ -243,7 +250,7 @@ write_mtls_ca() {
 
     mkdir -p "${outdir}"
     cp "${tmpdir2}/ca.crt" "${tmpdir2}/ca.key" "${outdir}/"
-    rm -rf "${tmpdir2}"
+    rm --recursive --force "${tmpdir2}"
 }
 
 write_mtls_cert_for_server() {
@@ -274,7 +281,7 @@ write_mtls_cert_for_server() {
 
     mkdir -p "${outdir}"
     cp "${tmpdir2}/server.crt" "${tmpdir2}/server.key" "${outdir}/"
-    rm -rf "${tmpdir2}"
+    rm --recursive --force "${tmpdir2}"
 }
 
 write_mtls_cert_for_client() {
@@ -305,7 +312,7 @@ write_mtls_cert_for_client() {
 
     mkdir -p "${outdir}"
     cp "${tmpdir2}/client.crt" "${tmpdir2}/client.key" "${outdir}/"
-    rm -rf "${tmpdir2}"
+    rm --recursive --force "${tmpdir2}"
 }
 
 case "${app_type}" in
@@ -2143,7 +2150,7 @@ unificontroller)
         printf "Failed to write keystore for unifi-controller\n"
         exit 1
     }
-    rm -rf "${unifi_tmpdir}"
+    rm --recursive --force "${unifi_tmpdir}"
 
     # MongoDB
     printf 'mongodb,%s\n' "${mongodb_password}" >>"${initial_output}/.secrets.csv"
@@ -2263,7 +2270,7 @@ vnc)
     ssh-keygen -m pem -f "${tmpdir}/rsa_key.pem" -t rsa -N ""
     load_secret ".${app_full_name_key}.wayvnc.rsa_private_key" "dev=value=$(base64 -w 0 <"${tmpdir}/rsa_key.pem")" | base64 -d >"${initial_output}/rsa_key.pem"
     load_secret ".${app_full_name_key}.wayvnc.rsa_public_key" "dev=value=$(base64 -w 0 <"${tmpdir}/rsa_key.pem.pub")" | base64 -d >"${initial_output}/rsa_key.pem.pub"
-    rm -f "${tmpdir}/rsa_key.pem" "${tmpdir}/rsa_key.pem.pub"
+    rm --force "${tmpdir}/rsa_key.pem" "${tmpdir}/rsa_key.pem.pub"
 
     # Apache #
     write_default_proxy_users "${app_full_name_key}"
@@ -2398,11 +2405,11 @@ find "${initial_output}" -type f -exec chmod 0400 {} \;
 
 final_output='app-secrets'
 if [ -e "${final_output}" ]; then
-    rm -rf "${final_output}"
+    rm --recursive --force "${final_output}"
 fi
 cp -R "${initial_output}" "${final_output}"
 # mkdir "${output}"
 # find "${initial_output}" -mindepth 1 -maxdepth 1 -exec sh -c 'mv "${initial_output}/$(basename "${1}")" "${output}/$(basename "${1}")"' - \;
 
 # Cleanup
-rm -rf "${tmpdir}"
+rm --recursive --force "${tmpdir}"

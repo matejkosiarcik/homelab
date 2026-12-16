@@ -37,12 +37,12 @@ RUN find '/output/bin' -type f \( -exec sh '/workdir/validate-executable.sh' {} 
 FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_dir
 USER root
 WORKDIR /workdir
-RUN mkdir -p '/output/empty.d'
+RUN mkdir --parents '/output/empty.d'
 
 FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_file
 USER root
 WORKDIR /workdir
-RUN mkdir -p '/output' && \
+RUN mkdir --parents '/output' && \
     touch '/output/empty.txt'
 
 ### Build config ###
@@ -52,28 +52,28 @@ USER root
 WORKDIR /workdir
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_gitconfig_aptcache \
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_gitconfig_aptlibcache \
-    apt-get update -qq && \
-    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
+    apt-get update --quiet=2 && \
+    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
         ca-certificates curl >'/dev/null' && \
-    rm -rf /var/lib/apt/lists/* && \
+    rm --recursive --force /var/lib/apt/lists/* && \
     printf '' >'/root/.gitconfig'
 # TODO: Re-enable cache below:
 # COPY ./docker-images/.shared/anticache.txt /workdir/
 # RUN printf '' >/root/.gitconfig && \
 #     { curl --fail --silent 'https://gitcache-github.matejhome.com' || exit 0; } && \
 #     git config --global 'url.https://gitcache-github.matejhome.com/.insteadOf' 'https://github.com/'
-RUN mkdir -p '/output' && \
-    cp -a '/root/.gitconfig' '/output/.gitconfig'
+RUN mkdir --parents '/output' && \
+    cp --archive '/root/.gitconfig' '/output/.gitconfig'
 
 FROM node:26.15.0-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818 AS npmconfig
 USER root
 WORKDIR /workdir
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_npmconfig_aptcache \
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_npmconfig_aptlibcache \
-    apt-get update -qq && \
-    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
+    apt-get update --quiet=2 && \
+    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
         ca-certificates curl >'/dev/null' && \
-    rm -rf /var/lib/apt/lists/* && \
+    rm --recursive --force /var/lib/apt/lists/* && \
     touch '/root/.npmrc'
 # TODO: Re-enable cache below:
 # COPY ./docker-images/.shared/anticache.txt /workdir/
@@ -81,8 +81,8 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_npmconfig
 #     { curl --fail --silent https://npmcache.matejhome.com || exit 0; } && \
 #     npm config set proxy https://npmcache.matejhome.com && \
 #     npm config set https-proxy https://npmcache.matejhome.com
-RUN mkdir -p '/output' && \
-    cp -a '/root/.npmrc' '/output/.npmrc'
+RUN mkdir --parents '/output' && \
+    cp --archive '/root/.npmrc' '/output/.npmrc'
 
 ### Dependencies ###
 
@@ -117,10 +117,10 @@ USER root
 WORKDIR /workdir
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_yq_aptcache \
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_yq_aptlibcache \
-    apt-get update -qq && \
-    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
+    apt-get update --quiet=2 && \
+    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
         jq python3 python3-pip >'/dev/null' && \
-    rm -rf /var/lib/apt/lists/*
+    rm --recursive --force /var/lib/apt/lists/*
 COPY ./docker-images/.shared/dependencies/yq/requirements.txt /workdir/
 ENV PIP_DISABLE_PIP_VERSION_CHECK="1" \
     PIP_ROOT_USER_ACTION="ignore" \
@@ -135,10 +135,10 @@ USER root
 WORKDIR /workdir
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_jinja_aptcache \
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_jinja_aptlibcache \
-    apt-get update -qq && \
-    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
+    apt-get update --quiet=2 && \
+    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
         jq python3 python3-pip >'/dev/null' && \
-    rm -rf /var/lib/apt/lists/*
+    rm --recursive --force /var/lib/apt/lists/*
 COPY ./docker-images/.shared/dependencies/jinja/requirements.txt /workdir/
 COPY ./docker-images/.shared/jinja-utils/custom_filters.py /output/python-vendor/custom_filters.py
 ENV PIP_DISABLE_PIP_VERSION_CHECK="1" \
@@ -154,10 +154,10 @@ USER root
 WORKDIR /workdir
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_favicons_imagemagick_appimage_gitman_aptcache \
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_favicons_imagemagick_appimage_gitman_aptlibcache \
-    apt-get update -qq && \
-    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
+    apt-get update --quiet=2 && \
+    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
         git retry >'/dev/null' && \
-    rm -rf /var/lib/apt/lists/*
+    rm --recursive --force /var/lib/apt/lists/*
 COPY --from=gitman /output/python-vendor/ /workdir/python-vendor/
 ENV GITMAN_CACHE="/root/.gitcache" \
     PATH="/workdir/python-vendor/bin:${PATH}" \
@@ -171,10 +171,10 @@ RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_g
     if [ "$(git rev-parse --is-shallow-repository)" = 'true' ]; then \
         retry --times=3 -- git fetch --unshallow origin; \
     fi && \
-    tag="$(git tag --merged HEAD --list | grep --extended-regexp '^[0-9]+(\.[0-9]+)+-[0-9]+@' | sort -V | tail -n 1)" && \
+    tag="$(git tag --merged HEAD --list | grep --extended-regexp '^[0-9]+(\.[0-9]+)+-[0-9]+@' | sort --version-sort | tail --lines 1)" && \
     version="$(printf '%s\n' "${tag}" | sed --quiet --regexp-extended 's~^([0-9]+(\.[0-9]+)+-[0-9]+)@.*$~\1~p')" && \
     test -n "${version}" && \
-    mkdir -p '/output' && \
+    mkdir --parents '/output' && \
     printf '%s\n' "${tag}" >'/output/imagemagick-tag.txt' && \
     printf '%s\n' "${version}" >'/output/imagemagick-version.txt'
 
@@ -183,16 +183,16 @@ USER root
 WORKDIR /workdir
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_favicons_imagemagick_final_aptcache \
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_favicons_imagemagick_final_aptlibcache \
-    apt-get update -qq && \
-    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
+    apt-get update --quiet=2 && \
+    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
         ca-certificates curl >'/dev/null' && \
-    rm -rf /var/lib/apt/lists/*
+    rm --recursive --force /var/lib/apt/lists/*
 COPY --from=imagemagick_appimage_version /output/imagemagick-tag.txt /output/imagemagick-version.txt /workdir/
 RUN tag="$(cat '/workdir/imagemagick-tag.txt')" && \
     version="$(cat '/workdir/imagemagick-version.txt')" && \
     encoded_tag="$(printf '%s\n' "${tag}" | sed 's~@~%40~g')" && \
-    asset="ImageMagick-${version}-anylinux-$(uname -m).AppImage" && \
-    tmpdir="$(mktemp -d)" && \
+    asset="ImageMagick-${version}-anylinux-$(uname --machine).AppImage" && \
+    tmpdir="$(mktemp --directory)" && \
     curl --fail --silent --show-error --location --retry 5 --retry-connrefused --retry-max-time 60 \
         --output "${tmpdir}/release.html" \
         "https://github.com/pkgforge-dev/ImageMagick-AppImage/releases/expanded_assets/${encoded_tag}" && \
@@ -206,15 +206,15 @@ RUN tag="$(cat '/workdir/imagemagick-tag.txt')" && \
     chmod a+x "${tmpdir}/ImageMagick.AppImage" && \
     "${tmpdir}/ImageMagick.AppImage" --appimage-extract && \
     mv "./AppDir" '/workdir/imagemagick' && \
-    rm -rf "${tmpdir}" && \
-    find '/workdir/imagemagick' -mindepth 1 -maxdepth 1 -not -type d -exec rm -f {} \; && \
-    find '/workdir/imagemagick' -mindepth 1 -maxdepth 1 -type d -not \( -name 'bin' -or -name 'lib' -or -name 'shared' \) -exec rm -rf {} \; && \
-    find '/workdir/imagemagick/shared' -mindepth 1 -maxdepth 1 -not \( -name 'bin' -or -name 'lib' \) -exec rm -f {} \; && \
-    find '/workdir/imagemagick/bin' -mindepth 1 -maxdepth 1 -not \( -name 'magick' -or -name 'convert' \) -exec rm -f {} \; && \
-    find '/workdir/imagemagick/shared/bin' -mindepth 1 -maxdepth 1 -not \( -name 'magick' -or -name 'convert' \) -exec rm -f {} \; && \
-    find '/workdir/imagemagick/lib' -mindepth 1 -maxdepth 1 -type d -not \( -name 'ImageMagick-*' -or -name 'sharun-preload' \) -exec rm -rf {} \; && \
-    find '/workdir/imagemagick/lib' -path '*/ImageMagick-*/modules-*/coders/*' -not \( -name 'icon.*' -or -name 'png.*' -or -name 'webp.*' \) -exec rm -f {} \; && \
-    find '/workdir/imagemagick/lib' -path '*/ImageMagick-*/modules-*/*' -name 'filters' -prune -exec rm -rf {} \; && \
+    rm --recursive --force "${tmpdir}" && \
+    find '/workdir/imagemagick' -mindepth 1 -maxdepth 1 -not -type d -exec rm --force {} \; && \
+    find '/workdir/imagemagick' -mindepth 1 -maxdepth 1 -type d -not \( -name 'bin' -or -name 'lib' -or -name 'shared' \) -exec rm --recursive --force {} \; && \
+    find '/workdir/imagemagick/shared' -mindepth 1 -maxdepth 1 -not \( -name 'bin' -or -name 'lib' \) -exec rm --force {} \; && \
+    find '/workdir/imagemagick/bin' -mindepth 1 -maxdepth 1 -not \( -name 'magick' -or -name 'convert' \) -exec rm --force {} \; && \
+    find '/workdir/imagemagick/shared/bin' -mindepth 1 -maxdepth 1 -not \( -name 'magick' -or -name 'convert' \) -exec rm --force {} \; && \
+    find '/workdir/imagemagick/lib' -mindepth 1 -maxdepth 1 -type d -not \( -name 'ImageMagick-*' -or -name 'sharun-preload' \) -exec rm --recursive --force {} \; && \
+    find '/workdir/imagemagick/lib' -path '*/ImageMagick-*/modules-*/coders/*' -not \( -name 'icon.*' -or -name 'png.*' -or -name 'webp.*' \) -exec rm --force {} \; && \
+    find '/workdir/imagemagick/lib' -path '*/ImageMagick-*/modules-*/*' -name 'filters' -prune -exec rm --recursive --force {} \; && \
     find '/workdir/imagemagick/lib' -mindepth 1 -maxdepth 1 \( -type f -or -type l \) \
         -not \( \
             -name 'ld-linux-*' -or \
@@ -259,18 +259,18 @@ RUN tag="$(cat '/workdir/imagemagick-tag.txt')" && \
             -name 'libXext.so*' -or \
             -name 'libxml*.so*' -or \
             -name 'libz.so*' \
-        \) -exec rm -rf {} \; && \
+        \) -exec rm --recursive --force {} \; && \
     coders_dir="$(find '/workdir/imagemagick/lib' -type d -path '*/ImageMagick-*/modules-*/coders' -print -quit | sed --regexp-extended 's~^/workdir/imagemagick/lib~~')" && \
     printf '%s\n' '+' '+/sharun-preload' "+${coders_dir}" >'/workdir/imagemagick/lib/lib.path'
 COPY ./docker-images/favicons/app/test-icons/test.png ./docker-images/favicons/app/test-icons/test.ico /workdir/test-icons/
 ENV PATH="/workdir/imagemagick/bin:${PATH}"
-RUN tmpdir="$(mktemp -d)" && \
-    mkdir -p "${tmpdir}/ico2png" "${tmpdir}/png2png" && \
+RUN tmpdir="$(mktemp --directory)" && \
+    mkdir --parents "${tmpdir}/ico2png" "${tmpdir}/png2png" && \
     magick convert -background none -auto-orient '/workdir/test-icons/test.ico' "${tmpdir}/ico2png/test.png" && \
     magick convert -background none -resize 100x100 -auto-orient '/workdir/test-icons/test.png' "${tmpdir}/png2png/test.png" && \
-    rm -rf "${tmpdir}" && \
+    rm --recursive --force "${tmpdir}" && \
     chmod 0111 '/workdir/imagemagick/bin/magick' '/workdir/imagemagick/bin/convert' && \
-    mkdir -p '/output' && \
+    mkdir --parents '/output' && \
     mv '/workdir/imagemagick' '/output/imagemagick'
 
 FROM golang:1.27.5-alpine@sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1 AS healthcheck_build
@@ -317,8 +317,8 @@ RUN yq --arg app_type "${HOMELAB_APP_TYPE}" --arg homelab_env "${HOMELAB_ENV}" '
                 $urls | map(select(.env == null or .env == $homelab_env) | del(.env)) \
             else $urls end)} \
     ' '/workdir/config.yml' >'/workdir/app.json' && \
-    mkdir -p '/output' && \
-    cp -a '/workdir/app.json' '/output/app.json'
+    mkdir --parents '/output' && \
+    cp --archive '/workdir/app.json' '/output/app.json'
 
 FROM jinja AS urls_config_2
 USER root
@@ -331,16 +331,16 @@ RUN jinja2 --strict --filter custom_filters './urls.yml.j2' './app.json' --forma
         cat './urls.yml' >&2 && \
         exit 1; \
     fi && \
-    mkdir -p '/output' && \
-    cp -a '/workdir/urls.yml' '/output/urls.yml'
+    mkdir --parents '/output' && \
+    cp --archive '/workdir/urls.yml' '/output/urls.yml'
 
 FROM yq AS urls_config_3
 USER root
 WORKDIR /workdir
 COPY --from=urls_config_2 /output/urls.yml /workdir/
 RUN yq '.' '/workdir/urls.yml' >'/workdir/urls.json' && \
-    mkdir -p '/output' && \
-    cp -a '/workdir/urls.json' '/output/urls.json'
+    mkdir --parents '/output' && \
+    cp --archive '/workdir/urls.json' '/output/urls.json'
 
 ### App ###
 
@@ -357,8 +357,8 @@ RUN npm run build && \
     npx modclean --patterns default:safe --run --error-halt && \
     npx node-prune && \
     npm prune --production && \
-    mkdir -p '/output' && \
-    cp -a '/workdir/package.json' '/workdir/node_modules' '/workdir/dist' '/output/'
+    mkdir --parents '/output' && \
+    cp --archive '/workdir/package.json' '/workdir/node_modules' '/workdir/dist' '/output/'
 
 ### Prefinal ###
 

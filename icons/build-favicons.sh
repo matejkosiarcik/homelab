@@ -93,7 +93,7 @@ optimize_image "${tmpdir}/dozzleagent-favicon-16.png"
 convert_image_draft 'magick -background none INPUT_FILE -resize 32x32 -density 1200 OUTPUT_FILE' "${input_dir}/prebuild/dozzleagent.png" "${tmpdir}/dozzleagent-favicon-32.png"
 optimize_image "${tmpdir}/dozzleagent-favicon-32.png"
 convert_ico "${tmpdir}/dozzleagent-favicon-16.png ${tmpdir}/dozzleagent-favicon-32.png" "${output_dir}/favicon.ico"
-rm -f "${tmpdir}/dozzleagent-favicon-16.png" "${tmpdir}/dozzleagent-favicon-32.png"
+rm --force "${tmpdir}/dozzleagent-favicon-16.png" "${tmpdir}/dozzleagent-favicon-32.png"
 
 ## Test favicons ##
 
@@ -105,7 +105,7 @@ optimize_image "${tmpdir}/test-16.png"
 convert_image_draft 'magick -background none INPUT_FILE -resize 32x32 -density 1200 OUTPUT_FILE' "${input_dir}/gitman-repositories/kubernetes-community/icons/svg/resources/unlabeled/ns.svg" "${tmpdir}/test-32.png"
 optimize_image "${tmpdir}/test-32.png"
 convert_ico "${tmpdir}/test-16.png ${tmpdir}/test-32.png" "${output_dir}/test.ico"
-rm -f "${tmpdir}/test-16.png" "${tmpdir}/test-32.png"
+rm --force "${tmpdir}/test-16.png" "${tmpdir}/test-32.png"
 
 ## PreBudget ##
 
@@ -117,7 +117,7 @@ optimize_image "${tmpdir}/prebudget-favicon-16.png"
 convert_image_draft 'magick -background none INPUT_FILE -resize 32x32 -density 1200 OUTPUT_FILE' "${input_dir}/prebuild/prebudget.png" "${tmpdir}/prebudget-favicon-32.png"
 optimize_image "${tmpdir}/prebudget-favicon-32.png"
 convert_ico "${tmpdir}/prebudget-favicon-16.png ${tmpdir}/prebudget-favicon-32.png" "${output_dir}/favicon.ico"
-rm -f "${tmpdir}/prebudget-favicon-16.png" "${tmpdir}/prebudget-favicon-32.png"
+rm --force "${tmpdir}/prebudget-favicon-16.png" "${tmpdir}/prebudget-favicon-32.png"
 
 ## Smtp4dev ###
 
@@ -129,7 +129,7 @@ optimize_image "${tmpdir}/smtp4dev-favicon-16.png"
 convert_image_draft 'magick -background none INPUT_FILE -resize 32x32 -density 1200 OUTPUT_FILE' "${tmpdir}/other/smtp4dev-favicon.png" "${tmpdir}/smtp4dev-favicon-32.png"
 optimize_image "${tmpdir}/smtp4dev-favicon-32.png"
 convert_ico "${tmpdir}/smtp4dev-favicon-16.png ${tmpdir}/smtp4dev-favicon-32.png" "${output_dir}/favicon.ico"
-rm -f "${tmpdir}/smtp4dev-favicon-16.png" "${tmpdir}/smtp4dev-favicon-32.png"
+rm --force "${tmpdir}/smtp4dev-favicon-16.png" "${tmpdir}/smtp4dev-favicon-32.png"
 
 # Renovatebot
 
@@ -141,7 +141,7 @@ optimize_image "${tmpdir}/renovatebot-16.png"
 convert_image_draft 'magick -background none INPUT_FILE -resize 32x32 -density 1200 OUTPUT_FILE' "${tmpdir}/other/renovatebot.png" "${tmpdir}/renovatebot-32.png"
 optimize_image "${tmpdir}/renovatebot-32.png"
 convert_ico "${tmpdir}/renovatebot-16.png ${tmpdir}/renovatebot-32.png" "${output_dir}/favicon.ico"
-rm -f "${tmpdir}/renovatebot-16.png" "${tmpdir}/renovatebot-32.png"
+rm --force "${tmpdir}/renovatebot-16.png" "${tmpdir}/renovatebot-32.png"
 
 ## Crossroad ##
 
@@ -153,9 +153,9 @@ optimize_image "${tmpdir}/crossroad-favicon-16.png"
 convert_image_draft 'magick -background none INPUT_FILE -resize 32x32 -density 1200 OUTPUT_FILE' "${tmpdir}/other/crossroads.svg" "${tmpdir}/crossroad-favicon-32.png"
 optimize_image "${tmpdir}/crossroad-favicon-32.png"
 convert_ico "${tmpdir}/crossroad-favicon-16.png ${tmpdir}/crossroad-favicon-32.png" "${output_dir}/favicon.ico"
-rm -f "${tmpdir}/crossroad-favicon-16.png" "${tmpdir}/crossroad-favicon-32.png"
+rm --force "${tmpdir}/crossroad-favicon-16.png" "${tmpdir}/crossroad-favicon-32.png"
 
 ### Cleanup ###
 
-rm -rf "${tmpdir}"
+rm --recursive --force "${tmpdir}"
 unset tmpdir

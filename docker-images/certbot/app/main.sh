@@ -62,9 +62,9 @@ if [ -e "${certificate_archive_file}" ]; then
     if [ "${certificate_valid}" = '1' ]; then
         log INFO 'Existing certificate archive is valid'
         mkdir -p '/homelab/certs/letsencrypt'
-        find '/homelab/certs/letsencrypt' -mindepth 1 -maxdepth 1 -exec rm -rf {} \;
+        find '/homelab/certs/letsencrypt' -mindepth 1 -maxdepth 1 -exec rm --recursive --force {} \;
         tar -xJf "${certificate_archive_file}" -C '/homelab/certs/letsencrypt' --strip-components=1
-        rm -rf "${tmpdir}"
+        rm --recursive --force "${tmpdir}"
         exit 0
     fi
 fi
@@ -139,11 +139,11 @@ else
     log INFO 'Archiving certificate'
     tar -chJf '/etc/letsencrypt/live/certificate.tar.xz' -C '/etc/letsencrypt/live' --transform="s~^${domain}~certificate~" "${domain}"
     if [ -e "${certificate_archive_file}" ]; then
-        rm -rf "${certificate_archive_file}"
+        rm --recursive --force "${certificate_archive_file}"
     fi
     mv '/etc/letsencrypt/live/certificate.tar.xz' "${certificate_archive_file}"
     mkdir -p '/homelab/certs/letsencrypt'
-    find '/homelab/certs/letsencrypt' -mindepth 1 -maxdepth 1 -exec rm -rf {} \;
+    find '/homelab/certs/letsencrypt' -mindepth 1 -maxdepth 1 -exec rm --recursive --force {} \;
     tar -xJf "${certificate_archive_file}" -C '/homelab/certs/letsencrypt' --strip-components=1
 fi
 

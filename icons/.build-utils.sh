@@ -1,6 +1,13 @@
 #!/bin/sh
 set -euf
 
+# Prefer GNU rm when it is installed with a separate executable name
+if command -v grm >'/dev/null' 2>&1; then
+    rm() {
+        command grm "$@"
+    }
+fi
+
 # Prefer GNU sed when it is installed with a separate executable name
 if command -v gsed >'/dev/null' 2>&1; then
     sed() {
@@ -26,7 +33,7 @@ prepare_output_dir() {
     # ${1} - output directory
 
     if [ "${only_pattern:-}" = '' ]; then
-        rm -rf "${1}"
+        rm --recursive --force "${1}"
     fi
     mkdir -p "${1}"
 }
@@ -70,17 +77,17 @@ optimize_image() {
         if [ "$(wc -c <"${tmpdir2}/$(basename "${1}")")" -lt "$(wc -c <"${1}")" ]; then
             mv "${tmpfile2}" "${1}"
         fi
-        rm -f "${tmpfile2}"
+        rm --force "${tmpfile2}"
 
         cp "${1}" "${tmpfile2}"
         zopflipng --iterations=100 --filters=01234mepb --lossy_8bit --lossy_transparent -y "${tmpfile2}" "${tmpfile2}"
         if [ "$(wc -c <"${tmpdir2}/$(basename "${1}")")" -lt "$(wc -c <"${1}")" ]; then
             mv "${tmpfile2}" "${1}"
         fi
-        rm -f "${tmpfile2}"
+        rm --force "${tmpfile2}"
     fi
 
-    rm -rf "${tmpdir}2"
+    rm --recursive --force "${tmpdir}2"
 }
 
 convert_image_draft() {
@@ -151,7 +158,7 @@ convert_ico() {
     fi
 
     mkdir -p "$(dirname "${2}")"
-    rm -f "${2}"
+    rm --force "${2}"
     # shellcheck disable=SC2086
     png2ico "${2}" --colors 16 ${1}
 }

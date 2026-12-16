@@ -1,6 +1,13 @@
 #!/bin/sh
 set -euf
 
+# Prefer GNU rm when it is installed with a separate executable name
+if command -v grm >'/dev/null' 2>&1; then
+    rm() {
+        command grm "$@"
+    }
+fi
+
 # Prefer GNU sed when it is installed with a separate executable name
 if command -v gsed >'/dev/null' 2>&1; then
     sed() {
@@ -85,7 +92,7 @@ optimize_diagram() {
     #     cp "${tmpfile}" "${1}"
     # fi
 
-    rm -rf "${tmpdir}"
+    rm --recursive --force "${tmpdir}"
 }
 
 # Mermaid CLI generates the PNG diagram with unbalanced margins on left and right side, so this function fixes it
@@ -97,7 +104,7 @@ center_diagram() {
 
     magick "${homelab_png}" -bordercolor '#222230' -border 11x0 -crop "${homelab_size}+0+0" +repage "${homelab_tmpfile}"
     cp "${homelab_tmpfile}" "${homelab_png}"
-    rm -rf "${homelab_tmpdir}"
+    rm --recursive --force "${homelab_tmpdir}"
 }
 
 build_diagram() {

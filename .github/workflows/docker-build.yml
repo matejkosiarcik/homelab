@@ -30,7 +30,7 @@ jobs:
           set -euf
 
           tmpfile="$(mktemp)"
-          trap 'rm -f "$tmpfile"' EXIT HUP INT TERM
+          trap 'rm --force "$tmpfile"' EXIT HUP INT TERM
 
           find '.' -type f -path './sites/*/servers/*/docker-apps/*/config/config.yml' -not -path '*/.*' | while IFS= read -r config_path; do
             path="$(dirname "$(dirname "$config_path")")"
@@ -44,7 +44,7 @@ jobs:
             printf '{"path":"%s","label":"%s"},' "$path" "$app_label" >>"$tmpfile"
           done
 
-          printf 'matrix=[%s]\n' "$(cat "$tmpfile" | sed --regexp-extended 's~,$~~')" | tee -a "$GITHUB_OUTPUT"
+          printf 'matrix=[%s]\n' "$(cat "$tmpfile" | sed --regexp-extended 's~,$~~')" | tee --append "$GITHUB_OUTPUT"
 
   build:
     name: Docker Build - ${{ matrix.label }}

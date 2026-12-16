@@ -45,7 +45,7 @@
         if ! cmp --silent "${tmpdir}/shasum-before.txt" "${tmpdir}/shasum-after.txt"; then
           printf 'CHANGED\n'
         fi
-        rm -rf "${tmpdir}"
+        rm --recursive --force "${tmpdir}"
 
     - name: Reboot
       when: install.changed
