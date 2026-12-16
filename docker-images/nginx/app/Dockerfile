@@ -259,6 +259,7 @@ ARG HOMELAB_APP_TYPE=".template" \
     HOMELAB_ENV="dev"
 COPY ./docker-compose/${HOMELAB_APP_TYPE}/config.yml /workdir/
 COPY ./docker-images/apache/app/errors/src/_data/errors.yml /workdir/
+# hadolint ignore=SC2016
 RUN yq --arg homelab_env "${HOMELAB_ENV}" \
         'if .nginx.routes == null then . else .nginx.routes |= map(select(.env == null or .env == $homelab_env) | del(.env)) end' \
         'config.yml' >'config.json' && \

@@ -73,7 +73,7 @@ RUN apk add --no-cache tzdata && \
 
 ### App ###
 
-FROM nginx/nginx-prometheus-exporter:latest AS nginx_prometheus_exporter_app
+FROM nginx/nginx-prometheus-exporter:1.5.4@sha256:a29a3292b9b539cdc21fae4d7d143fa337341e5891fd619c328086850b85cfbc AS nginx_prometheus_exporter_app
 USER root
 WORKDIR /workdir
 
