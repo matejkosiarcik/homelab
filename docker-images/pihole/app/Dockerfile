@@ -115,15 +115,15 @@ COPY --from=homelab_repository_current_config /output/sites/home/servers/ /workd
 COPY --from=homelab_repository_current_config /output/docker-compose/ /workdir/docker-compose/
 RUN mkdir -p '/workdir/config' '/workdir/config/FTL' && \
     find '/workdir/sites/home/servers' -path '/workdir/sites/home/servers/*/docker-apps/*' -mindepth 3 -maxdepth 3 -type d -not -name '.*' -print0 | xargs -0 -I% sh '/workdir/parse-app-entry.sh' % '/workdir/app-domains.txt' && \
-    cat '/workdir/app-domains.txt' | sed -E 's~ *#.*$~~' | grep --extended-regexp --invert-match '^$' | sed -E 's~#.*$~~;s~  ~ ~g;s~^ +~~;s~ +$~~' | grep --invert-match --extended-regexp '^ *$' | sort --version-sort >'/workdir/config/custom-domains-apps.txt' && \
-    cat '/workdir/extra-domains.txt' | sed -E 's~ *#.*$~~' | grep --extended-regexp --invert-match '^$' | sed -E 's~#.*$~~;s~  ~ ~g;s~^ +~~;s~ +$~~' | grep --invert-match --extended-regexp '^ *$' | sort --version-sort >'/workdir/config/custom-domains-extra.txt' && \
+    cat '/workdir/app-domains.txt' | sed --regexp-extended 's~ *#.*$~~' | grep --extended-regexp --invert-match '^$' | sed --regexp-extended 's~#.*$~~;s~  ~ ~g;s~^ +~~;s~ +$~~' | grep --invert-match --extended-regexp '^ *$' | sort --version-sort >'/workdir/config/custom-domains-apps.txt' && \
+    cat '/workdir/extra-domains.txt' | sed --regexp-extended 's~ *#.*$~~' | grep --extended-regexp --invert-match '^$' | sed --regexp-extended 's~#.*$~~;s~  ~ ~g;s~^ +~~;s~ +$~~' | grep --invert-match --extended-regexp '^ *$' | sort --version-sort >'/workdir/config/custom-domains-extra.txt' && \
     cat '/workdir/config/custom-domains-apps.txt' '/workdir/config/custom-domains-extra.txt' | sort --version-sort >'/workdir/config/custom-domains-all.txt' && \
     grep --extended-regexp '^[0-9]' <'/workdir/config/custom-domains-all.txt' >'/workdir/config/custom-domains-type-a.txt' && \
-    printf '%s\n' "[ $(sed -E 's~^(.*)$~"\1"~' <'/workdir/config/custom-domains-type-a.txt' | tr '\n' ',' | sed -E 's~,$~~;s~,~, ~g') ]" >'/workdir/config/FTL/dns.hosts.txt' && \
+    printf '%s\n' "[ $(sed --regexp-extended 's~^(.*)$~"\1"~' <'/workdir/config/custom-domains-type-a.txt' | tr '\n' ',' | sed --regexp-extended 's~,$~~;s~,~, ~g') ]" >'/workdir/config/FTL/dns.hosts.txt' && \
     grep --extended-regexp '^[a-zA-Z]' <'/workdir/config/custom-domains-all.txt' >'/workdir/config/custom-domains-type-cname.txt' && \
-    printf '%s\n' "[ $(sed -E 's~^(.*) (.*)$~"\1,\2"~' <'/workdir/config/custom-domains-type-cname.txt' | tr '\n' ',' | sed -E 's~,$~~;s~","~", "~g') ]" >'/workdir/config/FTL/dns.cnameRecords.txt' && \
-    sed -E 's~\.matejhome\.com~~;s~^([0-9]+)\.([0-9]+)\.([0-9]+)\.([0-9]+) ~\4.\3.\2.\1.in-addr.arpa ~' <'/workdir/config/custom-domains-type-a.txt' >'/workdir/config/custom-domains-type-ptr.txt' && \
-    printf '%s\n' "[ \"local-ttl=600\", \"ptr-record=1.0.0.127,localhost\", $(sed -E 's~^(.*) (.*)$~"ptr-record=\1,\2"~' <'/workdir/config/custom-domains-type-ptr.txt' | tr '\n' ',' | sed -E 's~,$~~;s~","~", "~g') ]" >'/workdir/config/FTL/misc.dnsmasq_lines.txt' && \
+    printf '%s\n' "[ $(sed --regexp-extended 's~^(.*) (.*)$~"\1,\2"~' <'/workdir/config/custom-domains-type-cname.txt' | tr '\n' ',' | sed --regexp-extended 's~,$~~;s~","~", "~g') ]" >'/workdir/config/FTL/dns.cnameRecords.txt' && \
+    sed --regexp-extended 's~\.matejhome\.com~~;s~^([0-9]+)\.([0-9]+)\.([0-9]+)\.([0-9]+) ~\4.\3.\2.\1.in-addr.arpa ~' <'/workdir/config/custom-domains-type-a.txt' >'/workdir/config/custom-domains-type-ptr.txt' && \
+    printf '%s\n' "[ \"local-ttl=600\", \"ptr-record=1.0.0.127,localhost\", $(sed --regexp-extended 's~^(.*) (.*)$~"ptr-record=\1,\2"~' <'/workdir/config/custom-domains-type-ptr.txt' | tr '\n' ',' | sed --regexp-extended 's~,$~~;s~","~", "~g') ]" >'/workdir/config/FTL/misc.dnsmasq_lines.txt' && \
     mkdir -p '/output/config/' && \
     cp -a '/workdir/config/.' '/output/config/'
 

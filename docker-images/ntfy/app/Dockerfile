@@ -106,7 +106,7 @@ COPY --chown=homelab:homelab --chmod=0444 ./docker-images/ntfy/app/config/server
 
 FROM binwiederhier/ntfy:v2.38.4@sha256:921f9adcb8687d2e72904519b572f7dafdcba51fc37984d0df5466c88ec15559 AS final
 USER root
-RUN apk add --no-cache grep && \
+RUN apk add --no-cache grep sed && \
     rm -rf '/usr/share/zoneinfo'
 COPY --from=prefinal /output/ /
 ENV HOME="/home/homelab" \

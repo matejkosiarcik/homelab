@@ -235,7 +235,7 @@ RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_g
         retry --times=3 -- git -C '/workdir/gitman-repositories/unbound' fetch --unshallow origin; \
     fi && \
     tag="$(git -C '/workdir/gitman-repositories/unbound' tag --merged HEAD --list 'release-*' | grep --extended-regexp '^release-[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)" && \
-    version="$(printf '%s\n' "${tag}" | sed -nE 's~^release-([0-9]+\.[0-9]+\.[0-9]+)$~\1~p')" && \
+    version="$(printf '%s\n' "${tag}" | sed --quiet --regexp-extended 's~^release-([0-9]+\.[0-9]+\.[0-9]+)$~\1~p')" && \
     test -n "${version}" && \
     mkdir -p '/output' && \
     printf '%s\n' "${version}" >'/output/unbound-version.txt'

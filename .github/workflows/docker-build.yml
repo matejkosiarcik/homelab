@@ -44,7 +44,7 @@ jobs:
             printf '{"path":"%s","label":"%s"},' "$path" "$app_label" >>"$tmpfile"
           done
 
-          printf 'matrix=[%s]\n' "$(cat "$tmpfile" | sed -E 's~,$~~')" | tee -a "$GITHUB_OUTPUT"
+          printf 'matrix=[%s]\n' "$(cat "$tmpfile" | sed --regexp-extended 's~,$~~')" | tee -a "$GITHUB_OUTPUT"
 
   build:
     name: Docker Build - ${{ matrix.label }}
@@ -194,7 +194,7 @@ jobs:
           APP_LABEL: ${{ matrix.label }}
         run: |
           set -euf
-          key="$(printf '%s-%s-%s' "$GITHUB_WORKFLOW" "$RUNNER_OS" "$APP_LABEL" | tr '[:upper:] ' '[:lower:]-' | sed -E 's~[-]+~-~g')"
+          key="$(printf '%s-%s-%s' "$GITHUB_WORKFLOW" "$RUNNER_OS" "$APP_LABEL" | tr '[:upper:] ' '[:lower:]-' | sed --regexp-extended 's~[-]+~-~g')"
           printf 'key=%s\n' "$key" >>"$GITHUB_OUTPUT"
 
       - name: Docker build

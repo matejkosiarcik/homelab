@@ -172,7 +172,7 @@ RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_g
         retry --times=3 -- git fetch --unshallow origin; \
     fi && \
     tag="$(git tag --merged HEAD --list | grep --extended-regexp '^[0-9]+(\.[0-9]+)+-[0-9]+@' | sort -V | tail -n 1)" && \
-    version="$(printf '%s\n' "${tag}" | sed -nE 's~^([0-9]+(\.[0-9]+)+-[0-9]+)@.*$~\1~p')" && \
+    version="$(printf '%s\n' "${tag}" | sed --quiet --regexp-extended 's~^([0-9]+(\.[0-9]+)+-[0-9]+)@.*$~\1~p')" && \
     test -n "${version}" && \
     mkdir -p '/output' && \
     printf '%s\n' "${tag}" >'/output/imagemagick-tag.txt' && \
@@ -196,7 +196,7 @@ RUN tag="$(cat '/workdir/imagemagick-tag.txt')" && \
     curl --fail --silent --show-error --location --retry 5 --retry-connrefused --retry-max-time 60 \
         --output "${tmpdir}/release.html" \
         "https://github.com/pkgforge-dev/ImageMagick-AppImage/releases/expanded_assets/${encoded_tag}" && \
-    expected_sha256="$(grep --fixed-strings "aria-label=\"Copy to clipboard digest for ${asset}\"" "${tmpdir}/release.html" | sed -nE 's/.*value="sha256:([0-9a-f]{64})".*/\1/p')" && \
+    expected_sha256="$(grep --fixed-strings "aria-label=\"Copy to clipboard digest for ${asset}\"" "${tmpdir}/release.html" | sed --quiet --regexp-extended 's~.*value="sha256:([0-9a-f]{64})".*~\1~p')" && \
     test "${#expected_sha256}" -eq 64 && \
     curl --fail --silent --show-error --location --retry 5 --retry-connrefused --retry-max-time 60 \
         --output "${tmpdir}/ImageMagick.AppImage" \
@@ -260,7 +260,7 @@ RUN tag="$(cat '/workdir/imagemagick-tag.txt')" && \
             -name 'libxml*.so*' -or \
             -name 'libz.so*' \
         \) -exec rm -rf {} \; && \
-    coders_dir="$(find '/workdir/imagemagick/lib' -type d -path '*/ImageMagick-*/modules-*/coders' -print -quit | sed -E 's~^/workdir/imagemagick/lib~~')" && \
+    coders_dir="$(find '/workdir/imagemagick/lib' -type d -path '*/ImageMagick-*/modules-*/coders' -print -quit | sed --regexp-extended 's~^/workdir/imagemagick/lib~~')" && \
     printf '%s\n' '+' '+/sharun-preload' "+${coders_dir}" >'/workdir/imagemagick/lib/lib.path'
 COPY ./docker-images/favicons/app/test-icons/test.png ./docker-images/favicons/app/test-icons/test.ico /workdir/test-icons/
 ENV PATH="/workdir/imagemagick/bin:${PATH}"

@@ -99,10 +99,11 @@ RUN apk add --no-cache tzdata && \
 FROM --platform=$BUILDPLATFORM alpine:3.25@sha256:5cae533270ab7301a6d13ec3c452b0c9e5b5072dd042cd66a03b3d870b7ee0f1 AS smokeping_config
 USER root
 WORKDIR /workdir
+RUN apk add --no-cache sed
 COPY ./docker-images/smokeping/config/config.conf /output/etc/smokeping/config
 COPY ./docker-images/smokeping/config/config.d/ /output/etc/smokeping/config.d/
 ARG HOMELAB_APP_EXTERNAL_URL="http://localhost:8080"
-RUN sed -i "s~^cgiurl =.*~cgiurl = ${HOMELAB_APP_EXTERNAL_URL}/smokeping/smokeping.cgi~" '/output/etc/smokeping/config.d/General'
+RUN sed --in-place "s~^cgiurl =.*~cgiurl = ${HOMELAB_APP_EXTERNAL_URL}/smokeping/smokeping.cgi~" '/output/etc/smokeping/config.d/General'
 
 ### App ###
 
@@ -201,7 +202,7 @@ RUN sh '/workdir/validate-executable.sh' '/output/fping'
 FROM alpine:3.25@sha256:5cae533270ab7301a6d13ec3c452b0c9e5b5072dd042cd66a03b3d870b7ee0f1 AS smokeping_build
 USER root
 WORKDIR /workdir
-RUN apk add --no-cache ca-certificates curl make perl
+RUN apk add --no-cache sed ca-certificates curl make perl
 COPY --from=rrdtool_build /output/ /
 COPY --from=smokeping_gitman /output/smokeping-version.txt /workdir/
 RUN version="$(cat '/workdir/smokeping-version.txt')" && \
@@ -221,12 +222,12 @@ RUN './configure' --prefix='/usr/share/smokeping' --bindir='/usr/sbin' --sysconf
     cp './etc/smokemail.dist' '/output/etc/smokeping/smokemail' && \
     cp './LICENSE' './COPYRIGHT' '/output/usr/share/smokeping/' && \
     rm '/output/usr/sbin/smokeinfo' '/output/usr/sbin/smokeping_cgi' '/output/usr/sbin/tSmoke' && \
-    sed -i 's~$FindBin::RealBin/../etc/config~/etc/smokeping/config~g' '/output/usr/sbin/smokeping' && \
+    sed --in-place 's~$FindBin::RealBin/../etc/config~/etc/smokeping/config~g' '/output/usr/sbin/smokeping' && \
     chmod 0555 '/output/usr/sbin/smokeping' && \
     chmod 0444 '/output/etc/smokeping/basepage.html' '/output/etc/smokeping/smokemail' && \
-    sed -i 's~if ( $RRDs::VERSION >= 1.199908 ){~{~g' '/output/usr/share/smokeping/lib/Smokeping.pm' '/output/usr/share/smokeping/lib/Smokeping/Graphs.pm'
+    sed --in-place 's~if ( $RRDs::VERSION >= 1.199908 ){~{~g' '/output/usr/share/smokeping/lib/Smokeping.pm' '/output/usr/share/smokeping/lib/Smokeping/Graphs.pm'
 # Explicit call syntax lets Perl compile unused graph code without a graph binding
-RUN sed -i 's~RRDs::graph @task~RRDs::graph(@task)~g' '/output/usr/share/smokeping/lib/Smokeping.pm' '/output/usr/share/smokeping/lib/Smokeping/Graphs.pm'
+RUN sed --in-place 's~RRDs::graph @task~RRDs::graph(@task)~g' '/output/usr/share/smokeping/lib/Smokeping.pm' '/output/usr/share/smokeping/lib/Smokeping/Graphs.pm'
 
 FROM alpine:3.25@sha256:5cae533270ab7301a6d13ec3c452b0c9e5b5072dd042cd66a03b3d870b7ee0f1 AS runtime
 USER root

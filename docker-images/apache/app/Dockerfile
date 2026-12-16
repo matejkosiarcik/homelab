@@ -169,7 +169,7 @@ USER root
 WORKDIR /workdir
 COPY --from=htaccess_config_2 /output/.htaccess-extra /workdir/
 COPY ./docker-images/apache/app/htaccess/.htaccess /workdir/
-RUN sed -e '/## INSERT_EXTRA_REDIRECTS ##/{' -e 'r /workdir/.htaccess-extra' -e 'd'  -e '}' <'/workdir/.htaccess' >'/workdir/.htaccess-final' && \
+RUN sed --expression '/## INSERT_EXTRA_REDIRECTS ##/{' --expression 'r /workdir/.htaccess-extra' --expression 'd'  --expression '}' <'/workdir/.htaccess' >'/workdir/.htaccess-final' && \
     mv '/workdir/.htaccess-final' '/workdir/.htaccess' && \
     mkdir -p '/output' && \
     cp -a '/workdir/.htaccess' '/output/.htaccess'
@@ -203,8 +203,8 @@ WORKDIR /workdir
 COPY --from=apache_config_2 /output/apache.conf-extra /workdir/
 COPY --from=apache_error_documents /output/apache-error-documents.conf /workdir/
 COPY ./docker-images/apache/app/apache.conf /workdir/
-RUN sed -e '/# <<INSERT_EXTRA_REVERSE_PROXY>>/{' -e 'r /workdir/apache.conf-extra' -e 'd' -e '}' \
-        -e '/# <<INSERT_CUSTOM_ERROR_DOCUMENTS>>/{' -e 'r /workdir/apache-error-documents.conf' -e 'd' -e '}' \
+RUN sed --expression '/# <<INSERT_EXTRA_REVERSE_PROXY>>/{' --expression 'r /workdir/apache.conf-extra' --expression 'd' --expression '}' \
+        --expression '/# <<INSERT_CUSTOM_ERROR_DOCUMENTS>>/{' --expression 'r /workdir/apache-error-documents.conf' --expression 'd' --expression '}' \
         <'/workdir/apache.conf' >'/workdir/apache.conf-final' && \
     mv '/workdir/apache.conf-final' '/workdir/apache.conf' && \
     mkdir -p '/output' && \

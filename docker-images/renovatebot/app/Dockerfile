@@ -131,7 +131,7 @@ RUN tag="$(cat '/workdir/curl-tag.txt')" && \
     curl --fail --silent --show-error --location --retry 5 --retry-connrefused --retry-max-time 60 \
         --output "${tmpdir}/release.html" \
         "https://github.com/stunnel/static-curl/releases/expanded_assets/${tag}" && \
-    expected_sha256="$(grep --fixed-strings "aria-label=\"Copy to clipboard digest for ${asset}\"" "${tmpdir}/release.html" | sed -nE 's/.*value="sha256:([0-9a-f]{64})".*/\1/p')" && \
+    expected_sha256="$(grep --fixed-strings "aria-label=\"Copy to clipboard digest for ${asset}\"" "${tmpdir}/release.html" | sed --quiet --regexp-extended 's~.*value="sha256:([0-9a-f]{64})".*~\1~p')" && \
     test "${#expected_sha256}" -eq 64 && \
     curl --fail --silent --show-error --location --retry 5 --retry-connrefused --retry-max-time 60 \
         --output "${tmpdir}/curl.tar.xz" \

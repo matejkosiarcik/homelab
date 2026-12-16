@@ -1,3 +1,4 @@
+brew "gnu-sed"
 brew "imagemagick"
 brew "jq"
 brew "minio-mc"

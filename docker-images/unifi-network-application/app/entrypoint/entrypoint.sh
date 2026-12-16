@@ -48,7 +48,7 @@ export JAVA_TOOL_OPTIONS
 properties_file='/config/data/system.properties'
 if [ -f "${properties_file}" ]; then
     properties_tmp="$(mktemp)"
-    sed -E '
+    sed --regexp-extended '
         /^(db|statdb)\.mongo\.uri=/ {
             s~([?&])tls\\?=(true|false)~\1tls\\=true~g
             /[?&]tls\\?=true/! {

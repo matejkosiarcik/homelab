@@ -1,6 +1,13 @@
 #!/bin/sh
 set -euf
 
+# Prefer GNU sed when it is installed with a separate executable name
+if command -v gsed >'/dev/null' 2>&1; then
+    sed() {
+        command gsed "$@"
+    }
+fi
+
 icons_dir="$(git rev-parse --show-toplevel)/icons"
 PATH="${PATH}:$(dirname "${0}")/node_modules/.bin"
 tmpdir="$(mktemp -d)"
@@ -86,7 +93,7 @@ convert_image_draft() {
     fi
 
     mkdir -p "$(dirname "${3}")"
-    command="$(printf '%s' "${1}" | sed -E "s~INPUT_FILE~'$(printf '%s' "${2}" | tr '&' ':')'~g;s~OUTPUT_FILE~'${3}'~g;s~RESOLUTION~'${default_image_size}'~g" | tr ':' '&')"
+    command="$(printf '%s' "${1}" | sed --regexp-extended "s~INPUT_FILE~'$(printf '%s' "${2}" | tr '&' ':')'~g;s~OUTPUT_FILE~'${3}'~g;s~RESOLUTION~'${default_image_size}'~g" | tr ':' '&')"
     eval "${command}"
 }
 
@@ -101,7 +108,7 @@ convert_image_draft_2() {
     fi
 
     mkdir -p "$(dirname "${4}")"
-    command="$(printf '%s' "${1}" | sed -E "s~INPUT_FILE1~'$(printf '%s' "${2}" | tr '&' ':')'~g;s~INPUT_FILE2~'$(printf '%s' "${3}" | tr '&' ':')'~g;s~OUTPUT_FILE~'${4}'~g;s~RESOLUTION~'${default_image_size}'~g" | tr ':' '&')"
+    command="$(printf '%s' "${1}" | sed --regexp-extended "s~INPUT_FILE1~'$(printf '%s' "${2}" | tr '&' ':')'~g;s~INPUT_FILE2~'$(printf '%s' "${3}" | tr '&' ':')'~g;s~OUTPUT_FILE~'${4}'~g;s~RESOLUTION~'${default_image_size}'~g" | tr ':' '&')"
     eval "${command}"
 }
 
@@ -117,7 +124,7 @@ convert_image_draft_3() {
     fi
 
     mkdir -p "$(dirname "${5}")"
-    command="$(printf '%s' "${1}" | sed -E "s~INPUT_FILE1~'$(printf '%s' "${2}" | tr '&' ':')'~g;s~INPUT_FILE2~'$(printf '%s' "${3}" | tr '&' ':')'~g;s~INPUT_FILE3~'$(printf '%s' "${4}" | tr '&' ':')'~g;s~OUTPUT_FILE~'${5}'~g;s~RESOLUTION~'${default_image_size}'~g" | tr ':' '&')"
+    command="$(printf '%s' "${1}" | sed --regexp-extended "s~INPUT_FILE1~'$(printf '%s' "${2}" | tr '&' ':')'~g;s~INPUT_FILE2~'$(printf '%s' "${3}" | tr '&' ':')'~g;s~INPUT_FILE3~'$(printf '%s' "${4}" | tr '&' ':')'~g;s~OUTPUT_FILE~'${5}'~g;s~RESOLUTION~'${default_image_size}'~g" | tr ':' '&')"
     eval "${command}"
 }
 

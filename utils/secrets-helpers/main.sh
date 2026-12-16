@@ -139,7 +139,7 @@ load_secret() {
     fi
 
     if [ "${mode}" = 'dev' ] && printf '%s' "${2}" | grep --extended-regexp '^dev=value=.+$' >'/dev/null' 2>&1; then
-        fallback_secret="$(printf '%s' "${2}" | sed -E 's~^dev=value=~~')"
+        fallback_secret="$(printf '%s' "${2}" | sed --regexp-extended 's~^dev=value=~~')"
         printf '%s\n' "${fallback_secret}"
         return
     fi
@@ -183,7 +183,7 @@ hash_password_bcrypt() {
     # returns password on stdout
 
     printf '%s' "${1}" | chronic htpasswd -c -B -i "${tmpdir}/bcrypt-password-placeholder.txt" 'placeholder'
-    sed -E 's~^placeholder:~~' <"${tmpdir}/bcrypt-password-placeholder.txt"
+    sed --regexp-extended 's~^placeholder:~~' <"${tmpdir}/bcrypt-password-placeholder.txt"
     rm -f "${tmpdir}/bcrypt-password-placeholder.txt"
 }
 
@@ -1473,7 +1473,7 @@ openspeedtest)
 
 openwebui)
     suffix=''
-    if printf '%s' "${app_full_name_key}" | grep -E '[_-]private$' >'/dev/null' 2>&1; then
+    if printf '%s' "${app_full_name_key}" | grep --extended-regexp '[_-]private$' >'/dev/null' 2>&1; then
         suffix='_private'
     fi
 

@@ -38,7 +38,7 @@ process_template() {
     fi
 
     tmpfile="$(mktemp)"
-    variables_in_config="$(sed -nE 's/.*\$\{?([A-Za-z_][A-Za-z0-9_]*).*/\1/p' <"${input_file}" | sort -u || true)"
+    variables_in_config="$(sed --quiet --regexp-extended 's~.*\$\{?([A-Za-z_][A-Za-z0-9_]*).*~\1~p' <"${input_file}" | sort -u || true)"
 
     # This is an extra step to base64 decode some variables (ending in "_ENCRYPTED")
     printf '%s\n' "${variables_in_config}" | while read -r variable; do

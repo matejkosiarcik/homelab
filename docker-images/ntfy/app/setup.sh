@@ -36,21 +36,21 @@ else
 fi
 
 # Add predefined users if they don't already exists
-if [ "$(ntfy user list 2>&1 | grep --extended-regexp '^user' | sed -E 's~^user ([a-zA-Z0-9*_-]+) .*$~\1~' | grep --extended-regexp --count '^matej$' || true)" -eq '0' ]; then
+if [ "$(ntfy user list 2>&1 | grep --extended-regexp '^user' | sed --regexp-extended 's~^user ([a-zA-Z0-9*_-]+) .*$~\1~' | grep --extended-regexp --count '^matej$' || true)" -eq '0' ]; then
     NTFY_PASSWORD="${NTFY_PASSWORD_MATEJ}" ntfy user add matej
 fi
-if [ "$(ntfy user list 2>&1 | grep --extended-regexp '^user' | sed -E 's~^user ([a-zA-Z0-9*_-]+) .*$~\1~' | grep --extended-regexp --count '^homelab-publisher$' || true)" -eq '0' ]; then
+if [ "$(ntfy user list 2>&1 | grep --extended-regexp '^user' | sed --regexp-extended 's~^user ([a-zA-Z0-9*_-]+) .*$~\1~' | grep --extended-regexp --count '^homelab-publisher$' || true)" -eq '0' ]; then
     NTFY_PASSWORD="${NTFY_PASSWORD_HOMELAB_PUBLISHER}" ntfy user add homelab-publisher
 fi
-if [ "$(ntfy user list 2>&1 | grep --extended-regexp '^user' | sed -E 's~^user ([a-zA-Z0-9*_-]+) .*$~\1~' | grep --extended-regexp --count '^homelab-viewer$' || true)" -eq '0' ]; then
+if [ "$(ntfy user list 2>&1 | grep --extended-regexp '^user' | sed --regexp-extended 's~^user ([a-zA-Z0-9*_-]+) .*$~\1~' | grep --extended-regexp --count '^homelab-viewer$' || true)" -eq '0' ]; then
     NTFY_PASSWORD="${NTFY_PASSWORD_HOMELAB_VIEWER}" ntfy user add homelab-viewer
 fi
-if [ "$(ntfy user list 2>&1 | grep --extended-regexp '^user' | sed -E 's~^user ([a-zA-Z0-9*_-]+) .*$~\1~' | grep --extended-regexp --count '^homelab-test$' || true)" -eq '0' ]; then
+if [ "$(ntfy user list 2>&1 | grep --extended-regexp '^user' | sed --regexp-extended 's~^user ([a-zA-Z0-9*_-]+) .*$~\1~' | grep --extended-regexp --count '^homelab-test$' || true)" -eq '0' ]; then
     NTFY_PASSWORD="${NTFY_PASSWORD_HOMELAB_TEST}" ntfy user add homelab-test
 fi
 
 # Remove unwanted users
-ntfy user list 2>&1 | grep --extended-regexp '^user' | sed -E 's~^user ([a-zA-Z0-9*_-]+) .*$~\1~' | grep --invert-match '\*' | grep --extended-regexp --invert-match '^(matej|homelab-publisher|homelab-viewer|homelab-test)$' | while read -r user; do
+ntfy user list 2>&1 | grep --extended-regexp '^user' | sed --regexp-extended 's~^user ([a-zA-Z0-9*_-]+) .*$~\1~' | grep --invert-match '\*' | grep --extended-regexp --invert-match '^(matej|homelab-publisher|homelab-viewer|homelab-test)$' | while read -r user; do
     ntfy user remove "${user}"
 done
 
@@ -58,7 +58,7 @@ done
 ntfy access --reset
 
 # Change roles of all users to "user"
-ntfy user list | grep --extended-regexp '^user ' | sed -E 's~^user ([a-zA-Z0-9_-]+) .+$~\1~' | grep --invert-match --extended-regexp '^user ' | while read -r user; do
+ntfy user list | grep --extended-regexp '^user ' | sed --regexp-extended 's~^user ([a-zA-Z0-9_-]+) .+$~\1~' | grep --invert-match --extended-regexp '^user ' | while read -r user; do
     ntfy user change-role "${user}" user
 done
 

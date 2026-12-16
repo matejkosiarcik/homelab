@@ -99,10 +99,11 @@ RUN apk add --no-cache tzdata && \
 FROM --platform=$BUILDPLATFORM alpine:3.25@sha256:5cae533270ab7301a6d13ec3c452b0c9e5b5072dd042cd66a03b3d870b7ee0f1 AS smokeping_config
 USER root
 WORKDIR /workdir
+RUN apk add --no-cache sed
 COPY ./docker-images/smokeping/config/config.conf /output/etc/smokeping/config
 COPY ./docker-images/smokeping/config/config.d/ /output/etc/smokeping/config.d/
 ARG HOMELAB_APP_EXTERNAL_URL="http://localhost:8080"
-RUN sed -i "s~^cgiurl =.*~cgiurl = ${HOMELAB_APP_EXTERNAL_URL}/smokeping/smokeping.cgi~" '/output/etc/smokeping/config.d/General'
+RUN sed --in-place "s~^cgiurl =.*~cgiurl = ${HOMELAB_APP_EXTERNAL_URL}/smokeping/smokeping.cgi~" '/output/etc/smokeping/config.d/General'
 
 ### App ###
 
@@ -180,7 +181,7 @@ RUN perl -0777 -i -pe 's~(\nint\nrrd_restore\(\.\.\.\).*?)(?=\nint\nrrd_flushcac
 FROM alpine:3.25@sha256:5cae533270ab7301a6d13ec3c452b0c9e5b5072dd042cd66a03b3d870b7ee0f1 AS smokeping_build
 USER root
 WORKDIR /workdir
-RUN apk add --no-cache ca-certificates cairo curl glib libpng make pango perl
+RUN apk add --no-cache sed ca-certificates cairo curl glib libpng make pango perl
 COPY --from=rrdtool_build /output/ /
 COPY --from=smokeping_gitman /output/smokeping-version.txt /workdir/
 RUN version="$(cat '/workdir/smokeping-version.txt')" && \
@@ -203,11 +204,11 @@ RUN './configure' --prefix='/usr/share/smokeping' --bindir='/usr/bin' --sysconfd
     cp './LICENSE' './COPYRIGHT' '/output/usr/share/smokeping/' && \
     rm '/output/usr/bin/smokeinfo' '/output/usr/bin/smokeping' '/output/usr/bin/tSmoke' \
         '/output/usr/share/webapps/smokeping/smokeping.fcgi.dist' && \
-    sed -i 's~$FindBin::Bin/../etc/config~/etc/smokeping/config~g' '/output/usr/bin/smokeping_cgi' && \
-    sed -Ei 's~(src|href)="(css|js)/~\1="/smokeping/\2/~g' '/output/etc/smokeping/basepage.html' && \
+    sed --in-place 's~$FindBin::Bin/../etc/config~/etc/smokeping/config~g' '/output/usr/bin/smokeping_cgi' && \
+    sed --regexp-extended --in-place 's~(src|href)="(css|js)/~\1="/smokeping/\2/~g' '/output/etc/smokeping/basepage.html' && \
     chmod 0555 '/output/usr/bin/smokeping_cgi' && \
     chmod 0444 '/output/etc/smokeping/basepage.html' '/output/etc/smokeping/smokemail' && \
-    sed -i 's~if ( $RRDs::VERSION >= 1.199908 ){~{~g' '/output/usr/share/smokeping/lib/Smokeping.pm' '/output/usr/share/smokeping/lib/Smokeping/Graphs.pm' && \
+    sed --in-place 's~if ( $RRDs::VERSION >= 1.199908 ){~{~g' '/output/usr/share/smokeping/lib/Smokeping.pm' '/output/usr/share/smokeping/lib/Smokeping/Graphs.pm' && \
     perl -MMIME::Base64 -0777 -ne 'm{href="data:image/[^;]+;base64,([^"]+)"} or die "Built-in favicon not found\n"; print decode_base64($1)' \
         '/output/etc/smokeping/basepage.html' >'/output/usr/share/webapps/smokeping/favicon.png' && \
     test -s '/output/usr/share/webapps/smokeping/favicon.png'

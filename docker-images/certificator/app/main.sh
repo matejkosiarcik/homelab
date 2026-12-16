@@ -32,13 +32,13 @@ fi
 load_certificate='0'
 certificate_file='/homelab/certs/letsencrypt/fullchain.pem'
 if [ -e "${certificate_file}" ]; then
-    if [ "$(openssl x509 -noout -subject -in "${certificate_file}" | sed -E 's~^.*CN\s*=\s*([a-zA-Z0-9*.]+).*$~\1~')" != "${subject_domain}" ]; then
+    if [ "$(openssl x509 -noout -subject -in "${certificate_file}" | sed --regexp-extended 's~^.*CN\s*=\s*([a-zA-Z0-9*.]+).*$~\1~')" != "${subject_domain}" ]; then
         log INFO 'Loading certificate (previous certificate has wrong domain)'
         load_certificate='1'
     elif ! openssl x509 -checkend "$((60 * 60 * 24 * 30))" -noout -in "${certificate_file}" >'/dev/null'; then
         log INFO 'Loading certificate (previous certificate is about to expire)'
         load_certificate='1'
-    elif [ "${HOMELAB_ENV}" = 'prod' ] && [ "$(openssl x509 -noout -issuer -in "${certificate_file}" | sed -E 's~^issuer=~~')" = "$(openssl x509 -noout -subject -in "${certificate_file}" | sed -E 's~^subject=~~')" ]; then
+    elif [ "${HOMELAB_ENV}" = 'prod' ] && [ "$(openssl x509 -noout -issuer -in "${certificate_file}" | sed --regexp-extended 's~^issuer=~~')" = "$(openssl x509 -noout -subject -in "${certificate_file}" | sed --regexp-extended 's~^subject=~~')" ]; then
         log INFO 'Loading certificate (previous certificate is self-signed)'
         load_certificate='1'
     fi
