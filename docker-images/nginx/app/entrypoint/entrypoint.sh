@@ -79,6 +79,7 @@ config_out='/tmp/nginx/nginx.conf'
 
 # Wait for the certificate and key written by Certificator
 log INFO 'Waiting for certificates before starting'
+# shellcheck disable=SC2016
 if timeout 90s sh -c '
     set -euf
     until certificate_public_key="$(openssl x509 -in "/homelab/certs/letsencrypt/fullchain.pem" -pubkey -noout 2>/dev/null)" &&
