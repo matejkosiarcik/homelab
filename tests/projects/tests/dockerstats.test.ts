@@ -23,7 +23,6 @@ test.describe(app.title, () => {
                         { username: 'prometheus' },
                         { username: 'matej' },
                         { username: 'homelab-viewer' },
-                        { username: 'homelab-test' },
                     ],
                 },
                 [
@@ -41,8 +40,6 @@ test.describe(app.title, () => {
             createTcpTests(instance.url, [80, 443]);
             createFaviconTests(instance.url);
             createDockerSockguardTests(instance.url, [
-                { username: 'prometheus' },
-                { username: 'matej' },
                 { username: 'homelab-viewer', passwordEnv: 'HOMELAB_VIEWER_PASSWORD' },
                 { username: 'homelab-test', passwordEnv: 'HOMELAB_TEST_PASSWORD' },
             ]);

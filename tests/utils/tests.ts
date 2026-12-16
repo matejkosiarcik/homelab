@@ -5,7 +5,7 @@ import sharp from 'sharp';
 import sharpIco from 'sharp-ico';
 import { expect, test } from '#/playwright/test.ts';
 import { axios } from '#/utils/axios.ts';
-import { getEnv } from '#/utils/utils.ts';
+import { getEnv, hasEnv } from '#/utils/utils.ts';
 
 type PrometheusBasicAuthUser = { username: string, passwordEnv?: string };
 type PrometheusBasicAuth = { users: [PrometheusBasicAuthUser, ...PrometheusBasicAuthUser[]], invalidUsers?: PrometheusBasicAuthUser[] };
@@ -23,7 +23,8 @@ export function createDockerSockguardTests(url: string, invalidUsers: Prometheus
         {
             type: 'basic',
             users: [
-                { username: 'prometheus', passwordEnv: 'DOCKER_SOCKGUARD_PROMETHEUS_PASSWORD' }
+                { username: 'prometheus', passwordEnv: 'DOCKER_SOCKGUARD_PROMETHEUS_PASSWORD' },
+                { username: 'matej' },
             ],
             invalidUsers: invalidUsers,
         },
@@ -47,7 +48,7 @@ export function createRunWispPrometheusTests(url: string) {
         'RunWisp',
         {
             type: 'basic',
-            users: [{ username: 'prometheus', passwordEnv: 'RUNWISP_PROMETHEUS_PASSWORD' }],
+            users: [{ username: 'prometheus', passwordEnv: 'RUNWISP_PROMETHEUS_PASSWORD' }, { username: 'matej' }],
         },
         [
             'runwisp_build_info',
@@ -269,7 +270,9 @@ export function createProxyTests(url: string, _options?: { redirect?: boolean | 
         {
             type: 'basic',
             users: [
-                { username: 'prometheus', passwordEnv: 'PROXY_PROMETHEUS_PASSWORD' }
+                { username: 'prometheus', passwordEnv: 'PROXY_PROMETHEUS_PASSWORD' },
+                ...(hasEnv(url, 'MATEJ_PASSWORD') ? [{ username: 'matej' }] : []),
+                ...(hasEnv(url, 'HOMELAB_VIEWER_PASSWORD') ? [{ username: 'homelab-viewer' }] : []),
             ],
             invalidUsers: [
                 { username: 'proxy-prometheus', passwordEnv: 'PROXY_PROMETHEUS_PASSWORD' },
@@ -366,6 +369,27 @@ export function createProxyTests(url: string, _options?: { redirect?: boolean | 
                 status: 200,
             },
         ];
+        if (hasEnv(url, 'MATEJ_PASSWORD')) {
+            proxyStatusVariants.push(
+                { title: 'matej with wrong password', auth: { username: 'matej', password: faker.string.alphanumeric(10) }, status: 401 },
+                { title: 'matej with empty password', auth: { username: 'matej', password: '' }, status: 401 },
+                { title: 'matej', auth: { username: 'matej', password: getEnv(url, 'MATEJ_PASSWORD') }, status: 200 },
+            );
+        }
+        if (hasEnv(url, 'HOMELAB_VIEWER_PASSWORD')) {
+            proxyStatusVariants.push(
+                { title: 'homelab-viewer with wrong password', auth: { username: 'homelab-viewer', password: faker.string.alphanumeric(10) }, status: 401 },
+                { title: 'homelab-viewer with empty password', auth: { username: 'homelab-viewer', password: '' }, status: 401 },
+                { title: 'homelab-viewer', auth: { username: 'homelab-viewer', password: getEnv(url, 'HOMELAB_VIEWER_PASSWORD') }, status: 200 },
+            );
+        }
+        if (hasEnv(url, 'HOMELAB_TEST_PASSWORD')) {
+            proxyStatusVariants.push({
+                title: 'homelab-test',
+                auth: { username: 'homelab-test', password: getEnv(url, 'HOMELAB_TEST_PASSWORD') },
+                status: 401,
+            });
+        }
         for (const variant of proxyStatusVariants) {
             await test.step.soft(`API: Proxy status (${variant.title})${options.title ? ` - ${options.title}` : ''}`, async () => {
                 await test.step('Request server', async () => {
@@ -382,7 +406,13 @@ export function createNginxPrometheusTests(url: string) {
     return createGenericPrometheusTests(
         `${url}/.nginx/metrics`,
         'Nginx',
-        { type: 'basic', users: [{ username: 'prometheus', passwordEnv: 'PROXY_PROMETHEUS_PASSWORD' }] },
+        {
+            type: 'basic',
+            users: [
+                { username: 'prometheus', passwordEnv: 'PROXY_PROMETHEUS_PASSWORD' },
+                ...(hasEnv(url, 'HOMELAB_VIEWER_PASSWORD') ? [{ username: 'homelab-viewer' }] : []),
+            ],
+        },
         [
             'nginx_connections_accepted',
             'nginx_connections_active',
@@ -394,7 +424,7 @@ export function createNginxPrometheusTests(url: string) {
             'nginx_http_requests_total',
             'nginx_up',
         ],
-        { validatePathCaseVariants: true, invalidMethodStatuses: [401, 405] },
+        { validatePathCaseVariants: true },
     );
 }
 
@@ -409,6 +439,13 @@ export function createNginxStatusTests(url: string) {
             { title: 'unauthorized user', auth: { username: 'prometheus', password: getEnv(url, 'PROXY_PROMETHEUS_PASSWORD') }, status: 401 },
             { title: 'successful', auth: { username: 'status', password: getEnv(url, 'PROXY_STATUS_PASSWORD') }, status: 200 },
         ];
+        if (hasEnv(url, 'HOMELAB_VIEWER_PASSWORD')) {
+            variants.push(
+                { title: 'homelab-viewer with wrong password', auth: { username: 'homelab-viewer', password: faker.string.alphanumeric(10) }, status: 401 },
+                { title: 'homelab-viewer with empty password', auth: { username: 'homelab-viewer', password: '' }, status: 401 },
+                { title: 'homelab-viewer', auth: { username: 'homelab-viewer', password: getEnv(url, 'HOMELAB_VIEWER_PASSWORD') }, status: 200 },
+            );
+        }
         for (const variant of variants) {
             await test.step.soft(`Request ${variant.title}`, async () => {
                 const response = await axios.get(statusUrl, { ...(variant.auth ? { auth: variant.auth } : {}), maxRedirects: 0 });
@@ -419,7 +456,7 @@ export function createNginxStatusTests(url: string) {
             });
         }
 
-        await test.step.soft('Status path is case-insensitive and requires the status user', async () => {
+        await test.step.soft('Status path is case-insensitive', async () => {
             const statusUrlUppercase = `${url}/.NGINX/STATUS`;
             expect((await axios.get(statusUrlUppercase)).status).toStrictEqual(401);
             const response = await axios.get(statusUrlUppercase, {
@@ -440,7 +477,7 @@ export function createRedisPrometheusTests(url: string) {
     return createGenericPrometheusTests(
         `${url}/redis/metrics`,
         'Redis',
-        { type: 'basic', users: [{ username: 'prometheus', passwordEnv: 'REDIS_PROMETHEUS_PASSWORD' }] },
+        { type: 'basic', users: [{ username: 'prometheus', passwordEnv: 'REDIS_PROMETHEUS_PASSWORD' }, { username: 'matej' }] },
         [
             'process_cpu_seconds_total',
             'process_max_fds',
@@ -503,7 +540,12 @@ export function createGenericPrometheusTests(
         const missingAuthenticationStatus = tokenAuth?.missingStatus ?? tokenUnauthorizedStatus;
         const basicUsers = users;
         const invalidUsers = basicAuth
-            ? (basicAuth.invalidUsers ?? []).map((user) => ({
+            ? [
+                ...(basicAuth.invalidUsers ?? []),
+                ...(hasEnv(url, 'HOMELAB_TEST_PASSWORD') && !(basicAuth.invalidUsers ?? []).some((user) => user.username === 'homelab-test')
+                    ? [{ username: 'homelab-test', passwordEnv: 'HOMELAB_TEST_PASSWORD' }]
+                    : []),
+            ].map((user) => ({
                 username: user.username,
                 passwordEnv: user.passwordEnv ?? `${user.username}_PASSWORD`,
             }))

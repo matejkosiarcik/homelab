@@ -26,7 +26,6 @@ test.describe(app.title, () => {
                         { username: 'prometheus' },
                         { username: 'matej' },
                         { username: 'homelab-viewer' },
-                        { username: 'homelab-test' },
                     ],
                 },
                 [

@@ -24,10 +24,13 @@ test.describe(app.title, () => {
                         { username: 'prometheus' },
                         { username: 'matej' },
                         { username: 'homelab-viewer' },
-                        { username: 'homelab-test' },
                     ],
                 },
-                ['tailscaled_advertised_routes', 'tailscaled_approved_routes', 'tailscaled_health_messages'],
+                [
+                    'tailscaled_advertised_routes',
+                    'tailscaled_approved_routes',
+                    'tailscaled_health_messages',
+                ],
             );
 
             test('API: Health', async () => {

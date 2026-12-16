@@ -26,7 +26,6 @@ test.describe(app.title, () => {
             createFaviconTests(instance.url);
             createDockerSockguardTests(instance.url, [
                 { username: 'viewer', passwordEnv: 'RUNWISP_VIEWER_PASSWORD' },
-                { username: 'prometheus', passwordEnv: 'RUNWISP_PROMETHEUS_PASSWORD' },
             ]);
             createHttpsRootRedirectTest(instance.url, '/runwisp');
             createRunWispPrometheusTests(instance.url);

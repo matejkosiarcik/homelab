@@ -60,13 +60,21 @@ export async function retry<T>(fn: () => MaybePromise<T>, _options?: { retries?:
     throw lastError;
 }
 
-export function getEnv(instanceUrl: string, name: string): string {
+function getEnvName(instanceUrl: string, name: string): string {
     const parsedUrl = URL.parse(instanceUrl);
     if (!parsedUrl) {
         throw new Error(`Invalid URL ${instanceUrl}`);
     }
     const instanceName = parsedUrl.hostname.replace(/\.matejhome\.com$/, '').replaceAll('-', '_');
-    const envName = `${instanceName}__${name.replaceAll('-', '_')}`.toUpperCase();
+    return `${instanceName}__${name.replaceAll('-', '_')}`.toUpperCase();
+}
+
+export function hasEnv(instanceUrl: string, name: string): boolean {
+    return getEnvName(instanceUrl, name) in process.env;
+}
+
+export function getEnv(instanceUrl: string, name: string): string {
+    const envName = getEnvName(instanceUrl, name);
     if (!(envName in process.env) || !process.env[envName]) {
         throw new Error(`Environment variable "${envName}" not set`);
     }
