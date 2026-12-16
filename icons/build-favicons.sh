@@ -59,7 +59,7 @@ tmpdir=''
 # shellcheck disable=SC2034
 default_image_size='64x64'
 # shellcheck disable=SC2034
-default_convert_options='magick -density 2000 -background none -bordercolor transparent INPUT_FILE -resize RESOLUTION -density 2000 OUTPUT_FILE'
+default_convert_options='magick -density 300 -background none -bordercolor transparent INPUT_FILE -resize RESOLUTION -density 300 OUTPUT_FILE'
 
 prepare_output_dir "${output_dir}"
 
@@ -88,9 +88,9 @@ convert_image_full "${input_dir}/prebuild/ollama.png" "${output_dir}/ollama.png"
 output_dir="$(git rev-parse --show-toplevel)/docker-images/crossroad/app/favicon"
 prepare_output_dir "${output_dir}"
 convert_image_full "${tmpdir}/other/crossroads.svg" "${output_dir}/favicon.png"
-convert_image_draft 'magick -background none INPUT_FILE -resize 16x16 -density 1200 OUTPUT_FILE' "${tmpdir}/other/crossroads.svg" "${tmpdir}/crossroad-favicon-16.png"
+convert_image_draft 'magick -background none INPUT_FILE -resize 16x16 -density 300 OUTPUT_FILE' "${tmpdir}/other/crossroads.svg" "${tmpdir}/crossroad-favicon-16.png"
 optimize_image "${tmpdir}/crossroad-favicon-16.png"
-convert_image_draft 'magick -background none INPUT_FILE -resize 32x32 -density 1200 OUTPUT_FILE' "${tmpdir}/other/crossroads.svg" "${tmpdir}/crossroad-favicon-32.png"
+convert_image_draft 'magick -background none INPUT_FILE -resize 32x32 -density 300 OUTPUT_FILE' "${tmpdir}/other/crossroads.svg" "${tmpdir}/crossroad-favicon-32.png"
 optimize_image "${tmpdir}/crossroad-favicon-32.png"
 convert_ico "${tmpdir}/crossroad-favicon-16.png ${tmpdir}/crossroad-favicon-32.png" "${output_dir}/favicon.ico"
 rm --force "${tmpdir}/crossroad-favicon-16.png" "${tmpdir}/crossroad-favicon-32.png"
