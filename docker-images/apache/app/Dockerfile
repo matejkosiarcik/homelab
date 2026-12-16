@@ -137,6 +137,17 @@ RUN apk add --no-cache tzdata && \
     cp -L '/usr/share/zoneinfo/Etc/UTC' '/usr/share/zoneinfo/Etc/GMT' '/output/usr/share/zoneinfo/Etc/' && \
     cp -L '/usr/share/zoneinfo/Europe/Bratislava' '/usr/share/zoneinfo/Europe/Prague' '/output/usr/share/zoneinfo/Europe/'
 
+### Certificate watcher ###
+
+FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS inotifywait_package
+USER root
+WORKDIR /workdir
+RUN apk add --no-cache inotify-tools && \
+    mkdir -p '/output/usr/bin' '/output/usr/lib' && \
+    cp -L '/usr/bin/inotifywait' '/output/usr/bin/inotifywait' && \
+    cp -L '/usr/lib/libinotifytools.so.0' '/output/usr/lib/libinotifytools.so.0' && \
+    cp -L /lib/ld-musl-*.so.1 '/output/usr/lib/'
+
 ### App config ###
 
 FROM yq AS apache_htaccess_config_1
@@ -299,6 +310,7 @@ COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/shar
 COPY --from=package_tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr/share/zoneinfo/
 COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/bin/
 COPY --from=healthcheck_build --chown=0:0 --chmod=0111 /output/healthcheck /output/usr/bin/
+COPY --from=inotifywait_package --chown=0:0 /output/ /output/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/home/homelab/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
