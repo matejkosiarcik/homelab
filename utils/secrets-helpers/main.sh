@@ -1932,22 +1932,20 @@ smokeping)
 smtp4dev)
     # Preload #
     matej_password="$(load_secret ".${app_full_name_key}.app.matej_user" dev=default)"
-    write_http_auth_user matej "${matej_password}" prometheus
     homelab_viewer_password="$(load_secret ".${app_full_name_key}.app.homelab_viewer_user" dev=default)"
-    write_http_auth_user homelab-viewer "${homelab_viewer_password}" prometheus
     homelab_test_password="$(load_secret ".${app_full_name_key}.app.homelab_test_user" dev=default)"
 
-    # App #
-    printf 'ServerOptions__Users__0__Password="%s"\n' "${matej_password}" >>"${initial_output}/app.env"
+    # Apache #
+    write_http_auth_user matej "${matej_password}" users-viewers
+    write_http_auth_user matej "${matej_password}" users-admins
     printf 'matej,%s\n' "${matej_password}" >>"${initial_output}/.secrets.csv"
 
-    printf 'ServerOptions__Users__1__Password="%s"\n' "${homelab_viewer_password}" >>"${initial_output}/app.env"
+    write_http_auth_user homelab-viewer "${homelab_viewer_password}" users-viewers
     printf 'homelab-viewer,%s\n' "${homelab_viewer_password}" >>"${initial_output}/.secrets.csv"
 
-    printf 'ServerOptions__Users__2__Password="%s"\n' "${homelab_test_password}" >>"${initial_output}/app.env"
+    write_http_auth_user homelab-test "${homelab_test_password}" users-viewers
     printf 'homelab-test,%s\n' "${homelab_test_password}" >>"${initial_output}/.secrets.csv"
 
-    # Apache #
     write_default_proxy_users "${app_full_name_key}"
 
     # Certificator #
@@ -1955,7 +1953,7 @@ smtp4dev)
     write_healthcheck_url "${app_full_name_machine}" certificator
 
     # Favicons #
-    printf 'FAVICON_PASSWORD="%s"\n' "${homelab_viewer_password}" >>"${initial_output}/favicons.env"
+    touch "${initial_output}/favicons.env"
     ;;
 
 speedtesttracker)

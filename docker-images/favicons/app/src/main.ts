@@ -239,8 +239,7 @@ async function requestImage(imageUrl: string): Promise<Buffer> {
     const headers: Record<string, string> = {};
     const basicAuthUsername = (() => {
         switch (appType) {
-            case 'prometheus':
-            case 'smtp4dev': {
+            case 'prometheus': {
                 return 'homelab-viewer';
             }
             case 'vnc': {
@@ -254,7 +253,6 @@ async function requestImage(imageUrl: string): Promise<Buffer> {
     const basicAuthPassword = (() => {
         switch (appType) {
             case 'prometheus':
-            case 'smtp4dev':
             case 'vnc': {
                 const password = process.env['FAVICON_PASSWORD'];
                 if (!password) {
@@ -269,7 +267,6 @@ async function requestImage(imageUrl: string): Promise<Buffer> {
     })();
     switch (appType) {
         case 'prometheus':
-        case 'smtp4dev':
         case 'vnc': {
             headers['Authorization'] = `Basic ${Buffer.from(`${basicAuthUsername}:${basicAuthPassword}`).toString('base64')}`;
             break;

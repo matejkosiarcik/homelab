@@ -50,6 +50,61 @@ test.describe(app.title, () => {
                 { username: 'homelab-viewer' },
                 { username: 'homelab-test' },
             ];
+
+            test('API: Proxy protects application endpoints', async () => {
+                for (const path of ['/api/messages?page=1&pageSize=10', '/metrics']) {
+                    await test.step(`Request ${path} without credentials`, async () => {
+                        const response = await axios.get(`${instance.url}${path}`);
+                        expect(response.status, 'Response status should be unsuccessful').toStrictEqual(401);
+                    });
+
+                    await test.step(`Request ${path} with an incorrect password`, async () => {
+                        const response = await axios.get(`${instance.url}${path}`, {
+                            auth: { username: 'homelab-viewer', password: faker.string.alphanumeric(20) },
+                        });
+                        expect(response.status, 'Response status should be unsuccessful').toStrictEqual(401);
+                    });
+                }
+            });
+
+            test('API: Proxy restricts non-readonly requests to administrators', async () => {
+                const url = `${instance.url}/api/homelab-auth-test`;
+
+                for (const user of ['homelab-viewer', 'homelab-test']) {
+                    await test.step(`Request application with ${user} credentials`, async () => {
+                        const response = await axios.post(url, '', {
+                            auth: { username: user, password: getEnv(instance.url, `${user}_PASSWORD`) },
+                        });
+                        expect(response.status, 'Response status should be unsuccessful').toStrictEqual(401);
+                    });
+                }
+
+                await test.step('Request application with administrator credentials', async () => {
+                    const response = await axios.post(url, '', {
+                        auth: { username: 'matej', password: getEnv(instance.url, 'MATEJ_PASSWORD') },
+                    });
+                    expect(response.status, 'Response status should not be unauthorized').not.toStrictEqual(401);
+                    expect(response.status, 'Response status should not be a server error').toBeLessThan(500);
+                });
+            });
+
+            test('API: Proxy protects notification negotiation', async () => {
+                const url = `${instance.url}/hubs/notifications/negotiate?negotiateVersion=1`;
+
+                await test.step('Request negotiation without credentials', async () => {
+                    const response = await axios.post(url);
+                    expect(response.status, 'Response status should be unsuccessful').toStrictEqual(401);
+                });
+
+                await test.step('Request negotiation with viewer credentials', async () => {
+                    const response = await axios.post(url, '', {
+                        auth: { username: 'homelab-viewer', password: getEnv(instance.url, 'HOMELAB_VIEWER_PASSWORD') },
+                    });
+                    expect(response.status, 'Response status should be successful').toStrictEqual(200);
+                    expect(response.data.connectionToken, 'Response should include a connection token').toBeTruthy();
+                });
+            });
+
             for (const user of validUsers) {
                 createApiRootTest(instance.url, {
                     title: `Authenticated - User ${user.username}`,

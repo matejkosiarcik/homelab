@@ -13,8 +13,6 @@ services:
     dns: # Use blackhole DNS
       - 10.1.12.7
       - 10.1.10.7
-    env_file:
-      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/app.env
     environment:
       HOSTNAME: ${DOCKER_COMPOSE_NETWORK_DOMAIN}
       ServerOptions__HostName: ${DOCKER_COMPOSE_NETWORK_DOMAIN}
@@ -36,6 +34,9 @@ services:
       file: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-compose/.shared/compose.yml
       service: apache
     # Override:
+    volumes:
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/users-admins.htpasswd:/homelab/users/users-admins.htpasswd:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/users-viewers.htpasswd:/homelab/users/users-viewers.htpasswd:ro
 
   apache-prometheus-exporter:
     extends:
