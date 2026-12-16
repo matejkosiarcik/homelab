@@ -20,8 +20,8 @@ COPY ./docker-images/.shared/build-utils/create-user.sh /workdir/
 ARG GID=1000 \
     UID=1000
 RUN sh '/workdir/create-user.sh' && \
-    grep -E '^homelab:' <'/etc/group' | sed 's~^homelab~nginx~' | sponge --append '/etc/group' && \
-    grep -E '^homelab:' <'/etc/passwd' | sed 's~^homelab~nginx~' | sponge --append '/etc/passwd' && \
+    grep --extended-regexp '^homelab:' <'/etc/group' | sed 's~^homelab~nginx~' | sponge --append '/etc/group' && \
+    grep --extended-regexp '^homelab:' <'/etc/passwd' | sed 's~^homelab~nginx~' | sponge --append '/etc/passwd' && \
     pwconv && \
     passwd --lock homelab && \
     passwd --lock nginx
@@ -44,7 +44,7 @@ RUN mkdir -p '/output' && \
 FROM golang:1.27.5-alpine@sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1 AS entrypoint_build
 USER root
 WORKDIR /workdir/placeholder.d/placeholder.d/entrypoint
-RUN apk add --no-cache binutils file
+RUN apk add --no-cache grep binutils file
 COPY ./docker-images/.shared/entrypoint-go-utils/ /workdir/.shared/entrypoint-go-utils/
 COPY ./docker-images/openspeedtest/app/entrypoint/main.go ./docker-images/openspeedtest/app/entrypoint/go.mod ./docker-images/openspeedtest/app/entrypoint/go.sum /workdir/placeholder.d/placeholder.d/entrypoint/
 RUN --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
@@ -58,7 +58,7 @@ RUN sh '/workdir/validate-executable.sh' '/output/entrypoint'
 FROM golang:1.27.5-alpine@sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1 AS healthcheck_build
 USER root
 WORKDIR /workdir
-RUN apk add --no-cache binutils file
+RUN apk add --no-cache grep binutils file
 COPY ./docker-images/.shared/healthcheck/main.go ./docker-images/.shared/healthcheck/go.mod ./docker-images/.shared/healthcheck/go.sum /workdir/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \

@@ -20,8 +20,8 @@ COPY ./docker-images/.shared/build-utils/create-user.sh /workdir/
 ARG GID=1000 \
     UID=1000
 RUN sh '/workdir/create-user.sh' && \
-    grep -E '^homelab:' <'/etc/group' | sed 's~^homelab~www-data~' | sponge --append '/etc/group' && \
-    grep -E '^homelab:' <'/etc/passwd' | sed 's~^homelab~www-data~' | sponge --append '/etc/passwd' && \
+    grep --extended-regexp '^homelab:' <'/etc/group' | sed 's~^homelab~www-data~' | sponge --append '/etc/group' && \
+    grep --extended-regexp '^homelab:' <'/etc/passwd' | sed 's~^homelab~www-data~' | sponge --append '/etc/passwd' && \
     pwconv && \
     passwd --lock homelab && \
     passwd --lock www-data
@@ -102,7 +102,7 @@ ENV PATH="/output/python-vendor/bin:${PATH}" \
 FROM golang:1.27.5-alpine@sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1 AS entrypoint_build
 USER root
 WORKDIR /workdir/placeholder.d/placeholder.d/entrypoint
-RUN apk add --no-cache binutils file
+RUN apk add --no-cache grep binutils file
 COPY ./docker-images/.shared/entrypoint-go-utils/ /workdir/.shared/entrypoint-go-utils/
 COPY ./docker-images/apache/app/entrypoint/main.go ./docker-images/apache/app/entrypoint/go.mod ./docker-images/apache/app/entrypoint/go.sum /workdir/placeholder.d/placeholder.d/entrypoint/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
@@ -117,7 +117,7 @@ RUN sh '/workdir/validate-executable.sh' '/output/entrypoint'
 FROM golang:1.27.5-alpine@sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1 AS healthcheck_build
 USER root
 WORKDIR /workdir
-RUN apk add --no-cache binutils file
+RUN apk add --no-cache grep binutils file
 COPY ./docker-images/.shared/healthcheck/main.go ./docker-images/.shared/healthcheck/go.mod ./docker-images/.shared/healthcheck/go.sum /workdir/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \

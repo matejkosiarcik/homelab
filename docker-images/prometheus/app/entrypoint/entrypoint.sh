@@ -44,7 +44,7 @@ process_template() {
     printf '%s\n' "${variables_in_config}" | while read -r variable; do
         value="$(printenv "${variable}" || true)"
 
-        if printf '%s' "${variable}" | grep -E '_ENCRYPTED$' >'/dev/null' 2>&1; then
+        if printf '%s' "${variable}" | grep --extended-regexp '_ENCRYPTED$' >'/dev/null' 2>&1; then
             value="$(printf '%s' "${value}" | base64 -d 2>'/dev/null')" || {
                 log ERROR "$(printf 'Failed to base64 decode variable %s' "${variable}")"
                 exit 1

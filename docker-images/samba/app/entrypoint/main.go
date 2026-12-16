@@ -89,11 +89,11 @@ func run() error {
 		return fmt.Errorf("Directory \"/var/lib/samba\" not found")
 	}
 
-	// if ! grep -Eq "^${SAMBA_GROUP}:" '/etc/group'; then
+	// if ! grep --extended-regexp --quiet "^${SAMBA_GROUP}:" '/etc/group'; then
 	//     log ERROR "$(printf 'Group %s not available' "${SAMBA_GROUP}")"
 	//     exit 1
 	// fi
-	// if ! grep -Eq "^${SAMBA_USERNAME}:" '/etc/passwd'; then
+	// if ! grep --extended-regexp --quiet "^${SAMBA_USERNAME}:" '/etc/passwd'; then
 	//     log ERROR "$(printf 'User %s not available' "${SAMBA_USERNAME}")"
 	//     exit 1
 	// fi

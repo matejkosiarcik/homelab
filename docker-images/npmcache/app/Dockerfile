@@ -55,7 +55,7 @@ RUN mkdir -p '/output' && \
 FROM golang:1.27.5-alpine@sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1 AS entrypoint_build
 USER root
 WORKDIR /workdir/placeholder.d/placeholder.d/entrypoint
-RUN apk add --no-cache binutils file
+RUN apk add --no-cache grep binutils file
 COPY ./docker-images/.shared/entrypoint-go-utils/ /workdir/.shared/entrypoint-go-utils/
 COPY ./docker-images/npmcache/app/entrypoint/main.go ./docker-images/npmcache/app/entrypoint/go.mod ./docker-images/npmcache/app/entrypoint/go.sum /workdir/placeholder.d/placeholder.d/entrypoint/
 RUN --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
@@ -96,7 +96,7 @@ RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_g
     if [ "$(git -C '/workdir/gitman-repositories/npm-cache-proxy' rev-parse --is-shallow-repository)" = 'true' ]; then \
         retry --times=3 -- git -C '/workdir/gitman-repositories/npm-cache-proxy' fetch --unshallow origin; \
     fi && \
-    tag="$(git -C '/workdir/gitman-repositories/npm-cache-proxy' tag --merged HEAD --list | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)" && \
+    tag="$(git -C '/workdir/gitman-repositories/npm-cache-proxy' tag --merged HEAD --list | grep --extended-regexp '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)" && \
     version="${tag}" && \
     test -n "${version}" && \
     mkdir -p '/output' && \
@@ -106,7 +106,7 @@ RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_g
 FROM golang:1.27.5-alpine@sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1 AS ncp_build
 USER root
 WORKDIR /workdir
-RUN apk add --no-cache binutils file git
+RUN apk add --no-cache grep binutils file git
 COPY ./docker-images/npmcache/app/redis-tls.patch /workdir/
 COPY --from=ncp_gitman /output/npm-cache-proxy-version.txt /workdir/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
@@ -128,7 +128,7 @@ RUN sh '/workdir/validate-executable.sh' '/output/ncp'
 FROM golang:1.27.5-alpine@sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1 AS healthcheck_build
 USER root
 WORKDIR /workdir
-RUN apk add --no-cache binutils file
+RUN apk add --no-cache grep binutils file
 COPY ./docker-images/.shared/healthcheck/main.go ./docker-images/.shared/healthcheck/go.mod ./docker-images/.shared/healthcheck/go.sum /workdir/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \

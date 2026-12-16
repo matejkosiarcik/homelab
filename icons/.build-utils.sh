@@ -34,7 +34,7 @@ should_generate_icon() {
 
     pattern="$(printf '%s' "${only_pattern}" | tr '-' '|')"
     for filepath in "${@}"; do
-        if printf '%s\n' "${filepath}" | grep -qE ".*(?:${pattern}).*" >'/dev/null'; then
+        if printf '%s\n' "${filepath}" | grep --quiet --extended-regexp ".*(?:${pattern}).*" >'/dev/null'; then
             return 0 # An input or output file matches -> return positive code
         fi
     done
@@ -57,7 +57,7 @@ optimize_image() {
     tmpdir2="$(mktemp -d)"
     tmpfile2="${tmpdir2}/$(basename "${1}")"
 
-    if printf '%s' "$(basename "${1}")" | grep -E '\.png$' >'/dev/null' 2>&1; then
+    if printf '%s' "$(basename "${1}")" | grep --extended-regexp '\.png$' >'/dev/null' 2>&1; then
         cp "${1}" "${tmpfile2}"
         oxipng --opt max --strip safe --force "${tmpfile2}"
         if [ "$(wc -c <"${tmpdir2}/$(basename "${1}")")" -lt "$(wc -c <"${1}")" ]; then

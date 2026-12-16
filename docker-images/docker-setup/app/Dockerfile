@@ -29,7 +29,7 @@ RUN mkdir -p '/output/bin' && \
 FROM alpine:3.25@sha256:5cae533270ab7301a6d13ec3c452b0c9e5b5072dd042cd66a03b3d870b7ee0f1 AS busybox
 USER root
 WORKDIR /workdir
-RUN apk add --no-cache --no-progress file binutils
+RUN apk add --no-cache --no-progress grep file binutils
 COPY --from=busybox_source /output/bin/busybox /output/bin/busybox
 COPY ./docker-images/.shared/build-utils/validate-executable.sh /workdir/
 RUN find '/output/bin' -type f \( -exec sh '/workdir/validate-executable.sh' {} \; -o -exec false {} + \)
@@ -54,7 +54,7 @@ WORKDIR /workdir
 FROM alpine:3.25@sha256:5cae533270ab7301a6d13ec3c452b0c9e5b5072dd042cd66a03b3d870b7ee0f1 AS docker_cli
 USER root
 WORKDIR /workdir
-RUN apk add --no-cache binutils file
+RUN apk add --no-cache grep binutils file
 COPY --from=docker_cli_source /usr/local/bin/docker /output/docker
 RUN strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/output/docker' && \
     chmod 0111 '/output/docker'
@@ -64,7 +64,7 @@ RUN sh './validate-executable.sh' '/output/docker'
 FROM golang:1.27.5-alpine@sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1 AS entrypoint_build
 USER root
 WORKDIR /workdir/placeholder.d/placeholder.d/entrypoint
-RUN apk add --no-cache binutils file
+RUN apk add --no-cache grep binutils file
 COPY ./docker-images/.shared/entrypoint-go-utils/ /workdir/.shared/entrypoint-go-utils/
 COPY ./docker-images/docker-setup/app/entrypoint/main.go ./docker-images/docker-setup/app/entrypoint/go.mod ./docker-images/docker-setup/app/entrypoint/go.sum /workdir/placeholder.d/placeholder.d/entrypoint/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
@@ -80,7 +80,7 @@ RUN sh '/workdir/validate-executable.sh' '/output/entrypoint'
 FROM golang:1.27.5-alpine@sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1 AS healthcheck_build
 USER root
 WORKDIR /workdir
-RUN apk add --no-cache binutils file
+RUN apk add --no-cache grep binutils file
 COPY ./docker-images/.shared/healthcheck/main.go ./docker-images/.shared/healthcheck/go.mod ./docker-images/.shared/healthcheck/go.sum /workdir/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \

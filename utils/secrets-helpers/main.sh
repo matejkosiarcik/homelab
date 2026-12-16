@@ -138,7 +138,7 @@ load_secret() {
         return
     fi
 
-    if [ "${mode}" = 'dev' ] && printf '%s' "${2}" | grep -E '^dev=value=.+$' >'/dev/null' 2>&1; then
+    if [ "${mode}" = 'dev' ] && printf '%s' "${2}" | grep --extended-regexp '^dev=value=.+$' >'/dev/null' 2>&1; then
         fallback_secret="$(printf '%s' "${2}" | sed -E 's~^dev=value=~~')"
         printf '%s\n' "${fallback_secret}"
         return

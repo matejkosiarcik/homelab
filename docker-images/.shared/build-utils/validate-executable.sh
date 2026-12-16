@@ -44,23 +44,23 @@ if ! executable_info="$(file "${1}" 2>&1)"; then
 fi
 
 # Executables should be stripped of debug symbols
-if ! printf '%s\n' "${executable_info}" | grep -i 'stripped' >'/dev/null'; then
+if ! printf '%s\n' "${executable_info}" | grep --ignore-case 'stripped' >'/dev/null'; then
     log ERROR "$(printf 'Executable is not stripped: %s' "${executable_info}")"
     exit 1
 fi
-if printf '%s\n' "${executable_info}" | grep -i 'not stripped\|with debuginfo' >'/dev/null'; then
+if printf '%s\n' "${executable_info}" | grep --ignore-case 'not stripped\|with debuginfo' >'/dev/null'; then
     log ERROR "$(printf 'Executable contains debug symbols: %s' "${executable_info}")"
     exit 1
 fi
 
 # Executables should be built without BuildID - relevant for Rust and Go programs
-if printf '%s\n' "${executable_info}" | grep -i 'buildid\|build-id' >'/dev/null'; then
+if printf '%s\n' "${executable_info}" | grep --ignore-case 'buildid\|build-id' >'/dev/null'; then
     log ERROR "$(printf 'Executable contains a BuildID: %s' "${executable_info}")"
     exit 1
 fi
 
 # Executables must be statically linked ELF binaries
-if ! printf '%s\n' "${executable_info}" | grep -q 'ELF'; then
+if ! printf '%s\n' "${executable_info}" | grep --quiet 'ELF'; then
     log ERROR "Executable is not an ELF binary: ${executable_info}"
     exit 1
 fi
@@ -68,11 +68,11 @@ if ! elf_header="$(readelf -h "${1}" 2>&1)"; then
     log ERROR "Could not inspect ELF header: ${elf_header}"
     exit 1
 fi
-if ! printf '%s\n' "${elf_header}" | grep -Eq 'Type:[[:space:]]+(EXEC|DYN)([[:space:]]|$)' || ! printf '%s\n' "${executable_info}" | grep -qi 'executable'; then
+if ! printf '%s\n' "${elf_header}" | grep --extended-regexp --quiet 'Type:[[:space:]]+(EXEC|DYN)([[:space:]]|$)' || ! printf '%s\n' "${executable_info}" | grep --quiet --ignore-case 'executable'; then
     log ERROR "Executable is not an ELF executable: ${1}"
     exit 1
 fi
-if [ "${2:-}" = '--pie' ] && ! printf '%s\n' "${elf_header}" | grep -Eq 'Type:[[:space:]]+DYN([[:space:]]|$)'; then
+if [ "${2:-}" = '--pie' ] && ! printf '%s\n' "${elf_header}" | grep --extended-regexp --quiet 'Type:[[:space:]]+DYN([[:space:]]|$)'; then
     log ERROR "Executable is not position independent: ${1}"
     exit 1
 fi
@@ -80,11 +80,11 @@ if ! section_headers="$(readelf -SW "${1}" 2>&1)"; then
     log ERROR "Could not inspect ELF sections: ${section_headers}"
     exit 1
 fi
-if unwanted_sections="$(printf '%s\n' "${section_headers}" | grep -E '[[:space:]]\.(note\.go\.buildid|note\.gnu\.build-id|debug([_.][[:alnum:]_.]+)?|zdebug_[[:alnum:]_.]+|gnu_debug(link|altlink)|comment)([[:space:]]|$)')"; then
+if unwanted_sections="$(printf '%s\n' "${section_headers}" | grep --extended-regexp '[[:space:]]\.(note\.go\.buildid|note\.gnu\.build-id|debug([_.][[:alnum:]_.]+)?|zdebug_[[:alnum:]_.]+|gnu_debug(link|altlink)|comment)([[:space:]]|$)')"; then
     log ERROR "$(printf 'Executable contains unwanted ELF sections: %s' "${unwanted_sections}")"
     exit 1
 fi
-if symbol_sections="$(printf '%s\n' "${section_headers}" | grep -E '[[:space:]]\.(symtab|symtab_shndx|strtab)([[:space:]]|$)')"; then
+if symbol_sections="$(printf '%s\n' "${section_headers}" | grep --extended-regexp '[[:space:]]\.(symtab|symtab_shndx|strtab)([[:space:]]|$)')"; then
     log ERROR "$(printf 'Executable contains symbol table sections: %s' "${symbol_sections}")"
     exit 1
 fi
@@ -96,11 +96,11 @@ if ! dynamic_section="$(readelf -d "${1}" 2>&1)"; then
     log ERROR "Could not inspect dynamic section: ${dynamic_section}"
     exit 1
 fi
-if printf '%s\n' "${program_headers}" | grep -q 'INTERP'; then
+if printf '%s\n' "${program_headers}" | grep --quiet 'INTERP'; then
     log ERROR "Executable requires an ELF interpreter: ${1}"
     exit 1
 fi
-if printf '%s\n' "${dynamic_section}" | grep -Eq '\((NEEDED|RPATH|RUNPATH|TEXTREL)\)'; then
+if printf '%s\n' "${dynamic_section}" | grep --extended-regexp --quiet '\((NEEDED|RPATH|RUNPATH|TEXTREL)\)'; then
     log ERROR "Executable requires shared libraries or has dynamic-linker metadata: ${1}"
     exit 1
 fi

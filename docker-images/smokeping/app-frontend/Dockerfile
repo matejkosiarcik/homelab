@@ -29,7 +29,7 @@ RUN mkdir -p '/output/bin' && \
 FROM alpine:3.25@sha256:5cae533270ab7301a6d13ec3c452b0c9e5b5072dd042cd66a03b3d870b7ee0f1 AS busybox
 USER root
 WORKDIR /workdir
-RUN apk add --no-cache file binutils
+RUN apk add --no-cache grep file binutils
 COPY --from=busybox_source /output/bin/busybox /output/bin/busybox
 COPY ./docker-images/.shared/build-utils/validate-executable.sh /workdir/
 RUN strip --strip-all --remove-section='.comment' --remove-section='.note.gnu.build-id' '/output/bin/busybox' && \
@@ -51,7 +51,7 @@ RUN mkdir -p '/output' && \
 FROM golang:1.27.5-alpine@sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1 AS entrypoint_build
 USER root
 WORKDIR /workdir/placeholder.d/placeholder.d/entrypoint
-RUN apk add --no-cache binutils file
+RUN apk add --no-cache grep binutils file
 COPY ./docker-images/.shared/entrypoint-go-utils/ /workdir/.shared/entrypoint-go-utils/
 COPY ./docker-images/smokeping/app-frontend/entrypoint/main.go ./docker-images/smokeping/app-frontend/entrypoint/go.mod /workdir/placeholder.d/placeholder.d/entrypoint/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
@@ -66,7 +66,7 @@ RUN sh '/workdir/validate-executable.sh' '/output/entrypoint'
 FROM golang:1.27.5-alpine@sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1 AS healthcheck_build
 USER root
 WORKDIR /workdir
-RUN apk add --no-cache binutils file
+RUN apk add --no-cache grep binutils file
 COPY ./docker-images/.shared/healthcheck/main.go ./docker-images/.shared/healthcheck/go.mod ./docker-images/.shared/healthcheck/go.sum /workdir/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
@@ -138,7 +138,7 @@ RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_g
         if [ "$(git -C "${repository}" rev-parse --is-shallow-repository)" = 'true' ]; then \
             retry --times=3 -- git -C "${repository}" fetch --unshallow --tags origin; \
         fi && \
-        tag="$(git -C "${repository}" tag --merged HEAD --list | grep -E '^v?[0-9]+\.[0-9]+(\.[0-9]+)?$' | sed 's~^v~~' | sort -V | tail -n 1)" && \
+        tag="$(git -C "${repository}" tag --merged HEAD --list | grep --extended-regexp '^v?[0-9]+\.[0-9]+(\.[0-9]+)?$' | sed 's~^v~~' | sort -V | tail -n 1)" && \
         test -n "${tag}" && \
         printf '%s\n' "${tag}" >"/output/${project}-version.txt" || exit 1; \
     done
@@ -146,7 +146,7 @@ RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_g
 FROM alpine:3.25@sha256:5cae533270ab7301a6d13ec3c452b0c9e5b5072dd042cd66a03b3d870b7ee0f1 AS rrdtool_build
 USER root
 WORKDIR /workdir
-RUN apk add --no-cache build-base ca-certificates cairo-dev curl glib-dev libpng-dev pango-dev perl-dev pkgconf
+RUN apk add --no-cache grep build-base ca-certificates cairo-dev curl glib-dev libpng-dev pango-dev perl-dev pkgconf
 COPY --from=smokeping_gitman /output/rrdtool-version.txt /workdir/
 RUN version="$(cat '/workdir/rrdtool-version.txt')" && \
     curl --fail --silent --show-error --location --retry 5 --retry-connrefused --retry-max-time 60 \
@@ -172,7 +172,7 @@ RUN perl -0777 -i -pe 's~(\nint\nrrd_restore\(\.\.\.\).*?)(?=\nint\nrrd_flushcac
     rm -r '/output/usr/share/man' && \
     strip --strip-unneeded --remove-section='.comment' '/output/usr/lib/perl5/vendor_perl/auto/RRDs/RRDs.so' && \
     readelf -d '/output/usr/lib/perl5/vendor_perl/auto/RRDs/RRDs.so' >'/workdir/rrds-dynamic.txt' && \
-    if grep -E '\(NEEDED\).*(librrd|libxml)' '/workdir/rrds-dynamic.txt'; then \
+    if grep --extended-regexp '\(NEEDED\).*(librrd|libxml)' '/workdir/rrds-dynamic.txt'; then \
         printf '%s\n' 'Unexpected shared library dependency in frontend RRDs' >&2; exit 1; \
     fi && \
     perl -I'/output/usr/lib/perl5/vendor_perl' -I'/output/usr/share/perl5/vendor_perl' -MRRDs -e 'print "$RRDs::VERSION\n"'
