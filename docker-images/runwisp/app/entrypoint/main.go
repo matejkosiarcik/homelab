@@ -1,7 +1,6 @@
 package main
 
 import (
-	"context"
 	"fmt"
 	"os"
 	"time"
@@ -29,10 +28,8 @@ func run() error {
 	//     exit 1
 	// fi
 	logging.Info("Waiting for Docker API through SockGuard")
-	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
-	defer cancel()
 	endpoint := `{url: "https://docker-sockguard:2375/_ping", body: "OK", tlsServerCACert: "/homelab/tls-certs/client/docker-sockguard/ca.pem", tlsClientCert: "/homelab/tls-certs/client/docker-sockguard/cert.pem", tlsClientKey: "/homelab/tls-certs/client/docker-sockguard/key.pem"}`
-	if err := healthcheck.Until(ctx, time.Second, true, endpoint); err != nil {
+	if err := healthcheck.Until(90*time.Second, endpoint); err != nil {
 		return fmt.Errorf("Docker API did not become available through SockGuard")
 	}
 

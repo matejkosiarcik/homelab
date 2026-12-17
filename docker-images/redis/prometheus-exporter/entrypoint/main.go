@@ -1,7 +1,6 @@
 package main
 
 import (
-	"context"
 	"fmt"
 	"os"
 	"time"
@@ -22,10 +21,8 @@ func run() error {
 	//     exit 1
 	// fi
 	logging.Info("Waiting for Redis")
-	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
-	defer cancel()
 	endpoint := `{url: "${REDIS_ADDR}", username: "${REDIS_USER}", password: "${REDIS_PASSWORD}", timeout: "5s", tlsServerCACert: "/homelab/certs/redis-server/ca.crt", tlsClientCert: "/homelab/certs/redis-client/prometheus-exporter/client.crt", tlsClientKey: "/homelab/certs/redis-client/prometheus-exporter/client.key"}`
-	if err := healthcheck.Until(ctx, time.Second, true, endpoint); err != nil {
+	if err := healthcheck.Until(90*time.Second, endpoint); err != nil {
 		return fmt.Errorf("Redis did not become available: %w", err)
 	}
 

@@ -18,9 +18,14 @@ log() {
 }
 
 log INFO 'Waiting for Tailscale'
-until healthcheck --endpoint "{url: 'http://app-tailnet:9002/healthz', timeout: '5s'}" >"/dev/null" 2>&1; do
-    sleep 1
-done
+if ! timeout 90s sh -c '
+    until healthcheck --endpoint "${1}" >"/dev/null" 2>&1; do
+        sleep 1
+    done
+' sh "{url: 'http://app-tailnet:9002/healthz', timeout: '5s'}"; then
+    log ERROR 'Tailscale did not become available within 90 seconds'
+    exit 1
+fi
 log INFO 'Tailscale is available'
 
 log INFO 'Waiting for Tailscale socket'

@@ -40,10 +40,10 @@ in a separate step before compilation. Use the same `homelab_go_gomodcache` moun
   response body. Configure authentication, timeouts, redirects, and TLS on the request or client as needed.
 - `endpoint.TCPAddress(url, secureScheme, defaultPort, securePort)` extracts the host and port for a TCP readiness
   probe without including URL credentials, using the supplied default ports when the URL omits one.
-- `healthcheck.Check(ctx, quiet, endpoints...)` runs the existing healthcheck executable for endpoints requiring its
-  database, TLS, or other specialized checks. The executable must be present in the final image.
-- `healthcheck.Until(ctx, interval, quiet, endpoints...)` retries the same checks until they succeed or the context
-  ends.
+- `healthcheck.Check(ctx, endpoints...)` runs the existing healthcheck executable for endpoints requiring its
+  database, TLS, or other specialized checks. Output is suppressed, and the executable must be present in the final image.
+- `healthcheck.Until(timeout, endpoints...)` checks immediately and retries every second until success or the
+  timeout. It stops an active check and returns an error on timeout.
 - `process.Run(command, args...)` runs a child with inherited stdin, stdout, and stderr. For a command with custom
   settings such as its working directory or environment, use `process.RunCommand(command)` with an `*exec.Cmd`.
 - `process.Start(command, args...)` starts a child with inherited stdout and stderr and returns its completion channel.

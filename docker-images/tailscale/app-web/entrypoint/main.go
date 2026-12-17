@@ -18,11 +18,16 @@ func run() error {
 	// log INFO 'Waiting for Tailscale'
 	logging.Info("Waiting for Tailscale")
 
-	// until healthcheck --endpoint "{url: 'http://app-tailnet:9002/healthz', timeout: '5s'}" >"/dev/null" 2>&1; do
-	//     sleep 1
-	// done
-	if err := healthcheck.Until(context.Background(), time.Second, true, "{url: 'http://app-tailnet:9002/healthz', timeout: '5s'}"); err != nil {
-		return err
+	// if ! timeout 90s sh -c '
+	//     until healthcheck --endpoint "${1}" >"/dev/null" 2>&1; do
+	//         sleep 1
+	//     done
+	// ' sh "{url: 'http://app-tailnet:9002/healthz', timeout: '5s'}"; then
+	//     log ERROR 'Tailscale did not become available within 90 seconds'
+	//     exit 1
+	// fi
+	if err := healthcheck.Until(90*time.Second, "{url: 'http://app-tailnet:9002/healthz', timeout: '5s'}"); err != nil {
+		return errors.New("Tailscale did not become available within 90 seconds")
 	}
 
 	// log INFO 'Tailscale is available'

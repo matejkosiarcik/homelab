@@ -1,7 +1,6 @@
 package main
 
 import (
-	"context"
 	"fmt"
 	"os"
 	"strconv"
@@ -23,7 +22,7 @@ func run() int {
 	// log INFO 'Checking VNC backend availability'
 	// if timeout 30s sh -c '
 	//     set -euf
-	//     until healthcheck --endpoint "{\"url\":\"tcp://${VNC_SERVER}\"}"; do
+	//     until healthcheck --endpoint "{\"url\":\"tcp://${VNC_SERVER}\"}" >"/dev/null" 2>&1; do
 	//         sleep 1
 	//     done
 	// '; then
@@ -39,9 +38,7 @@ func run() int {
 		logging.Error("VNC_SERVER is unset")
 		return 1
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	err := healthcheck.Until(ctx, time.Second, false, `{"url":`+strconv.Quote("tcp://"+server)+`}`)
-	cancel()
+	err := healthcheck.Until(30*time.Second, `{"url":`+strconv.Quote("tcp://"+server)+`}`)
 	if err != nil {
 		logging.Error("Timeout error: VNC backend did not become available: " + server)
 		return 124

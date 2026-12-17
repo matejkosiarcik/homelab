@@ -1,7 +1,6 @@
 package main
 
 import (
-	"context"
 	"fmt"
 	"os"
 	"time"
@@ -51,9 +50,7 @@ func run() error {
 		return err
 	}
 	fmt.Fprintln(os.Stderr, "Waiting for Playwright browser")
-	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
-	defer cancel()
-	if err := healthcheck.Until(ctx, time.Second, true, `{url: "tcp://${PLAYWRIGHT_PROBE_ADDRESS}"}`); err != nil {
+	if err := healthcheck.Until(90*time.Second, `{url: "tcp://${PLAYWRIGHT_PROBE_ADDRESS}"}`); err != nil {
 		return fmt.Errorf("Playwright browser did not become available within 90 seconds")
 	}
 	fmt.Fprintln(os.Stderr, "Playwright browser is available")

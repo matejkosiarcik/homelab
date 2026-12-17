@@ -24,25 +24,31 @@ log() {
 # Check mounted directories for correct mode
 check_volume_directory 'rw' '/homelab/logs/healthcheck'
 
-# Prepare graceful shutdown
-trap 'exit 0' TERM
-
 apache_host='apache'
 if [ "${HOMELAB_CONTAINER_VARIANT-}" != '' ] && [ "${HOMELAB_CONTAINER_VARIANT}" != 'default' ]; then
     apache_host="${apache_host}-${HOMELAB_CONTAINER_VARIANT}"
 fi
+APACHE_HOST="${apache_host}"
+export APACHE_HOST
 
 # Test apache works and is reachable before starting
-APACHE_STATUS_HOST="${apache_host}"
-export APACHE_STATUS_HOST
 log INFO 'Checking Apache status endpoint availability'
+if [ "${PROXY_PROMETHEUS_PASSWORD+x}" != 'x' ]; then
+    log ERROR 'Could not read PROXY_PROMETHEUS_PASSWORD: environment variable is not set'
+    exit 1
+fi
 # shellcheck disable=SC2016
+endpoint='{url: "https://${APACHE_HOST}/.apache/status?auto", basicAuthUsername: "prometheus", basicAuthPassword: "${PROXY_PROMETHEUS_PASSWORD}", insecure: true, noRedirect: true, status: "100-399", timeout: "5s"}'
+if [ -z "${PROXY_PROMETHEUS_PASSWORD}" ]; then
+    # shellcheck disable=SC2016
+    endpoint='{url: "https://prometheus:@${APACHE_HOST}/.apache/status?auto", insecure: true, noRedirect: true, status: "100-399", timeout: "5s"}'
+fi
 if timeout 120s sh -c '
     set -euf
-    until curl --fail --silent --show-error --insecure --max-time 5 --user "prometheus:${PROXY_PROMETHEUS_PASSWORD}" --output "/dev/null" "https://${APACHE_STATUS_HOST}/.apache/status?auto"; do
+    until healthcheck --endpoint "${1}" >"/dev/null" 2>&1; do
         sleep 1
     done
-'; then
+' sh "${endpoint}"; then
     true
 else
     timeout_status="${?}"
@@ -50,6 +56,9 @@ else
     exit "${timeout_status}"
 fi
 log INFO 'Apache status endpoint is available'
+
+# Prepare graceful shutdown
+trap 'exit 0' TERM
 
 # Start
 log INFO 'Starting Apache Prometheus exporter'

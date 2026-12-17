@@ -239,6 +239,7 @@ func expandDatabaseFields(args *healthcheckArgs) error {
 }
 
 func isAllowedLocalAddress(address netip.Addr) bool {
+	address = address.Unmap()
 	return address == netip.AddrFrom4([4]byte{127, 0, 0, 1}) || address == netip.IPv6Loopback() || (address.Is4() && address.IsPrivate())
 }
 
@@ -315,6 +316,7 @@ func resolveLocalHost(ctx context.Context, host string, lookup func(context.Cont
 	}
 	var allowed []netip.Addr
 	for _, address := range addresses {
+		address = address.Unmap()
 		if isAllowedLocalAddress(address) {
 			allowed = append(allowed, address)
 		}

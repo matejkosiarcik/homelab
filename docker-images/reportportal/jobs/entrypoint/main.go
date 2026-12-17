@@ -1,7 +1,6 @@
 package main
 
 import (
-	"context"
 	"fmt"
 	"os"
 	"strings"
@@ -34,9 +33,7 @@ func run() error {
 	//     exit 1
 	// fi
 	fmt.Fprintln(os.Stderr, "Waiting for PostgreSQL")
-	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
-	defer cancel()
-	if err := healthcheck.Until(ctx, time.Second, true, `{url: "postgres://${RP_PROBE_ADDRESS}", username: "${RP_DB_USER}", password: "${RP_DB_PASS}", tlsServerCACert: "/homelab/certs/postgres-server/postgres.crt", tlsClientCert: "/homelab/certs/postgres-client/postgres-client.crt", tlsClientKey: "/homelab/certs/postgres-client/postgres-client.key"}`); err != nil {
+	if err := healthcheck.Until(90*time.Second, `{url: "postgres://${RP_PROBE_ADDRESS}", username: "${RP_DB_USER}", password: "${RP_DB_PASS}", tlsServerCACert: "/homelab/certs/postgres-server/postgres.crt", tlsClientCert: "/homelab/certs/postgres-client/postgres-client.crt", tlsClientKey: "/homelab/certs/postgres-client/postgres-client.key"}`); err != nil {
 		return fmt.Errorf("PostgreSQL did not become available within 90 seconds")
 	}
 
@@ -53,9 +50,7 @@ func run() error {
 	//     exit 1
 	// fi
 	fmt.Fprintln(os.Stderr, "Waiting for RabbitMQ")
-	rabbitCtx, rabbitCancel := context.WithTimeout(context.Background(), 180*time.Second)
-	defer rabbitCancel()
-	if err := healthcheck.Until(rabbitCtx, time.Second, true, `{url: "tcp://${RP_AMQP_HOST}:${RP_AMQP_PORT}"}`, `{url: "http://${RP_AMQP_HOST}:${RP_AMQP_APIPORT}/api/overview", basicAuthUsername: "${RP_AMQP_APIUSER}", basicAuthPassword: "${RP_AMQP_APIPASS}"}`); err != nil {
+	if err := healthcheck.Until(180*time.Second, `{url: "tcp://${RP_AMQP_HOST}:${RP_AMQP_PORT}"}`, `{url: "http://${RP_AMQP_HOST}:${RP_AMQP_APIPORT}/api/overview", basicAuthUsername: "${RP_AMQP_APIUSER}", basicAuthPassword: "${RP_AMQP_APIPASS}"}`); err != nil {
 		return fmt.Errorf("RabbitMQ did not become available within 180 seconds")
 	}
 

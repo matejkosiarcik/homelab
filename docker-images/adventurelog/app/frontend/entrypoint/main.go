@@ -1,7 +1,6 @@
 package main
 
 import (
-	"context"
 	"fmt"
 	"os"
 	"time"
@@ -22,9 +21,7 @@ func run() error {
 	//     exit 1
 	// fi
 	logging.Info("Waiting for AdventureLog backend")
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
-	if err := healthcheck.Until(ctx, time.Second, true, `{url: "${PUBLIC_SERVER_URL}"}`); err != nil {
+	if err := healthcheck.Until(30*time.Second, `{url: "${PUBLIC_SERVER_URL}"}`); err != nil {
 		return fmt.Errorf("AdventureLog backend did not become available within 30 seconds")
 	}
 
