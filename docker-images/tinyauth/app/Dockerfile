@@ -172,7 +172,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_tinyauth_
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_tinyauth_tweak_paths_aptlibcache \
     apt-get update --quiet=2 && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
-        moreutils >'/dev/null' && \
+        moreutils perl >'/dev/null' && \
     rm --recursive --force /var/lib/apt/lists/*
 COPY --from=tinyauth_gitman /output/tinyauth/ /workdir/tinyauth/
 COPY ./docker-images/tinyauth/app/tweak-paths.sh /workdir/
