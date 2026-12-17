@@ -80,7 +80,6 @@ convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/svg/unbound
 
 convert_image_full "${input_dir}/prebuild/lets-encrypt.png" "${output_dir}/certbot.png"
 convert_image_full "${input_dir}/prebuild/dockercache.png" "${output_dir}/dockercache.png"
-convert_image_full "${input_dir}/prebuild/dockerstats.png" "${output_dir}/dockerstats.png"
 convert_image_full "${input_dir}/prebuild/gitcache.png" "${output_dir}/gitcache.png"
 convert_image_full "${input_dir}/prebuild/npmcache.png" "${output_dir}/npmcache.png"
 convert_image_full "${input_dir}/prebuild/ollama.png" "${output_dir}/ollama.png"
@@ -96,6 +95,18 @@ convert_image_draft 'magick -background none INPUT_FILE -resize 32x32 -density 3
 optimize_image "${tmpdir}/crossroad-favicon-32.png"
 convert_ico "${tmpdir}/crossroad-favicon-16.png ${tmpdir}/crossroad-favicon-32.png" "${output_dir}/favicon.ico"
 rm --force "${tmpdir}/crossroad-favicon-16.png" "${tmpdir}/crossroad-favicon-32.png"
+
+## Docker Stats ##
+
+output_dir="$(git rev-parse --show-toplevel)/docker-images/docker-stats-exporter/app/icons"
+prepare_output_dir "${output_dir}"
+convert_image_full "${input_dir}/prebuild/dockerstats.png" "${output_dir}/favicon.png"
+convert_image_draft 'magick -background none INPUT_FILE -resize 16x16 -density 1200 OUTPUT_FILE' "${input_dir}/prebuild/dockerstats.png" "${tmpdir}/dockerstats-favicon-16.png"
+optimize_image "${tmpdir}/dockerstats-favicon-16.png"
+convert_image_draft 'magick -background none INPUT_FILE -resize 32x32 -density 1200 OUTPUT_FILE' "${input_dir}/prebuild/dockerstats.png" "${tmpdir}/dockerstats-favicon-32.png"
+optimize_image "${tmpdir}/dockerstats-favicon-32.png"
+convert_ico "${tmpdir}/dockerstats-favicon-16.png ${tmpdir}/dockerstats-favicon-32.png" "${output_dir}/favicon.ico"
+rm --force "${tmpdir}/dockerstats-favicon-16.png" "${tmpdir}/dockerstats-favicon-32.png"
 
 ## Dozzle Agent ##
 

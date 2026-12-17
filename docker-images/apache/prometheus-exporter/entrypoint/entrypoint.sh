@@ -43,6 +43,7 @@ if [ -z "${PROXY_PROMETHEUS_PASSWORD}" ]; then
     # shellcheck disable=SC2016
     endpoint='{url: "https://prometheus:@${APACHE_HOST}/.apache/status?auto", insecure: true, noRedirect: true, status: "100-399", timeout: "5s"}'
 fi
+# shellcheck disable=SC2016 # The child shell expands its own positional parameter
 if timeout 120s sh -c '
     set -euf
     until healthcheck --endpoint "${1}" >"/dev/null" 2>&1; do
