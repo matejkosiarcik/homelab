@@ -199,6 +199,7 @@ RUN retry --times=3 -- corepack install
 COPY --from=tinyauth_build_tweak_paths /output/tinyauth/frontend/pnpm-lock.yaml /output/tinyauth/frontend/pnpm-workspace.yaml /workdir/frontend/
 RUN retry --times=3 -- corepack pnpm fetch
 COPY --from=tinyauth_build_tweak_paths /output/tinyauth/frontend/ /workdir/frontend/
+COPY ./docker-images/tinyauth/app/background-grey.svg /workdir/frontend/public/
 RUN --network=none corepack pnpm install --offline --frozen-lockfile
 RUN corepack pnpm run build --base=/tinyauth/ && \
     mkdir --parents '/output' && \
@@ -279,7 +280,7 @@ ENV HOME="/home/homelab" \
     TINYAUTH_LABELPROVIDER="none" \
     TINYAUTH_RESOURCES_PATH="/homelab/data/resources" \
     TINYAUTH_SERVER_PORT="3000" \
-    TINYAUTH_UI_BACKGROUNDIMAGE="/tinyauth/background.webp" \
+    TINYAUTH_UI_BACKGROUNDIMAGE="/tinyauth/background-grey.svg" \
     TZ="UTC"
 ARG HOMELAB_APP_FULLNAME="placeholder" \
     HOMELAB_APP_SHORTNAME="placeholder" \
