@@ -1,4 +1,4 @@
-use anyhow::{bail, Context, Result};
+use anyhow::{Context, Result, bail};
 use std::{
     fs::{self, OpenOptions},
     os::unix::fs::DirBuilderExt,
@@ -57,7 +57,7 @@ fn check_directory(path: &Path, writable: bool) -> Result<()> {
             Err(err) if writable => {
                 return Err(err).with_context(|| {
                     format!("volume directory must be writable: {}", path.display())
-                })
+                });
             }
             Err(_) => break None,
         }
@@ -84,7 +84,7 @@ fn check_file(path: &Path, writable: bool) -> Result<()> {
         }
         Err(err) if writable => {
             return Err(err)
-                .with_context(|| format!("volume file must be writable: {}", path.display()))
+                .with_context(|| format!("volume file must be writable: {}", path.display()));
         }
         Err(_) => {}
     }

@@ -1,4 +1,4 @@
-use anyhow::{bail, Context, Result};
+use anyhow::{Context, Result, bail};
 use nix::unistd::{self, Gid, Uid, User};
 use std::{
     env,
@@ -20,9 +20,12 @@ impl Restore {
         }
         self.active = false;
         for (name, value) in self.environment.drain(..).rev() {
-            match value {
-                Some(value) => env::set_var(name, value),
-                None => env::remove_var(name),
+            // SAFETY: The guard is private to run_as_homelab, whose caller must guarantee exclusive environment access through restoration
+            unsafe {
+                match value {
+                    Some(value) => env::set_var(name, value),
+                    None => env::remove_var(name),
+                }
             }
         }
         let mut errors = Vec::new();
@@ -52,8 +55,9 @@ impl Drop for Restore {
 
 /// # Safety
 ///
-/// The caller must ensure that no other thread accesses the environment, changes credentials,
-/// or performs work relying on the original credentials for the duration of this call
+/// This call, including the callback and restoration, must satisfy the safety requirements of
+/// `std::env::set_var` and `std::env::remove_var`. No other thread may change credentials or
+/// rely on the original credentials during the call
 pub unsafe fn run_as_homelab<F, T>(run: F) -> Result<T>
 where
     F: FnOnce() -> Result<T>,
@@ -86,7 +90,8 @@ where
             ("USER", account.name.into()),
         ] {
             restore.environment.push((name, env::var_os(name)));
-            env::set_var(name, value);
+            // SAFETY: The caller guarantees exclusive environment access
+            unsafe { env::set_var(name, value) };
         }
         run()
     })();

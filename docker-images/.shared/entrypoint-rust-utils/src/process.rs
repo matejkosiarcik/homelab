@@ -43,8 +43,23 @@ where
     I: IntoIterator<Item = S>,
     S: AsRef<OsStr>,
 {
-    let mut child: Child = Command::new(command)
-        .args(args)
+    start_command(Command::new(command).args(args))
+}
+
+/// Set environment variables for a child command without changing the current process
+pub fn set_env<I, K, V>(command: &mut Command, variables: I) -> &mut Command
+where
+    I: IntoIterator<Item = (K, V)>,
+    K: AsRef<OsStr>,
+    V: AsRef<OsStr>,
+{
+    command.envs(variables)
+}
+
+pub fn start_command(
+    command: &mut Command,
+) -> Result<(u32, Receiver<std::io::Result<ExitStatus>>)> {
+    let mut child: Child = command
         .stdin(Stdio::null())
         .stdout(Stdio::inherit())
         .stderr(Stdio::inherit())
@@ -93,5 +108,27 @@ pub fn wait_or_cancel(
             Ok(Err(_)) | Err(mpsc::RecvTimeoutError::Disconnected) => return Some(1),
             Err(mpsc::RecvTimeoutError::Timeout) => {}
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn configured_environment_is_only_visible_to_the_child() -> Result<()> {
+        let name = "HOMELAB_ENTRYPOINT_TEST_CHILD_ENV";
+        let original = std::env::var_os(name);
+        let mut command = Command::new("sh");
+        command.args([
+            "-c",
+            r#"test "$HOMELAB_ENTRYPOINT_TEST_CHILD_ENV" = "child value""#,
+        ]);
+
+        let (_, done) = start_command(set_env(&mut command, [(name, "child value")]))?;
+
+        assert!(done.recv_timeout(Duration::from_secs(5))??.success());
+        assert_eq!(std::env::var_os(name), original);
+        Ok(())
     }
 }

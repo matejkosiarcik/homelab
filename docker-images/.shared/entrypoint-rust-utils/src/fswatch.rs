@@ -1,6 +1,6 @@
-use anyhow::{bail, Context, Result};
+use anyhow::{Context, Result, bail};
 use inotify::{Inotify, WatchDescriptor, WatchMask};
-use nix::poll::{poll, PollFd, PollFlags, PollTimeout};
+use nix::poll::{PollFd, PollFlags, PollTimeout, poll};
 use std::{
     collections::HashMap,
     fs,
@@ -8,8 +8,8 @@ use std::{
     os::{fd::AsFd, unix::net::UnixStream},
     path::{Path, PathBuf},
     sync::{
-        atomic::{AtomicBool, Ordering},
         Mutex,
+        atomic::{AtomicBool, Ordering},
     },
 };
 
@@ -71,7 +71,7 @@ impl Watcher {
             Err(err) if err.kind() == io::ErrorKind::NotFound => return Ok(()),
             Err(err) => {
                 return Err(err)
-                    .with_context(|| format!("inspect watch directory {}", root.display()))
+                    .with_context(|| format!("inspect watch directory {}", root.display()));
             }
         };
         if !info.is_dir() {
@@ -95,7 +95,7 @@ impl Watcher {
             Ok(descriptor) => descriptor,
             Err(err) if err.kind() == io::ErrorKind::NotFound => return Ok(()),
             Err(err) => {
-                return Err(err).with_context(|| format!("watch directory {}", root.display()))
+                return Err(err).with_context(|| format!("watch directory {}", root.display()));
             }
         };
         self.directories
@@ -184,7 +184,7 @@ impl Watcher {
                             io::ErrorKind::WouldBlock | io::ErrorKind::Interrupted
                         ) =>
                     {
-                        continue
+                        continue;
                     }
                     Err(err) => return Err(err.into()),
                 }

@@ -50,22 +50,25 @@ fn main() -> Result<()> {
   default values. Environment values must be UTF-8
 - `credentials::run_as_homelab` temporarily changes the effective UID, GID, supplementary groups, and user environment
   and restores them on return or panic. It is unsafe because these changes affect the whole process: the caller must
-  prevent concurrent credential changes and any other thread from accessing the environment or relying on the original
-  credentials. Start as root with `SETUID` and `SETGID`, and stop startup on restoration failure. The real and saved IDs
-  remain unchanged, so the callback is not a security boundary and must not start a persistent child that needs fully
-  dropped root credentials. A restoration failure during panic unwinding aborts the process
+  satisfy the safety requirements of `std::env::set_var` and `std::env::remove_var` throughout the call and prevent
+  other threads from changing or relying on the original credentials. Start as root with `SETUID` and `SETGID`, and
+  stop startup on restoration failure. The real and saved IDs remain unchanged, so the callback is not a security
+  boundary and must not start a persistent child that needs fully dropped root credentials. A restoration failure
+  during panic unwinding aborts the process
 - `httpcheck::new_client` creates a blocking client using proxy settings from the environment, with redirects disabled
   and optional TLS verification. `check` rejects HTTP status codes of 400 or greater and consumes successful responses
 - `endpoint::tcp_address` extracts the host and port for a TCP readiness probe without exposing URL credentials
 - `healthcheck::check` runs the existing `healthcheck` executable for specialized endpoints with output suppressed.
   `healthcheck::until(timeout, endpoints)` checks immediately and retries every second until success or the
   timeout. It stops an active check and returns an error on timeout, so `?` in an `#[entrypoint]` function logs the
-  error and exits with status 1. The executable must be present in the final image
+  error and exits with status 1. Use `healthcheck::until_with_env` to provide variables to the healthcheck child only.
+  The executable must be present in the final image
 - `process::run` and `run_command` inherit standard streams and report unsuccessful child exits as errors;
   `process::exit_code` extracts the shell-compatible status from the result. `process::start` returns a child PID and a
   channel containing its completion status; `process::status_code` converts that status, including signals.
-  `process::exec` replaces the current process and inherits its environment. `process::wait_or_cancel` waits for a
-  started child's status or cancellation; it does not stop the child
+  `process::set_env` sets variables on a `Command` without modifying the parent environment. Use `process::start_command`
+  to start a configured command. `process::exec` replaces the current process and inherits its environment.
+  `process::wait_or_cancel` waits for a started child's status or cancellation; it does not stop the child
 - `signals::Termination::new` registers a SIGTERM handler and starts a worker that cancels its shared token on signal.
   Use `TerminationRegistration::new` followed by `start` when signal registration must precede environment changes or
   other work that must finish before starting a thread. Dropping `Termination` closes and joins the worker

@@ -1,9 +1,9 @@
-use anyhow::{bail, Context, Result};
+use anyhow::{Context, Result, bail};
 use std::{
     fs::{self, OpenOptions},
     io::{self, Write},
     os::fd::IntoRawFd,
-    os::unix::fs::{symlink, DirBuilderExt, MetadataExt, OpenOptionsExt, PermissionsExt},
+    os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt, PermissionsExt, symlink},
     path::Path,
 };
 
@@ -88,7 +88,7 @@ fn copy_contents(source: &Path, destination: &Path) -> Result<()> {
                 Ok(()) => true,
                 Err(err) if err.kind() == io::ErrorKind::AlreadyExists => false,
                 Err(err) => {
-                    return Err(err).with_context(|| format!("create directory {}", to.display()))
+                    return Err(err).with_context(|| format!("create directory {}", to.display()));
                 }
             };
             let dest_info = fs::metadata(&to)
