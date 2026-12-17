@@ -493,8 +493,6 @@ dawarich)
     printf 'REDIS_PASSWORD="%s"\n' "${redis_password}" >>"${initial_output}/redis.env"
     printf 'REDIS_EXPORTER_PASSWORD="%s"\n' "${redis_exporter_password}" >>"${initial_output}/redis.env"
     printf 'REDIS_PASSWORD="%s"\n' "${redis_exporter_password}" >>"${initial_output}/redis-prometheus-exporter.env"
-    write_http_auth_user prometheus "${redis_prometheus_password}" redis-prometheus
-    write_http_auth_user matej "${matej_password}" redis-prometheus
     printf 'redis-prometheus,%s\n' "${redis_prometheus_password}" >>"${initial_output}/.secrets.csv"
     printf 'REDIS_PASSWORD="%s"\n' "${redis_password}" >>"${initial_output}/app.env"
     printf 'redis,%s\n' "${redis_password}" >>"${initial_output}/.secrets.csv"
@@ -528,8 +526,6 @@ dockercache)
     printf 'REDIS_PASSWORD="%s"\n' "${redis_password}" >>"${initial_output}/redis.env"
     printf 'REDIS_EXPORTER_PASSWORD="%s"\n' "${redis_exporter_password}" >>"${initial_output}/redis.env"
     printf 'REDIS_PASSWORD="%s"\n' "${redis_exporter_password}" >>"${initial_output}/redis-prometheus-exporter.env"
-    write_http_auth_user prometheus "${redis_prometheus_password}" redis-prometheus
-    write_http_auth_user matej "${matej_password}" redis-prometheus
     printf 'redis-prometheus,%s\n' "${redis_prometheus_password}" >>"${initial_output}/.secrets.csv"
     printf 'REDIS_PASSWORD="%s"\n' "${redis_password}" >>"${initial_output}/app.env"
     printf 'redis,%s\n' "${redis_password}" >>"${initial_output}/.secrets.csv"
@@ -569,8 +565,6 @@ dockerstats)
     printf 'app-prometheus,%s\n' "${app_prometheus_password}" >>"${initial_output}/.secrets.csv"
 
     # Docker Sockguard #
-    write_http_auth_user prometheus "${docker_sockguard_prometheus_password}" docker-sockguard-prometheus
-    write_http_auth_user matej "${matej_password}" docker-sockguard-prometheus
     printf 'docker-sockguard-prometheus,%s\n' "${docker_sockguard_prometheus_password}" >>"${initial_output}/.secrets.csv"
 
     # Apache #
@@ -659,8 +653,6 @@ dozzleagent)
     rm -f "${tmpdir}/key.pem" "${tmpdir}/request.csr" "${tmpdir}/cert.pem"
 
     # Docker Sockguard #
-    write_http_auth_user prometheus "${docker_sockguard_prometheus_password}" docker-sockguard-prometheus
-    write_http_auth_user matej "${matej_password}" docker-sockguard-prometheus
     printf 'docker-sockguard-prometheus,%s\n' "${docker_sockguard_prometheus_password}" >>"${initial_output}/.secrets.csv"
 
     # Apache #
@@ -926,8 +918,6 @@ gitcache)
     printf 'REDIS_PASSWORD="%s"\n' "${redis_password}" >>"${initial_output}/redis.env"
     printf 'REDIS_EXPORTER_PASSWORD="%s"\n' "${redis_exporter_password}" >>"${initial_output}/redis.env"
     printf 'REDIS_PASSWORD="%s"\n' "${redis_exporter_password}" >>"${initial_output}/redis-prometheus-exporter.env"
-    write_http_auth_user prometheus "${redis_prometheus_password}" redis-prometheus
-    write_http_auth_user matej "${matej_password}" redis-prometheus
     printf 'redis-prometheus,%s\n' "${redis_prometheus_password}" >>"${initial_output}/.secrets.csv"
     printf 'REDIS_PASSWORD="%s"\n' "${redis_password}" >>"${initial_output}/app.env"
     printf 'redis,%s\n' "${redis_password}" >>"${initial_output}/.secrets.csv"
@@ -1249,7 +1239,6 @@ minio)
     matej_password="$(load_secret ".${app_full_name_key}.app.matej_user" dev=default)"
     write_http_auth_user matej "${matej_password}" prometheus
     homelab_writer_password="$(load_secret ".${app_full_name_key}.app.homelab_writer_user" dev=default)"
-    write_http_auth_user homelab-writer "${homelab_writer_password}" prometheus
     homelab_viewer_password="$(load_secret ".${app_full_name_key}.app.homelab_viewer_user" dev=default)"
     write_http_auth_user homelab-viewer "${homelab_viewer_password}" prometheus
     homelab_test_password="$(load_secret ".${app_full_name_key}.app.homelab_test_user" dev=default)"
@@ -1362,8 +1351,6 @@ npmcache)
     printf 'REDIS_PASSWORD="%s"\n' "${redis_password}" >>"${initial_output}/redis.env"
     printf 'REDIS_EXPORTER_PASSWORD="%s"\n' "${redis_exporter_password}" >>"${initial_output}/redis.env"
     printf 'REDIS_PASSWORD="%s"\n' "${redis_exporter_password}" >>"${initial_output}/redis-prometheus-exporter.env"
-    write_http_auth_user prometheus "${redis_prometheus_password}" redis-prometheus
-    write_http_auth_user matej "${matej_password}" redis-prometheus
     printf 'redis-prometheus,%s\n' "${redis_prometheus_password}" >>"${initial_output}/.secrets.csv"
     printf 'REDIS_PASSWORD="%s"\n' "${redis_password}" >>"${initial_output}/app.env"
     printf 'redis,%s\n' "${redis_password}" >>"${initial_output}/.secrets.csv"
@@ -1384,7 +1371,6 @@ ntfy)
     matej_password="$(load_secret ".${app_full_name_key}.app.matej_user" dev=default)"
     write_http_auth_user matej "${matej_password}" prometheus
     homelab_publisher_password="$(load_secret ".${app_full_name_key}.app.homelab_publisher_user" dev=default)"
-    write_http_auth_user homelab-publisher "${homelab_publisher_password}" prometheus
     homelab_viewer_password="$(load_secret ".${app_full_name_key}.app.homelab_viewer_user" dev=default)"
     write_http_auth_user homelab-viewer "${homelab_viewer_password}" prometheus
     homelab_test_password="$(load_secret ".${app_full_name_key}.app.homelab_test_user" dev=default)"
@@ -1404,8 +1390,6 @@ ntfy)
     printf 'NTFY_PASSWORD_HOMELAB_TEST="%s"\n' "${homelab_test_password}" >>"${initial_output}/app.env"
 
     # Docker Sockguard #
-    write_http_auth_user prometheus "${docker_sockguard_prometheus_password}" docker-sockguard-prometheus
-    write_http_auth_user matej "${matej_password}" docker-sockguard-prometheus
     printf 'docker-sockguard-prometheus,%s\n' "${docker_sockguard_prometheus_password}" >>"${initial_output}/.secrets.csv"
 
     # Apache #
@@ -1548,8 +1532,6 @@ pihole)
     write_http_auth_user matej "${admin_password}" prometheus
     printf 'app-prometheus,%s\n' "${app_prometheus_password}" >>"${initial_output}/.secrets.csv"
 
-    write_http_auth_user prometheus "${docker_sockguard_prometheus_password}" docker-sockguard-prometheus
-    write_http_auth_user matej "${admin_password}" docker-sockguard-prometheus
     printf 'docker-sockguard-prometheus,%s\n' "${docker_sockguard_prometheus_password}" >>"${initial_output}/.secrets.csv"
 
     # Certificator #
@@ -1844,11 +1826,7 @@ renovatebot)
     printf 'RUNWISP_VIEWER_API_TOKEN="%s"\n' "${runwisp_viewer_api_token}" >>"${initial_output}/runwisp.env"
     printf 'runwisp-viewer-api-token,%s\n' "${runwisp_viewer_api_token}" >>"${initial_output}/.secrets.csv"
 
-    write_http_auth_user prometheus "${docker_sockguard_prometheus_password}" docker-sockguard-prometheus
-    write_http_auth_user matej "${runwisp_admin_password}" docker-sockguard-prometheus
     printf 'docker-sockguard-prometheus,%s\n' "${docker_sockguard_prometheus_password}" >>"${initial_output}/.secrets.csv"
-    write_http_auth_user prometheus "${runwisp_prometheus_password}" runwisp-prometheus
-    write_http_auth_user matej "${runwisp_admin_password}" runwisp-prometheus
     printf 'runwisp-prometheus,%s\n' "${runwisp_prometheus_password}" >>"${initial_output}/.secrets.csv"
 
     # Apache #

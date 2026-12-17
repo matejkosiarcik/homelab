@@ -80,9 +80,9 @@ http {
 {%- elif app_type in protected_apps and app_type not in ['bentopdf', 'dockerstats'] %}
         ~*^/metrics$ public;
 {%- endif %}
-        ~*^/docker-sockguard/metrics$ docker-sockguard-prometheus;
-        ~*^/redis/metrics$ redis-prometheus;
-        ~*^/runwisp/metrics$ runwisp-prometheus;
+        ~*^/docker-sockguard/metrics$ prometheus;
+        ~*^/redis/metrics$ prometheus;
+        ~*^/runwisp/metrics$ prometheus;
     }
 
     map "$$auth_policy:$$request_method" $$auth_realm {
@@ -99,9 +99,6 @@ http {
         ~^users: /homelab/users/users-admins.htpasswd;
 {%- endif %}
         ~^prometheus:(GET|HEAD|OPTIONS)$ /homelab/users/prometheus.htpasswd;
-        ~^docker-sockguard-prometheus:(GET|HEAD|OPTIONS)$ /homelab/users/docker-sockguard-prometheus.htpasswd;
-        ~^redis-prometheus:(GET|HEAD|OPTIONS)$ /homelab/users/redis-prometheus.htpasswd;
-        ~^runwisp-prometheus:(GET|HEAD|OPTIONS)$ /homelab/users/runwisp-prometheus.htpasswd;
     }
 
     map $$uri $$restricted_metrics {

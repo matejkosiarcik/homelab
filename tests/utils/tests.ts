@@ -16,6 +16,12 @@ type GenericPrometheusAuth =
     | ({ type: 'basic+token', } & PrometheusBasicAuth & PrometheusTokenAuth)
     | { type: 'none' };
 
+function restrictedPrometheusUsers(url: string): PrometheusBasicAuthUser[] {
+    return ['homelab-writer', 'homelab-publisher']
+        .filter((username) => hasEnv(url, `${username}_PASSWORD`))
+        .map((username) => ({ username }));
+}
+
 export function createDockerSockguardTests(url: string, invalidUsers: PrometheusBasicAuthUser[] = []) {
     return createGenericPrometheusTests(
         `${url}/docker-sockguard/metrics`,
@@ -25,8 +31,11 @@ export function createDockerSockguardTests(url: string, invalidUsers: Prometheus
             users: [
                 { username: 'prometheus', passwordEnv: 'DOCKER_SOCKGUARD_PROMETHEUS_PASSWORD' },
                 { username: 'matej' },
+                ...['homelab-viewer', 'homelab-admin']
+                    .filter((username) => hasEnv(url, `${username}_PASSWORD`))
+                    .map((username) => ({ username })),
             ],
-            invalidUsers: invalidUsers,
+            invalidUsers: [...invalidUsers, ...restrictedPrometheusUsers(url)],
         },
         [
             'sockguard_build_info',
@@ -48,7 +57,14 @@ export function createRunWispPrometheusTests(url: string) {
         'RunWisp',
         {
             type: 'basic',
-            users: [{ username: 'prometheus', passwordEnv: 'RUNWISP_PROMETHEUS_PASSWORD' }, { username: 'matej' }],
+            users: [
+                { username: 'prometheus', passwordEnv: 'RUNWISP_PROMETHEUS_PASSWORD' },
+                { username: 'matej' },
+                ...['homelab-viewer', 'homelab-admin']
+                    .filter((username) => hasEnv(url, `${username}_PASSWORD`))
+                    .map((username) => ({ username })),
+            ],
+            invalidUsers: restrictedPrometheusUsers(url),
         },
         [
             'runwisp_build_info',
@@ -273,7 +289,7 @@ export function createProxyTests(url: string, _options?: { redirect?: boolean | 
                 { username: 'prometheus', passwordEnv: 'PROXY_PROMETHEUS_PASSWORD' },
                 ...(hasEnv(url, 'MATEJ_PASSWORD') ? [{ username: 'matej' }] : []),
                 ...(hasEnv(url, 'HOMELAB_VIEWER_PASSWORD') ? [{ username: 'homelab-viewer' }] : []),
-                ...['homelab-admin', 'homelab-writer', 'homelab-publisher']
+                ...['homelab-admin']
                     .filter((username) => hasEnv(url, `${username}_PASSWORD`))
                     .map((username) => ({ username })),
             ],
@@ -281,6 +297,7 @@ export function createProxyTests(url: string, _options?: { redirect?: boolean | 
                 { username: 'proxy-prometheus', passwordEnv: 'PROXY_PROMETHEUS_PASSWORD' },
                 { username: 'proxy-status', passwordEnv: 'PROXY_PROMETHEUS_PASSWORD' },
                 { username: 'status', passwordEnv: 'PROXY_PROMETHEUS_PASSWORD' },
+                ...restrictedPrometheusUsers(url),
             ],
         },
         [
@@ -394,10 +411,13 @@ export function createProxyTests(url: string, _options?: { redirect?: boolean | 
                 { title: 'homelab-viewer', auth: { username: 'homelab-viewer', password: getEnv(url, 'HOMELAB_VIEWER_PASSWORD') }, status: 200 },
             );
         }
-        for (const username of ['homelab-admin', 'homelab-writer', 'homelab-publisher']) {
+        for (const username of ['homelab-admin']) {
             if (hasEnv(url, `${username}_PASSWORD`)) {
                 proxyStatusVariants.push({ title: username, auth: { username, password: getEnv(url, `${username}_PASSWORD`) }, status: 200 });
             }
+        }
+        for (const { username } of restrictedPrometheusUsers(url)) {
+            proxyStatusVariants.push({ title: username, auth: { username, password: getEnv(url, `${username}_PASSWORD`) }, status: 401 });
         }
         if (hasEnv(url, 'HOMELAB_TEST_PASSWORD')) {
             proxyStatusVariants.push({
@@ -428,10 +448,11 @@ export function createNginxPrometheusTests(url: string) {
                 { username: 'prometheus', passwordEnv: 'PROXY_PROMETHEUS_PASSWORD' },
                 ...(hasEnv(url, 'MATEJ_PASSWORD') ? [{ username: 'matej' }] : []),
                 ...(hasEnv(url, 'HOMELAB_VIEWER_PASSWORD') ? [{ username: 'homelab-viewer' }] : []),
-                ...['homelab-admin', 'homelab-writer', 'homelab-publisher']
+                ...['homelab-admin']
                     .filter((username) => hasEnv(url, `${username}_PASSWORD`))
                     .map((username) => ({ username })),
             ],
+            invalidUsers: restrictedPrometheusUsers(url),
         },
         [
             'nginx_connections_accepted',
@@ -466,10 +487,13 @@ export function createNginxStatusTests(url: string) {
                 { title: 'homelab-viewer', auth: { username: 'homelab-viewer', password: getEnv(url, 'HOMELAB_VIEWER_PASSWORD') }, status: 200 },
             );
         }
-        for (const username of ['matej', 'homelab-admin', 'homelab-writer', 'homelab-publisher']) {
+        for (const username of ['matej', 'homelab-admin']) {
             if (hasEnv(url, `${username}_PASSWORD`)) {
                 variants.push({ title: username, auth: { username, password: getEnv(url, `${username}_PASSWORD`) }, status: 200 });
             }
+        }
+        for (const { username } of restrictedPrometheusUsers(url)) {
+            variants.push({ title: username, auth: { username, password: getEnv(url, `${username}_PASSWORD`) }, status: 401 });
         }
         for (const variant of variants) {
             await test.step.soft(`Request ${variant.title}`, async () => {
@@ -502,7 +526,15 @@ export function createRedisPrometheusTests(url: string) {
     return createGenericPrometheusTests(
         `${url}/redis/metrics`,
         'Redis',
-        { type: 'basic', users: [{ username: 'prometheus', passwordEnv: 'REDIS_PROMETHEUS_PASSWORD' }, { username: 'matej' }] },
+        {
+            type: 'basic',
+            users: [
+                { username: 'prometheus', passwordEnv: 'REDIS_PROMETHEUS_PASSWORD' },
+                { username: 'matej' },
+                ...(hasEnv(url, 'HOMELAB_VIEWER_PASSWORD') ? [{ username: 'homelab-viewer' }] : []),
+            ],
+            invalidUsers: restrictedPrometheusUsers(url),
+        },
         [
             'process_cpu_seconds_total',
             'process_max_fds',

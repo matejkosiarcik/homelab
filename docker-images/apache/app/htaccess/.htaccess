@@ -220,7 +220,7 @@ RewriteRule ^ /ui/ [L,R=307]
     Require valid-user
     <If "%{REQUEST_METHOD} =~ m#^(GET|HEAD|OPTIONS)$#">
         # Allow readonly methods
-        AuthUserFile /homelab/users/docker-sockguard-prometheus.htpasswd
+        AuthUserFile /homelab/users/prometheus.htpasswd
     </If>
     <Else>
         # Deny non-readonly methods
@@ -235,7 +235,7 @@ RewriteRule ^ /ui/ [L,R=307]
     AuthBasicProvider file
     Require valid-user
     <If "%{REQUEST_METHOD} =~ m#^(GET|HEAD|OPTIONS)$#">
-        AuthUserFile /homelab/users/redis-prometheus.htpasswd
+        AuthUserFile /homelab/users/prometheus.htpasswd
     </If>
     <Else>
         AuthUserFile /homelab/users/empty.htpasswd
@@ -250,7 +250,7 @@ RewriteRule ^ /ui/ [L,R=307]
     Require valid-user
     <If "%{REQUEST_METHOD} =~ m#^(GET|HEAD|OPTIONS)$#">
         # Allow readonly methods
-        AuthUserFile /homelab/users/runwisp-prometheus.htpasswd
+        AuthUserFile /homelab/users/prometheus.htpasswd
     </If>
     <Else>
         # Deny non-readonly methods
