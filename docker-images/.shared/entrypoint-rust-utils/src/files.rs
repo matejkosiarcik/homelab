@@ -8,6 +8,41 @@ use std::{
     time::SystemTime,
 };
 
+/// A temporary directory removed when dropped or explicitly closed
+#[derive(Debug)]
+pub struct TemporaryDirectory(tempfile::TempDir);
+
+impl TemporaryDirectory {
+    pub fn path(&self) -> &Path {
+        self.0.path()
+    }
+
+    pub fn close(self) -> Result<()> {
+        let path = self.0.path().to_path_buf();
+        self.0
+            .close()
+            .with_context(|| format!("remove temporary directory {}", path.display()))
+    }
+}
+
+/// Create a temporary directory in the operating system's default temporary directory
+pub fn temporary_directory(prefix: &str) -> Result<TemporaryDirectory> {
+    temporary_directory_in(std::env::temp_dir(), prefix)
+}
+
+/// Create a temporary directory inside the given directory
+pub fn temporary_directory_in(
+    directory: impl AsRef<Path>,
+    prefix: &str,
+) -> Result<TemporaryDirectory> {
+    let directory = directory.as_ref();
+    tempfile::Builder::new()
+        .prefix(prefix)
+        .tempdir_in(directory)
+        .map(TemporaryDirectory)
+        .with_context(|| format!("create temporary directory in {}", directory.display()))
+}
+
 /// Create or update each file's timestamps without changing its contents
 pub fn touch_files<I, P>(paths: I) -> Result<()>
 where

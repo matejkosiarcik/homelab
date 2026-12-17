@@ -2,9 +2,18 @@ use anyhow::{Context, Result};
 use std::{collections::HashMap, env, fs, path::Path};
 
 pub fn render_file(source: impl AsRef<Path>, destination: impl AsRef<Path>) -> Result<()> {
+    render_file_with_env(source, destination, &[])
+}
+
+/// Render a template with additional variables without changing the process environment
+pub fn render_file_with_env(
+    source: impl AsRef<Path>,
+    destination: impl AsRef<Path>,
+    variables: &[(&str, &str)],
+) -> Result<()> {
     let source = source.as_ref();
     let destination = destination.as_ref();
-    render(source, destination).with_context(|| {
+    render(source, destination, variables).with_context(|| {
         format!(
             "An error happened during processing of {} to {}",
             source.display(),
@@ -13,12 +22,17 @@ pub fn render_file(source: impl AsRef<Path>, destination: impl AsRef<Path>) -> R
     })
 }
 
-fn render(source: &Path, destination: &Path) -> Result<()> {
+fn render(source: &Path, destination: &Path, variables: &[(&str, &str)]) -> Result<()> {
     let input = fs::read_to_string(source)
         .with_context(|| format!("read template {}", source.display()))?;
-    let environment: HashMap<String, String> = env::vars_os()
+    let mut environment: HashMap<String, String> = env::vars_os()
         .filter_map(|(name, value)| Some((name.into_string().ok()?, value.into_string().ok()?)))
         .collect();
+    environment.extend(
+        variables
+            .iter()
+            .map(|(name, value)| ((*name).into(), (*value).into())),
+    );
     let protected = protect_ignored_variables(&input);
     let output =
         shellexpand::env_with_context(&protected, |name: &str| -> std::io::Result<Option<&str>> {

@@ -1,13 +1,38 @@
-use anyhow::{Result, bail};
-use std::env;
+use anyhow::{Context, Result, bail, ensure};
+use std::{env, ffi::OsString};
+
+/// Read a UTF-8 environment variable
+pub fn get(name: impl AsRef<str>) -> Result<String> {
+    let name = name.as_ref();
+    match env::var(name) {
+        Ok(value) => Ok(value),
+        Err(env::VarError::NotPresent) => bail!("environment variable {name} is unset"),
+        Err(env::VarError::NotUnicode(_)) => {
+            bail!("environment variable {name} is not valid UTF-8")
+        }
+    }
+}
+
+/// Read an environment variable without requiring UTF-8
+pub fn get_os(name: impl AsRef<str>) -> Result<OsString> {
+    let name = name.as_ref();
+    env::var_os(name).with_context(|| format!("environment variable {name} is unset"))
+}
+
+/// Read a non-empty UTF-8 environment variable
+pub fn get_require_nonempty(name: impl AsRef<str>) -> Result<String> {
+    let name = name.as_ref();
+    let value = get(name)?;
+    ensure!(
+        !value.is_empty(),
+        "environment variable {name} must not be empty"
+    );
+    Ok(value)
+}
 
 /// Require a non-empty UTF-8 environment variable
 pub fn check_required_variable(name: impl AsRef<str>) -> Result<()> {
-    let name = name.as_ref();
-    if !env::var(name).is_ok_and(|value| !value.is_empty()) {
-        bail!("{name} unset");
-    }
-    Ok(())
+    get_require_nonempty(name).map(drop)
 }
 
 /// Check required environment variables in order

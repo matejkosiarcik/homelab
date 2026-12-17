@@ -42,11 +42,16 @@ fn main() -> Result<()> {
   a file check fails
 - `files::touch_files(paths)` creates or updates the access and modification times of each file without truncating it.
   Parent directories must already exist, and failures include the affected path
+- `files::temporary_directory(prefix)` creates a temporary directory in the operating system's default temporary
+  location; `temporary_directory_in(directory, prefix)` uses a specified parent. Both are removed on drop. Use their
+  `path()` method to access them or `close()` to remove them explicitly and report errors
 - `log_forwarder::forward` copies raw bytes from the start of a source file to an append-only destination, follows
   source and destination rotation, handles truncation, and retries filesystem errors until cancelled. Polling can miss
   a truncation and regrowth between checks; initialize an empty source if historical lines should not be copied
-- `environment::check_required_variable` and `check_required_variables` require non-empty UTF-8 environment variables.
-  The plural helper checks names in order and reports the first missing, empty, or non-UTF-8 value
+- `environment::get` reads a UTF-8 environment variable with contextual errors; `get_require_nonempty` also rejects
+  empty values. `get_os` reads values without requiring UTF-8. `check_required_variable` and
+  `check_required_variables` require non-empty UTF-8 values, checking names in order
+- `base64::encode` and `base64::decode` use standard Base64 and accept strings or byte slices
 - `files::copy_directory_contents` copies directory contents, including hidden files and symlinks, and rejects other
   special files. `copy_file` follows symlinks and requires a regular source file. `write_file_with_mode` sets the
   requested mode even for an existing file or with a restrictive umask. `link_file` creates or replaces a symlink and
@@ -58,7 +63,8 @@ fn main() -> Result<()> {
   and empty variables produce errors, `$1` and `${1}` remain unchanged, and `${NAME:-default}` supplies a literal
   default for an unset or empty variable. Unlike the Go helper, it reports only the first lookup error, leaves unmatched
   braces untouched, and does not implement `${NAME-default}`, `${NAME:=default}`, `${NAME:+value}`, or expansion inside
-  default values. Environment values must be UTF-8
+  default values. Environment values must be UTF-8. `render_file_with_env` adds or overrides variables for a single
+  render without changing the process environment
 - `su::run_as_homelab` runs a callback on a dedicated Linux thread and joins it; `su::spawn_as_homelab` returns a join
   handle for long-running work after checking that the thread switched credentials. Both permanently change that
   thread's real, effective, and saved UID and GID and supplementary groups using Linux syscalls, without changing
@@ -81,7 +87,9 @@ fn main() -> Result<()> {
   `process::wait_or_cancel` waits for a started child's status or cancellation; it does not stop the child
 - `signals::Termination::new` registers a SIGTERM handler and starts a worker that cancels its shared token on signal.
   Use `TerminationRegistration::new` followed by `start` when signal registration must precede environment changes or
-  other work that must finish before starting a thread. Dropping `Termination` closes and joins the worker
+  other work that must finish before starting a thread. Dropping `Termination` closes and joins the worker.
+  `ShutdownSignals` polls for SIGINT and SIGTERM; `signal_child` forwards either signal to a child, and
+  `ignore_hangup` configures a child to ignore SIGHUP
 - `wait::until` performs an immediate check, then retries at the requested interval until success or cancellation. Use
   `wait::Cancellation::new` or `with_timeout`, and pass a clone to another thread to cancel it. A callback must observe
   cancellation itself; the helper cannot interrupt a callback that ignores it. The error includes the last check error.

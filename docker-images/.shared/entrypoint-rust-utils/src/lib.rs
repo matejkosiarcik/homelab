@@ -1,3 +1,4 @@
+pub mod base64;
 pub mod endpoint;
 pub mod environment;
 pub mod envsubst;
