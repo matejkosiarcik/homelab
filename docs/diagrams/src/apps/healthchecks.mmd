@@ -35,7 +35,7 @@ flowchart LR
 
         inbound_interface -->|":80,443"| apache_proxy -->|"/*"| app
         apache_certificate_watcher -.-|"fs"| certificator
-        apache_prometheus_exporter -.->|"/.apache/status"| apache_proxy -->|"/.apache/metrics"| apache_prometheus_exporter
+        apache_prometheus_exporter -->|"/.apache/status"| apache_proxy -->|"/.apache/metrics"| apache_prometheus_exporter
         apache_proxy -->|"/sql/metrics"| sql_prometheus_exporter -.->|"collect metrics"| sqlite
         app -->|"data"| sqlite
         db_sync -.->|"fs"| sqlite
@@ -51,8 +51,8 @@ flowchart LR
         other_apps("<div class='custom-node'><img src='../../../../icons/apps.png' /><p>Other<br/>Apps</p></div>")
 
         home_network <--> inbound_interface
-        prometheus -->|"collect metrics"| inbound_interface
-        gatus -->|"monitor"| inbound_interface
+        prometheus -->|"collect all metrics"| inbound_interface
+        gatus -->|"monitor health"| inbound_interface
         other_apps -.->|"send cron job status"| inbound_interface
     end
 
@@ -60,8 +60,8 @@ flowchart LR
         certbot("<div class='custom-node'><img src='../../../../icons/lets-encrypt.png' /><p>Certbot</p></div>")
         s3_database("<div class='custom-node'><img src='../../../../icons/minio.png' /><p>MinIO</p></div>")
 
-        app -->|"send"| s3_database
-        certificator -.->|"download certificate"| certbot
+        db_sync -.->|"send"| s3_database
+        certificator -->|"download certificate"| certbot
         certificator -->|"report status"| app
     end
 

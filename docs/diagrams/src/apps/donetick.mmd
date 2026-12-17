@@ -32,7 +32,7 @@ flowchart LR
 
         inbound_interface -->|":80,443"| apache_proxy -->|"/*"| app
         apache_certificate_watcher -.-|"fs"| certificator
-        apache_prometheus_exporter -.->|"/.apache/status"| apache_proxy -->|"/.apache/metrics"| apache_prometheus_exporter
+        apache_prometheus_exporter -->|"/.apache/status"| apache_proxy -->|"/.apache/metrics"| apache_prometheus_exporter
         apache_proxy -->|"/sql/metrics"| sql_prometheus_exporter -.->|"collect metrics"| sqlite
         app -->|"data"| sqlite
         apache_prometheus_exporter & app & favicons ~~~ certificator
@@ -45,8 +45,8 @@ flowchart LR
         gatus("<div class='custom-node'><img src='../../../../icons/gatus.png' /><p>Gatus</p></div>")
 
         home_network <--> inbound_interface
-        prometheus -->|"collect metrics"| inbound_interface
-        gatus -->|"monitor"| inbound_interface
+        prometheus -->|"collect all metrics"| inbound_interface
+        gatus -->|"monitor health"| inbound_interface
     end
 
     subgraph others_2["Others"]
@@ -54,7 +54,7 @@ flowchart LR
         healthchecks("<div class='custom-node'><img src='../../../../icons/healthchecks.png' /><p>Healthchecks</p></div>")
 
         certificator -->|"report status"| healthchecks
-        certificator -.->|"download certificate"| certbot
+        certificator -->|"download certificate"| certbot
     end
 
     others_1 ~~~ app_wrapper

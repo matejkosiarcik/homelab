@@ -29,13 +29,14 @@ flowchart LR
         redis("<div class='custom-node'><img src='../../../../icons/redis.png' /><p>Redis</p></div>")
         redis_prometheus_exporter("<div class='custom-node'><img src='../../../../icons/redis-prometheus-exporter.png' /><p>Redis<br/>Prometheus<br/>exporter</p></div>")
         postgis("<div class='custom-node'><img src='../../../../icons/postgres.png' /><p>Postgis</p></div>")
-        postgres_prometheus_exporter("<div class='custom-node'><img src='../../../../icons/postgres-prometheus-exporter.png' /><p>Postgres<br/>Prometheus<br/>exporter</p></div>")
+        postgres_prometheus_exporter("<div class='custom-node'><img src='../../../../icons/postgres-prometheus-exporter.png' /><p>Postgres<br/>Prometheus<br/>exporter<br/>(planned)</p></div>")
+        class postgres_prometheus_exporter dashed_border
         sql_prometheus_exporter("<div class='custom-node'><img src='../../../../icons/sql-prometheus-exporter.png' /><p>SQL<br/>Prometheus<br/>exporter<br/>(planned)</p></div>")
         class sql_prometheus_exporter dashed_border
         sidekiq("<div class='custom-node'><img src='../../../../icons/dawarich.png' /><p>Sidekiq</p></div>")
 
         inbound_interface -->|":80,443"| apache_proxy -->|"/*"| app
-        apache_prometheus_exporter -.->|"/.apache/status"| apache_proxy -->|"/.apache/metrics"| apache_prometheus_exporter
+        apache_prometheus_exporter -->|"/.apache/status"| apache_proxy -->|"/.apache/metrics"| apache_prometheus_exporter
         apache_proxy -->|"/postgres/metrics"| postgres_prometheus_exporter -.->|"collect metrics"| postgis
         apache_proxy -->|"/sql/metrics"| sql_prometheus_exporter -.->|"collect metrics"| postgis
         apache_proxy -->|"/redis/metrics"| redis_prometheus_exporter -.->|"collect metrics"| redis
@@ -53,8 +54,8 @@ flowchart LR
         phone("<div class='custom-node'><img src='../../../../icons/phone.png' /><p>Personal<br/>Phone</p></div>")
 
         home_network <--> inbound_interface
-        prometheus -->|"collect metrics"| inbound_interface
-        gatus -->|"monitor"| inbound_interface
+        prometheus -->|"collect all metrics"| inbound_interface
+        gatus -->|"monitor health"| inbound_interface
         phone -->|"send data"| inbound_interface
     end
 
@@ -63,7 +64,7 @@ flowchart LR
         healthchecks("<div class='custom-node'><img src='../../../../icons/healthchecks.png' /><p>Healthchecks</p></div>")
 
         certificator -->|"report status"| healthchecks
-        certificator -.->|"download certificate"| certbot
+        certificator -->|"download certificate"| certbot
     end
 
     certificator & sidekiq ~~~ others_2

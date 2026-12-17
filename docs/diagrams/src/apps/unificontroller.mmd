@@ -33,7 +33,7 @@ flowchart LR
         inbound_interface -->|":8080,8443"| app
         inbound_interface -->|":1900,3478,5514,6789,10001"| app
         apache_certificate_watcher -.-|"fs"| certificator
-        apache_prometheus_exporter -.->|"/.apache/status"| apache_proxy -->|"/.apache/metrics"| apache_prometheus_exporter
+        apache_prometheus_exporter -->|"/.apache/status"| apache_proxy -->|"/.apache/metrics"| apache_prometheus_exporter
         apache_proxy -->|"/favicon.{ico,png}"| favicons -.->|"use"| app
         app ~~~ script_backup -.->|"use"| app
         app -->|"use"| mongodb
@@ -45,8 +45,8 @@ flowchart LR
         gatus("<div class='custom-node'><img src='../../../../icons/gatus.png' /><p>Gatus</p></div>")
 
         home_network <--> inbound_interface
-        prometheus -->|"collect metrics"| inbound_interface
-        gatus -->|"monitor"| inbound_interface
+        prometheus -->|"collect all metrics"| inbound_interface
+        gatus -->|"monitor health"| inbound_interface
     end
 
     subgraph others_2["Others"]
@@ -56,7 +56,7 @@ flowchart LR
         unifi_devices("<div class='custom-node'><img src='../../../../icons/unifi.png' /><p>UniFi<br/>Devices</p></div>")
 
         certificator -->|"report status"| healthchecks
-        certificator -.->|"download certificate"| certbot
+        certificator -->|"download certificate"| certbot
         script_backup -.->|"send backup"| s3_database
         script_backup -.->|"report status"| healthchecks
         app -.->|"control"| unifi_devices

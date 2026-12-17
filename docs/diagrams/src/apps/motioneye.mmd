@@ -30,7 +30,7 @@ flowchart LR
         inbound_interface -->|":80,443"| apache_proxy
         apache_proxy -->|"/*"| app
         apache_proxy -->|"/stream"| app
-        apache_prometheus_exporter -.->|"/.apache/status"| apache_proxy -->|"/.apache/metrics"| apache_prometheus_exporter
+        apache_prometheus_exporter -->|"/.apache/status"| apache_proxy -->|"/.apache/metrics"| apache_prometheus_exporter
         apache_certificate_watcher -.-|"fs"| certificator
         apache_proxy -->|"/favicon.{ico,png}"| favicons -.->|"use"| app
         app -.-|"device"| webcamera
@@ -44,8 +44,8 @@ flowchart LR
         homepage("<div class='custom-node'><img src='../../../../icons/homepage.png' /><p>Homepage</p></div>")
 
         home_network <--> inbound_interface
-        prometheus -->|"collect metrics"| inbound_interface
-        gatus -->|"monitor"| inbound_interface
+        prometheus -->|"collect all metrics"| inbound_interface
+        gatus -->|"monitor health"| inbound_interface
         homeassistant & homepage -->|"view"| inbound_interface
     end
 
@@ -54,7 +54,7 @@ flowchart LR
         certbot("<div class='custom-node'><img src='../../../../icons/lets-encrypt.png' /><p>Certbot</p></div>")
 
         certificator -.->|"report status"| healthchecks
-        certificator -.->|"download certificate"| certbot
+        certificator -->|"download certificate"| certbot
     end
 
     certificator & webcamera ~~~ others_2

@@ -21,6 +21,8 @@ flowchart LR
         end
         style apache_container fill:#ffffff00,stroke:#aabbccff,stroke-width:2px,rx:8px,ry:8px;
         apache_prometheus_exporter("<div class='custom-node'><img src='../../../../icons/apache-prometheus-exporter.png' /><p>Apache<br/>prometheus<br/>exporter</p></div>")
+        certificator("<div class='custom-node'><img src='../../../../icons/certificator.png' /><p>Certificator</p></div>")
+        favicons("<div class='custom-node'><img src='../../../../icons/picture.png' /><p>Favicons</p></div>")
         app("<div class='custom-node'><img src='../../../../icons/dozzleagent.png' /><p>Dozzle<br/>agent</p></div>")
         class app strong_border;
         docker_sockguard("<div class='custom-node'><img src='../../../../icons/placeholder.png' /><p>Docker<br/>Sockguard</p></div>")
@@ -36,7 +38,9 @@ flowchart LR
         inbound_interface -->|":80,443"| apache_proxy
         inbound_interface -->|":7007"| app
         apache_proxy -->|"/*"| file_server
-        apache_prometheus_exporter -.->|"/.apache/status"| apache_proxy -->|"/.apache/metrics"| apache_prometheus_exporter
+        apache_prometheus_exporter -->|"/.apache/status"| apache_proxy -->|"/.apache/metrics"| apache_prometheus_exporter
+        apache_certificate_watcher -.-|"fs"| certificator
+        apache_proxy -->|"/favicon.png"| favicons -.->|"use"| app
         apache_proxy -->|"/docker-sockguard/metrics"| docker_sockguard
         app -.->|"Docker TCP with mTLS"| docker_sockguard -.->|"Docker TCP with mTLS"| docker_socket_stunnel
         docker_socket_haproxy -.->|"docker sock"| docker
@@ -50,6 +54,16 @@ flowchart LR
 
         home_network <--> inbound_interface
         dozzle_server -->|"collect logs"| inbound_interface
-        prometheus -->|"collect metrics"| inbound_interface
-        gatus -->|"monitor"| inbound_interface
+        prometheus -->|"collect all metrics"| inbound_interface
+        gatus -->|"monitor health"| inbound_interface
     end
+
+    subgraph others_2["Others"]
+        certbot("<div class='custom-node'><img src='../../../../icons/lets-encrypt.png' /><p>Certbot</p></div>")
+        healthchecks("<div class='custom-node'><img src='../../../../icons/healthchecks.png' /><p>Healthchecks</p></div>")
+
+        certificator -->|"report status"| healthchecks
+        certificator -->|"download certificate"| certbot
+    end
+
+    certificator & favicons ~~~ others_2
