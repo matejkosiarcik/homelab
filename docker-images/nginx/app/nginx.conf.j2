@@ -101,6 +101,14 @@ http {
         ~^prometheus:(GET|HEAD|OPTIONS)$ /homelab/users/prometheus.htpasswd;
     }
 
+    # Forward application credentials only on public routes of other applications
+    map $$auth_policy $$upstream_authorization {
+        default "";
+{%- if app_type not in protected_apps %}
+        public $$http_authorization;
+{%- endif %}
+    }
+
     map $$uri $$restricted_metrics {
         default 0;
 {%- for item in metrics_endpoints %}
@@ -198,6 +206,7 @@ http {
         proxy_http_version 1.1;
         proxy_set_header Upgrade $$http_upgrade;
         proxy_set_header Connection $$connection_upgrade;
+        proxy_set_header Authorization $$upstream_authorization;
         proxy_set_header Host ${HOMELAB_NGINX_EXTERNAL_HOST};
         proxy_set_header X-Forwarded-Host ${HOMELAB_NGINX_EXTERNAL_HOST};
         proxy_set_header Forwarded "";

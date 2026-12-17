@@ -260,6 +260,8 @@ RewriteRule ^ /ui/ [L,R=307]
 
 # Protect entire apps
 <If "%{HTTPS} == 'on' && %{ENV:HOMELAB_APP_TYPE} =~ m#^(?:certbot|dockerstats|gatus|kiwix|libretranslate|nodeexporter|ollama|prometheus|smokeping|smtp4dev|tailscale|unbound|unbound-blackhole|vnc)$#">
+    # These applications do not need the proxy credentials
+    RequestHeader unset Authorization
     <If "%{REQUEST_METHOD} =~ m#^(GET|HEAD|OPTIONS)$# && %{REQUEST_URI} =~ m#(?i)^/favicon\.(?:ico|png)$#">
         # Allow requests with readonly methods to safe locations without authentication
     </If>
@@ -290,11 +292,6 @@ RewriteRule ^ /ui/ [L,R=307]
             AuthUserFile /homelab/users/users-admins.htpasswd
         </Else>
     </Else>
-</If>
-
-# Keep proxy credentials out of smtp4dev
-<If "%{ENV:HOMELAB_APP_TYPE} == 'smtp4dev'">
-    RequestHeader unset Authorization
 </If>
 
 # Custom prometheus metrics for apache itself
