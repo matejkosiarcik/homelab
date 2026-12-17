@@ -30,6 +30,7 @@ flowchart LR
         app -.-|"fs"| file_server
         apache_prometheus_exporter -->|"/.apache/status"| apache_proxy -->|"/.apache/metrics"| apache_prometheus_exporter
         apache_proxy -->|"/favicon.{ico,png}"| favicons
+        favicons -->|"/favicon.png"| file_server
     end
 
     subgraph others_1["Others"]

@@ -42,6 +42,7 @@ flowchart LR
         apache_prometheus_exporter -->|"/.apache/status"| apache_proxy -->|"/.apache/metrics"| apache_prometheus_exporter
         apache_certificate_watcher -.-|"fs"| certificator
         apache_proxy -->|"/favicon.{ico,png}"| favicons
+        favicons -->|"/favicon.png"| file_server
         samba_smbd ---|"read/write"| filesystem
 
         apache_prometheus_exporter ~~~ app

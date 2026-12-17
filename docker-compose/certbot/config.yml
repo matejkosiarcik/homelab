@@ -16,7 +16,7 @@ nginx:
       target: http://file-server:8080
 
 favicons:
-  default: "@certbot.png"
+  default: "http://file-server:8080/favicon.png"
 
 gatus:
   enabled: true

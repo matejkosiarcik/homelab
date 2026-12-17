@@ -41,7 +41,7 @@ flowchart LR
         apache_proxy -->|"/favicon.{ico,png}"| favicons
 
         apache_prometheus_exporter ~~~ file_server & favicons & certificator
-        favicons -.->|"use"| file_server
+        favicons -->|"/favicon.png"| file_server
 
         app ---x|DNS requests| transparent
     end

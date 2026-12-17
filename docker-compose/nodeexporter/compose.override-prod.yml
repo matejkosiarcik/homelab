@@ -23,6 +23,9 @@ services:
   favicons:
     <<: *common-service-options
 
+  file-server:
+    <<: *common-service-options
+
 networks:
   external-network:
     driver_opts:

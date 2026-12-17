@@ -56,9 +56,9 @@ services:
     # Override:
     build:
       args:
-        HOMELAB_COPY_PATH_1_SRC: "./docker-compose/dockerstats/icons/favicon.png"
+        HOMELAB_COPY_PATH_1_SRC: "./docker-images/docker-stats-exporter/app/icons/favicon.png"
         HOMELAB_COPY_PATH_1_DEST: "favicon.png"
-        HOMELAB_COPY_PATH_2_SRC: "./docker-compose/dockerstats/icons/favicon.ico"
+        HOMELAB_COPY_PATH_2_SRC: "./docker-images/docker-stats-exporter/app/icons/favicon.ico"
         HOMELAB_COPY_PATH_2_DEST: "favicon.ico"
 
 networks:

@@ -22,7 +22,7 @@ nginx:
       target: http://file-server:8080
 
 favicons:
-  default: "@samba.png"
+  default: "/favicon.png"
 
 gatus:
   enabled: true
