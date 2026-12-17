@@ -150,7 +150,7 @@ inotify_pid="${!}"
 watcher_pid="${!}"
 
 # Stop the watcher and gracefully shut down nginx on termination
-# shellcheck disable=SC2329
+# shellcheck disable=SC2317,SC2329
 cleanup() {
     kill "${watcher_pid}" 2>/dev/null || true
     kill "${inotify_pid}" 2>/dev/null || true
@@ -158,7 +158,7 @@ cleanup() {
     wait "${inotify_pid}" 2>/dev/null || true
     rm -f "${events_fifo}" "${watcher_status}" "${watcher_failed}"
 }
-# shellcheck disable=SC2329
+# shellcheck disable=SC2317,SC2329
 stop_nginx() {
     trap - TERM INT
     if kill -QUIT "${nginx_pid}" && wait "${nginx_pid}"; then
