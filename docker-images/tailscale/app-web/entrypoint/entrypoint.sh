@@ -18,6 +18,7 @@ log() {
 }
 
 log INFO 'Waiting for Tailscale'
+# shellcheck disable=SC2016 # The child shell expands its own positional parameter
 if ! timeout 90s sh -c '
     until healthcheck --endpoint "${1}" >"/dev/null" 2>&1; do
         sleep 1
