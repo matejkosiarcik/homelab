@@ -323,11 +323,13 @@ RUN nginxfmt '/output/nginx.conf'
 FROM nginx_build AS nginx_config_final
 USER root
 WORKDIR /workdir
+SHELL [ "/bin/ash", "-o", "pipefail", "-c" ]
 COPY --from=nginxfmt /output/nginx.conf /output/
 COPY --from=envsubst_build /output/envsubst /usr/bin/envsubst
 RUN --network=none mkdir -p '/tmp/nginx' '/homelab/certs/letsencrypt' '/homelab/run/nginx-status-socket' && \
     openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj '/CN=localhost' -keyout '/homelab/certs/letsencrypt/privkey.pem' -out '/homelab/certs/letsencrypt/fullchain.pem' && \
-    HOMELAB_NGINX_EXTERNAL_HOST='localhost' HOMELAB_NGINX_HTTP_EXTERNAL_HOST='localhost' HOMELAB_NGINX_HTTPS_PORT='443' HOMELAB_NGINX_FORCE_HTTP='0' HOMELAB_UPSTREAM_BASIC_AUTH='YWRtaW46ZXhhbXBsZQ==' envsubst -no-digit -no-unset -no-empty -i '/output/nginx.conf' -o '/tmp/nginx/nginx.conf' && \
+    upstream_basic_auth="$(printf 'admin:example' | base64 -w 0)" && \
+    HOMELAB_NGINX_EXTERNAL_HOST='localhost' HOMELAB_NGINX_HTTP_EXTERNAL_HOST='localhost' HOMELAB_NGINX_HTTPS_PORT='443' HOMELAB_NGINX_FORCE_HTTP='0' HOMELAB_UPSTREAM_BASIC_AUTH="${upstream_basic_auth}" envsubst -no-digit -no-unset -no-empty -i '/output/nginx.conf' -o '/tmp/nginx/nginx.conf' && \
     '/output/usr/sbin/nginx' -t -q -c '/tmp/nginx/nginx.conf'
 
 ### Error pages ###
