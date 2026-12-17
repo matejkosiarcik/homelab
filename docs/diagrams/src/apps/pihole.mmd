@@ -31,10 +31,10 @@ flowchart LR
         class app strong_border;
         app_setup("<div class='custom-node'><img src='../../../../icons/bash.png' /><p>Setup<br/>script</p></div>")
         app_prometheus_exporter("<div class='custom-node'><img src='../../../../icons/pihole-prometheus-exporter.png' /><p>PiHole<br/>Prometheus<br/>Exporter</p></div>")
-        docker_sockguard("<div class='custom-node'><img src='../../../../icons/placeholder.png' /><p>Docker<br/>Sockguard</p></div>")
+        docker_sockguard("<div class='custom-node'><img src='../../../../icons/docker-sockguard.png' /><p>Docker<br/>Sockguard</p></div>")
         subgraph docker_socket_proxy["Docker socket proxy container"]
-            docker_socket_stunnel("<div class='custom-node'><img src='../../../../icons/placeholder.png' /><p>stunnel</p></div>")
-            docker_socket_haproxy("<div class='custom-node'><img src='../../../../icons/placeholder.png' /><p>HAProxy</p></div>")
+            docker_socket_stunnel("<div class='custom-node'><img src='../../../../icons/stunnel.png' /><p>stunnel</p></div>")
+            docker_socket_haproxy("<div class='custom-node'><img src='../../../../icons/haproxy.png' /><p>HAProxy</p></div>")
             docker_socket_stunnel -->|"localhost:2376"| docker_socket_haproxy
         end
         style docker_socket_proxy fill:#ffffff00,stroke:#aabbccff,stroke-width:2px,rx:8px,ry:8px;
