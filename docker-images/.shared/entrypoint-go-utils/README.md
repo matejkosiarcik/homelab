@@ -27,13 +27,11 @@ in a separate step before compilation. Use the same `homelab_go_gomodcache` moun
   including subdirectories. Call `Watch` with a callback to process changes and `Close` to stop it.
 - `envsubst.RenderFile(source, destination)` expands environment variables using the same strict `-no-digit`,
   `-no-unset`, and `-no-empty` rules as the existing shell entrypoints and reports the source and destination on error.
-- `credentials.RunAsHomelab(func() error)` temporarily switches the Linux process's effective UID, effective GID,
-  supplementary groups, and `su`-style user environment to `homelab`, then restores the original values even on error.
-  Build with `CGO_ENABLED=0`, start as root with `SETUID` and `SETGID` capabilities, and stop startup if restoration
-  fails. The change affects all Go threads and the process environment: do not call it concurrently or recursively,
-  and do not perform concurrent work that depends on root privileges or the original environment. The real and saved
-  IDs are retained so root can be restored; do not treat the callback as a security boundary or use it to start a
-  persistent child that must have fully dropped root credentials.
+- `credentials.RunAsHomelab(func() error)` runs the callback on a dedicated locked Linux thread and waits for it. It
+  permanently switches that thread's real, effective, and saved UID and GID and supplementary groups using raw
+  syscalls; the runtime retires the thread when the callback completes. Build with `CGO_ENABLED=0` and start as root
+  with `SETUID` and `SETGID`. The process environment remains unchanged; configure user-specific environment variables
+  explicitly on child commands. This is not a security boundary against code sharing the process's memory.
 - `httpcheck.NewClient(timeout, skipTLSVerification)` creates a client that uses the environment's proxy settings and
   does not follow redirects. TLS verification is skipped only when explicitly requested.
 - `httpcheck.Check(client, request)` executes an HTTP request, rejects status codes of 400 or higher, and consumes the

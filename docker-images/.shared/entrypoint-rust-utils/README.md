@@ -42,6 +42,9 @@ fn main() -> Result<()> {
   a file check fails
 - `files::touch_files(paths)` creates or updates the access and modification times of each file without truncating it.
   Parent directories must already exist, and failures include the affected path
+- `log_forwarder::forward` copies raw bytes from the start of a source file to an append-only destination, follows
+  source and destination rotation, handles truncation, and retries filesystem errors until cancelled. Polling can miss
+  a truncation and regrowth between checks; initialize an empty source if historical lines should not be copied
 - `environment::check_required_variable` and `check_required_variables` require non-empty UTF-8 environment variables.
   The plural helper checks names in order and reports the first missing, empty, or non-UTF-8 value
 - `files::copy_directory_contents` copies directory contents, including hidden files and symlinks, and rejects other
@@ -56,13 +59,12 @@ fn main() -> Result<()> {
   default for an unset or empty variable. Unlike the Go helper, it reports only the first lookup error, leaves unmatched
   braces untouched, and does not implement `${NAME-default}`, `${NAME:=default}`, `${NAME:+value}`, or expansion inside
   default values. Environment values must be UTF-8
-- `credentials::run_as_homelab` temporarily changes the effective UID, GID, supplementary groups, and user environment
-  and restores them on return or panic. It is unsafe because these changes affect the whole process: the caller must
-  satisfy the safety requirements of `std::env::set_var` and `std::env::remove_var` throughout the call and prevent
-  other threads from changing or relying on the original credentials. Start as root with `SETUID` and `SETGID`, and
-  stop startup on restoration failure. The real and saved IDs remain unchanged, so the callback is not a security
-  boundary and must not start a persistent child that needs fully dropped root credentials. A restoration failure
-  during panic unwinding aborts the process
+- `su::run_as_homelab` runs a callback on a dedicated Linux thread and joins it; `su::spawn_as_homelab` returns a join
+  handle for long-running work after checking that the thread switched credentials. Both permanently change that
+  thread's real, effective, and saved UID and GID and supplementary groups using Linux syscalls, without changing
+  other threads. Start as root with `SETUID` and `SETGID`. The process environment is shared and remains unchanged;
+  explicitly configure user-specific environment variables on child commands when needed. This is not a security
+  boundary against code that can access the process's shared memory
 - `httpcheck::new_client` creates a blocking client using proxy settings from the environment, with redirects disabled
   and optional TLS verification. `check` rejects HTTP status codes of 400 or greater and consumes successful responses
 - `endpoint::tcp_address` extracts the host and port for a TCP readiness probe without exposing URL credentials

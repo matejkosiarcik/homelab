@@ -4,6 +4,7 @@ pub mod envsubst;
 pub mod files;
 pub mod healthcheck;
 pub mod httpcheck;
+pub mod log_forwarder;
 pub mod logging;
 pub mod prelude;
 pub mod process;
@@ -13,6 +14,8 @@ pub mod wait;
 
 #[cfg(target_os = "linux")]
 pub mod credentials;
+#[cfg(target_os = "linux")]
+pub use credentials as su;
 #[cfg(target_os = "linux")]
 pub mod fswatch;
 
