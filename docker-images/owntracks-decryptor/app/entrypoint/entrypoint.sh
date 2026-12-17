@@ -21,4 +21,5 @@ log() {
     done >&2
 }
 
+log INFO 'Starting OwnTracks Decryptor'
 exec '/nodejs/bin/node' '/homelab/dist/main.js'

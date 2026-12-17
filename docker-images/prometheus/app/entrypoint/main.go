@@ -78,6 +78,7 @@ func run() error {
 	//     --storage.tsdb.path='/prometheus' \
 	//     --storage.tsdb.retention.time=30d \
 	//     --web.config.file='/homelab/tmpfs/web.yml'
+	logging.Info("Starting Prometheus")
 	return process.Exec("prometheus", "--config.file=/homelab/tmpfs/prometheus.yml", "--storage.tsdb.path=/prometheus", "--storage.tsdb.retention.time=30d", "--web.config.file=/homelab/tmpfs/web.yml")
 }
 

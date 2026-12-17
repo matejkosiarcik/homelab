@@ -13,5 +13,6 @@ fn main() -> Result<()> {
     logging::info("AdventureLog backend is available");
 
     // exec '/usr/bin/node' 'start.js'
+    logging::info("Starting AdventureLog frontend");
     process::exec("/usr/bin/node", ["start.js"])
 }

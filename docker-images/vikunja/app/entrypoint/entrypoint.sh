@@ -21,4 +21,5 @@ log() {
     done >&2
 }
 
+log INFO 'Starting Vikunja'
 exec '/app/vikunja/vikunja'

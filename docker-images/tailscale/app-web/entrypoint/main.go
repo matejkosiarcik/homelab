@@ -57,6 +57,7 @@ func run() error {
 	logging.Info("Tailscale socket is available")
 
 	// exec tailscale --socket=/homelab/socket/tailscaled.sock web --listen=0.0.0.0:8088 --origin="${HOMELAB_APP_EXTERNAL_URL}"
+	logging.Info("Starting Tailscale Web UI")
 	return process.Exec("tailscale", "--socket="+socketPath, "web", "--listen=0.0.0.0:8088", "--origin="+os.Getenv("HOMELAB_APP_EXTERNAL_URL"))
 }
 

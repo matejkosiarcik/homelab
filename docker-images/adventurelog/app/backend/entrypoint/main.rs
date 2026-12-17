@@ -14,6 +14,7 @@ fn main() -> Result<()> {
     logging::info("PostgreSQL is available");
 
     // exec '/code/entrypoint.sh' supervisord -c '/etc/supervisor/conf.d/supervisord.conf'
+    logging::info("Starting AdventureLog backend");
     process::exec(
         "/code/entrypoint.sh",
         ["supervisord", "-c", "/etc/supervisor/conf.d/supervisord.conf"],

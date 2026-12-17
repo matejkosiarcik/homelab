@@ -9,6 +9,7 @@ import (
 
 func run() error {
 	// exec '/app/gotify-app' serve
+	logging.Info("Starting Gotify")
 	return process.Exec("/app/gotify-app", "serve")
 }
 

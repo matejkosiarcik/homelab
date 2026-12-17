@@ -90,8 +90,10 @@ func run() error {
 	}
 	switch mode {
 	case "app":
+		logging.Info("Starting Dawarich web server")
 		return process.Exec("bash", "./docker/web-entrypoint.sh", "./bin/dev", "server", "-p", "3000", "-b", "::")
 	case "sidekiq":
+		logging.Info("Starting Dawarich Sidekiq")
 		return process.Exec("bash", "./docker/sidekiq-entrypoint.sh", "sidekiq")
 	default:
 		return fmt.Errorf("Unknown mode %s", mode)

@@ -41,4 +41,5 @@ if ! timeout 180s sh -c '
 fi
 printf '%s\n' 'ReportPortal jobs is available' >&2
 
+printf '%s\n' 'Starting ReportPortal API' >&2
 exec sh -c 'java ${JAVA_OPTS} -jar "${APP_DIR}"/service-api-*exec.jar'

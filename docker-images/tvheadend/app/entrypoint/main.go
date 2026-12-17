@@ -9,6 +9,7 @@ import (
 
 func run() error {
 	// exec '/init'
+	logging.Info("Starting Tvheadend")
 	return process.Exec("/init")
 }
 

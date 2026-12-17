@@ -65,8 +65,10 @@ mkdir -p '/var/app/db'
 cp -R '/homelab/original/var/app/db/.' '/var/app/db'
 
 if [ "${MODE}" = app ]; then
+    log INFO 'Starting Dawarich web server'
     exec bash './docker/web-entrypoint.sh' './bin/dev' server -p 3000 -b ::
 elif [ "${MODE}" = sidekiq ]; then
+    log INFO 'Starting Dawarich Sidekiq'
     exec bash './docker/sidekiq-entrypoint.sh' sidekiq
 else
     log ERROR "$(printf 'Unknown mode %s' "${MODE}")"

@@ -9,6 +9,7 @@ import (
 
 func run() error {
 	// exec '/usr/bin/gatus'
+	logging.Info("Starting Gatus")
 	return process.Exec("/usr/bin/gatus")
 }
 

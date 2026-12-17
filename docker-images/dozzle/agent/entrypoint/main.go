@@ -30,6 +30,7 @@ func run() error {
 	logging.Info("Docker API is available")
 
 	// exec dozzle agent
+	logging.Info("Starting Dozzle Agent")
 	return process.Exec("dozzle", "agent")
 }
 

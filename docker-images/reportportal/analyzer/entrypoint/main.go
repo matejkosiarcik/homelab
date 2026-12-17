@@ -72,6 +72,7 @@ func run() error {
 	logging.Info("RabbitMQ is available")
 
 	// exec '/venv/bin/python' 'app/main.py'
+	logging.Info("Starting ReportPortal Analyzer")
 	return process.Exec("/venv/bin/python", "app/main.py")
 }
 

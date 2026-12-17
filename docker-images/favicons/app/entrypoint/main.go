@@ -9,6 +9,7 @@ import (
 
 func run() error {
 	// exec '/nodejs/bin/node' '/homelab/dist/main.js'
+	logging.Info("Starting Favicons")
 	return process.Exec("/nodejs/bin/node", "/homelab/dist/main.js")
 }
 

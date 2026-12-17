@@ -47,6 +47,7 @@ func run() error {
 	logging.Info("PostgreSQL is available")
 
 	// exec '/usr/local/bin/docker-entrypoint.sh' './start.sh'
+	logging.Info("Starting Planka")
 	return process.Exec("/usr/local/bin/docker-entrypoint.sh", "./start.sh")
 }
 

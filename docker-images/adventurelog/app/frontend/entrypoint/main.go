@@ -29,6 +29,7 @@ func run() error {
 	logging.Info("AdventureLog backend is available")
 
 	// exec '/usr/bin/node' 'start.js'
+	logging.Info("Starting AdventureLog frontend")
 	return process.Exec("/usr/bin/node", "start.js")
 }
 

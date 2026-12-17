@@ -30,4 +30,5 @@ if ! timeout 90 sh -c '
 fi
 log INFO 'Docker API is available'
 
+log INFO 'Starting Dozzle Agent'
 exec dozzle agent

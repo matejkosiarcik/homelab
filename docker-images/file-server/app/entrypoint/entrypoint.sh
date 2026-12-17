@@ -21,4 +21,5 @@ log() {
     done >&2
 }
 
+log INFO 'Starting File server'
 exec nginx -e stderr -g 'daemon off;'

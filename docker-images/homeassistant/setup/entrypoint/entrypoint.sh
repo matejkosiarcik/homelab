@@ -33,4 +33,5 @@ if ! timeout 60s sh -c '
 fi
 log INFO 'Home Assistant app is ready'
 
+log INFO 'Starting Home Assistant setup'
 exec '/nodejs/bin/node' '/homelab/dist/main.js'

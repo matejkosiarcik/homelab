@@ -33,6 +33,7 @@ func run() error {
 	if !ok {
 		return fmt.Errorf("REDIS_PASSWORD is unset")
 	}
+	logging.Info("Starting npm cache")
 	return process.Exec("ncp", "--listen", "0.0.0.0:8080", "--redis-address", "rediss://redis:6379", "--redis-password", password)
 }
 

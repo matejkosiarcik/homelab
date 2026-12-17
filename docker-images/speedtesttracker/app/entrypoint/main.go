@@ -9,6 +9,7 @@ import (
 
 func run() error {
 	// exec '/init'
+	logging.Info("Starting Speedtest Tracker")
 	return process.Exec("/init")
 }
 

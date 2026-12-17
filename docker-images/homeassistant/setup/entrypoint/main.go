@@ -51,6 +51,7 @@ func run() error {
 	logging.Info("Home Assistant app is ready")
 
 	// exec '/nodejs/bin/node' '/homelab/dist/main.js'
+	logging.Info("Starting Home Assistant setup")
 	return process.Exec("/nodejs/bin/node", "/homelab/dist/main.js")
 }
 

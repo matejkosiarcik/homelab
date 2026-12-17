@@ -21,4 +21,5 @@ log() {
     done >&2
 }
 
+log INFO 'Starting smtp4dev'
 exec '/usr/bin/dotnet' '/app/Rnwood.Smtp4dev.dll'

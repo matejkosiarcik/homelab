@@ -59,5 +59,5 @@ else
     exit "${timeout_status}"
 fi
 
-log INFO 'Starting server'
+log INFO 'Starting Docker Sockguard'
 exec sockguard serve -c "${config_out}"

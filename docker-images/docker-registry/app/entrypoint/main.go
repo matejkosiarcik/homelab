@@ -49,6 +49,7 @@ func run() error {
 	}
 
 	// exec registry serve "${registry_config_output_file}"
+	logging.Info("Starting Docker Registry")
 	return process.Exec("registry", "serve", output)
 }
 

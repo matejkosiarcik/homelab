@@ -9,6 +9,7 @@ import (
 
 func run() error {
 	// exec '/usr/bin/dozzle'
+	logging.Info("Starting Dozzle")
 	return process.Exec("/usr/bin/dozzle")
 }
 

@@ -33,4 +33,5 @@ if ! timeout 90s sh -c '
 fi
 log INFO 'PostgreSQL and Redis are available'
 
+log INFO 'Starting GitCache'
 exec '/nodejs/bin/node' '/homelab/dist/main.js'

@@ -9,6 +9,7 @@ import (
 
 func run() error {
 	// exec '/usr/bin/node_exporter' '--path.rootfs=/host'
+	logging.Info("Starting Node Exporter")
 	return process.Exec("/usr/bin/node_exporter", "--path.rootfs=/host")
 }
 

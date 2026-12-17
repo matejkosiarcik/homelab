@@ -69,6 +69,7 @@ process_template '/homelab/prometheus.yml' '/homelab/tmpfs/prometheus.yml'
 promtool check web-config '/homelab/tmpfs/web.yml'
 promtool check config '/homelab/tmpfs/prometheus.yml'
 
+log INFO 'Starting Prometheus'
 exec prometheus \
     --config.file='/homelab/tmpfs/prometheus.yml' \
     --storage.tsdb.path='/prometheus' \

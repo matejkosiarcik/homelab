@@ -9,6 +9,7 @@ import (
 
 func run() error {
 	// exec /usr/local/bin/containerboot
+	logging.Info("Starting Tailscale")
 	return process.Exec("/usr/local/bin/containerboot")
 }
 

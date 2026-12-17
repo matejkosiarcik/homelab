@@ -81,6 +81,7 @@ func run() int {
 
 	// '/docker-entrypoint.sh' &
 	// haproxy_pid="${!}"
+	logging.Info("Starting HAProxy")
 	haproxy, haproxyDone, err := process.Start("/docker-entrypoint.sh")
 	if err != nil {
 		logging.Error(err.Error())
@@ -112,6 +113,7 @@ func run() int {
 
 	// stunnel "${config_out}" &
 	// stunnel_pid="${!}"
+	logging.Info("Starting stunnel")
 	stunnel, stunnelDone, err = process.Start("stunnel", output)
 	if err != nil {
 		logging.Error(err.Error())

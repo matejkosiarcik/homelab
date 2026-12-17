@@ -28,6 +28,7 @@ func run() error {
 	}
 
 	// exec redis-server '/homelab/tmpfs/redis.conf'
+	logging.Info("Starting Redis")
 	return process.Exec("redis-server", output)
 }
 

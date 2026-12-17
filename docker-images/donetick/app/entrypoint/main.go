@@ -9,6 +9,7 @@ import (
 
 func run() error {
 	// exec '/donetick'
+	logging.Info("Starting Donetick")
 	return process.Exec("/donetick")
 }
 

@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"homelab/entrypointutils/healthcheck"
+	"homelab/entrypointutils/logging"
 	"homelab/entrypointutils/process"
 )
 
@@ -75,6 +76,7 @@ func run() error {
 	fmt.Fprintln(os.Stderr, "ReportPortal jobs is available")
 
 	// exec sh -c 'java ${JAVA_OPTS} -jar "${APP_DIR}"/service-api-*exec.jar'
+	logging.Info("Starting ReportPortal API")
 	return process.Exec("sh", "-c", `java ${JAVA_OPTS} -jar "${APP_DIR}"/service-api-*exec.jar`)
 }
 

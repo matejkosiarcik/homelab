@@ -58,6 +58,7 @@ func run() error {
 	}
 
 	// exec tini -- '/docker-entrypoint.sh' '/opt/couchdb/bin/couchdb'
+	logging.Info("Starting CouchDB")
 	return process.Exec("tini", "--", "/docker-entrypoint.sh", "/opt/couchdb/bin/couchdb")
 }
 

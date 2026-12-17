@@ -29,4 +29,5 @@ if ! timeout 180s sh -c '
 fi
 printf '%s\n' 'RabbitMQ is available' >&2
 
+printf '%s\n' 'Starting ReportPortal Jobs' >&2
 exec '/bin/sh' -c 'exec java ${JAVA_OPTS} -jar "${APP_DIR}"/service-jobs-*exec.jar'

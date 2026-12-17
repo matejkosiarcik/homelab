@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"homelab/entrypointutils/healthcheck"
+	"homelab/entrypointutils/logging"
 	"homelab/entrypointutils/process"
 )
 
@@ -58,6 +59,7 @@ func run() error {
 	fmt.Fprintln(os.Stderr, "RabbitMQ is available")
 
 	// exec '/bin/sh' -c 'exec java ${JAVA_OPTS} -jar "${APP_DIR}"/service-jobs-*exec.jar'
+	logging.Info("Starting ReportPortal Jobs")
 	return process.Exec("/bin/sh", "-c", `exec java ${JAVA_OPTS} -jar "${APP_DIR}"/service-jobs-*exec.jar`)
 }
 

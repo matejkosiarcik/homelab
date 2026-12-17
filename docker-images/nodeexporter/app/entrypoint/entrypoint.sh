@@ -21,4 +21,5 @@ log() {
     done >&2
 }
 
+log INFO 'Starting Node Exporter'
 exec '/usr/bin/node_exporter' '--path.rootfs=/host'

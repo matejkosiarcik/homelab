@@ -33,4 +33,5 @@ if ! timeout 60s sh -c '
 fi
 log INFO 'Healthchecks app is ready'
 
+log INFO 'Starting Healthchecks setup'
 exec '/nodejs/bin/node' '/homelab/dist/main.js'

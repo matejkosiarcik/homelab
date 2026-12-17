@@ -9,6 +9,7 @@ import (
 
 func run() error {
 	// exec '/usr/bin/dumb-init' -- node 'server/server.js'
+	logging.Info("Starting Uptime Kuma")
 	return process.Exec("/usr/bin/dumb-init", "--", "node", "server/server.js")
 }
 

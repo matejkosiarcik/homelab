@@ -21,4 +21,5 @@ log() {
     done >&2
 }
 
+log INFO 'Starting Koffan'
 exec '/app/shopping-list'

@@ -31,6 +31,7 @@ func run() error {
 	logging.Info("PostgreSQL and Redis are available")
 
 	// exec '/nodejs/bin/node' '/homelab/dist/main.js'
+	logging.Info("Starting GitCache")
 	return process.Exec("/nodejs/bin/node", "/homelab/dist/main.js")
 }
 

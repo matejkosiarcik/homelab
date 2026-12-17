@@ -10,4 +10,5 @@ check_volume_directory 'rw' '/homelab/logs/healthcheck'
 
 rm -f '/home/homelab/.ollama/history'
 
+printf '%s\n' 'Starting Ollama' >&2
 exec ollama serve

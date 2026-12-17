@@ -14,11 +14,9 @@ import (
 func run() error {
 	// printf 'starting\n' >'/homelab/tmpfs/status.txt'
 	// chmod 0644 '/homelab/tmpfs/status.txt'
-	// log INFO 'Starting migrations'
 	if err := files.WriteFileWithMode("/homelab/tmpfs/status.txt", []byte("starting\n"), 0o644); err != nil {
 		return err
 	}
-	logging.Info("Starting migrations")
 
 	// printf '%s\n' 'Waiting for PostgreSQL' >&2
 	// if ! timeout 90s sh -c '
@@ -38,6 +36,7 @@ func run() error {
 	fmt.Fprintln(os.Stderr, "PostgreSQL is available")
 
 	// '/entrypoint.sh' up
+	logging.Info("Starting ReportPortal migrations")
 	if err := process.Run("/entrypoint.sh", "up"); err != nil {
 		return err
 	}

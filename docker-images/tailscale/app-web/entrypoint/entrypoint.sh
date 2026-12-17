@@ -39,4 +39,5 @@ if ! timeout 90s sh -c '
 fi
 log INFO 'Tailscale socket is available'
 
+log INFO 'Starting Tailscale Web UI'
 exec tailscale --socket=/homelab/socket/tailscaled.sock web --listen=0.0.0.0:8088 --origin="${HOMELAB_APP_EXTERNAL_URL}"

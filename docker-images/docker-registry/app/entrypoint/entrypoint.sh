@@ -49,4 +49,5 @@ envsubst -no-digit -no-unset -no-empty -i "${registry_config_input_file}" -o "${
 }
 
 # Start
+log INFO 'Starting Docker Registry'
 exec registry serve "${registry_config_output_file}"

@@ -75,4 +75,5 @@ mkdir -p '/config/data'
 cp '/homelab/certs/unifi-server/keystore' '/config/data/keystore'
 chmod 0644 '/config/data/keystore'
 
+log INFO 'Starting UniFi Network Application'
 exec '/init'

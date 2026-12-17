@@ -30,4 +30,5 @@ if ! timeout 90s sh -c '
 fi
 log INFO 'Redis is available'
 
+log INFO 'Starting npm cache'
 exec ncp --listen 0.0.0.0:8080 --redis-address 'rediss://redis:6379' --redis-password "${REDIS_PASSWORD}"

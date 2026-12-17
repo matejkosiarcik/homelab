@@ -47,15 +47,16 @@ func run() int {
 	// log INFO 'VNC backend is available'
 	logging.Info("VNC backend is available")
 
-	// log INFO 'Starting noVNC proxy'
-	// exec novnc_proxy --listen '0.0.0.0:6080' --vnc "${VNC_SERVER}" --file-only --web-auth --auth-plugin 'BasicHTTPAuth' --auth-source "${WEB_AUTH_USERNAME}:${WEB_AUTH_PASSWORD}"
-	logging.Info("Starting noVNC proxy")
 	username, userSet := os.LookupEnv("WEB_AUTH_USERNAME")
 	password, passwordSet := os.LookupEnv("WEB_AUTH_PASSWORD")
 	if !userSet || !passwordSet || username == "" || password == "" {
 		logging.Error("WEB_AUTH_USERNAME or WEB_AUTH_PASSWORD is unset or empty")
 		return 1
 	}
+
+	// log INFO 'Starting noVNC proxy'
+	// exec novnc_proxy --listen '0.0.0.0:6080' --vnc "${VNC_SERVER}" --file-only --web-auth --auth-plugin 'BasicHTTPAuth' --auth-source "${WEB_AUTH_USERNAME}:${WEB_AUTH_PASSWORD}"
+	logging.Info("Starting noVNC proxy")
 	if err := process.Exec("novnc_proxy", "--listen", "0.0.0.0:6080", "--vnc", server, "--file-only", "--web-auth", "--auth-plugin", "BasicHTTPAuth", "--auth-source", username+":"+password); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		return 1

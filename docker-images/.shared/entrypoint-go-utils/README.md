@@ -55,3 +55,4 @@ in a separate step before compilation. Use the same `homelab_go_gomodcache` moun
   cannot interrupt a check that ignores cancellation. The returned error includes the last check error on cancellation.
 
 Keep service-specific paths, timeouts, log messages, and startup sequences in the corresponding entrypoint.
+Log `Starting <service>` after prerequisite checks and immediately before launching the service or setup command.

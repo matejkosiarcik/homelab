@@ -7,6 +7,7 @@ import (
 
 	"homelab/entrypointutils/endpoint"
 	"homelab/entrypointutils/healthcheck"
+	"homelab/entrypointutils/logging"
 	"homelab/entrypointutils/process"
 )
 
@@ -56,6 +57,7 @@ func run() error {
 	fmt.Fprintln(os.Stderr, "Playwright browser is available")
 
 	// exec '/docker-entrypoint.sh' python './changedetection.py' -d '/datastore'
+	logging.Info("Starting Changedetection")
 	return process.Exec("/docker-entrypoint.sh", "python", "./changedetection.py", "-d", "/datastore")
 }
 

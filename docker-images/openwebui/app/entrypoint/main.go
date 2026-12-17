@@ -5,6 +5,7 @@ import (
 	"os"
 
 	"homelab/entrypointutils/files"
+	"homelab/entrypointutils/logging"
 	"homelab/entrypointutils/process"
 	"homelab/entrypointutils/volume"
 )
@@ -23,6 +24,7 @@ func run() error {
 	}
 
 	// exec bash '/app/backend/start.sh'
+	logging.Info("Starting Open WebUI")
 	return process.Exec("bash", "/app/backend/start.sh")
 }
 

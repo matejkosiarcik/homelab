@@ -108,4 +108,5 @@ log INFO 'Starting Samba status daemon and Prometheus exporter'
 (sleep 2 && nohup 'samba_exporter' -log-file-path "${samba_exporter_logfile_original}" -log-level Information -not-expose-pid-data) &
 
 # Start samba
+log INFO 'Starting Samba'
 exec smbd --foreground --no-process-group --configfile="${samba_config_output_file}" --log-basename='/var/log/samba/'

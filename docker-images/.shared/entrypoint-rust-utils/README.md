@@ -76,3 +76,4 @@ fn main() -> Result<()> {
   parent when the deadline expires
 
 Keep service-specific paths, timeouts, log messages, and startup sequences in the corresponding entrypoint.
+Log `Starting <service>` after prerequisite checks and immediately before launching the service or setup command.

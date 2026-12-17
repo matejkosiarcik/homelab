@@ -49,7 +49,7 @@ log INFO "Container ${HOMELAB_SETUP_TARGET_CONTAINER} found"
 
 sleep "${HOMELAB_SETUP_DELAY-10}"
 
-log INFO "Starting setup in container ${HOMELAB_SETUP_TARGET_CONTAINER}"
+log INFO "Starting Docker setup in container ${HOMELAB_SETUP_TARGET_CONTAINER}"
 if [ -n "${HOMELAB_SETUP_TARGET_USER-}" ]; then
     docker exec --user "${HOMELAB_SETUP_TARGET_USER}" "${HOMELAB_SETUP_TARGET_CONTAINER}" sh '/homelab/setup.sh'
 else

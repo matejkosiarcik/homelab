@@ -21,4 +21,5 @@ log() {
     done >&2
 }
 
+log INFO 'Starting LibreTranslate'
 exec '/homelab/python-vendor/bin/libretranslate' --host 0.0.0.0 --port 5000 --ssl --debug --metrics

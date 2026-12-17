@@ -28,6 +28,7 @@ func run() error {
 	// log INFO 'Executing original entrypoint'
 	// exec '/bin/sh' '/homelab/app/docker-entrypoint.sh' '/homelab/app/entrypoint.sh'
 	logging.Info("Executing original entrypoint")
+	logging.Info("Starting OpenSpeedTest")
 	return process.Exec("/bin/sh", "/homelab/app/docker-entrypoint.sh", "/homelab/app/entrypoint.sh")
 }
 

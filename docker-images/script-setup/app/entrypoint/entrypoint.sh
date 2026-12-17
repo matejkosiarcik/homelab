@@ -30,7 +30,7 @@ check_volume_directory 'rw' '/homelab/logs/healthcheck'
 printf 'starting\n' >'/homelab/tmpfs/status.txt'
 chmod 0644 '/homelab/tmpfs/status.txt'
 
-log INFO 'Starting setup'
+log INFO 'Starting script setup'
 sh '/homelab/setup.sh'
 log INFO 'Finished setup'
 

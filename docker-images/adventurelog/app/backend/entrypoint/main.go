@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"homelab/entrypointutils/healthcheck"
+	"homelab/entrypointutils/logging"
 	"homelab/entrypointutils/process"
 )
 
@@ -30,6 +31,7 @@ func run() error {
 	fmt.Fprintln(os.Stderr, "PostgreSQL is available")
 
 	// exec '/code/entrypoint.sh' supervisord -c '/etc/supervisor/conf.d/supervisord.conf'
+	logging.Info("Starting AdventureLog backend")
 	return process.Exec("/code/entrypoint.sh", "supervisord", "-c", "/etc/supervisor/conf.d/supervisord.conf")
 }
 

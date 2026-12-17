@@ -5,6 +5,7 @@ import (
 	"os"
 
 	"homelab/entrypointutils/files"
+	"homelab/entrypointutils/logging"
 	"homelab/entrypointutils/process"
 	"homelab/entrypointutils/volume"
 )
@@ -22,6 +23,7 @@ func run() error {
 	}
 
 	// sh '/homelab/main.sh'
+	logging.Info("Starting MinIO Client")
 	if err := process.Run("busybox", "sh", "/homelab/main.sh"); err != nil {
 		return err
 	}

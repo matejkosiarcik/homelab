@@ -17,4 +17,5 @@ log() {
     done >&2
 }
 
+log INFO 'Starting Tailscale'
 exec /usr/local/bin/containerboot

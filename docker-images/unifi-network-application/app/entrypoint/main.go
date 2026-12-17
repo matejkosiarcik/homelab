@@ -209,6 +209,7 @@ func run() error {
 	}
 
 	// exec '/init'
+	logging.Info("Starting UniFi Network Application")
 	return process.Exec("/init")
 }
 
