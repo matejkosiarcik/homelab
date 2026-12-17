@@ -1573,26 +1573,18 @@ prebudget)
 
 prometheus)
     # Preload #
-    admin_password="$(load_secret ".${app_full_name_key}.app.admin_user" dev=default)"
+    inner_admin_password="$(load_secret ".${app_full_name_key}.app.inner.admin_user" dev=default)"
     matej_password="$(load_secret ".${app_full_name_key}.app.matej_user" dev=default)"
-    write_http_auth_user matej "${matej_password}" prometheus
     homelab_viewer_password="$(load_secret ".${app_full_name_key}.app.homelab_viewer_user" dev=default)"
-    write_http_auth_user homelab-viewer "${homelab_viewer_password}" prometheus
     homelab_test_password="$(load_secret ".${app_full_name_key}.app.homelab_test_user" dev=default)"
+    printf 'inner-admin,%s\n' "${inner_admin_password}" >>"${initial_output}/.secrets.csv"
+    printf 'matej,%s\n' "${matej_password}" >>"${initial_output}/.secrets.csv"
+    printf 'homelab-viewer,%s\n' "${homelab_viewer_password}" >>"${initial_output}/.secrets.csv"
+    printf 'homelab-test,%s\n' "${homelab_test_password}" >>"${initial_output}/.secrets.csv"
 
     # App #
-    printf 'PROMETHEUS__ADMIN_PASSWORD="%s"\n' "${admin_password}" >>"${initial_output}/app.env"
-    printf 'PROMETHEUS__ADMIN_PASSWORD_ENCRYPTED="%s"\n' "$(hash_password_bcrypt "${admin_password}" | base64 -w 0)" >>"${initial_output}/app.env"
-    write_upstream_auth "${admin_password}"
-    printf 'matej,%s\n' "${matej_password}" >>"${initial_output}/.secrets.csv"
-    write_http_auth_user matej "${matej_password}" users-viewers
-    write_http_auth_user matej "${matej_password}" users-admins
-
-    printf 'homelab-viewer,%s\n' "${homelab_viewer_password}" >>"${initial_output}/.secrets.csv"
-    write_http_auth_user homelab-viewer "${homelab_viewer_password}" users-viewers
-
-    printf 'homelab-test,%s\n' "${homelab_test_password}" >>"${initial_output}/.secrets.csv"
-    write_http_auth_user homelab-test "${homelab_test_password}" users-viewers
+    printf 'PROMETHEUS__ADMIN_PASSWORD="%s"\n' "${inner_admin_password}" >>"${initial_output}/app.env"
+    printf 'PROMETHEUS__ADMIN_PASSWORD_ENCRYPTED="%s"\n' "$(hash_password_bcrypt "${inner_admin_password}" | base64 -w 0)" >>"${initial_output}/app.env"
 
     # Other apps metrics credentials #
     printf 'DAWARICH__APP_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.dawarich.metrics.prometheus_user' dev=real)" >>"${initial_output}/app.env"
@@ -1755,7 +1747,16 @@ prometheus)
     printf 'VNC_RASPBERRY_PI_4B_4G__PROXY_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.vnc_raspberry_pi_4b_4g.metrics.prometheus_user' dev=real)" >>"${initial_output}/app.env"
 
     # Apache #
+    write_upstream_auth "${inner_admin_password}"
     write_default_proxy_users "${app_full_name_key}"
+
+    write_http_auth_user matej "${matej_password}" users-viewers
+    write_http_auth_user matej "${matej_password}" users-admins
+
+    write_http_auth_user matej "${matej_password}" prometheus
+    write_http_auth_user homelab-viewer "${homelab_viewer_password}" prometheus
+    write_http_auth_user homelab-viewer "${homelab_viewer_password}" users-viewers
+    write_http_auth_user homelab-test "${homelab_test_password}" users-viewers
 
     # Certificator #
     write_certificator_users
@@ -1897,27 +1898,29 @@ smokeping)
 
 smtp4dev)
     # Preload #
-    admin_password="$(load_secret ".${app_full_name_key}.app.admin_user" dev=default)"
+    inner_admin_password="$(load_secret ".${app_full_name_key}.app.inner.admin_user" dev=default)"
     matej_password="$(load_secret ".${app_full_name_key}.app.matej_user" dev=default)"
     homelab_viewer_password="$(load_secret ".${app_full_name_key}.app.homelab_viewer_user" dev=default)"
     homelab_test_password="$(load_secret ".${app_full_name_key}.app.homelab_test_user" dev=default)"
+    printf 'inner-admin,%s\n' "${inner_admin_password}" >>"${initial_output}/.secrets.csv"
+    printf 'matej,%s\n' "${matej_password}" >>"${initial_output}/.secrets.csv"
+    printf 'homelab-viewer,%s\n' "${homelab_viewer_password}" >>"${initial_output}/.secrets.csv"
+    printf 'homelab-test,%s\n' "${homelab_test_password}" >>"${initial_output}/.secrets.csv"
+
+    # App #
+    printf 'ServerOptions__Users__0__Password="%s"\n' "${inner_admin_password}" >>"${initial_output}/app.env"
+    write_upstream_auth "${inner_admin_password}"
+
+    # Apache #
     write_http_auth_user matej "${matej_password}" prometheus
     write_http_auth_user homelab-viewer "${homelab_viewer_password}" prometheus
 
-    # App #
-    printf 'ServerOptions__Users__0__Password="%s"\n' "${admin_password}" >>"${initial_output}/app.env"
-    write_upstream_auth "${admin_password}"
-
-    # Apache #
     write_http_auth_user matej "${matej_password}" users-viewers
     write_http_auth_user matej "${matej_password}" users-admins
-    printf 'matej,%s\n' "${matej_password}" >>"${initial_output}/.secrets.csv"
 
     write_http_auth_user homelab-viewer "${homelab_viewer_password}" users-viewers
-    printf 'homelab-viewer,%s\n' "${homelab_viewer_password}" >>"${initial_output}/.secrets.csv"
 
     write_http_auth_user homelab-test "${homelab_test_password}" users-viewers
-    printf 'homelab-test,%s\n' "${homelab_test_password}" >>"${initial_output}/.secrets.csv"
 
     write_default_proxy_users "${app_full_name_key}"
 
@@ -2216,17 +2219,16 @@ vikunja)
 
 vnc)
     # Preload #
-    novnc_admin_password="$(load_secret ".${app_full_name_key}.novnc.admin_user" dev=default)"
-    novnc_matej_password="$(load_secret ".${app_full_name_key}.novnc.matej_user" dev=default)"
-    matej_password="${novnc_matej_password}"
-    write_http_auth_user matej "${novnc_matej_password}" prometheus
+    inner_novnc_admin_password="$(load_secret ".${app_full_name_key}.novnc.inner.admin_user" dev=default)"
+    matej_password="$(load_secret ".${app_full_name_key}.app.matej_user" dev=default)"
     wayvnc_homelab_password="$(load_secret ".${app_full_name_key}.wayvnc.homelab_user" dev=default)"
+    printf 'matej,%s\n' "${matej_password}" >>"${initial_output}/.secrets.csv"
+    printf 'inner-admin-novnc,%s\n' "${inner_novnc_admin_password}" >>"${initial_output}/.secrets.csv"
+    printf 'wayvnc-homelab,%s\n' "${wayvnc_homelab_password}" >>"${initial_output}/.secrets.csv"
 
     # App #
-    printf 'WEB_AUTH_PASSWORD="%s"\n' "${novnc_admin_password}" >>"${initial_output}/novnc.env"
-    write_upstream_auth "${novnc_admin_password}"
-    printf 'novnc-matej,%s\n' "${novnc_matej_password}" >>"${initial_output}/.secrets.csv"
-    printf 'wayvnc-homelab,%s\n' "${wayvnc_homelab_password}" >>"${initial_output}/.secrets.csv"
+    printf 'WEB_AUTH_PASSWORD="%s"\n' "${inner_novnc_admin_password}" >>"${initial_output}/novnc.env"
+    write_upstream_auth "${inner_novnc_admin_password}"
     printf 'WAYVNC_PASSWORD="%s"\n' "${wayvnc_homelab_password}" >>"${initial_output}/wayvnc.env"
 
     # App - RSA keys #
@@ -2236,9 +2238,11 @@ vnc)
     rm --force "${tmpdir}/rsa_key.pem" "${tmpdir}/rsa_key.pem.pub"
 
     # Apache #
+    write_http_auth_user matej "${matej_password}" prometheus
+
     write_default_proxy_users "${app_full_name_key}"
-    write_http_auth_user matej "${novnc_matej_password}" users-viewers
-    write_http_auth_user matej "${novnc_matej_password}" users-admins
+    write_http_auth_user matej "${matej_password}" users-viewers
+    write_http_auth_user matej "${matej_password}" users-admins
 
     # Certificator #
     write_certificator_users
