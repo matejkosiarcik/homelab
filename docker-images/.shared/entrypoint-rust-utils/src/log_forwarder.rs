@@ -9,11 +9,7 @@ use std::{
 };
 
 /// Follow a log by name, appending new bytes to the destination until cancelled
-pub fn forward(
-    source: impl AsRef<Path>,
-    destination: impl AsRef<Path>,
-    stop: &Cancellation,
-) -> Result<()> {
+pub fn forward(source: impl AsRef<Path>, destination: impl AsRef<Path>, stop: &Cancellation) -> Result<()> {
     let source = source.as_ref();
     let destination = destination.as_ref();
     let mut current: Option<File> = None;
@@ -27,8 +23,7 @@ pub fn forward(
                     .append(true)
                     .open(destination)
                     .with_context(|| format!("open log destination {}", destination.display()))?;
-                let file = File::open(source)
-                    .with_context(|| format!("open log source {}", source.display()))?;
+                let file = File::open(source).with_context(|| format!("open log source {}", source.display()))?;
                 offset = 0;
                 current = Some(file);
             }
@@ -37,9 +32,7 @@ pub fn forward(
             if metadata.len() < offset {
                 offset = 0;
             }
-            let count = file
-                .read_at(&mut buffer, offset)
-                .context("read log source")?;
+            let count = file.read_at(&mut buffer, offset).context("read log source")?;
             if count > 0 {
                 let mut output = OpenOptions::new()
                     .create(true)
@@ -50,8 +43,7 @@ pub fn forward(
                 while !remaining.is_empty() {
                     let written = output.write(remaining).context("write log destination")?;
                     if written == 0 {
-                        return Err(io::Error::from(io::ErrorKind::WriteZero))
-                            .context("write log destination");
+                        return Err(io::Error::from(io::ErrorKind::WriteZero)).context("write log destination");
                     }
                     offset += written as u64;
                     remaining = &remaining[written..];
@@ -60,11 +52,8 @@ pub fn forward(
             }
             match File::open(source) {
                 Ok(next) => {
-                    let next_metadata =
-                        next.metadata().context("inspect replacement log source")?;
-                    if metadata.dev() != next_metadata.dev()
-                        || metadata.ino() != next_metadata.ino()
-                    {
+                    let next_metadata = next.metadata().context("inspect replacement log source")?;
+                    if metadata.dev() != next_metadata.dev() || metadata.ino() != next_metadata.ino() {
                         current = Some(next);
                         offset = 0;
                         return Ok(true);
@@ -72,8 +61,7 @@ pub fn forward(
                 }
                 Err(err) if err.kind() == io::ErrorKind::NotFound => {}
                 Err(err) => {
-                    return Err(err)
-                        .with_context(|| format!("reopen log source {}", source.display()));
+                    return Err(err).with_context(|| format!("reopen log source {}", source.display()));
                 }
             }
             Ok(false)
@@ -86,10 +74,7 @@ pub fn forward(
             }
             Err(err) if stop.is_cancelled() => return Err(err),
             Err(err) => {
-                logging::warn(&format!(
-                    "Log forwarder for {}: {err:#}; retrying",
-                    source.display()
-                ));
+                logging::warn(&format!("Log forwarder for {}: {err:#}; retrying", source.display()));
                 stop.wait(Duration::from_secs(1));
             }
         }

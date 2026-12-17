@@ -23,10 +23,7 @@ pub fn get_os(name: impl AsRef<str>) -> Result<OsString> {
 pub fn get_require_nonempty(name: impl AsRef<str>) -> Result<String> {
     let name = name.as_ref();
     let value = get(name)?;
-    ensure!(
-        !value.is_empty(),
-        "environment variable {name} must not be empty"
-    );
+    ensure!(!value.is_empty(), "environment variable {name} must not be empty");
     Ok(value)
 }
 

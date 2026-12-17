@@ -33,9 +33,7 @@ pub struct ShutdownSignals(Signals);
 
 impl ShutdownSignals {
     pub fn new() -> Result<Self> {
-        Ok(Self(
-            Signals::new([SIGTERM, SIGINT]).context("register termination signals")?,
-        ))
+        Ok(Self(Signals::new([SIGTERM, SIGINT]).context("register termination signals")?))
     }
 
     pub fn pending(&mut self) -> Option<ShutdownSignal> {

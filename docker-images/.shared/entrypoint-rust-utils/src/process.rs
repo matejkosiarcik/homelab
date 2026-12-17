@@ -63,9 +63,7 @@ where
     command.envs(variables)
 }
 
-pub fn start_command(
-    command: &mut Command,
-) -> Result<(u32, Receiver<std::io::Result<ExitStatus>>)> {
+pub fn start_command(command: &mut Command) -> Result<(u32, Receiver<std::io::Result<ExitStatus>>)> {
     command
         .stdin(Stdio::null())
         .stdout(Stdio::inherit())
@@ -96,9 +94,7 @@ pub fn exec_command(command: &mut Command) -> Result<()> {
 pub fn exit_code(result: &Result<ExitStatus>) -> i32 {
     match result {
         Ok(status) => status_code(*status),
-        Err(err) => err
-            .downcast_ref::<ChildExit>()
-            .map_or(1, |err| status_code(err.0)),
+        Err(err) => err.downcast_ref::<ChildExit>().map_or(1, |err| status_code(err.0)),
     }
 }
 
@@ -108,10 +104,7 @@ pub fn status_code(status: ExitStatus) -> i32 {
         .unwrap_or_else(|| status.signal().map_or(1, |signal| 128 + signal))
 }
 
-pub fn wait_or_cancel(
-    done: &Receiver<std::io::Result<ExitStatus>>,
-    cancellation: &Cancellation,
-) -> Option<i32> {
+pub fn wait_or_cancel(done: &Receiver<std::io::Result<ExitStatus>>, cancellation: &Cancellation) -> Option<i32> {
     loop {
         if cancellation.is_cancelled() {
             return None;
@@ -133,10 +126,7 @@ mod tests {
         let name = "HOMELAB_ENTRYPOINT_TEST_CHILD_ENV";
         let original = std::env::var_os(name);
         let mut command = Command::new("sh");
-        command.args([
-            "-c",
-            r#"test "$HOMELAB_ENTRYPOINT_TEST_CHILD_ENV" = "child value""#,
-        ]);
+        command.args(["-c", r#"test "$HOMELAB_ENTRYPOINT_TEST_CHILD_ENV" = "child value""#]);
 
         let (_, done) = start_command(set_env(&mut command, [(name, "child value")]))?;
 

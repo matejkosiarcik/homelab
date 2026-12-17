@@ -18,6 +18,11 @@ Each app has multiple types of directories it uses, namely:
 
 - Use Axios for API requests in Playwright tests and other Node.js scripts.
 
+## Rust
+
+- Write out simple calls instead of looping over a fixed list of fewer than 10 argument sets. Keep loops for dynamic
+  inputs or nontrivial loop bodies.
+
 ## Build dependencies
 
 - Do not hardcode versions in Dockerfiles or other build scripts. Prefer the appropriate language package manager to
