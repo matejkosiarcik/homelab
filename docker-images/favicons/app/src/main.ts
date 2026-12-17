@@ -240,11 +240,9 @@ async function requestImage(imageUrl: string): Promise<Buffer> {
     const basicAuthUsername = (() => {
         switch (appType) {
             case 'prometheus':
-            case 'smtp4dev': {
-                return 'homelab-viewer';
-            }
+            case 'smtp4dev':
             case 'vnc': {
-                return 'matej';
+                return 'admin';
             }
             default: {
                 return '';
@@ -278,7 +276,6 @@ async function requestImage(imageUrl: string): Promise<Buffer> {
             break;
         }
     }
-
     const requestConfig: AxiosRequestConfig = {
         headers: headers,
         maxRedirects: 99,

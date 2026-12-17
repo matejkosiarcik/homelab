@@ -203,6 +203,63 @@ test.describe(app.title, () => {
                 { username: 'homelab-viewer' },
                 { username: 'homelab-test' },
             ];
+
+            test('API: Internal admin credentials are rejected by the proxy', async () => {
+                await test.step('Request the application with internal credentials', async () => {
+                    const response = await axios.get(`${instance.url}/api/v1/status/buildinfo`, {
+                        auth: { username: 'admin', password: getEnv(instance.url, 'INTERNAL_ADMIN_PASSWORD') },
+                    });
+                    expect(response.status, 'Response status should be unsuccessful').toStrictEqual(401);
+                });
+            });
+
+            test('API: Proxy protects application endpoints', async () => {
+                for (const path of ['/-/healthy', '/-/ready', '/api/v1/status/buildinfo']) {
+                    const url = `${instance.url}${path}`;
+
+                    await test.step(`Request ${path} without credentials`, async () => {
+                        const response = await axios.get(url);
+                        expect(response.status, 'Response status should be unsuccessful').toStrictEqual(401);
+                    });
+
+                    await test.step(`Request ${path} with metrics credentials`, async () => {
+                        const response = await axios.get(url, {
+                            auth: { username: 'prometheus', password: getEnv(instance.url, 'PROMETHEUS_PASSWORD') },
+                        });
+                        expect(response.status, 'Response status should be unsuccessful').toStrictEqual(401);
+                    });
+
+                    await test.step(`Request ${path} with viewer credentials`, async () => {
+                        const response = await axios.get(url, {
+                            auth: { username: 'homelab-viewer', password: getEnv(instance.url, 'HOMELAB_VIEWER_PASSWORD') },
+                        });
+                        expect(response.status, 'Response status should be successful').toStrictEqual(200);
+                    });
+                }
+            });
+
+            test('API: Proxy restricts non-readonly requests to administrators', async () => {
+                const url = `${instance.url}/api/v1/query`;
+                const data = new URLSearchParams({ query: 'up' });
+
+                for (const user of ['homelab-viewer', 'homelab-test', 'prometheus']) {
+                    await test.step(`Request query with ${user} credentials`, async () => {
+                        const response = await axios.post(url, data, {
+                            auth: { username: user, password: getEnv(instance.url, `${user}_PASSWORD`) },
+                        });
+                        expect(response.status, 'Response status should be unsuccessful').toStrictEqual(401);
+                    });
+                }
+
+                await test.step('Request query with administrator credentials', async () => {
+                    const response = await axios.post(url, data, {
+                        auth: { username: 'matej', password: getEnv(instance.url, 'MATEJ_PASSWORD') },
+                    });
+                    expect(response.status, 'Response status should be successful').toStrictEqual(200);
+                    expect(response.data.status, 'Query status should be successful').toStrictEqual('success');
+                });
+            });
+
             for (const user of validUsers) {
                 createApiRootTest(instance.url, {
                     title: `Authenticated - ${user.username}`,

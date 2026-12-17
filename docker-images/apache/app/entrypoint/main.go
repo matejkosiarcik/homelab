@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/base64"
 	"fmt"
 	"io/fs"
 	"os"
@@ -93,6 +94,14 @@ func configureEnvironment() error {
 		value, ok := os.LookupEnv(name)
 		if !ok || value == "x" {
 			return fmt.Errorf("%s unset", name)
+		}
+	}
+	switch os.Getenv("HOMELAB_APP_TYPE") {
+	case "prometheus", "smtp4dev", "vnc":
+		encoded := os.Getenv("HOMELAB_UPSTREAM_BASIC_AUTH")
+		decoded, err := base64.StdEncoding.DecodeString(encoded)
+		if err != nil || !strings.HasPrefix(string(decoded), "admin:") || len(decoded) == len("admin:") {
+			return fmt.Errorf("invalid HOMELAB_UPSTREAM_BASIC_AUTH")
 		}
 	}
 

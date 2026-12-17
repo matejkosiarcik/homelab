@@ -57,6 +57,7 @@ test.describe(app.title, () => {
 
             const validUsers = [
                 { username: 'matej' },
+                { username: 'certificator' },
                 { username: 'homelab-viewer' },
                 { username: 'homelab-test' },
             ];
@@ -144,6 +145,7 @@ test.describe(app.title, () => {
             }
 
             const invalidUsers = [
+                { username: () => 'certificator', password: lazy(() => faker.string.alphanumeric(10)) },
                 { username: () => 'homelab-test', password: lazy(() => faker.string.alphanumeric(10)) },
                 { username: lazy(() => faker.string.alpha(10)), password: lazy(() => faker.string.alphanumeric(10)), random: true },
             ];

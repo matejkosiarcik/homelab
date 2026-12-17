@@ -114,13 +114,7 @@ ENV HOME="/home/homelab" \
     ServerOptions__LockSettings="true" \
     ServerOptions__Users__0__DefaultMailbox="Default" \
     ServerOptions__Users__0__Password="" \
-    ServerOptions__Users__0__Username="matej" \
-    ServerOptions__Users__1__DefaultMailbox="Default" \
-    ServerOptions__Users__1__Password="" \
-    ServerOptions__Users__1__Username="homelab-viewer" \
-    ServerOptions__Users__2__DefaultMailbox="Default" \
-    ServerOptions__Users__2__Password="" \
-    ServerOptions__Users__2__Username="homelab-test" \
+    ServerOptions__Users__0__Username="admin" \
     ServerOptions__WebAuthenticationRequired="true" \
     TZ="UTC" \
     URLS="http://*:5000"
@@ -146,6 +140,6 @@ LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.vendor="Matej Kosiarcik" \
     org.opencontainers.image.version="1.0.0"
 USER homelab:homelab
-HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{url: 'http://localhost:5000', basicAuthUsername: '${ServerOptions__Users__1__Username}', basicAuthPassword: '${ServerOptions__Users__1__Password}'}", "--endpoint", "{url: 'tcp://localhost:${ServerOptions__Port:-25}'}" ]
+HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{url: 'http://localhost:5000', basicAuthUsername: 'admin', basicAuthPassword: '${ServerOptions__Users__0__Password}'}", "--endpoint", "{url: 'tcp://localhost:${ServerOptions__Port:-25}'}" ]
 ENTRYPOINT [ "/homelab/entrypoint" ]
 CMD []

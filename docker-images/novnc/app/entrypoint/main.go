@@ -55,8 +55,8 @@ func run() int {
 	logging.Info("Starting noVNC proxy")
 	username, userSet := os.LookupEnv("WEB_AUTH_USERNAME")
 	password, passwordSet := os.LookupEnv("WEB_AUTH_PASSWORD")
-	if !userSet || !passwordSet {
-		logging.Error("WEB_AUTH_USERNAME or WEB_AUTH_PASSWORD is unset")
+	if !userSet || !passwordSet || username == "" || password == "" {
+		logging.Error("WEB_AUTH_USERNAME or WEB_AUTH_PASSWORD is unset or empty")
 		return 1
 	}
 	if err := process.Exec("novnc_proxy", "--listen", "0.0.0.0:6080", "--vnc", server, "--file-only", "--web-auth", "--auth-plugin", "BasicHTTPAuth", "--auth-source", username+":"+password); err != nil {

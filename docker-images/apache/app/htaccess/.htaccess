@@ -197,7 +197,7 @@ RewriteRule ^ /ui/ [L,R=307]
 </If>
 
 # Protect prometheus /metrics endpoint
-<If "%{HTTPS} == 'on' && %{REQUEST_URI} =~ m#(?i)^/metrics$# && %{ENV:HOMELAB_APP_TYPE} =~ m#^(?:dawarich|dockerstats|glances|gatus|jellyfin|libretranslate|nodeexporter|pihole|prometheus|renovatebot|samba|tailscale|unbound|unbound\-blackhole)$#">
+<If "%{HTTPS} == 'on' && %{REQUEST_URI} =~ m#(?i)^/metrics$# && %{ENV:HOMELAB_APP_TYPE} =~ m#^(?:dawarich|dockerstats|glances|gatus|jellyfin|libretranslate|nodeexporter|pihole|prometheus|renovatebot|samba|smtp4dev|tailscale|unbound|unbound\-blackhole|vnc)$#">
     AuthType Basic
     AuthName Protected
     AuthBasicProvider file
@@ -259,7 +259,13 @@ RewriteRule ^ /ui/ [L,R=307]
 </If>
 
 # Protect entire apps
-<If "%{HTTPS} == 'on' && %{ENV:HOMELAB_APP_TYPE} =~ m#^(?:certbot|dockerstats|gatus|kiwix|libretranslate|nodeexporter|ollama|prometheus|smokeping|tailscale|unbound|unbound-blackhole)$#">
+<If "%{HTTPS} == 'on' && %{ENV:HOMELAB_APP_TYPE} =~ m#^(?:certbot|dockerstats|gatus|kiwix|libretranslate|nodeexporter|ollama|prometheus|smokeping|smtp4dev|tailscale|unbound|unbound-blackhole|vnc)$#">
+    # These applications do not need the proxy credentials
+    RequestHeader unset Authorization
+    <If "%{ENV:HOMELAB_APP_TYPE} =~ m#^(?:prometheus|smtp4dev|vnc)$#">
+        # Authenticate to the application only after proxy authentication
+        RequestHeader set Authorization "expr=Basic %{osenv:HOMELAB_UPSTREAM_BASIC_AUTH}" "expr=-n %{REMOTE_USER} && %{REQUEST_URI} !~ m#(?i)^/(?:\.apache(?:/|$)|favicon\.(?:ico|png)$|(?:docker\-sockguard|redis|runwisp)/metrics$)#"
+    </If>
     <If "%{REQUEST_METHOD} =~ m#^(GET|HEAD|OPTIONS)$# && %{REQUEST_URI} =~ m#(?i)^/favicon\.(?:ico|png)$#">
         # Allow requests with readonly methods to safe locations without authentication
     </If>
@@ -281,6 +287,10 @@ RewriteRule ^ /ui/ [L,R=307]
             # Allow readonly requests for viewers
             AuthUserFile /homelab/users/users-viewers.htpasswd
         </If>
+        <ElseIf "%{ENV:HOMELAB_APP_TYPE} == 'smtp4dev' && %{REQUEST_METHOD} == 'POST' && %{REQUEST_URI} =~ m#(?i)^/hubs/notifications/negotiate$#">
+            # Allow viewers to establish the notifications connection
+            AuthUserFile /homelab/users/users-viewers.htpasswd
+        </ElseIf>
         <Else>
             # Allow everything for admins
             AuthUserFile /homelab/users/users-admins.htpasswd
