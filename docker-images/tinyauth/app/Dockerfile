@@ -189,10 +189,12 @@ COPY --from=npmconfig /output/.npmrc /root/
 RUN --mount=type=cache,target=/root/.npm,sharing=shared,id=homelab_nodejs_npmcache \
     NODE_OPTIONS=--dns-result-order=ipv4first npm install --global --no-audit --no-fund --no-progress --loglevel=error corepack && \
     corepack enable
+COPY --from=tinyauth_build_tweak_paths /output/tinyauth/frontend/package.json /output/tinyauth/frontend/pnpm-lock.yaml /output/tinyauth/frontend/pnpm-workspace.yaml /workdir/frontend/
+# Keep fetched packages in the layer so the offline install does not depend on a cache mount
+RUN corepack pnpm fetch
 COPY --from=tinyauth_build_tweak_paths /output/tinyauth/frontend/ /workdir/frontend/
-RUN --mount=type=cache,target=/root/.local/share/pnpm/store,sharing=shared,id=homelab_nodejs_pnpmcache \
-    corepack pnpm install --frozen-lockfile && \
-    corepack pnpm run build --base=/tinyauth/ && \
+RUN --network=none corepack pnpm install --offline --frozen-lockfile
+RUN corepack pnpm run build --base=/tinyauth/ && \
     mkdir --parents '/output' && \
     cp --archive '/workdir/frontend/dist' '/output/dist'
 

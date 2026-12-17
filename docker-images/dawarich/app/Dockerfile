@@ -81,19 +81,26 @@ RUN apk add --no-cache tzdata && \
 
 FROM freikin/dawarich:1.25.0@sha256:fdab10079b4cb8f2eacbcf1f929e0b5070d7a2ee9f8e03c1e1465fcc4be2dd85 AS app
 USER root
-WORKDIR /workdir
-# hadolint ignore=DL3003
+WORKDIR /var/app
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_dawarich_app_aptcache \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_dawarich_app_aptlibcache \
+    apt-get update --quiet=2 && \
+    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
+        git >'/dev/null' && \
+    rm --recursive --force /var/lib/apt/lists/*
+ENV PATH="/var/app/vendor/bundle/ruby/4.0.0/bin:${PATH}" \
+    BUNDLE_PATH="/var/app/vendor/bundle/ruby/4.0.0/gems" \
+    BUNDLE_CACHE_PATH="/workdir/bundle-cache"
 RUN mkdir -p '/output/original/var/app/db' && \
     cp -R '/var/app/db/.' '/output/original/var/app/db' && \
     rm -rf '/var/app/db' && \
-    cd '/var/app' && \
-    (test -d '/var/app/vendor/bundle/ruby/4.0.0' || (printf 'Ruby directory not found.\n' >&2; exit 1)) && \
-    export PATH="/var/app/vendor/bundle/ruby/4.0.0/bin:${PATH}" && \
-    export BUNDLE_PATH="/var/app/vendor/bundle/ruby/4.0.0/gems" && \
+    (test -d '/var/app/vendor/bundle/ruby/4.0.0' || (printf 'Ruby directory not found. Available versions:\n' >&2; ls -1 '/var/app/vendor/bundle/ruby' >&2; exit 1)) && \
     bundle config set --local without 'test' && \
     bundle config set --local with 'development' && \
-    bundle add 'prometheus_exporter' --skip-install && \
-    bundle install && \
+    bundle add 'prometheus_exporter' --skip-install
+# The upstream image strips archives for installed gems, so let Bundler fetch them again
+RUN bundle cache --no-install --all-platforms
+RUN --network=none bundle install --local && \
     bundle exec 'foreman' --version && \
     bundle exec 'prometheus_exporter' --help >'/dev/null' && \
     find './vendor/bundle/ruby' -path '*.*.*/cache/*.gem' -prune -exec rm -rf {} \; && \
