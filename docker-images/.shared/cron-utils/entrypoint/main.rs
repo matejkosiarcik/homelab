@@ -1,6 +1,6 @@
 use entrypoint_utils::prelude::*;
 use entrypoint_utils::{files, logging, process};
-use std::{env, fs, os::unix::process::CommandExt, process::Command};
+use std::{env, fs, process::Command};
 
 #[entrypoint]
 fn main() -> Result<()> {
@@ -34,9 +34,5 @@ fn main() -> Result<()> {
 
     // exec supercronic "${cronfile}"
     logging::info("Starting supercronic");
-    Err(Command::new("supercronic")
-        .arg(cronfile)
-        .env("CRON", "1")
-        .exec())
-    .context("execute supercronic")
+    process::exec_command(Command::new("supercronic").arg(cronfile).env("CRON", "1"))
 }

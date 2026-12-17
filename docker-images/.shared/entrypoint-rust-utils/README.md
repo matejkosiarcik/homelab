@@ -83,7 +83,9 @@ fn main() -> Result<()> {
   `process::exit_code` extracts the shell-compatible status from the result. `process::start` returns a child PID and a
   channel containing its completion status; `process::status_code` converts that status, including signals.
   `process::set_env` sets variables on a `Command` without modifying the parent environment. Use `process::start_command`
-  to start a configured command. `process::exec` replaces the current process and inherits its environment.
+  to start a configured command, or `process::spawn_command` to retain the child handle and configured streams.
+  `process::exec` and `process::exec_command` replace the current process, with `exec_command` accepting a configured
+  command.
   `process::wait_or_cancel` waits for a started child's status or cancellation; it does not stop the child
 - `signals::Termination::new` registers a SIGTERM handler and starts a worker that cancels its shared token on signal.
   Use `TerminationRegistration::new` followed by `start` when signal registration must precede environment changes or

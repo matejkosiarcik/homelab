@@ -27,15 +27,22 @@ where
 }
 
 pub fn run_command(command: &mut Command) -> Result<ExitStatus> {
-    let status = command
+    command
         .stdin(Stdio::inherit())
         .stdout(Stdio::inherit())
-        .stderr(Stdio::inherit())
-        .status()?;
+        .stderr(Stdio::inherit());
+    let mut child = spawn_command(command)?;
+    let status = child.wait().context("wait for child process")?;
     if !status.success() {
         return Err(ChildExit(status).into());
     }
     Ok(status)
+}
+
+/// Spawn a configured command without changing its standard streams or environment
+pub fn spawn_command(command: &mut Command) -> Result<Child> {
+    let program = command.get_program().to_string_lossy().into_owned();
+    command.spawn().with_context(|| format!("start {program}"))
 }
 
 pub fn start<I, S>(command: &str, args: I) -> Result<(u32, Receiver<std::io::Result<ExitStatus>>)>
@@ -59,11 +66,11 @@ where
 pub fn start_command(
     command: &mut Command,
 ) -> Result<(u32, Receiver<std::io::Result<ExitStatus>>)> {
-    let mut child: Child = command
+    command
         .stdin(Stdio::null())
         .stdout(Stdio::inherit())
-        .stderr(Stdio::inherit())
-        .spawn()?;
+        .stderr(Stdio::inherit());
+    let mut child = spawn_command(command)?;
     let id = child.id();
     let (sender, receiver) = mpsc::channel();
     thread::spawn(move || {
@@ -77,7 +84,13 @@ where
     I: IntoIterator<Item = S>,
     S: AsRef<OsStr>,
 {
-    Err(Command::new(command).args(args).exec()).with_context(|| format!("execute {command}"))
+    exec_command(Command::new(command).args(args))
+}
+
+/// Replace the current process with a configured command
+pub fn exec_command(command: &mut Command) -> Result<()> {
+    let program = command.get_program().to_string_lossy().into_owned();
+    Err(command.exec()).with_context(|| format!("execute {program}"))
 }
 
 pub fn exit_code(result: &Result<ExitStatus>) -> i32 {

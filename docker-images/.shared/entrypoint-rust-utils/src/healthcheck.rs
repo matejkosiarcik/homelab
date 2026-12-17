@@ -28,7 +28,7 @@ fn check_with_env(
     }
     command.stdin(Stdio::null());
     command.stdout(Stdio::null()).stderr(Stdio::null());
-    let mut child = command.spawn()?;
+    let mut child = process::spawn_command(&mut command)?;
     loop {
         if cancellation.is_cancelled() {
             let _ = child.kill();
