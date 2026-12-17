@@ -1,4 +1,5 @@
 pub mod endpoint;
+pub mod environment;
 pub mod envsubst;
 pub mod files;
 pub mod healthcheck;
