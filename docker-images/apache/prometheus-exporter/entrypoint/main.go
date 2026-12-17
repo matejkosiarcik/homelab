@@ -30,9 +30,9 @@ func run() int {
 		host += "-" + variant
 	}
 
-	// APACHE_STATUS_HOST="${apache_host}"
-	// export APACHE_STATUS_HOST
-	if err := os.Setenv("APACHE_STATUS_HOST", host); err != nil {
+	// APACHE_HOST="${apache_host}"
+	// export APACHE_HOST
+	if err := os.Setenv("APACHE_HOST", host); err != nil {
 		logging.Error(err.Error())
 		return 1
 	}
@@ -44,10 +44,7 @@ func run() int {
 	//     log ERROR 'Could not read PROXY_PROMETHEUS_PASSWORD: environment variable is not set'
 	//     exit 1
 	// fi
-	// endpoint='{url: "https://${APACHE_STATUS_HOST}/.apache/status?auto", basicAuthUsername: "prometheus", basicAuthPassword: "${PROXY_PROMETHEUS_PASSWORD}", insecure: true, noRedirect: true, status: "100-399", timeout: "5s"}'
-	// if [ -z "${PROXY_PROMETHEUS_PASSWORD}" ]; then
-	//     endpoint='{url: "https://prometheus:@${APACHE_STATUS_HOST}/.apache/status?auto", insecure: true, noRedirect: true, status: "100-399", timeout: "5s"}'
-	// fi
+	// endpoint='{url: "https://${APACHE_HOST}/.apache/status?auto", basicAuthUsername: "prometheus", basicAuthPassword: "${PROXY_PROMETHEUS_PASSWORD}", insecure: true, noRedirect: true}'
 	// if timeout 120s sh -c '
 	//     set -euf
 	//     until healthcheck --endpoint "${1}" >"/dev/null" 2>&1; do
@@ -65,10 +62,7 @@ func run() int {
 		logging.Error("Could not read PROXY_PROMETHEUS_PASSWORD: environment variable is not set")
 		return 1
 	}
-	endpoint := `{url: "https://${APACHE_STATUS_HOST}/.apache/status?auto", basicAuthUsername: "prometheus", basicAuthPassword: "${PROXY_PROMETHEUS_PASSWORD}", insecure: true, noRedirect: true, status: "100-399", timeout: "5s"}`
-	if password == "" {
-		endpoint = `{url: "https://prometheus:@${APACHE_STATUS_HOST}/.apache/status?auto", insecure: true, noRedirect: true, status: "100-399", timeout: "5s"}`
-	}
+	endpoint := `{url: "https://${APACHE_HOST}/.apache/status?auto", basicAuthUsername: "prometheus", basicAuthPassword: "${PROXY_PROMETHEUS_PASSWORD}", insecure: true, noRedirect: true}`
 	if err := healthcheck.Until(120*time.Second, endpoint); err != nil {
 		logging.Error("Timeout error: Apache status endpoint did not become available")
 		return 124
