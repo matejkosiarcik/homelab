@@ -5,7 +5,7 @@ import { expect, test } from '#/playwright/test.ts';
 import { apps } from '#/utils/apps.ts';
 import { axios } from '#/utils/axios.ts';
 import { createApiRootTest, createFaviconTests, createHttpToHttpsRedirectTests, createProxyTests, createTcpTests } from '#/utils/tests.ts';
-import { getEnv } from '../../utils/utils';
+import { randomBytesFaker, getEnv } from '../../utils/utils';
 
 const app = apps.vnc;
 
@@ -15,7 +15,7 @@ function requestWebSocket(url: string, authorization?: string): Promise<number> 
             headers: {
                 Connection: 'Upgrade',
                 Upgrade: 'websocket',
-                'Sec-WebSocket-Key': 'dGhlIHNhbXBsZSBub25jZQ==',
+                'Sec-WebSocket-Key': randomBytesFaker(16).toString('base64'),
                 'Sec-WebSocket-Version': '13',
                 ...(authorization ? { Authorization: authorization } : {}),
             },

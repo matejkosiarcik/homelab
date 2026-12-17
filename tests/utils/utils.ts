@@ -5,6 +5,7 @@ import os from 'node:os';
 import process from 'node:process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { faker } from '@faker-js/faker';
 import { Locator } from '@playwright/test';
 import { execa, ExecaError } from 'execa';
 import _ from 'lodash';
@@ -13,6 +14,10 @@ import pParallel from 'p-parallel';
 import * as tar from 'tar';
 
 const repositoryPath = fileURLToPath(new URL('../..', import.meta.url));
+
+export function randomBytesFaker(length: number): Buffer {
+    return Buffer.from(Array.from({ length: length }, () => faker.number.int({ min: 0, max: 255 })));
+}
 
 export const validators = {
     network: {
