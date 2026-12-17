@@ -1,0 +1,77 @@
+use anyhow::{bail, Result};
+use std::{
+    sync::{Arc, Condvar, Mutex},
+    time::{Duration, Instant},
+};
+
+#[derive(Clone, Default)]
+pub struct Cancellation {
+    state: Arc<(Mutex<bool>, Condvar)>,
+    deadline: Option<Instant>,
+}
+
+impl Cancellation {
+    pub fn new() -> Self {
+        Self::default()
+    }
+    pub fn with_timeout(timeout: Duration) -> Self {
+        Self {
+            deadline: Instant::now().checked_add(timeout),
+            ..Self::new()
+        }
+    }
+    pub fn cancel(&self) {
+        let (lock, condition) = &*self.state;
+        *lock.lock().unwrap_or_else(|e| e.into_inner()) = true;
+        condition.notify_all();
+    }
+    pub fn is_cancelled(&self) -> bool {
+        *self.state.0.lock().unwrap_or_else(|e| e.into_inner())
+            || self
+                .deadline
+                .is_some_and(|deadline| Instant::now() >= deadline)
+    }
+    pub fn wait(&self, duration: Duration) -> bool {
+        let (lock, condition) = &*self.state;
+        let cancelled = lock.lock().unwrap_or_else(|e| e.into_inner());
+        let duration = self.deadline.map_or(duration, |deadline| {
+            duration.min(deadline.saturating_duration_since(Instant::now()))
+        });
+        let guard = condition
+            .wait_timeout_while(cancelled, duration, |cancelled| !*cancelled)
+            .unwrap_or_else(|e| e.into_inner());
+        drop(guard);
+        self.is_cancelled()
+    }
+}
+
+pub fn until<F>(cancellation: &Cancellation, interval: Duration, mut check: F) -> Result<()>
+where
+    F: FnMut(&Cancellation) -> Result<()>,
+{
+    if interval.is_zero() {
+        bail!("retry interval must be positive");
+    }
+    let mut last_error = None;
+    loop {
+        if cancellation.is_cancelled() {
+            break;
+        }
+        let result = check(cancellation);
+        if cancellation.is_cancelled() {
+            last_error = result.err();
+            break;
+        }
+        match result {
+            Ok(()) => return Ok(()),
+            Err(err) => last_error = Some(err),
+        }
+        if cancellation.wait(interval) {
+            break;
+        }
+    }
+    match last_error {
+        Some(err) => bail!("readiness check stopped: cancelled or deadline exceeded: {err:#}"),
+        None => bail!("readiness check stopped: cancelled or deadline exceeded"),
+    }
+}

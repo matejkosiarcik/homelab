@@ -1,0 +1,79 @@
+use anyhow::{Context, Result};
+use std::{
+    ffi::OsStr,
+    os::unix::process::{CommandExt, ExitStatusExt},
+    process::{Child, Command, ExitStatus, Stdio},
+    sync::mpsc::{self, Receiver},
+    thread,
+};
+
+#[derive(Debug)]
+pub struct ChildExit(pub ExitStatus);
+impl std::fmt::Display for ChildExit {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "child process exited with {}", self.0)
+    }
+}
+impl std::error::Error for ChildExit {}
+
+pub fn run<I, S>(command: &str, args: I) -> Result<ExitStatus>
+where
+    I: IntoIterator<Item = S>,
+    S: AsRef<OsStr>,
+{
+    run_command(Command::new(command).args(args))
+}
+
+pub fn run_command(command: &mut Command) -> Result<ExitStatus> {
+    let status = command
+        .stdin(Stdio::inherit())
+        .stdout(Stdio::inherit())
+        .stderr(Stdio::inherit())
+        .status()?;
+    if !status.success() {
+        return Err(ChildExit(status).into());
+    }
+    Ok(status)
+}
+
+pub fn start<I, S>(command: &str, args: I) -> Result<(u32, Receiver<std::io::Result<ExitStatus>>)>
+where
+    I: IntoIterator<Item = S>,
+    S: AsRef<OsStr>,
+{
+    let mut child: Child = Command::new(command)
+        .args(args)
+        .stdin(Stdio::null())
+        .stdout(Stdio::inherit())
+        .stderr(Stdio::inherit())
+        .spawn()?;
+    let id = child.id();
+    let (sender, receiver) = mpsc::channel();
+    thread::spawn(move || {
+        let _ = sender.send(child.wait());
+    });
+    Ok((id, receiver))
+}
+
+pub fn exec<I, S>(command: &str, args: I) -> Result<()>
+where
+    I: IntoIterator<Item = S>,
+    S: AsRef<OsStr>,
+{
+    Err(Command::new(command).args(args).exec()).with_context(|| format!("execute {command}"))
+}
+
+pub fn exit_code(result: &Result<ExitStatus>) -> i32 {
+    match result {
+        Ok(status) => status_code(*status),
+        Err(err) => err
+            .downcast_ref::<ChildExit>()
+            .map_or(1, |err| status_code(err.0)),
+    }
+}
+
+pub fn status_code(status: ExitStatus) -> i32 {
+    status
+        .code()
+        .unwrap_or_else(|| status.signal().map_or(1, |signal| 128 + signal))
+}
