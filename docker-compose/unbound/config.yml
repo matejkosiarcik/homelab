@@ -11,6 +11,16 @@ apache:
     - path: /
       target: http://file-server:8080
 
+nginx:
+  metrics-endpoints:
+    - path: /metrics
+    - path: /*/metrics
+  upstream-url:
+    - path: /metrics
+      target: http://app-prometheus-exporter:9167/metrics
+    - path: /
+      target: http://file-server:8080
+
 favicons:
   default: "@unbound.png"
 

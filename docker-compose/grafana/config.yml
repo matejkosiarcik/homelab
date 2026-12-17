@@ -8,6 +8,13 @@ apache:
     - path: /
       target: http://app:3000
 
+nginx:
+  metrics-endpoints:
+    - path: /*/metrics
+  upstream-url:
+    - path: /
+      target: http://app:3000
+
 favicons:
   default: /public/img/grafana_icon.svg
   # ico: /public/img/fav32.png

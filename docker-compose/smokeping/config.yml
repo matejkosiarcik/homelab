@@ -8,6 +8,13 @@ apache:
     - path: /
       target: http://app-frontend:8080
 
+nginx:
+  metrics-endpoints:
+    - path: /*/metrics
+  upstream-url:
+    - path: /
+      target: http://app-frontend:8080
+
 favicons:
   default: /favicon.png
 

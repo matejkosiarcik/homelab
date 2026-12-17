@@ -10,6 +10,15 @@ apache:
     - path: /stream
       target: http://app:9081
 
+nginx:
+  metrics-endpoints:
+    - path: /*/metrics
+  upstream-url:
+    - path: /
+      target: http://app:8765
+    - path: /stream
+      target: http://app:9081
+
 favicons:
   default: /static/img/motioneye-logo.svg
 

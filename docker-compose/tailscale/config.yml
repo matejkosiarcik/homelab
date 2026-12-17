@@ -13,6 +13,18 @@ apache:
     - path: /
       target: http://app-web:8088
 
+nginx:
+  metrics-endpoints:
+    - path: /metrics
+    - path: /*/metrics
+  upstream-url:
+    - path: /healthz
+      target: http://app-tailnet:9002/healthz
+    - path: /metrics
+      target: http://app-tailnet:9002/metrics
+    - path: /
+      target: http://app-web:8088
+
 favicons:
   default: "@tailscale.png"
 

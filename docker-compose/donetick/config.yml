@@ -8,6 +8,13 @@ apache:
     - path: /
       target: http://app:2021
 
+nginx:
+  metrics-endpoints:
+    - path: /*/metrics
+  upstream-url:
+    - path: /
+      target: http://app:2021
+
 favicons:
   default: /apple-touch-icon.png
   # ico: /favicon-32x32.png

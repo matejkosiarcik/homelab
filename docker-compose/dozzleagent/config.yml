@@ -10,6 +10,15 @@ apache:
     - path: /
       target: http://file-server:8080
 
+nginx:
+  metrics-endpoints:
+    - path: /*/metrics
+  upstream-url:
+    - path: /docker-sockguard/metrics
+      target: http://docker-sockguard:8080/metrics
+    - path: /
+      target: http://file-server:8080
+
 favicons:
   default: "/favicon.png"
 

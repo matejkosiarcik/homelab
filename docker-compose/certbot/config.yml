@@ -8,6 +8,13 @@ apache:
     - path: /files/
       target: http://file-server:8080
 
+nginx:
+  metrics-endpoints:
+    - path: /*/metrics
+  upstream-url:
+    - path: /files/
+      target: http://file-server:8080
+
 favicons:
   default: "@certbot.png"
 

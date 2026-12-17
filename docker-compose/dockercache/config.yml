@@ -10,6 +10,15 @@ apache:
     - path: /
       target: http://app:80
 
+nginx:
+  metrics-endpoints:
+    - path: /*/metrics
+  upstream-url:
+    - path: /redis/metrics
+      target: http://redis-prometheus-exporter:9121/metrics
+    - path: /
+      target: http://app:80
+
 favicons:
   default: "@dockercache.png"
 

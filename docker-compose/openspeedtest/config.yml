@@ -8,6 +8,13 @@ apache:
     - path: /
       target: http://app:3000 # HTTPS endpoint is also available, but plain HTTP results in better performance
 
+nginx:
+  metrics-endpoints:
+    - path: /*/metrics
+  upstream-url:
+    - path: /
+      target: http://app:3000 # HTTPS endpoint is also available, but plain HTTP results in better performance
+
 favicons:
   default: /assets/images/icons/apple-touch-icon.png
   # ico: /assets/images/icons/favicon-32x32.png

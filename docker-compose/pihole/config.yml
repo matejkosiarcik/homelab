@@ -13,6 +13,18 @@ apache:
     - path: /
       target: http://app:80
 
+nginx:
+  metrics-endpoints:
+    - path: /metrics
+    - path: /*/metrics
+  upstream-url:
+    - path: /metrics
+      target: http://app-prometheus-exporter:9617/metrics
+    - path: /docker-sockguard/metrics
+      target: http://docker-sockguard:8080/metrics
+    - path: /
+      target: http://app:80
+
 favicons:
   default: /admin/img/favicons/apple-touch-icon.png
   # ico: /admin/img/favicons/favicon-32x32.png

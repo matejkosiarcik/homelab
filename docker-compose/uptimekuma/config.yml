@@ -9,6 +9,14 @@ apache:
     - path: /
       target: http://app:3001
 
+nginx:
+  metrics-endpoints:
+    - path: /metrics
+    - path: /*/metrics
+  upstream-url:
+    - path: /
+      target: http://app:3001
+
 favicons:
   default: /icon.svg
   # ico: /favicon.ico

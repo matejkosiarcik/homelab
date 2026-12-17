@@ -9,6 +9,14 @@ apache:
     - path: /
       target: http://app:8080
 
+nginx:
+  metrics-endpoints:
+    - path: /metrics
+    - path: /*/metrics
+  upstream-url:
+    - path: /
+      target: http://app:8080
+
 favicons:
   default: /apple-touch-icon.png
   # ico: /favicon.ico

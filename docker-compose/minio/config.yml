@@ -11,6 +11,16 @@ apache:
     - path: /
       target: http://app:9000
 
+nginx:
+  metrics-endpoints:
+    - path: /*/metrics
+    - path: /minio/v2/metrics/cluster
+  upstream-url:
+    - path: /ui/
+      target: http://app:9001
+    - path: /
+      target: http://app:9000
+
 favicons:
   default: /ui/apple-icon-180x180.png
   # ico: /favicon.ico

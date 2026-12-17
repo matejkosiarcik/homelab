@@ -10,6 +10,15 @@ apache:
     - path: /
       target: http://app:8000
 
+nginx:
+  metrics-endpoints:
+    - path: /*/metrics
+    - path: /projects/*/metrics
+    - path: /projects/*/metrics/*
+  upstream-url:
+    - path: /
+      target: http://app:8000
+
 favicons:
   default: /static/img/favicon.svg
 

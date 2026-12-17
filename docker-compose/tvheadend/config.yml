@@ -8,6 +8,13 @@ apache:
     - path: /
       target: http://app:9981
 
+nginx:
+  metrics-endpoints:
+    - path: /*/metrics
+  upstream-url:
+    - path: /
+      target: http://app:9981
+
 favicons:
   default: /static/img/logo.png
   # ico: /favicon.ico

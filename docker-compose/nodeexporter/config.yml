@@ -9,6 +9,14 @@ apache:
     - path: /
       target: http://app:9100
 
+nginx:
+  metrics-endpoints:
+    - path: /metrics
+    - path: /*/metrics
+  upstream-url:
+    - path: /
+      target: http://app:9100
+
 favicons:
   default: "@nodeexporter.png"
 

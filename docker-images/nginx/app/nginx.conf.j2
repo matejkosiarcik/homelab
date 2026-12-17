@@ -1,15 +1,14 @@
 {#- Nginx variables use $$ so strict envsubst leaves them intact -#}
-{%- set source_routes = nginx.routes %}
+{%- set source_routes = nginx['upstream-url'] %}
 {%- set metrics_endpoints = nginx['metrics-endpoints'] | default([]) %}
 {%- set routes = [] %}
-{%- set paths = [] %}
 {%- set path_keys = [] %}
 {%- for item in source_routes %}
   {%- set item_paths = [item.path] if item.path is string else item.path %}
   {%- for path in item_paths %}
     {%- if path is not string or not (path | regex_fullmatch('/(?:[A-Za-z0-9._~-]+/?)*')) %}
 # ERROR: Invalid route path {{ path }}
-    {%- elif path.lower() == '/.nginx' or path.lower().startswith('/.nginx/') %}
+    {%- elif path.split('/')[1].lower() in ['.nginx', '.apache'] %}
 # ERROR: Route path {{ path }} is reserved
     {%- else %}
       {%- if path.lower() in path_keys %}
@@ -22,7 +21,6 @@
         {%- set host = parts[2].split(':')[0] %}
         {%- set port = parts[2].split(':')[1] if ':' in parts[2] else ('443' if scheme == 'https' else '80') %}
         {%- set target_path = ('/' ~ parts[3]) if parts | length > 3 else '' %}
-        {%- set _ = paths.append(path) %}
         {%- set _ = path_keys.append(path.lower()) %}
         {%- set _ = routes.append({'path': path, 'target': item.target, 'scheme': scheme, 'host': host, 'port': port, 'target_path': target_path, 'index': routes | length}) %}
       {%- endif %}
@@ -53,7 +51,7 @@ http {
 
     map "$$uri:${HOMELAB_NGINX_FORCE_HTTP}" $$force_http {
         default 0;
-        ~*^/\.nginx(?:/|$) 0;
+        ~*^/\.(?:nginx|apache)(?:/|$) 0;
         ~:1$ 1;
     }
     map "$$force_http:$$request_method" $$force_http_safe {
@@ -67,13 +65,17 @@ http {
 
     map $$http_upgrade $$connection_upgrade {
         default upgrade;
-        "" close;
+        "" "";
     }
 
     map $$original_uri $$auth_policy {
         default {% if app_type in protected_apps %}users{% else %}public{% endif %};
-        ~*^/(?:\.nginx/(?:metrics|status)|(?:docker-sockguard|redis|runwisp)/metrics{% if app_type in metrics_apps %}|metrics{% endif %})$ prometheus;
-        ~*^/favicon\.(ico|png)$ {% if app_type in protected_apps %}favicon{% else %}public{% endif %};
+        ~*^/(?:\.(?:nginx|apache)/(?:metrics|status)|(?:docker-sockguard|redis|runwisp)/metrics{% if app_type in metrics_apps %}|metrics{% endif %})$ prometheus;
+        ~*^/\.(?:nginx|apache)(?:/*|/errors/[0-9]+(?:/|/index\.html)?)$ diagnostics;
+        ~*^/favicon\.(ico|png)$ favicon;
+{%- if app_type == 'smtp4dev' %}
+        ~*^/hubs/notifications/negotiate$ notifications;
+{%- endif %}
 {%- if app_type in protected_apps and app_type not in metrics_apps %}
         ~*^/metrics$ public;
 {%- endif %}
@@ -82,16 +84,17 @@ http {
     map "$$auth_policy:$$request_method" $$auth_realm {
         default Protected;
         ~^public: off;
-        ~^favicon:(GET|HEAD|OPTIONS)$ off;
+        ~^diagnostics:(GET|HEAD|OPTIONS)$ off;
+        ~^favicon:{% if app_type in protected_apps %}(GET|HEAD|OPTIONS)${% endif %} off;
     }
 
     map "$$auth_policy:$$request_method" $$auth_file {
         default /homelab/users/empty.htpasswd;
-        ~^users:(GET|HEAD|OPTIONS)$ /homelab/users/users-viewers.htpasswd;
-        ~^favicon: /homelab/users/users-admins.htpasswd;
-{%- if app_type != 'dockerstats' %}
-        ~^users: /homelab/users/users-admins.htpasswd;
+        ~^(?:users|notifications):(GET|HEAD|OPTIONS)$ /homelab/users/users-viewers.htpasswd;
+{%- if app_type == 'smtp4dev' %}
+        ~^notifications:POST$ /homelab/users/users-viewers.htpasswd;
 {%- endif %}
+        ~^(?:users|notifications|favicon): /homelab/users/users-admins.htpasswd;
         ~^prometheus:(GET|HEAD|OPTIONS)$ /homelab/users/prometheus.htpasswd;
     }
 
@@ -99,10 +102,10 @@ http {
     # Forward the internal credential only after proxy authentication
     map "$$auth_policy:$$remote_user:$$original_uri" $$upstream_authorization {
         default "";
-        "~*^(?:users|prometheus):[^:]+:/(?!\.nginx(?:/|$)|\.apache(?:/|$)|favicon\.(?:ico|png)$|(?:docker-sockguard|redis|runwisp)/metrics$)" "Basic ${HOMELAB_UPSTREAM_BASIC_AUTH}";
+        "~*^(?:users|notifications|prometheus):[^:]+:/(?!\.(?:nginx|apache)(?:/|$)|(?:docker-sockguard|redis|runwisp)/metrics$)" "Basic ${HOMELAB_UPSTREAM_BASIC_AUTH}";
     }
 {%- else %}
-    # Forward application credentials only on public routes of other applications
+    # Forward application credentials only on public routes of other applications, never to favicons
     map $$auth_policy $$upstream_authorization {
         default "";
 {%- if app_type not in protected_apps %}
@@ -125,18 +128,18 @@ http {
         default "";
         1 GET;
     }
-
-{%- set root_route = routes | selectattr('path', 'equalto', '/') | list | first | default(none) %}
-{%- for route in routes if route.path != '/' %}
-    map $$request_uri $$route_{{ route.index }}_matches {
+    map "$$reject_metrics_method:$$uri" $$reject_metrics_request {
+        volatile;
         default 0;
-        "~*^{{ (route.path[:-1] if route.path.endswith('/') else route.path) | regex_escape }}{% if route.path.endswith('/') %}(?:/|\?|$){% else %}(?:\?|$){% endif %}" 1;
+        # Keep the Allow header, but do not reject the internal error-page redirect
+        ~^1:/\.nginx/errors/ 0;
+        ~^1: 1;
     }
-{%- endfor %}
 
 {%- for route in routes if route.host != 'denied' and route.path != '/' and route.path.endswith('/') %}
+    # Strip the prefix without decoding the escaped path or query sent upstream
     map $$request_uri $$route_{{ route.index }}_uri {
-        default $$request_uri;
+        default "";
         "~*^{{ route.path[:-1] | regex_escape }}(?:/([^?]*))?(\?.*)?$" {{ route.target_path | regex_replace('/+$', '') }}/$$1$$2;
     }
 {%- endfor %}
@@ -175,7 +178,6 @@ http {
         listen 8080;
         add_header X-Content-Type-Options nosniff always;
         add_header Referrer-Policy strict-origin-when-cross-origin always;
-        add_header Access-Control-Allow-Origin "*" always;
         if ($$force_http) {
             return 404;
         }
@@ -192,6 +194,7 @@ http {
     server {
         listen 8443 ssl;
         http2 on;
+        absolute_redirect off;
         ssl_certificate /homelab/certs/letsencrypt/fullchain.pem;
         ssl_certificate_key /homelab/certs/letsencrypt/privkey.pem;
         ssl_protocols TLSv1.3;
@@ -200,11 +203,11 @@ http {
         add_header Allow $$metrics_allow always;
         add_header X-Content-Type-Options nosniff always;
         add_header Referrer-Policy strict-origin-when-cross-origin always;
-        add_header Access-Control-Allow-Origin "*" always;
         proxy_hide_header X-Powered-By;
         proxy_hide_header X-Content-Type-Options;
         proxy_hide_header Referrer-Policy;
-        proxy_hide_header Access-Control-Allow-Origin;
+        proxy_hide_header Strict-Transport-Security;
+        proxy_ignore_headers X-Accel-Redirect;
         proxy_http_version 1.1;
         proxy_set_header Upgrade $$http_upgrade;
         proxy_set_header Connection $$connection_upgrade;
@@ -221,6 +224,8 @@ http {
         proxy_set_header X-Original-URL "";
         proxy_set_header X-Original-Method "";
         proxy_set_header Remote-User "";
+        proxy_set_header Proxy "";
+        proxy_set_header HTTP_X_FORWARDED_PROTO https;
         proxy_ssl_server_name on;
         proxy_ssl_verify off;
         proxy_read_timeout 300s;
@@ -236,7 +241,7 @@ http {
         if ($$force_http_other) {
             return 307 http://${HOMELAB_NGINX_HTTP_EXTERNAL_HOST}$$request_uri;
         }
-        if ($$reject_metrics_method) {
+        if ($$reject_metrics_request) {
             return 405;
         }
 {%- for error in error_pages if error.enabled | default(true) %}
@@ -248,15 +253,23 @@ http {
             root /homelab/www;
             default_type text/html;
         }
-        location ~* ^/\.nginx/metrics$ {
+        location ~* ^/\.(?:nginx|apache)/*$ {
+            alias /homelab/www/.nginx/index.html;
+            default_type text/html;
+        }
+        location ~* ^/\.apache/errors/(?<error_code>[0-9]+)(?:/|/index\.html)?$ {
+            alias /homelab/www/.nginx/errors/$$error_code/index.html;
+            default_type text/html;
+        }
+        location ~* ^/\.(?:nginx|apache)/metrics$ {
             rewrite ^ /metrics break;
             proxy_pass http://nginx_prometheus_exporter;
         }
-        location ~* ^/\.nginx/status$ {
+        location ~* ^/\.(?:nginx|apache)/status$ {
             rewrite ^ /stub_status break;
             proxy_pass http://unix:/homelab/run/nginx-status-socket/status.sock:;
         }
-        location ~* ^/\.nginx(?:/|$) {
+        location ~* ^/\.(?:nginx|apache)(?:/|$) {
             return 404;
         }
         location ~* \.ht(?:access|passwd)$ {
@@ -284,40 +297,24 @@ http {
 {%- endif %}
 {%- for route in routes if not (app_type == 'minio' and route.path == '/ui') %}
         location {% if route.path == '/' %}/{% elif route.path.endswith('/') %}~* ^{{ route.path[:-1] | regex_escape }}(?:/|$){% else %}~* ^{{ route.path | regex_escape }}${% endif %} {
-  {%- if route.path != '/' %}
-            error_page 418 = @unmatched_route;
-    {%- for error in error_pages if error.enabled | default(true) and error.code != 418 %}
-            error_page {{ error.code }} /.nginx/errors/{{ error.code }}/index.html;
-    {%- endfor %}
-            if ($$route_{{ route.index }}_matches = 0) {
-                return 418;
-            }
-  {%- endif %}
   {%- if route.host == 'denied' %}
             return 403;
   {%- else %}
-    {%- if not route.path.endswith('/') and route.target_path != route.path %}
+    {%- if route.path != '/' and route.path.endswith('/') %}
+            if ($$route_{{ route.index }}_uri = "") {
+                return 404;
+            }
+    {%- endif %}
+    {%- if not route.path.endswith('/') %}
             rewrite ^ {{ route.target_path or '/' }} break;
-
     {%- endif %}
             proxy_ssl_name {{ route.host }};
-            proxy_redirect {{ route.target }}{% if route.path.endswith('/') %}/{% endif %} {{ route.path }};
-            proxy_pass {{ route.scheme }}://route_{{ route.index }}{% if route.path != '/' and route.path.endswith('/') %}$$route_{{ route.index }}_uri{% endif %};
+            proxy_redirect {{ route.target.rstrip('/') if route.path.endswith('/') else route.target }}{% if route.path.endswith('/') %}/{% endif %} {{ route.path }};
+            proxy_pass {{ route.scheme }}://route_{{ route.index }}{% if route.path != '/' and route.path.endswith('/') %}$$route_{{ route.index }}_uri{% elif route.path == '/' and route.target_path not in ['', '/'] %}{{ route.target_path.rstrip('/') }}/{% endif %};
   {%- endif %}
         }
 {%- endfor %}
-{%- if routes | length > (1 if root_route else 0) %}
-        location @unmatched_route {
-  {%- if root_route and root_route.host != 'denied' %}
-            proxy_ssl_name {{ root_route.host }};
-            proxy_redirect {{ root_route.target }}/ /;
-            proxy_pass {{ root_route.scheme }}://route_{{ root_route.index }};
-  {%- else %}
-            return 404;
-  {%- endif %}
-        }
-{%- endif %}
-{%- if '/' not in paths and not redirect %}
+{%- if '/' not in path_keys %}
         location / {
             return 404;
         }
