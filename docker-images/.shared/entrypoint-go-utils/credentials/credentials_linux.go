@@ -1,17 +1,17 @@
 package credentials
 
 import (
-	"errors"
 	"fmt"
 	"os"
 	"os/user"
+	"runtime"
 	"strconv"
 	"syscall"
+	"unsafe"
 )
 
-// RunAsHomelab temporarily changes the process credentials and environment to those of homelab
-// The caller must prevent concurrent credential changes and work that depends on root privileges
-func RunAsHomelab(run func() error) (result error) {
+// RunAsHomelab runs the callback on a dedicated Linux thread with homelab credentials
+func RunAsHomelab(run func() error) error {
 	if os.Geteuid() != 0 {
 		return fmt.Errorf("entrypoint must run as root")
 	}
@@ -23,6 +23,9 @@ func RunAsHomelab(run func() error) (result error) {
 	if err != nil {
 		return fmt.Errorf("parse homelab UID: %w", err)
 	}
+	if uid == 0 {
+		return fmt.Errorf("homelab account must not have UID 0")
+	}
 	gid, err := strconv.ParseUint(account.Gid, 10, 32)
 	if err != nil {
 		return fmt.Errorf("parse homelab GID: %w", err)
@@ -31,65 +34,57 @@ func RunAsHomelab(run func() error) (result error) {
 	if err != nil {
 		return fmt.Errorf("look up homelab supplementary groups: %w", err)
 	}
-	groups := make([]int, len(groupIDs))
-	for i, groupID := range groupIDs {
-		parsed, err := strconv.ParseUint(groupID, 10, 32)
+	groups := make([]uint32, len(groupIDs))
+	for i, id := range groupIDs {
+		parsed, err := strconv.ParseUint(id, 10, 32)
 		if err != nil {
 			return fmt.Errorf("parse homelab supplementary group ID: %w", err)
 		}
-		groups[i] = int(parsed)
+		groups[i] = uint32(parsed)
 	}
-	oldGroups, err := os.Getgroups()
-	if err != nil {
-		return fmt.Errorf("get current supplementary groups: %w", err)
+	type outcome struct {
+		err        error
+		panicValue any
 	}
-	oldUID, oldGID := os.Geteuid(), os.Getegid()
-
-	// Restore root before restoring groups, including when a switch or the operation fails
-	defer func() {
-		if err := syscall.Seteuid(oldUID); err != nil {
-			result = errors.Join(result, fmt.Errorf("restore effective UID: %w", err))
-		}
-		if err := syscall.Setegid(oldGID); err != nil {
-			result = errors.Join(result, fmt.Errorf("restore effective GID: %w", err))
-		}
-		if err := syscall.Setgroups(oldGroups); err != nil {
-			result = errors.Join(result, fmt.Errorf("restore supplementary groups: %w", err))
-		}
-	}()
-	if err := syscall.Setgroups(groups); err != nil {
-		return fmt.Errorf("set homelab supplementary groups: %w", err)
-	}
-	if err := syscall.Setegid(int(gid)); err != nil {
-		return fmt.Errorf("set homelab effective GID: %w", err)
-	}
-	if err := syscall.Seteuid(int(uid)); err != nil {
-		return fmt.Errorf("set homelab effective UID: %w", err)
-	}
-
-	// Match the environment set by su for the original homelab commands
-	for name, value := range map[string]string{
-		"HOME":    account.HomeDir,
-		"LOGNAME": account.Username,
-		"MAIL":    "/var/mail/" + account.Username,
-		"SHELL":   "/bin/sh",
-		"USER":    account.Username,
-	} {
-		previous, existed := os.LookupEnv(name)
+	done := make(chan outcome, 1)
+	go func() {
+		runtime.LockOSThread()
+		// Leaving the thread locked makes the runtime retire it after this goroutine exits
 		defer func() {
-			var err error
-			if existed {
-				err = os.Setenv(name, previous)
-			} else {
-				err = os.Unsetenv(name)
+			if value := recover(); value != nil {
+				done <- outcome{panicValue: value}
 			}
-			if err != nil {
-				result = errors.Join(result, fmt.Errorf("restore %s environment variable: %w", name, err))
-			}
+			close(done)
 		}()
-		if err := os.Setenv(name, value); err != nil {
-			return fmt.Errorf("set %s environment variable: %w", name, err)
+		var errno syscall.Errno
+		if len(groups) > 0 {
+			_, _, errno = syscall.RawSyscall(syscall.SYS_SETGROUPS, uintptr(len(groups)), uintptr(unsafe.Pointer(&groups[0])), 0)
+		} else {
+			_, _, errno = syscall.RawSyscall(syscall.SYS_SETGROUPS, 0, 0, 0)
 		}
+		runtime.KeepAlive(groups)
+		if errno != 0 {
+			done <- outcome{err: fmt.Errorf("set homelab supplementary groups: %w", errno)}
+			return
+		}
+		_, _, errno = syscall.RawSyscall(syscall.SYS_SETRESGID, uintptr(gid), uintptr(gid), uintptr(gid))
+		if errno != 0 {
+			done <- outcome{err: fmt.Errorf("set homelab GID: %w", errno)}
+			return
+		}
+		_, _, errno = syscall.RawSyscall(syscall.SYS_SETRESUID, uintptr(uid), uintptr(uid), uintptr(uid))
+		if errno != 0 {
+			done <- outcome{err: fmt.Errorf("set homelab UID: %w", errno)}
+			return
+		}
+		done <- outcome{err: run()}
+	}()
+	result, ok := <-done
+	if !ok {
+		return fmt.Errorf("homelab callback exited without returning")
 	}
-	return run()
+	if result.panicValue != nil {
+		panic(result.panicValue)
+	}
+	return result.err
 }

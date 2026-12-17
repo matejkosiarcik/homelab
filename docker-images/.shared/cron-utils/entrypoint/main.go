@@ -43,24 +43,8 @@ func run() error {
 		return err
 	}
 
-	// if [ "${HOMELAB_CONTAINER_NAME}" = 'web-automation' ]; then
-	//     cronfile="/homelab/crontab-${HOMELAB_APP_TYPE}-${HOMELAB_CONTAINER_VARIANT}.cron"
-	// else
-	//     cronfile='/homelab/crontab.cron'
-	// fi
-	name, ok := os.LookupEnv("HOMELAB_CONTAINER_NAME")
-	if !ok {
-		return fmt.Errorf("HOMELAB_CONTAINER_NAME unset")
-	}
+	// cronfile='/homelab/crontab.cron'
 	cronfile := "/homelab/crontab.cron"
-	if name == "web-automation" {
-		appType, hasType := os.LookupEnv("HOMELAB_APP_TYPE")
-		variant, hasVariant := os.LookupEnv("HOMELAB_CONTAINER_VARIANT")
-		if !hasType || !hasVariant {
-			return fmt.Errorf("HOMELAB_APP_TYPE or HOMELAB_CONTAINER_VARIANT unset")
-		}
-		cronfile = fmt.Sprintf("/homelab/crontab-%s-%s.cron", appType, variant)
-	}
 
 	// if [ ! -e "${cronfile}" ]; then
 	//     log ERROR "Crontab file ${cronfile} not found"

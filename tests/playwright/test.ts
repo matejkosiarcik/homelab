@@ -6,6 +6,7 @@ import process from 'node:process';
 import { faker } from '@faker-js/faker';
 import { test as baseTest, type TestStepInfo } from '@playwright/test';
 import { expect as baseExpect } from '#/playwright/expect.ts';
+import { completeHarResponseBodies } from '#/playwright/har.ts';
 import { extendBrowser, extendContext, extendPage, testArtifactDirectory } from '#/playwright/utils.ts';
 import type { OverridenBrowser, OverridenContext, OverridenPage } from '#/types/playwright.d.ts';
 import { AxiosHarStore } from '../utils/har-store';
@@ -243,6 +244,7 @@ const customTest = baseTest.extend<{
                             continue;
                         }
 
+                        await completeHarResponseBodies(filePath);
                         const stats = await fsx.stat(filePath);
                         if (stats.size <= 0) {
                             continue;

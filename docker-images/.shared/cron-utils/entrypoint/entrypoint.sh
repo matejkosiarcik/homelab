@@ -38,13 +38,7 @@ fi
 CRON=1
 printf 'started\n' >'/homelab/tmpfs/status.txt'
 
-# Determine cronfile
-cronfile=''
-if [ "${HOMELAB_CONTAINER_NAME}" = 'web-automation' ]; then
-    cronfile="/homelab/crontab-${HOMELAB_APP_TYPE}-${HOMELAB_CONTAINER_VARIANT}.cron"
-else
-    cronfile='/homelab/crontab.cron'
-fi
+cronfile='/homelab/crontab.cron'
 
 if [ ! -e "${cronfile}" ]; then
     log ERROR "Crontab file ${cronfile} not found"

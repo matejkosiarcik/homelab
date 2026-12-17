@@ -38,16 +38,14 @@ impl Cancellation {
     }
     pub fn is_cancelled(&self) -> bool {
         *self.state.0.lock().unwrap_or_else(|e| e.into_inner())
-            || self
-                .deadline
-                .is_some_and(|deadline| Instant::now() >= deadline)
+            || self.deadline.is_some_and(|deadline| Instant::now() >= deadline)
     }
     pub fn wait(&self, duration: Duration) -> bool {
         let (lock, condition) = &*self.state;
         let cancelled = lock.lock().unwrap_or_else(|e| e.into_inner());
-        let duration = self.deadline.map_or(duration, |deadline| {
-            duration.min(deadline.saturating_duration_since(Instant::now()))
-        });
+        let duration = self
+            .deadline
+            .map_or(duration, |deadline| duration.min(deadline.saturating_duration_since(Instant::now())));
         let guard = condition
             .wait_timeout_while(cancelled, duration, |cancelled| !*cancelled)
             .unwrap_or_else(|e| e.into_inner());

@@ -35,15 +35,25 @@ fn main() -> Result<()> {
   unless another logger is already installed. Output goes to stderr with UTC timestamps and one prefix per line. The
   default level is `info`; set `RUST_LOG` to control levels and module filters. Call `logging::init` first when using
   the `log` macros directly
+- `volume::check_directory` checks that a path resolves to a directory without probing write access
 - `volume::check_writable_directory`, `check_readonly_directory`, `check_writable_file`, and `check_readonly_file`
   probe access as the effective user. The corresponding plural functions check each path in order. A failed write probe
   counts as read-only, even when the error is unrelated to permissions. `volume::check_readonly_files_recursive` checks
   regular files in a tree without following symlinks, and returns a contextual error if no regular files are found or
   a file check fails
 - `files::touch_files(paths)` creates or updates the access and modification times of each file without truncating it.
-  Parent directories must already exist, and failures include the affected path
-- `environment::check_required_variable` and `check_required_variables` require non-empty UTF-8 environment variables.
-  The plural helper checks names in order and reports the first missing, empty, or non-UTF-8 value
+  `files::touch_files_with_mode(paths, mode)` also sets the exact mode of new and existing files, regardless of the
+  umask. Parent directories must already exist, and failures include the affected path
+- `files::temporary_directory(prefix)` creates a temporary directory in the operating system's default temporary
+  location; `temporary_directory_in(directory, prefix)` uses a specified parent. Both are removed on drop. Use their
+  `path()` method to access them or `close()` to remove them explicitly and report errors
+- `log_forwarder::forward` copies raw bytes from the start of a source file to an append-only destination, follows
+  source and destination rotation, handles truncation, and retries filesystem errors until cancelled. Polling can miss
+  a truncation and regrowth between checks; initialize an empty source if historical lines should not be copied
+- `environment::get` reads a UTF-8 environment variable with contextual errors; `get_require_nonempty` also rejects
+  empty values. `get_os` reads values without requiring UTF-8. `check_required_variable` and
+  `check_required_variables` require non-empty UTF-8 values, checking names in order
+- `base64::encode` and `base64::decode` use standard base64 and accept strings or byte slices
 - `files::copy_directory_contents` copies directory contents, including hidden files and symlinks, and rejects other
   special files. `copy_file` follows symlinks and requires a regular source file. `write_file_with_mode` sets the
   requested mode even for an existing file or with a restrictive umask. `link_file` creates or replaces a symlink and
@@ -55,14 +65,16 @@ fn main() -> Result<()> {
   and empty variables produce errors, `$1` and `${1}` remain unchanged, and `${NAME:-default}` supplies a literal
   default for an unset or empty variable. Unlike the Go helper, it reports only the first lookup error, leaves unmatched
   braces untouched, and does not implement `${NAME-default}`, `${NAME:=default}`, `${NAME:+value}`, or expansion inside
-  default values. Environment values must be UTF-8
-- `credentials::run_as_homelab` temporarily changes the effective UID, GID, supplementary groups, and user environment
-  and restores them on return or panic. It is unsafe because these changes affect the whole process: the caller must
-  satisfy the safety requirements of `std::env::set_var` and `std::env::remove_var` throughout the call and prevent
-  other threads from changing or relying on the original credentials. Start as root with `SETUID` and `SETGID`, and
-  stop startup on restoration failure. The real and saved IDs remain unchanged, so the callback is not a security
-  boundary and must not start a persistent child that needs fully dropped root credentials. A restoration failure
-  during panic unwinding aborts the process
+  default values. Environment values must be UTF-8. `render_file_with_env` adds or overrides variables for a single
+  render without changing the process environment. The helpers write into a temporary directory beside the destination
+  and atomically replace it only after a successful write, so the source and destination may be the same file.
+  `render_file_with_mode` sets the exact mode before replacement
+- `su::run_as_homelab` runs a callback on a dedicated Linux thread and joins it; `su::spawn_as_homelab` returns a join
+  handle for long-running work after checking that the thread switched credentials. Both permanently change that
+  thread's real, effective, and saved UID and GID and supplementary groups using Linux syscalls, without changing
+  other threads. Start as root with `SETUID` and `SETGID`. The process environment is shared and remains unchanged;
+  explicitly configure user-specific environment variables on child commands when needed. This is not a security
+  boundary against code that can access the process's shared memory
 - `httpcheck::new_client` creates a blocking client using proxy settings from the environment, with redirects disabled
   and optional TLS verification. `check` rejects HTTP status codes of 400 or greater and consumes successful responses
 - `endpoint::tcp_address` extracts the host and port for a TCP readiness probe without exposing URL credentials
@@ -75,11 +87,15 @@ fn main() -> Result<()> {
   `process::exit_code` extracts the shell-compatible status from the result. `process::start` returns a child PID and a
   channel containing its completion status; `process::status_code` converts that status, including signals.
   `process::set_env` sets variables on a `Command` without modifying the parent environment. Use `process::start_command`
-  to start a configured command. `process::exec` replaces the current process and inherits its environment.
+  to start a configured command, or `process::spawn_command` to retain the child handle and configured streams.
+  `process::exec` and `process::exec_command` replace the current process, with `exec_command` accepting a configured
+  command.
   `process::wait_or_cancel` waits for a started child's status or cancellation; it does not stop the child
 - `signals::Termination::new` registers a SIGTERM handler and starts a worker that cancels its shared token on signal.
   Use `TerminationRegistration::new` followed by `start` when signal registration must precede environment changes or
-  other work that must finish before starting a thread. Dropping `Termination` closes and joins the worker
+  other work that must finish before starting a thread. Dropping `Termination` closes and joins the worker.
+  `ShutdownSignals` polls for SIGINT and SIGTERM; `signal_child` forwards either signal to a child, and
+  `ignore_hangup` configures a child to ignore SIGHUP
 - `wait::until` performs an immediate check, then retries at the requested interval until success or cancellation. Use
   `wait::Cancellation::new` or `with_timeout`, and pass a clone to another thread to cancel it. A callback must observe
   cancellation itself; the helper cannot interrupt a callback that ignores it. The error includes the last check error.

@@ -36,8 +36,7 @@ pub struct Watcher {
 impl Watcher {
     pub fn new(root: impl AsRef<Path>, events: Events, recursive: bool) -> Result<Self> {
         let inotify = Inotify::init().context("initialize file watcher")?;
-        let (wake_read, wake_write) =
-            UnixStream::pair().context("initialize file watcher wake pipe")?;
+        let (wake_read, wake_write) = UnixStream::pair().context("initialize file watcher wake pipe")?;
         let watcher = Self {
             inotify: Mutex::new(inotify),
             wake_read,
@@ -58,9 +57,7 @@ impl Watcher {
 
     pub fn close(&self) -> Result<()> {
         if !self.closed.swap(true, Ordering::SeqCst) {
-            (&self.wake_write)
-                .write_all(&[1])
-                .context("stop file watcher")?;
+            (&self.wake_write).write_all(&[1]).context("stop file watcher")?;
         }
         Ok(())
     }
@@ -70,18 +67,14 @@ impl Watcher {
             Ok(info) => info,
             Err(err) if err.kind() == io::ErrorKind::NotFound => return Ok(()),
             Err(err) => {
-                return Err(err)
-                    .with_context(|| format!("inspect watch directory {}", root.display()));
+                return Err(err).with_context(|| format!("inspect watch directory {}", root.display()));
             }
         };
         if !info.is_dir() {
             return Ok(());
         }
-        let mut mask = self.events
-            | libc::IN_DELETE_SELF
-            | libc::IN_MOVE_SELF
-            | libc::IN_ONLYDIR
-            | libc::IN_DONT_FOLLOW;
+        let mut mask =
+            self.events | libc::IN_DELETE_SELF | libc::IN_MOVE_SELF | libc::IN_ONLYDIR | libc::IN_DONT_FOLLOW;
         if self.recursive {
             mask |= libc::IN_CREATE | libc::IN_DELETE | libc::IN_MOVED_FROM | libc::IN_MOVED_TO;
         }
@@ -98,14 +91,9 @@ impl Watcher {
                 return Err(err).with_context(|| format!("watch directory {}", root.display()));
             }
         };
-        self.directories
-            .lock()
-            .unwrap()
-            .insert(descriptor, root.to_path_buf());
+        self.directories.lock().unwrap().insert(descriptor, root.to_path_buf());
         if self.recursive {
-            for entry in fs::read_dir(root)
-                .with_context(|| format!("inspect watch directory {}", root.display()))?
-            {
+            for entry in fs::read_dir(root).with_context(|| format!("inspect watch directory {}", root.display()))? {
                 self.add_tree(&entry?.path())?;
             }
         }
@@ -118,16 +106,9 @@ impl Watcher {
             if !path.starts_with(root) {
                 continue;
             }
-            if let Err(err) = self
-                .inotify
-                .lock()
-                .unwrap()
-                .watches()
-                .remove(descriptor.clone())
-            {
+            if let Err(err) = self.inotify.lock().unwrap().watches().remove(descriptor.clone()) {
                 if err.raw_os_error() != Some(libc::EINVAL) {
-                    return Err(err)
-                        .with_context(|| format!("stop watching directory {}", path.display()));
+                    return Err(err).with_context(|| format!("stop watching directory {}", path.display()));
                 }
             }
             directories.remove(&descriptor);
@@ -170,20 +151,9 @@ impl Watcher {
                 }
                 match inotify.read_events(&mut buffer) {
                     Ok(events) => events
-                        .map(|event| {
-                            (
-                                event.wd,
-                                event.mask.bits(),
-                                event.name.map(|name| name.to_os_string()),
-                            )
-                        })
+                        .map(|event| (event.wd, event.mask.bits(), event.name.map(|name| name.to_os_string())))
                         .collect::<Vec<_>>(),
-                    Err(err)
-                        if matches!(
-                            err.kind(),
-                            io::ErrorKind::WouldBlock | io::ErrorKind::Interrupted
-                        ) =>
-                    {
+                    Err(err) if matches!(err.kind(), io::ErrorKind::WouldBlock | io::ErrorKind::Interrupted) => {
                         continue;
                     }
                     Err(err) => return Err(err.into()),
@@ -202,12 +172,8 @@ impl Watcher {
                     }
                     continue;
                 }
-                if directory == self.root && mask & (libc::IN_DELETE_SELF | libc::IN_MOVE_SELF) != 0
-                {
-                    bail!(
-                        "root watch directory was removed or moved: {}",
-                        self.root.display()
-                    );
+                if directory == self.root && mask & (libc::IN_DELETE_SELF | libc::IN_MOVE_SELF) != 0 {
+                    bail!("root watch directory was removed or moved: {}", self.root.display());
                 }
                 let path = name.map_or(directory.clone(), |name| directory.join(name));
                 if self.recursive && mask & libc::IN_ISDIR != 0 {

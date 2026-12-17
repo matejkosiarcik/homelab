@@ -1,13 +1,84 @@
 use crate::wait::Cancellation;
-use anyhow::Result;
+use anyhow::{Context, Result};
 use signal_hook::{
-    consts::signal::SIGTERM,
+    consts::signal::{SIGHUP, SIGINT, SIGTERM},
     iterator::{Handle, Signals},
 };
 use std::{
+    io,
+    os::unix::process::CommandExt,
+    process::{Child, Command},
     thread::{self, JoinHandle},
     time::Duration,
 };
+
+/// A termination signal that can be forwarded to a child process
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ShutdownSignal {
+    Interrupt,
+    Terminate,
+}
+
+impl ShutdownSignal {
+    fn number(self) -> i32 {
+        match self {
+            Self::Interrupt => SIGINT,
+            Self::Terminate => SIGTERM,
+        }
+    }
+}
+
+/// Observe SIGINT and SIGTERM without starting a background thread
+pub struct ShutdownSignals(Signals);
+
+impl ShutdownSignals {
+    pub fn new() -> Result<Self> {
+        Ok(Self(Signals::new([SIGTERM, SIGINT]).context("register termination signals")?))
+    }
+
+    pub fn pending(&mut self) -> Option<ShutdownSignal> {
+        self.0.pending().find_map(|signal| match signal {
+            SIGINT => Some(ShutdownSignal::Interrupt),
+            SIGTERM => Some(ShutdownSignal::Terminate),
+            _ => None,
+        })
+    }
+}
+
+/// Configure a child process to ignore SIGHUP after it starts
+pub fn ignore_hangup(command: &mut Command) -> &mut Command {
+    // SAFETY: The pre-exec callback only changes the signal disposition and reports an OS error
+    unsafe {
+        command.pre_exec(|| {
+            if libc::signal(SIGHUP, libc::SIG_IGN) == libc::SIG_ERR {
+                return Err(io::Error::last_os_error());
+            }
+            Ok(())
+        });
+    }
+    command
+}
+
+/// Send a termination signal unless the child has already exited
+pub fn signal_child(child: &mut Child, signal: ShutdownSignal) -> Result<()> {
+    let child_id = child.id();
+    if child
+        .try_wait()
+        .with_context(|| format!("inspect child {child_id} before sending signal"))?
+        .is_some()
+    {
+        return Ok(());
+    }
+    let pid = i32::try_from(child_id).context("convert child process ID")?;
+    // SAFETY: The PID identifies a child process that has not been reaped
+    if unsafe { libc::kill(pid, signal.number()) } == -1 {
+        let err = io::Error::last_os_error();
+        if err.raw_os_error() != Some(libc::ESRCH) {
+            return Err(err).with_context(|| format!("send {signal:?} to child {pid}"));
+        }
+    }
+    Ok(())
+}
 
 pub struct TerminationRegistration(Signals);
 

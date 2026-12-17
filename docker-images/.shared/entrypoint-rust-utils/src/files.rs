@@ -8,8 +8,57 @@ use std::{
     time::SystemTime,
 };
 
+/// A temporary directory removed when dropped or explicitly closed
+#[derive(Debug)]
+pub struct TemporaryDirectory(tempfile::TempDir);
+
+impl TemporaryDirectory {
+    pub fn path(&self) -> &Path {
+        self.0.path()
+    }
+
+    pub fn close(self) -> Result<()> {
+        let path = self.0.path().to_path_buf();
+        self.0
+            .close()
+            .with_context(|| format!("remove temporary directory {}", path.display()))
+    }
+}
+
+/// Create a temporary directory in the operating system's default temporary directory
+pub fn temporary_directory(prefix: &str) -> Result<TemporaryDirectory> {
+    temporary_directory_in(std::env::temp_dir(), prefix)
+}
+
+/// Create a temporary directory inside the given directory
+pub fn temporary_directory_in(directory: impl AsRef<Path>, prefix: &str) -> Result<TemporaryDirectory> {
+    let directory = directory.as_ref();
+    tempfile::Builder::new()
+        .prefix(prefix)
+        .tempdir_in(directory)
+        .map(TemporaryDirectory)
+        .with_context(|| format!("create temporary directory in {}", directory.display()))
+}
+
 /// Create or update each file's timestamps without changing its contents
 pub fn touch_files<I, P>(paths: I) -> Result<()>
+where
+    I: IntoIterator<Item = P>,
+    P: AsRef<Path>,
+{
+    touch_files_impl(paths, None)
+}
+
+/// Touch each file and set its exact mode, including for existing files
+pub fn touch_files_with_mode<I, P>(paths: I, mode: u32) -> Result<()>
+where
+    I: IntoIterator<Item = P>,
+    P: AsRef<Path>,
+{
+    touch_files_impl(paths, Some(mode))
+}
+
+fn touch_files_impl<I, P>(paths: I, mode: Option<u32>) -> Result<()>
 where
     I: IntoIterator<Item = P>,
     P: AsRef<Path>,
@@ -20,11 +69,16 @@ where
             .create(true)
             .write(true)
             .truncate(false)
+            .mode(mode.unwrap_or(0o666))
             .open(path)
             .with_context(|| format!("open file for touch {}", path.display()))?;
         let now = SystemTime::now();
         file.set_times(FileTimes::new().set_accessed(now).set_modified(now))
             .with_context(|| format!("update timestamps for {}", path.display()))?;
+        if let Some(mode) = mode {
+            file.set_permissions(fs::Permissions::from_mode(mode))
+                .with_context(|| format!("set permissions on {}", path.display()))?;
+        }
     }
     Ok(())
 }
@@ -53,10 +107,7 @@ pub fn symlink_file(source: impl AsRef<Path>, destination: impl AsRef<Path>) -> 
         destination.to_path_buf()
     };
     match fs::symlink_metadata(&destination) {
-        Ok(info) if info.is_dir() => bail!(
-            "cannot replace directory {} with a symlink",
-            destination.display()
-        ),
+        Ok(info) if info.is_dir() => bail!("cannot replace directory {} with a symlink", destination.display()),
         Ok(_) => fs::remove_file(&destination)?,
         Err(err) if err.kind() == io::ErrorKind::NotFound => {}
         Err(err) => return Err(err.into()),
@@ -74,24 +125,16 @@ pub fn copy_file(source: impl AsRef<Path>, destination: impl AsRef<Path>) -> Res
     copy_regular(source, destination.as_ref(), &info)
 }
 
-pub fn copy_directory_contents(
-    source: impl AsRef<Path>,
-    destination: impl AsRef<Path>,
-) -> Result<()> {
+pub fn copy_directory_contents(source: impl AsRef<Path>, destination: impl AsRef<Path>) -> Result<()> {
     let source = source.as_ref();
     let destination = destination.as_ref();
-    let info = fs::metadata(source)
-        .with_context(|| format!("inspect source directory {}", source.display()))?;
+    let info = fs::metadata(source).with_context(|| format!("inspect source directory {}", source.display()))?;
     if !info.is_dir() {
         bail!("source is not a directory: {}", source.display());
     }
-    fs::create_dir_all(destination)
-        .with_context(|| format!("create directory {}", destination.display()))?;
+    fs::create_dir_all(destination).with_context(|| format!("create directory {}", destination.display()))?;
     if fs::canonicalize(destination)?.starts_with(fs::canonicalize(source)?) {
-        bail!(
-            "destination is inside source directory: {}",
-            destination.display()
-        );
+        bail!("destination is inside source directory: {}", destination.display());
     }
     copy_contents(source, destination)
 }
@@ -119,10 +162,7 @@ fn copy_contents(source: &Path, destination: &Path) -> Result<()> {
                 .with_context(|| format!("destination is not a directory: {}", to.display()))?;
             copy_contents(&from, &to)?;
             if created {
-                fs::set_permissions(
-                    &to,
-                    fs::Permissions::from_mode(info.mode() & dest_info.mode() & 0o777),
-                )?;
+                fs::set_permissions(&to, fs::Permissions::from_mode(info.mode() & dest_info.mode() & 0o777))?;
             }
         } else if info.is_file() {
             copy_regular(&from, &to, &info)?;
@@ -147,10 +187,7 @@ fn copy_contents(source: &Path, destination: &Path) -> Result<()> {
 fn copy_regular(source: &Path, destination: &Path, info: &fs::Metadata) -> Result<()> {
     if let Ok(dest) = fs::metadata(destination) {
         if info.dev() == dest.dev() && info.ino() == dest.ino() {
-            bail!(
-                "source and destination are the same file: {}",
-                source.display()
-            );
+            bail!("source and destination are the same file: {}", source.display());
         }
     }
     let mut input = fs::File::open(source)?;

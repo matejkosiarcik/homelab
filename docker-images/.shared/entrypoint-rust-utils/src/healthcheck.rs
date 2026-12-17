@@ -13,11 +13,7 @@ pub fn check(cancellation: &Cancellation, endpoints: &[&str]) -> Result<()> {
     check_with_env(cancellation, endpoints, &[])
 }
 
-fn check_with_env(
-    cancellation: &Cancellation,
-    endpoints: &[&str],
-    environment: &[(&str, &str)],
-) -> Result<()> {
+fn check_with_env(cancellation: &Cancellation, endpoints: &[&str], environment: &[(&str, &str)]) -> Result<()> {
     if cancellation.is_cancelled() {
         bail!("healthcheck cancelled");
     }
@@ -28,7 +24,7 @@ fn check_with_env(
     }
     command.stdin(Stdio::null());
     command.stdout(Stdio::null()).stderr(Stdio::null());
-    let mut child = command.spawn()?;
+    let mut child = process::spawn_command(&mut command)?;
     loop {
         if cancellation.is_cancelled() {
             let _ = child.kill();
@@ -49,11 +45,7 @@ pub fn until(timeout: Duration, endpoints: &[&str]) -> Result<()> {
     until_with_env(timeout, endpoints, &[])
 }
 
-pub fn until_with_env(
-    timeout: Duration,
-    endpoints: &[&str],
-    environment: &[(&str, &str)],
-) -> Result<()> {
+pub fn until_with_env(timeout: Duration, endpoints: &[&str], environment: &[(&str, &str)]) -> Result<()> {
     let cancellation = Cancellation::with_timeout(timeout);
     wait::until(&cancellation, Duration::from_secs(1), |cancellation| {
         check_with_env(cancellation, endpoints, environment)

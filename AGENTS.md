@@ -18,6 +18,11 @@ Each app has multiple types of directories it uses, namely:
 
 - Use Axios for API requests in Playwright tests and other Node.js scripts.
 
+## Rust
+
+- Write out simple calls instead of looping over a fixed list of fewer than 10 argument sets. Keep loops for dynamic
+  inputs or nontrivial loop bodies.
+
 ## Build dependencies
 
 - Do not hardcode versions in Dockerfiles or other build scripts. Prefer the appropriate language package manager to
@@ -33,9 +38,9 @@ Each app has multiple types of directories it uses, namely:
   section in `entrypoint/main.go` files.
 - Preserve startup behavior, including volume checks, file operations, environment, errors, and process handoff.
 - Prefer native Go code and libraries over external programs when they can preserve the required behavior.
-- When a root Go entrypoint needs to perform work as `homelab`, switch credentials within the same process using the
-  shared helper instead of invoking `su` or another user-switching utility. Respect the helper's process-wide
-  concurrency and credential-restoration requirements.
+- When a root entrypoint needs to perform work as `homelab`, use the shared helper to run it on a dedicated Linux
+  thread instead of invoking `su` or another user-switching utility. The environment is shared across threads, so set
+  user-specific environment variables explicitly for child processes when needed.
 - Reuse shared helpers from `docker-images/.shared/entrypoint-rust-utils/` and add small helpers there when behavior is
   repeated. See its `README.md` for usage, reference the shared module with a local `replace` directive, and copy both
   modules into the Docker build stage.
