@@ -26,7 +26,7 @@ RUN mkdir -p '/output/bin' && \
     cp '/bin/busybox' '/output/bin/busybox' && \
     chmod 0111 '/output/bin/busybox'
 
-FROM alpine:3.25@sha256:5cae533270ab7301a6d13ec3c452b0c9e5b5072dd042cd66a03b3d870b7ee0f1 AS busybox
+FROM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e AS busybox
 USER root
 WORKDIR /workdir
 RUN apk add --no-cache grep file binutils
@@ -48,7 +48,7 @@ RUN mkdir --parents '/output' && \
 
 ### Dependencies ###
 
-FROM golang:1.27.5-alpine@sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1 AS entrypoint_build
+FROM golang:1.27.5-alpine@sha256:5f45016684b61f62471a0fb44e9f5db16a4583df2cd2897c8e601123415c124d AS entrypoint_build
 USER root
 WORKDIR /workdir/placeholder.d/placeholder.d/entrypoint
 RUN apk add --no-cache grep binutils file
@@ -63,7 +63,7 @@ RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcach
 COPY ./docker-images/.shared/build-utils/validate-executable.sh /workdir/
 RUN sh '/workdir/validate-executable.sh' '/output/entrypoint'
 
-FROM golang:1.27.5-alpine@sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1 AS healthcheck_build
+FROM golang:1.27.5-alpine@sha256:5f45016684b61f62471a0fb44e9f5db16a4583df2cd2897c8e601123415c124d AS healthcheck_build
 USER root
 WORKDIR /workdir
 RUN apk add --no-cache grep binutils file
@@ -87,7 +87,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_package_c
         ca-certificates >'/dev/null' && \
     rm --recursive --force /var/lib/apt/lists/*
 
-FROM --platform=$BUILDPLATFORM alpine:3.25@sha256:5cae533270ab7301a6d13ec3c452b0c9e5b5072dd042cd66a03b3d870b7ee0f1 AS package_tzdata
+FROM --platform=$BUILDPLATFORM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e AS package_tzdata
 USER root
 WORKDIR /workdir
 RUN apk add --no-cache tzdata && \
@@ -96,7 +96,7 @@ RUN apk add --no-cache tzdata && \
     cp -L '/usr/share/zoneinfo/Etc/UTC' '/usr/share/zoneinfo/Etc/GMT' '/output/usr/share/zoneinfo/Etc/' && \
     cp -L '/usr/share/zoneinfo/Europe/Bratislava' '/usr/share/zoneinfo/Europe/Prague' '/output/usr/share/zoneinfo/Europe/'
 
-FROM --platform=$BUILDPLATFORM alpine:3.25@sha256:5cae533270ab7301a6d13ec3c452b0c9e5b5072dd042cd66a03b3d870b7ee0f1 AS smokeping_config
+FROM --platform=$BUILDPLATFORM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e AS smokeping_config
 USER root
 WORKDIR /workdir
 RUN apk add --no-cache sed
@@ -144,7 +144,7 @@ RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_g
         printf '%s\n' "${tag}" >"/output/${project}-version.txt" || exit 1; \
     done
 
-FROM alpine:3.25@sha256:5cae533270ab7301a6d13ec3c452b0c9e5b5072dd042cd66a03b3d870b7ee0f1 AS rrdtool_build
+FROM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e AS rrdtool_build
 USER root
 WORKDIR /workdir
 RUN apk add --no-cache coreutils grep build-base ca-certificates curl glib-dev glib-static pcre2-static perl-dev pkgconf
@@ -178,7 +178,7 @@ RUN perl -0777 -i -pe 's~(\nint\nrrd_restore\(\.\.\.\).*?)(?=\nint\nrrd_flushcac
     fi && \
     perl -I'/output/usr/lib/perl5/vendor_perl' -I'/output/usr/share/perl5/vendor_perl' -MRRDs -e 'print "$RRDs::VERSION\n"'
 
-FROM alpine:3.25@sha256:5cae533270ab7301a6d13ec3c452b0c9e5b5072dd042cd66a03b3d870b7ee0f1 AS fping_build
+FROM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e AS fping_build
 USER root
 WORKDIR /workdir
 RUN apk add --no-cache grep build-base ca-certificates curl file binutils
@@ -199,7 +199,7 @@ RUN CFLAGS='-Os -flto=auto' LDFLAGS='-static -flto=auto -Wl,-O1,--build-id=none'
 COPY ./docker-images/.shared/build-utils/validate-executable.sh /workdir/
 RUN sh '/workdir/validate-executable.sh' '/output/fping'
 
-FROM alpine:3.25@sha256:5cae533270ab7301a6d13ec3c452b0c9e5b5072dd042cd66a03b3d870b7ee0f1 AS smokeping_build
+FROM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e AS smokeping_build
 USER root
 WORKDIR /workdir
 RUN apk add --no-cache sed ca-certificates curl make perl
@@ -229,7 +229,7 @@ RUN './configure' --prefix='/usr/share/smokeping' --bindir='/usr/sbin' --sysconf
 # Explicit call syntax lets Perl compile unused graph code without a graph binding
 RUN sed --in-place 's~RRDs::graph @task~RRDs::graph(@task)~g' '/output/usr/share/smokeping/lib/Smokeping.pm' '/output/usr/share/smokeping/lib/Smokeping/Graphs.pm'
 
-FROM alpine:3.25@sha256:5cae533270ab7301a6d13ec3c452b0c9e5b5072dd042cd66a03b3d870b7ee0f1 AS runtime
+FROM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e AS runtime
 USER root
 WORKDIR /workdir
 RUN apk add --no-cache coreutils lddtree perl perl-cgi perl-config-grammar perl-digest-hmac perl-libwww
