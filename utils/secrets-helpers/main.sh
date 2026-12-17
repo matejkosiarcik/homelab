@@ -369,11 +369,19 @@ bentopdf)
     # Preload #
     matej_password="$(load_secret ".${app_full_name_key}.app.matej_user" dev=default)"
     homelab_viewer_password="$(load_secret ".${app_full_name_key}.app.homelab_viewer_user" dev=default)"
+    homelab_test_password="$(load_secret ".${app_full_name_key}.app.homelab_test_user" dev=default)"
     write_http_auth_user homelab-viewer "${homelab_viewer_password}" prometheus
 
     # Apache #
     write_default_proxy_users "${app_full_name_key}"
     write_http_auth_user matej "${matej_password}" prometheus
+    write_http_auth_user matej "${matej_password}" users-admins
+    write_http_auth_user matej "${matej_password}" users-viewers
+    write_http_auth_user homelab-viewer "${homelab_viewer_password}" users-viewers
+    write_http_auth_user homelab-test "${homelab_test_password}" users-viewers
+    printf 'matej,%s\n' "${matej_password}" >>"${initial_output}/.secrets.csv"
+    printf 'homelab-viewer,%s\n' "${homelab_viewer_password}" >>"${initial_output}/.secrets.csv"
+    printf 'homelab-test,%s\n' "${homelab_test_password}" >>"${initial_output}/.secrets.csv"
 
     # Certificator #
     write_certificator_users
@@ -675,6 +683,7 @@ gatus)
     printf 'homelab-test,%s\n' "${homelab_test_password}" >>"${initial_output}/.secrets.csv"
 
     # Main credentials
+    printf 'BENTOPDF__HOMELAB_VIEWER_PASSWORD="%s"\n' "$(load_secret '.bentopdf.app.homelab_viewer_user' dev=real)" >>"${initial_output}/app.env"
     printf 'CERTBOT__HOMELAB_VIEWER_PASSWORD="%s"\n' "$(load_secret '.certbot.app.homelab_viewer_user' dev=real)" >>"${initial_output}/app.env"
     printf 'DOCKERSTATS_ODROID_H3__HOMELAB_VIEWER_PASSWORD="%s"\n' "$(load_secret '.dockerstats_odroid_h3.app.homelab_viewer_user' dev=real)" >>"${initial_output}/app.env"
     printf 'DOCKERSTATS_ODROID_H4_ULTRA__HOMELAB_VIEWER_PASSWORD="%s"\n' "$(load_secret '.dockerstats_odroid_h4_ultra.app.homelab_viewer_user' dev=real)" >>"${initial_output}/app.env"

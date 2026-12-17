@@ -30,7 +30,7 @@
   {%- endfor %}
 {%- endfor %}
 {%- set protected_apps = ['bentopdf', 'dockerstats', 'certbot', 'gatus', 'kiwix', 'libretranslate', 'nodeexporter', 'ollama', 'prometheus', 'smokeping', 'smtp4dev', 'tailscale', 'unbound', 'unbound-blackhole', 'vnc'] %}
-{%- set metrics_apps = ['dockerstats', 'dawarich', 'glances', 'gatus', 'jellyfin', 'libretranslate', 'nodeexporter', 'pihole', 'prometheus', 'renovatebot', 'samba', 'smtp4dev', 'tailscale', 'unbound', 'unbound-blackhole', 'vnc'] %}
+{%- set metrics_apps = ['bentopdf', 'dockerstats', 'dawarich', 'glances', 'gatus', 'jellyfin', 'libretranslate', 'nodeexporter', 'pihole', 'prometheus', 'renovatebot', 'samba', 'smtp4dev', 'tailscale', 'unbound', 'unbound-blackhole', 'vnc'] %}
 worker_processes 1;
 pid /tmp/nginx/nginx.pid;
 error_log stderr warn;

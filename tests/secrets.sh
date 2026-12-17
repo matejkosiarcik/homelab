@@ -74,6 +74,7 @@ rm --force './.secrets.env'
 
     printf 'BENTOPDF__MATEJ_PASSWORD=%s\n' "$(load_secret '.bentopdf.app.matej_user')"
     printf 'BENTOPDF__HOMELAB_VIEWER_PASSWORD=%s\n' "$(load_secret '.bentopdf.app.homelab_viewer_user')"
+    printf 'BENTOPDF__HOMELAB_TEST_PASSWORD=%s\n' "$(load_secret '.bentopdf.app.homelab_test_user')"
     printf 'BENTOPDF__PROXY_PROMETHEUS_PASSWORD=%s\n' "$(load_secret '.bentopdf.metrics.prometheus_user')"
 
     printf 'TAILSCALE__MATEJ_PASSWORD=%s\n' "$(load_secret '.tailscale.app.matej_user')"
