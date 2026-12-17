@@ -4,7 +4,7 @@ app:
 apache:
   metrics-endpoints:
     - path: /*/metrics
-  upstream-url:
+  routes:
     - path: /docker-sockguard/metrics
       target: http://docker-sockguard:8080/metrics
     - path: /runwisp/
@@ -15,7 +15,7 @@ apache:
 nginx:
   metrics-endpoints:
     - path: /*/metrics
-  upstream-url:
+  routes:
     - path: /docker-sockguard/metrics
       target: http://docker-sockguard:8080/metrics
     - path: /runwisp/

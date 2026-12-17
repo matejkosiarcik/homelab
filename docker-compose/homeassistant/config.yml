@@ -5,7 +5,7 @@ apache:
   metrics-endpoints:
     - path: /*/metrics
     - path: /api/prometheus
-  upstream-url:
+  routes:
     - path: /
       target: http://app:8123
 
@@ -13,7 +13,7 @@ nginx:
   metrics-endpoints:
     - path: /*/metrics
     - path: /api/prometheus
-  upstream-url:
+  routes:
     - path: /
       target: http://app:8123
 

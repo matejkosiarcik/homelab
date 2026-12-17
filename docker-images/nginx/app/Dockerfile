@@ -284,7 +284,7 @@ COPY ./docker-compose/${HOMELAB_APP_TYPE}/config.yml /workdir/
 COPY ./docker-images/apache/app/errors/src/_data/errors.yml /workdir/
 # hadolint ignore=SC2016
 RUN yq --arg homelab_env "${HOMELAB_ENV}" \
-        '.nginx["upstream-url"] |= map(select(.env == null or .env == $homelab_env) | del(.env))' \
+        '.nginx.routes |= map(select(.env == null or .env == $homelab_env) | del(.env))' \
         'config.yml' >'config.json' && \
     yq '.' 'errors.yml' >'errors.json' && \
     jq --arg app_type "${HOMELAB_APP_TYPE}" --slurpfile errors 'errors.json' \

@@ -4,14 +4,14 @@ app:
 apache:
   metrics-endpoints:
     - path: /*/metrics
-  upstream-url:
+  routes:
     - path: /
       target: http://app:8080 # This is just a temporary placeholder
 
 nginx:
   metrics-endpoints:
     - path: /*/metrics
-  upstream-url:
+  routes:
     - path: /
       target: http://app:8080 # This is just a temporary placeholder
 

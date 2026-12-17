@@ -314,7 +314,7 @@ COPY ./docker-compose/${HOMELAB_APP_TYPE}/config.yml /workdir/
 # hadolint ignore=SC2016
 RUN yq --arg app_type "${HOMELAB_APP_TYPE}" --arg homelab_env "${HOMELAB_ENV}" '\
         def default_object: if . == null or . == "" or . == "undefined" then {} else . end; \
-        (.apache."upstream-url" | default_object) as $urls | \
+        (.apache.routes | default_object) as $urls | \
         (.favicons | default_object) as $favicons | \
         if (($favicons.default // "") | . != "" and (test("^(@[^/]+|/.*|https?://[^/]+/.*)$") | not)) then \
             error("favicons.default must be @<icon>, /<path> or http(s)://<host>/<path>") \

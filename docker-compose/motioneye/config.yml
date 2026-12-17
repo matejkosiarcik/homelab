@@ -4,7 +4,7 @@ app:
 apache:
   metrics-endpoints:
     - path: /*/metrics
-  upstream-url:
+  routes:
     - path: /
       target: http://app:8765
     - path: /stream
@@ -13,7 +13,7 @@ apache:
 nginx:
   metrics-endpoints:
     - path: /*/metrics
-  upstream-url:
+  routes:
     - path: /
       target: http://app:8765
     - path: /stream

@@ -11,7 +11,7 @@
     RewriteRule "^{{ item.path | regex_escape | replace('\\*', '[^/]+') }}$" - [R=405,L,NC,E=HOMELAB_METRICS_METHOD_DENIED:1]
 {%- endfor %}
 
-{%- for item in apache["upstream-url"] %}
+{%- for item in apache["routes"] %}
 {% if item.path == "/" %}
     ProxyPassReverse "{{ item.path }}" "{{ item.target }}/"
 {%- elif item.path.endswith("/") %}

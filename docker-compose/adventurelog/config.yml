@@ -4,7 +4,7 @@ app:
 apache:
   metrics-endpoints:
     - path: /*/metrics
-  upstream-url:
+  routes:
     - path: /accounts/
       target: http://app-backend:80/accounts
     - path: /admin/
@@ -21,7 +21,7 @@ apache:
 nginx:
   metrics-endpoints:
     - path: /*/metrics
-  upstream-url:
+  routes:
     - path: /accounts/
       target: http://app-backend:80/accounts
     - path: /admin/

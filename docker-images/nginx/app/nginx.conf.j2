@@ -1,5 +1,5 @@
 {#- Nginx variables use $$ so strict envsubst leaves them intact -#}
-{%- set source_routes = nginx['upstream-url'] %}
+{%- set source_routes = nginx['routes'] %}
 {%- set metrics_endpoints = nginx['metrics-endpoints'] | default([]) %}
 {%- set routes = [] %}
 {%- set path_keys = [] %}
