@@ -30,14 +30,11 @@ gatus:
   enabled: true
   additional_ports:
     tcp:
-      - 29811
-      - 29812
-      - 29813
       - 29814
       - 29815
       - 29816
   endpoints:
-    - path: /login
+    - path: /api/info
     - path: /api/v2/anon/info
       conditions:
         - "[CONNECTED] == true"

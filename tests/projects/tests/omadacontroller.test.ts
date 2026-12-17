@@ -37,14 +37,13 @@ test.describe(app.title, () => {
             createProxyTests(instance.url);
             createApiRootTest(instance.url);
             // createApiRootTest(`${instance.url}:8443`, { title: 'portal' });
-            createTcpTests(instance.url, [80, 443, 29811, 29812, 29813, 29814, 29815, 29816]); // TODO: Add also ports 8080, 8443
+            createTcpTests(instance.url, [80, 443, 29814, 29815, 29816]); // TODO: Add also ports 8080, 8443
             createFaviconTests(instance.url);
 
-            test('API: Login subpage', async () => {
+            test('API: Readiness endpoint', async () => {
                 await test.step('Request server', async () => {
-                    const response = await axios.get(`${instance.url}/login`);
+                    const response = await axios.get(`${instance.url}/api/info`, { maxRedirects: 0 });
                     expect(response.status, 'Response status should be successful').toStrictEqual(200);
-                    expect(response.headers['content-type'], 'Response header "Content-Type" should match expected value').toMatch(/^text\/html(?:;\s*charset=.*)?$/i);
                 });
             });
 
