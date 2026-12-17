@@ -53,7 +53,7 @@ fn main() -> Result<()> {
 - `environment::get` reads a UTF-8 environment variable with contextual errors; `get_require_nonempty` also rejects
   empty values. `get_os` reads values without requiring UTF-8. `check_required_variable` and
   `check_required_variables` require non-empty UTF-8 values, checking names in order
-- `base64::encode` and `base64::decode` use standard Base64 and accept strings or byte slices
+- `base64::encode` and `base64::decode` use standard base64 and accept strings or byte slices
 - `files::copy_directory_contents` copies directory contents, including hidden files and symlinks, and rejects other
   special files. `copy_file` follows symlinks and requires a regular source file. `write_file_with_mode` sets the
   requested mode even for an existing file or with a restrictive umask. `link_file` creates or replaces a symlink and
