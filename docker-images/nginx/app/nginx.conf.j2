@@ -72,17 +72,17 @@ http {
 
     map $$original_uri $$auth_policy {
         default {% if app_type in protected_apps %}users{% else %}public{% endif %};
-        ~*^/\.nginx/metrics$ proxy-prometheus;
-        ~*^/\.nginx/status$ proxy-status;
+        ~*^/\.nginx/metrics$ prometheus;
+        ~*^/\.nginx/status$ prometheus;
         ~*^/favicon\.(ico|png)$ {% if app_type in protected_apps %}favicon{% else %}public{% endif %};
 {%- if app_type in metrics_apps %}
         ~*^/metrics$ prometheus;
 {%- elif app_type in protected_apps and app_type not in ['bentopdf', 'dockerstats'] %}
         ~*^/metrics$ public;
 {%- endif %}
-        ~*^/docker-sockguard/metrics$ docker-sockguard-prometheus;
-        ~*^/redis/metrics$ redis-prometheus;
-        ~*^/runwisp/metrics$ runwisp-prometheus;
+        ~*^/docker-sockguard/metrics$ prometheus;
+        ~*^/redis/metrics$ prometheus;
+        ~*^/runwisp/metrics$ prometheus;
     }
 
     map "$$auth_policy:$$request_method" $$auth_realm {
@@ -98,12 +98,7 @@ http {
 {%- if app_type != 'dockerstats' %}
         ~^users: /homelab/users/users-admins.htpasswd;
 {%- endif %}
-        ~^proxy-prometheus:(GET|HEAD|OPTIONS)$ /homelab/users/proxy-prometheus.htpasswd;
-        ~^proxy-status:(GET|HEAD|OPTIONS)$ /homelab/users/proxy-status.htpasswd;
         ~^prometheus:(GET|HEAD|OPTIONS)$ /homelab/users/prometheus.htpasswd;
-        ~^docker-sockguard-prometheus:(GET|HEAD|OPTIONS)$ /homelab/users/docker-sockguard-prometheus.htpasswd;
-        ~^redis-prometheus:(GET|HEAD|OPTIONS)$ /homelab/users/redis-prometheus.htpasswd;
-        ~^runwisp-prometheus:(GET|HEAD|OPTIONS)$ /homelab/users/runwisp-prometheus.htpasswd;
     }
 
     map $$uri $$restricted_metrics {

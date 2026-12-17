@@ -73,7 +73,7 @@ export PATH
 
 optimize_diagram() {
     # ${1} - generated PNG
-    if [ "${HOMELAB_ENV-x}" = 'dev' ] || [ ! -f "${1}" ]; then
+    if [ ! -f "${1}" ]; then
         return 0
     fi
 

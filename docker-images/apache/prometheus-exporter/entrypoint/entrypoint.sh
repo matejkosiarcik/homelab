@@ -39,7 +39,7 @@ log INFO 'Checking Apache status endpoint availability'
 # shellcheck disable=SC2016
 if timeout 120s sh -c '
     set -euf
-    until curl --fail --silent --show-error --insecure --max-time 5 --user "status:${PROXY_STATUS_PASSWORD}" --output "/dev/null" "https://${APACHE_STATUS_HOST}/.apache/status?auto"; do
+    until curl --fail --silent --show-error --insecure --max-time 5 --user "prometheus:${PROXY_PROMETHEUS_PASSWORD}" --output "/dev/null" "https://${APACHE_STATUS_HOST}/.apache/status?auto"; do
         sleep 1
     done
 '; then
@@ -53,6 +53,6 @@ log INFO 'Apache status endpoint is available'
 
 # Start
 log INFO 'Starting Apache Prometheus exporter'
-prometheus-apache-exporter --insecure --scrape_uri="https://status:${PROXY_STATUS_PASSWORD}@${apache_host}/.apache/status?auto" &
+prometheus-apache-exporter --insecure --scrape_uri="https://prometheus:${PROXY_PROMETHEUS_PASSWORD}@${apache_host}/.apache/status?auto" &
 program_pid="${!}"
 wait "${program_pid}"

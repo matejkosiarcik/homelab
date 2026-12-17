@@ -63,11 +63,6 @@ optimize_image() {
         return 0
     fi
 
-    # Skip optimization in dev mode
-    if [ "${HOMELAB_ENV-x}" = 'dev' ]; then
-        return 0
-    fi
-
     tmpdir2="$(mktemp -d)"
     tmpfile2="${tmpdir2}/$(basename "${1}")"
 
@@ -79,12 +74,12 @@ optimize_image() {
         fi
         rm --force "${tmpfile2}"
 
-        cp "${1}" "${tmpfile2}"
-        zopflipng --iterations=100 --filters=01234mepb --lossy_8bit --lossy_transparent -y "${tmpfile2}" "${tmpfile2}"
-        if [ "$(wc -c <"${tmpdir2}/$(basename "${1}")")" -lt "$(wc -c <"${1}")" ]; then
-            mv "${tmpfile2}" "${1}"
-        fi
-        rm --force "${tmpfile2}"
+        # cp "${1}" "${tmpfile2}"
+        # zopflipng --iterations=100 --filters=01234mepb --lossy_8bit --lossy_transparent -y "${tmpfile2}" "${tmpfile2}"
+        # if [ "$(wc -c <"${tmpdir2}/$(basename "${1}")")" -lt "$(wc -c <"${1}")" ]; then
+        #     mv "${tmpfile2}" "${1}"
+        # fi
+        # rm --force "${tmpfile2}"
     fi
 
     rm --recursive --force "${tmpdir2}"

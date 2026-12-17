@@ -48,7 +48,7 @@ func run() int {
 
 	// if timeout 120s sh -c '
 	//     set -euf
-	//     until curl --fail --silent --show-error --insecure --max-time 5 --user "status:${PROXY_STATUS_PASSWORD}" --output "/dev/null" "https://${APACHE_STATUS_HOST}/.apache/status?auto"; do
+	//     until curl --fail --silent --show-error --insecure --max-time 5 --user "prometheus:${PROXY_PROMETHEUS_PASSWORD}" --output "/dev/null" "https://${APACHE_STATUS_HOST}/.apache/status?auto"; do
 	//         sleep 1
 	//     done
 	// '; then
@@ -58,7 +58,7 @@ func run() int {
 	//     log ERROR 'Timeout error: Apache status endpoint did not become available'
 	//     exit "${timeout_status}"
 	// fi
-	password, ok := os.LookupEnv("PROXY_STATUS_PASSWORD")
+	password, ok := os.LookupEnv("PROXY_PROMETHEUS_PASSWORD")
 	if !ok {
 		logging.Error("Timeout error: Apache status endpoint did not become available")
 		return 1
@@ -71,7 +71,7 @@ func run() int {
 		if err != nil {
 			return err
 		}
-		request.SetBasicAuth("status", password)
+		request.SetBasicAuth("prometheus", password)
 		err = httpcheck.Check(client, request)
 		if err != nil {
 			fmt.Fprintln(os.Stderr, err)
@@ -91,11 +91,11 @@ func run() int {
 	logging.Info("Apache status endpoint is available")
 
 	// log INFO 'Starting Apache Prometheus exporter'
-	// prometheus-apache-exporter --insecure --scrape_uri="https://status:${PROXY_STATUS_PASSWORD}@${apache_host}/.apache/status?auto" &
+	// prometheus-apache-exporter --insecure --scrape_uri="https://prometheus:${PROXY_PROMETHEUS_PASSWORD}@${apache_host}/.apache/status?auto" &
 	// program_pid="${!}"
 	// wait "${program_pid}"
 	logging.Info("Starting Apache Prometheus exporter")
-	_, done, err := process.Start("prometheus-apache-exporter", "--insecure", "--scrape_uri=https://status:"+password+"@"+host+"/.apache/status?auto")
+	_, done, err := process.Start("prometheus-apache-exporter", "--insecure", "--scrape_uri=https://prometheus:"+password+"@"+host+"/.apache/status?auto")
 	if err != nil {
 		logging.Error(err.Error())
 		return 1

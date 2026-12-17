@@ -376,11 +376,6 @@ COPY --from=empty_dir --chown=homelab:homelab --chmod=0400 /output/empty.htpassw
 COPY --from=empty_dir --chown=homelab:homelab --chmod=0400 /output/empty.htpasswd /homelab/users/prometheus.htpasswd
 COPY --from=empty_dir --chown=homelab:homelab --chmod=0400 /output/empty.htpasswd /homelab/users/users-viewers.htpasswd
 COPY --from=empty_dir --chown=homelab:homelab --chmod=0400 /output/empty.htpasswd /homelab/users/users-admins.htpasswd
-COPY --from=empty_dir --chown=homelab:homelab --chmod=0400 /output/empty.htpasswd /homelab/users/docker-sockguard-prometheus.htpasswd
-COPY --from=empty_dir --chown=homelab:homelab --chmod=0400 /output/empty.htpasswd /homelab/users/redis-prometheus.htpasswd
-COPY --from=empty_dir --chown=homelab:homelab --chmod=0400 /output/empty.htpasswd /homelab/users/runwisp-prometheus.htpasswd
-COPY --from=empty_dir --chown=homelab:homelab --chmod=0400 /output/empty.htpasswd /homelab/users/proxy-prometheus.htpasswd
-COPY --from=empty_dir --chown=homelab:homelab --chmod=0400 /output/empty.htpasswd /homelab/users/proxy-status.htpasswd
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/logs/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/logs/healthcheck/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/www/.nginx/errors/

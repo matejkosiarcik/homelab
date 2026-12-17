@@ -202,7 +202,7 @@ ENV HOME="/home/homelab" \
     HOMELAB_CONTAINER_NAME="apache-prometheus-exporter" \
     HOMELAB_CONTAINER_VARIANT="default" \
     PATH="/usr/bin:/bin:${PATH}" \
-    PROXY_STATUS_PASSWORD="" \
+    PROXY_PROMETHEUS_PASSWORD="" \
     TZ="UTC"
 ENTRYPOINT [ "/homelab/entrypoint" ]
 ARG HOMELAB_APP_FULLNAME="placeholder" \
