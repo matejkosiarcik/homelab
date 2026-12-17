@@ -35,13 +35,15 @@ fn main() -> Result<()> {
   unless another logger is already installed. Output goes to stderr with UTC timestamps and one prefix per line. The
   default level is `info`; set `RUST_LOG` to control levels and module filters. Call `logging::init` first when using
   the `log` macros directly
+- `volume::check_directory` checks that a path resolves to a directory without probing write access
 - `volume::check_writable_directory`, `check_readonly_directory`, `check_writable_file`, and `check_readonly_file`
   probe access as the effective user. The corresponding plural functions check each path in order. A failed write probe
   counts as read-only, even when the error is unrelated to permissions. `volume::check_readonly_files_recursive` checks
   regular files in a tree without following symlinks, and returns a contextual error if no regular files are found or
   a file check fails
 - `files::touch_files(paths)` creates or updates the access and modification times of each file without truncating it.
-  Parent directories must already exist, and failures include the affected path
+  `files::touch_files_with_mode(paths, mode)` also sets the exact mode of new and existing files, regardless of the
+  umask. Parent directories must already exist, and failures include the affected path
 - `files::temporary_directory(prefix)` creates a temporary directory in the operating system's default temporary
   location; `temporary_directory_in(directory, prefix)` uses a specified parent. Both are removed on drop. Use their
   `path()` method to access them or `close()` to remove them explicitly and report errors

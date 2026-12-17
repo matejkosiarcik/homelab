@@ -9,12 +9,22 @@ use walkdir::WalkDir;
 
 static NEXT_PROBE: AtomicU64 = AtomicU64::new(0);
 
+pub fn check_directory(path: impl AsRef<Path>) -> Result<()> {
+    let path = path.as_ref();
+    let metadata = fs::metadata(path)
+        .with_context(|| format!("inspect volume directory: {}", path.display()))?;
+    if !metadata.is_dir() {
+        bail!("volume path is not a directory: {}", path.display());
+    }
+    Ok(())
+}
+
 pub fn check_writable_directory(path: impl AsRef<Path>) -> Result<()> {
-    check_directory(path.as_ref(), true)
+    check_directory_access(path.as_ref(), true)
 }
 
 pub fn check_readonly_directory(path: impl AsRef<Path>) -> Result<()> {
-    check_directory(path.as_ref(), false)
+    check_directory_access(path.as_ref(), false)
 }
 
 pub fn check_writable_file(path: impl AsRef<Path>) -> Result<()> {
@@ -63,10 +73,8 @@ pub fn check_readonly_files_recursive(path: impl AsRef<Path>) -> Result<()> {
     Ok(())
 }
 
-fn check_directory(path: &Path, writable: bool) -> Result<()> {
-    if !path.is_dir() {
-        bail!("volume directory does not exist: {}", path.display());
-    }
+fn check_directory_access(path: &Path, writable: bool) -> Result<()> {
+    check_directory(path)?;
     let probe = loop {
         let name = format!(
             ".homelab-write-check.{}.{}",

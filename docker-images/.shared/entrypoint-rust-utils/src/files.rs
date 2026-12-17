@@ -49,17 +49,39 @@ where
     I: IntoIterator<Item = P>,
     P: AsRef<Path>,
 {
+    touch_files_impl(paths, None)
+}
+
+/// Touch each file and set its exact mode, including for existing files
+pub fn touch_files_with_mode<I, P>(paths: I, mode: u32) -> Result<()>
+where
+    I: IntoIterator<Item = P>,
+    P: AsRef<Path>,
+{
+    touch_files_impl(paths, Some(mode))
+}
+
+fn touch_files_impl<I, P>(paths: I, mode: Option<u32>) -> Result<()>
+where
+    I: IntoIterator<Item = P>,
+    P: AsRef<Path>,
+{
     for path in paths {
         let path = path.as_ref();
         let file = OpenOptions::new()
             .create(true)
             .write(true)
             .truncate(false)
+            .mode(mode.unwrap_or(0o666))
             .open(path)
             .with_context(|| format!("open file for touch {}", path.display()))?;
         let now = SystemTime::now();
         file.set_times(FileTimes::new().set_accessed(now).set_modified(now))
             .with_context(|| format!("update timestamps for {}", path.display()))?;
+        if let Some(mode) = mode {
+            file.set_permissions(fs::Permissions::from_mode(mode))
+                .with_context(|| format!("set permissions on {}", path.display()))?;
+        }
     }
     Ok(())
 }
