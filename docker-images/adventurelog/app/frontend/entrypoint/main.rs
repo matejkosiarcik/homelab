@@ -1,0 +1,17 @@
+use entrypoint_utils::prelude::*;
+use entrypoint_utils::{healthcheck, logging, process};
+use std::time::Duration;
+
+#[entrypoint]
+fn main() -> Result<()> {
+    // log INFO 'Waiting for AdventureLog backend'
+    // timeout 30s sh -c 'until healthcheck --endpoint "${1}" >"/dev/null" 2>&1; do sleep 1; done' sh '{url: "${PUBLIC_SERVER_URL}"}'
+    logging::info("Waiting for AdventureLog backend");
+    healthcheck::until(Duration::from_secs(30), &[r#"{url: "${PUBLIC_SERVER_URL}"}"#])?;
+
+    // log INFO 'AdventureLog backend is available'
+    logging::info("AdventureLog backend is available");
+
+    // exec '/usr/bin/node' 'start.js'
+    process::exec("/usr/bin/node", ["start.js"])
+}
