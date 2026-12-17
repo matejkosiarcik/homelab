@@ -29,7 +29,7 @@ jobs:
         with:
           command: |
             set -euf
-            if timeout 5m sh -c '
+            if timeout 10m sh -c '
               set -euf
               sudo apt-get update
               sudo apt-get install --yes --no-install-recommends --no-install-suggests apache2-utils moreutils
@@ -37,10 +37,10 @@ jobs:
               true
             else
               timeout_status="${?}"
-              printf 'Timeout error: Package installation did not complete\n' >&2
+              printf 'APT dependency installation failed with exit status %s\n' "${timeout_status}" >&2
               exit "${timeout_status}"
             fi
-          attempt_limit: 5
+          attempt_limit: 10
           attempt_delay: 10000
 
       - name: Setup NodeJS

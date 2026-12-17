@@ -23,7 +23,13 @@ test.describe(app.title, () => {
             createGenericPrometheusTests(
                 `${instance.url}/metrics`,
                 'App',
-                { type: 'basic', users: [{ username: 'prometheus' }] },
+                {
+                    type: 'basic',
+                    users: [
+                        { username: 'prometheus' },
+                        { username: 'matej' },
+                    ],
+                },
                 [
                     'pihole_ads_blocked_today',
                     'pihole_ads_percentage_today',
@@ -47,7 +53,7 @@ test.describe(app.title, () => {
             createApiRootTest(instance.url);
             createTcpTests(instance.url, [53, 80, 443]);
             createFaviconTests(instance.url);
-            createDockerSockguardTests(instance.url, [{ username: 'prometheus' }]);
+            createDockerSockguardTests(instance.url);
             createHttpsRootRedirectTest(instance.url, '/admin/login');
 
             test('DNS: example.com lookup', async () => {

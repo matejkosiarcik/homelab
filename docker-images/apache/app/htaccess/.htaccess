@@ -197,7 +197,7 @@ RewriteRule ^ /ui/ [L,R=307]
 </If>
 
 # Protect prometheus /metrics endpoint
-<If "%{HTTPS} == 'on' && %{REQUEST_URI} =~ m#(?i)^/metrics$# && %{ENV:HOMELAB_APP_TYPE} =~ m#^(?:dawarich|dockerstats|glances|gatus|jellyfin|libretranslate|nodeexporter|pihole|renovatebot|samba|tailscale|unbound|unbound\-blackhole)$#">
+<If "%{HTTPS} == 'on' && %{REQUEST_URI} =~ m#(?i)^/metrics$# && %{ENV:HOMELAB_APP_TYPE} =~ m#^(?:dawarich|dockerstats|glances|gatus|jellyfin|libretranslate|nodeexporter|pihole|prometheus|renovatebot|samba|tailscale|unbound|unbound\-blackhole)$#">
     AuthType Basic
     AuthName Protected
     AuthBasicProvider file

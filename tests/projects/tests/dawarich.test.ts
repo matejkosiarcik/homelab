@@ -22,7 +22,13 @@ test.describe(app.title, () => {
             createGenericPrometheusTests(
                 `${instance.url}/metrics`,
                 'App',
-                { type: 'basic', users: [{ username: 'prometheus' }] },
+                {
+                    type: 'basic',
+                    users: [
+                        { username: 'prometheus' },
+                        { username: 'matej' },
+                    ],
+                },
                 [
                     'ruby_collector_metrics_total',
                 ],

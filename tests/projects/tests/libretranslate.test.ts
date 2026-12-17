@@ -20,7 +20,14 @@ test.describe(app.title, () => {
             createGenericPrometheusTests(
                 `${instance.url}/metrics`,
                 'App',
-                { type: 'basic', users: [{ username: 'prometheus' }] },
+                {
+                    type: 'basic',
+                    users: [
+                        { username: 'prometheus' },
+                        { username: 'matej' },
+                        { username: 'homelab-viewer' },
+                    ],
+                },
                 [
                     'libretranslate_http_request_duration_seconds_count',
                     'libretranslate_http_request_duration_seconds_sum',

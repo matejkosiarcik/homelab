@@ -21,7 +21,14 @@ test.describe(app.title, () => {
             createGenericPrometheusTests(
                 `${instance.url}/metrics`,
                 'App',
-                { type: 'basic', users: [{ username: 'prometheus' }] },
+                {
+                    type: 'basic',
+                    users: [
+                        { username: 'prometheus' },
+                        { username: 'matej' },
+                        { username: 'homelab-viewer' },
+                    ],
+                },
                 [
                     'dotnet_build_info',
                     'dotnet_contention_total',

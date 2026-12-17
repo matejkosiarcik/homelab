@@ -87,7 +87,7 @@ optimize_image() {
         rm --force "${tmpfile2}"
     fi
 
-    rm --recursive --force "${tmpdir}2"
+    rm --recursive --force "${tmpdir2}"
 }
 
 convert_image_draft() {
