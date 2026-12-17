@@ -62,12 +62,11 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_npmconfig
     apt-get update --quiet=2 && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
         ca-certificates curl >'/dev/null' && \
-    rm --recursive --force /var/lib/apt/lists/* && \
-    touch '/root/.npmrc'
+    rm --recursive --force /var/lib/apt/lists/*
+COPY ./docker-images/.shared/npmrc /root/.npmrc
 # TODO: Re-enable cache below:
 # COPY ./docker-images/.shared/anticache.txt /workdir/
-# RUN touch '/root/.npmrc' && \
-#     { curl --fail --silent https://npmcache.matejhome.com || exit 0; } && \
+# RUN { curl --fail --silent https://npmcache.matejhome.com || exit 0; } && \
 #     npm config set proxy https://npmcache.matejhome.com && \
 #     npm config set https-proxy https://npmcache.matejhome.com
 RUN mkdir --parents '/output' && \
@@ -173,7 +172,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_tinyauth_
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_tinyauth_tweak_paths_aptlibcache \
     apt-get update --quiet=2 && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
-        moreutils >'/dev/null' && \
+        moreutils perl >'/dev/null' && \
     rm --recursive --force /var/lib/apt/lists/*
 COPY --from=tinyauth_gitman /output/tinyauth/ /workdir/tinyauth/
 COPY ./docker-images/tinyauth/app/tweak-paths.sh /workdir/
@@ -185,14 +184,24 @@ RUN sh '/workdir/tweak-paths.sh' && \
 FROM --platform=$BUILDPLATFORM node:26.15.0-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818 AS tinyauth_frontend_build
 USER root
 WORKDIR /workdir/frontend
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_tinyauth_frontend_build_aptcache \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_tinyauth_frontend_build_aptlibcache \
+    apt-get update --quiet=2 && \
+    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
+        retry >'/dev/null' && \
+    rm --recursive --force /var/lib/apt/lists/*
 COPY --from=npmconfig /output/.npmrc /root/
 RUN --mount=type=cache,target=/root/.npm,sharing=shared,id=homelab_nodejs_npmcache \
     NODE_OPTIONS=--dns-result-order=ipv4first npm install --global --no-audit --no-fund --no-progress --loglevel=error corepack && \
     corepack enable
+COPY --from=tinyauth_build_tweak_paths /output/tinyauth/frontend/package.json /workdir/frontend/
+RUN retry --times=3 -- corepack install
+COPY --from=tinyauth_build_tweak_paths /output/tinyauth/frontend/pnpm-lock.yaml /output/tinyauth/frontend/pnpm-workspace.yaml /workdir/frontend/
+RUN retry --times=3 -- corepack pnpm fetch
 COPY --from=tinyauth_build_tweak_paths /output/tinyauth/frontend/ /workdir/frontend/
-RUN --mount=type=cache,target=/root/.local/share/pnpm/store,sharing=shared,id=homelab_nodejs_pnpmcache \
-    corepack pnpm install --frozen-lockfile && \
-    corepack pnpm run build --base=/tinyauth/ && \
+COPY ./docker-images/tinyauth/app/background-grey.svg /workdir/frontend/public/
+RUN --network=none corepack pnpm install --offline --frozen-lockfile
+RUN corepack pnpm run build --base=/tinyauth/ && \
     mkdir --parents '/output' && \
     cp --archive '/workdir/frontend/dist' '/output/dist'
 
@@ -271,7 +280,7 @@ ENV HOME="/home/homelab" \
     TINYAUTH_LABELPROVIDER="none" \
     TINYAUTH_RESOURCES_PATH="/homelab/data/resources" \
     TINYAUTH_SERVER_PORT="3000" \
-    TINYAUTH_UI_BACKGROUNDIMAGE="/tinyauth/background.webp" \
+    TINYAUTH_UI_BACKGROUNDIMAGE="/tinyauth/background-grey.svg" \
     TZ="UTC"
 ARG HOMELAB_APP_FULLNAME="placeholder" \
     HOMELAB_APP_SHORTNAME="placeholder" \

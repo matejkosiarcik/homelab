@@ -1,0 +1,4 @@
+# Wait 1s, 5s, then 25s between npm registry fetch attempts during Docker builds
+fetch-retries=3
+fetch-retry-mintimeout=1000
+fetch-retry-factor=5

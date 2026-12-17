@@ -49,12 +49,11 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_npmconfig
     apt-get update --quiet=2 && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
         ca-certificates curl >'/dev/null' && \
-    rm --recursive --force /var/lib/apt/lists/* && \
-    touch '/root/.npmrc'
+    rm --recursive --force /var/lib/apt/lists/*
+COPY ./docker-images/.shared/npmrc /root/.npmrc
 # TODO: Re-enable cache below:
 # COPY ./docker-images/.shared/anticache.txt /workdir/
-# RUN touch '/root/.npmrc' && \
-#     { curl --fail --silent https://npmcache.matejhome.com || exit 0; } && \
+# RUN { curl --fail --silent https://npmcache.matejhome.com || exit 0; } && \
 #     npm config set proxy https://npmcache.matejhome.com && \
 #     npm config set https-proxy https://npmcache.matejhome.com
 RUN mkdir --parents '/output' && \
