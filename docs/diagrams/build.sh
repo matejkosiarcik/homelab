@@ -1,6 +1,8 @@
 #!/bin/sh
 set -euf
 
+cd "$(dirname "${0}")"
+
 # Prefer GNU rm when it is installed with a separate executable name
 if command -v grm >'/dev/null' 2>&1; then
     rm() {
@@ -66,9 +68,9 @@ fi
 HOMELAB_ENV="${mode}"
 
 alias drawio='/Applications/draw.io.app/Contents/MacOS/draw.io'
-diagrams_dir="$(dirname "${0}")"
+diagrams_dir="${PWD}"
 
-PATH="$(dirname "${0}")/node_modules/.bin:${PATH}"
+PATH="${diagrams_dir}/node_modules/.bin:${PATH}"
 export PATH
 
 optimize_diagram() {

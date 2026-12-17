@@ -1,6 +1,8 @@
 #!/bin/sh
 set -euf
 
+cd "$(dirname "${0}")"
+
 # Define portable datetime format
 date_supports_milliseconds="$(date '+%3N')"
 case "${date_supports_milliseconds}" in
