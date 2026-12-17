@@ -73,6 +73,7 @@ convert_image_full "${input_dir}/gitman-repositories/bash-logo/assets/Logos/Icon
 ### Dashboard Icons ###
 
 convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/svg/actual-budget.svg" "${output_dir}/actualbudget.png"
+convert_image_full "${input_dir}/prebuild/prebudget.png" "${output_dir}/prebudget.png"
 convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/svg/adventure-log.svg" "${output_dir}/adventurelog.png"
 convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/svg/alma-linux.svg" "${output_dir}/almalinux.png"
 convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/svg/alpine-linux.svg" "${output_dir}/alpine.png"
