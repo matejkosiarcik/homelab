@@ -166,16 +166,8 @@ RewriteRule ^ /ui/ [L,R=307]
     <If "%{REQUEST_METHOD} =~ m#^(GET|HEAD|OPTIONS)$# && %{REQUEST_URI} =~ m#(?i)^/\.apache/*$#">
         # Allow readonly methods for proxy prometheus handler
     </If>
-    <ElseIf "%{REQUEST_METHOD} =~ m#^(GET|HEAD|OPTIONS)$# && %{REQUEST_URI} =~ m#(?i)^/\.apache/metrics$#">
-        # Allow readonly methods for proxy prometheus handler
-        AuthType Basic
-        AuthName Protected
-        AuthBasicProvider file
-        Require valid-user
-        AuthUserFile /homelab/users/prometheus.htpasswd
-    </ElseIf>
-    <ElseIf "%{REQUEST_METHOD} =~ m#^(GET|HEAD|OPTIONS)$# && %{REQUEST_URI} =~ m#(?i)^/\.apache/status$#">
-        # Allow readonly methods for proxy status handler
+    <ElseIf "%{REQUEST_METHOD} =~ m#^(GET|HEAD|OPTIONS)$# && %{REQUEST_URI} =~ m#(?i)^/\.apache/(?:metrics|status)$#">
+        # Allow readonly methods for proxy metrics and status
         AuthType Basic
         AuthName Protected
         AuthBasicProvider file
@@ -196,54 +188,8 @@ RewriteRule ^ /ui/ [L,R=307]
     </Else>
 </If>
 
-# Protect prometheus /metrics endpoint
-<If "%{HTTPS} == 'on' && %{REQUEST_URI} =~ m#(?i)^/metrics$# && %{ENV:HOMELAB_APP_TYPE} =~ m#^(?:dawarich|dockerstats|glances|gatus|jellyfin|libretranslate|nodeexporter|pihole|prometheus|renovatebot|samba|smtp4dev|tailscale|unbound|unbound\-blackhole|vnc)$#">
-    AuthType Basic
-    AuthName Protected
-    AuthBasicProvider file
-    Require valid-user
-    <If "%{REQUEST_METHOD} =~ m#^(GET|HEAD|OPTIONS)$#">
-        # Allow readonly methods
-        AuthUserFile /homelab/users/prometheus.htpasswd
-    </If>
-    <Else>
-        # Deny non-readonly methods
-        AuthUserFile /homelab/users/empty.htpasswd
-    </Else>
-</If>
-
-# Protect docker-sockguard merics endpoint
-<If "%{HTTPS} == 'on' && %{REQUEST_URI} =~ m#(?i)^/docker\-sockguard/metrics$#">
-        AuthType Basic
-    AuthName Protected
-    AuthBasicProvider file
-    Require valid-user
-    <If "%{REQUEST_METHOD} =~ m#^(GET|HEAD|OPTIONS)$#">
-        # Allow readonly methods
-        AuthUserFile /homelab/users/prometheus.htpasswd
-    </If>
-    <Else>
-        # Deny non-readonly methods
-        AuthUserFile /homelab/users/empty.htpasswd
-    </Else>
-</If>
-
-# Protect Redis metrics endpoint
-<If "%{HTTPS} == 'on' && %{REQUEST_URI} =~ m#(?i)^/redis/metrics$#">
-    AuthType Basic
-    AuthName Protected
-    AuthBasicProvider file
-    Require valid-user
-    <If "%{REQUEST_METHOD} =~ m#^(GET|HEAD|OPTIONS)$#">
-        AuthUserFile /homelab/users/prometheus.htpasswd
-    </If>
-    <Else>
-        AuthUserFile /homelab/users/empty.htpasswd
-    </Else>
-</If>
-
-# Protect RunWisp metrics endpoint
-<If "%{HTTPS} == 'on' && %{REQUEST_URI} =~ m#(?i)^/runwisp/metrics$#">
+# Protect application and exporter metrics endpoints
+<If "%{HTTPS} == 'on' && (%{REQUEST_URI} =~ m#(?i)^/(?:docker\-sockguard|redis|runwisp)/metrics$# || (%{REQUEST_URI} =~ m#(?i)^/metrics$# && %{ENV:HOMELAB_APP_TYPE} =~ m#^(?:bentopdf|dawarich|dockerstats|glances|gatus|jellyfin|libretranslate|nodeexporter|pihole|prometheus|renovatebot|samba|smtp4dev|tailscale|unbound|unbound\-blackhole|vnc)$#))">
     AuthType Basic
     AuthName Protected
     AuthBasicProvider file
@@ -259,7 +205,7 @@ RewriteRule ^ /ui/ [L,R=307]
 </If>
 
 # Protect entire apps
-<If "%{HTTPS} == 'on' && %{ENV:HOMELAB_APP_TYPE} =~ m#^(?:certbot|dockerstats|gatus|kiwix|libretranslate|nodeexporter|ollama|prometheus|smokeping|smtp4dev|tailscale|unbound|unbound-blackhole|vnc)$#">
+<If "%{HTTPS} == 'on' && %{ENV:HOMELAB_APP_TYPE} =~ m#^(?:bentopdf|certbot|dockerstats|gatus|kiwix|libretranslate|nodeexporter|ollama|prometheus|smokeping|smtp4dev|tailscale|unbound|unbound-blackhole|vnc)$#">
     # These applications do not need the proxy credentials
     RequestHeader unset Authorization
     <If "%{ENV:HOMELAB_APP_TYPE} =~ m#^(?:prometheus|smtp4dev|vnc)$#">
@@ -276,7 +222,7 @@ RewriteRule ^ /ui/ [L,R=307]
         # Prometheus endpoint is handled elsewhere
     </ElseIf>
     <ElseIf "%{REQUEST_URI} =~ m#(?i)^/(docker\-sockguard|runwisp|redis)/metrics$#">
-        # Docker SockGuard endpoint is handled elsewhere
+        # Exporter endpoints are handled elsewhere
     </ElseIf>
     <Else>
         AuthType Basic

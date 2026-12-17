@@ -13,6 +13,8 @@ favicons:
 
 gatus:
   enabled: true
+  authentication:
+    basic: homelab-viewer
   conditions:
     - "[CONNECTED] == true"
     - "[STATUS] == 200"

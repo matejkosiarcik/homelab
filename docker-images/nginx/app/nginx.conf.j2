@@ -30,7 +30,7 @@
   {%- endfor %}
 {%- endfor %}
 {%- set protected_apps = ['bentopdf', 'dockerstats', 'certbot', 'gatus', 'kiwix', 'libretranslate', 'nodeexporter', 'ollama', 'prometheus', 'smokeping', 'smtp4dev', 'tailscale', 'unbound', 'unbound-blackhole', 'vnc'] %}
-{%- set metrics_apps = ['dockerstats', 'dawarich', 'glances', 'gatus', 'jellyfin', 'libretranslate', 'nodeexporter', 'pihole', 'prometheus', 'renovatebot', 'samba', 'smtp4dev', 'tailscale', 'unbound', 'unbound-blackhole', 'vnc'] %}
+{%- set metrics_apps = ['bentopdf', 'dockerstats', 'dawarich', 'glances', 'gatus', 'jellyfin', 'libretranslate', 'nodeexporter', 'pihole', 'prometheus', 'renovatebot', 'samba', 'smtp4dev', 'tailscale', 'unbound', 'unbound-blackhole', 'vnc'] %}
 worker_processes 1;
 pid /tmp/nginx/nginx.pid;
 error_log stderr warn;
@@ -72,17 +72,11 @@ http {
 
     map $$original_uri $$auth_policy {
         default {% if app_type in protected_apps %}users{% else %}public{% endif %};
-        ~*^/\.nginx/metrics$ prometheus;
-        ~*^/\.nginx/status$ prometheus;
+        ~*^/(?:\.nginx/(?:metrics|status)|(?:docker-sockguard|redis|runwisp)/metrics{% if app_type in metrics_apps %}|metrics{% endif %})$ prometheus;
         ~*^/favicon\.(ico|png)$ {% if app_type in protected_apps %}favicon{% else %}public{% endif %};
-{%- if app_type in metrics_apps %}
-        ~*^/metrics$ prometheus;
-{%- elif app_type in protected_apps and app_type not in ['bentopdf', 'dockerstats'] %}
+{%- if app_type in protected_apps and app_type not in metrics_apps %}
         ~*^/metrics$ public;
 {%- endif %}
-        ~*^/docker-sockguard/metrics$ prometheus;
-        ~*^/redis/metrics$ prometheus;
-        ~*^/runwisp/metrics$ prometheus;
     }
 
     map "$$auth_policy:$$request_method" $$auth_realm {
