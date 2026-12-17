@@ -1,6 +1,7 @@
 import { URL } from 'node:url';
 import { formatISO } from 'date-fns';
 import { Entry as HarEntry } from 'har-format';
+import { redactHarEntry } from '#/utils/har-redaction.ts';
 
 export type AxiosHarTimings = {
     blocked?: number;
@@ -163,7 +164,7 @@ export class AxiosHarStore {
                     name: 'Homelab Tests',
                     version: '0.0.0',
                 },
-                entries: this._entries,
+                entries: this._entries.map(redactHarEntry),
                 pages: [],
                 version: '1.2',
             },

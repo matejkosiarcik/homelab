@@ -4,6 +4,7 @@ import path from 'node:path';
 import { test as baseTest, Browser, BrowserContext, Page } from '@playwright/test';
 import type { OverridenBrowser, OverridenContext, OverridenPage } from '#/types/playwright.d.ts';
 import { Log } from '#/utils/log.ts';
+import { captureHarResponseBodies } from '#/playwright/har.ts';
 
 // Track page initialization so it is only run once and completes before closing the page
 const pageSetups = new WeakMap<Page, Promise<OverridenPage>>();
@@ -332,7 +333,7 @@ async function setupPageErrorCapture(page: OverridenPage): Promise<void> {
  * Save HAR into an attachment file
  */
 async function setupPageHarCapture(page: OverridenPage): Promise<void> {
-    const outputFile = path.join(pageArtifactDirectory(page), 'har.json');
+    const outputFile = path.resolve(pageArtifactDirectory(page), 'har.json');
 
     // Precreate empty output file
     await fsx.mkdir(path.dirname(outputFile), { recursive: true });
@@ -344,4 +345,5 @@ async function setupPageHarCapture(page: OverridenPage): Promise<void> {
         updateContent: 'embed',
         updateMode: 'full',
     });
+    await captureHarResponseBodies(page, outputFile);
 }
