@@ -2,8 +2,9 @@
 
 Each entrypoint has its own Go module and references this module using a local `replace` directive. Copy both modules
 into the Docker build stage with their relative paths intact, as in `docker-images/crossroad/app/Dockerfile`.
-For entrypoints with external module requirements, run `go mod download` in a separate step before compilation, after
-any updates to the local `replace` path. Use the same `homelab_go_gomodcache` mount for both steps, as in
+For entrypoints with external module requirements, use the Debian Go builder with `retry`, `musl-tools` and
+`CC=musl-gcc`. Keep `CGO_ENABLED=0` and run `retry --times=3 -- go mod download` after any local `replace` updates
+in a separate step before compilation. Use the same `homelab_go_gomodcache` mount for both steps, as in
 `docker-images/wayvnc/app/Dockerfile`.
 
 - `logging.Info(message)` and `logging.Error(message)` write UTC timestamps, levels, and messages to stderr. Each line
