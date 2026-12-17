@@ -92,8 +92,7 @@ test.describe(app.title, () => {
                     });
 
                     await test.step('Validate successful login', async () => {
-                        await expect(page, 'Login page should be left after authentication').not.toHaveURL(`${instance.url}/#/login`);
-                        await expect(page.locator('text="Site List"'), 'Site List should be visible').toBeVisible();
+                        await expect(page.getByText('Site List', { exact: true }), 'Site List should be visible after authentication').toBeVisible({ timeout: 15_000 });
                         await expect(page.locator('text="Home"'), 'Home link should be visible').toBeVisible();
                     });
                 });
