@@ -1774,8 +1774,8 @@ renovatebot)
     if [ "${mode}" = 'dev' ]; then
         runwisp_viewer_password="${runwisp_viewer_password}!"
     fi
-    runwisp_api_token="$(load_secret ".${app_full_name_key}.runwisp.api_token" dev=default)"
-    runwisp_viewer_api_token="$(load_secret ".${app_full_name_key}.runwisp.viewer_api_token" dev=default)"
+    runwisp_api_token="$(load_secret ".${app_full_name_key}.runwisp.api_token" dev=value="$(openssl rand -hex 32)")"
+    runwisp_viewer_api_token="$(load_secret ".${app_full_name_key}.runwisp.viewer_api_token" dev=value="$(openssl rand -hex 32)")"
 
     # App #
     write_healthcheck_url "${app_full_name_machine}" app
