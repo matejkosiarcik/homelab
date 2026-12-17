@@ -184,13 +184,20 @@ RUN sh '/workdir/tweak-paths.sh' && \
 FROM --platform=$BUILDPLATFORM node:26.15.0-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818 AS tinyauth_frontend_build
 USER root
 WORKDIR /workdir/frontend
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_tinyauth_frontend_build_aptcache \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_tinyauth_frontend_build_aptlibcache \
+    apt-get update --quiet=2 && \
+    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
+        retry >'/dev/null' && \
+    rm --recursive --force /var/lib/apt/lists/*
 COPY --from=npmconfig /output/.npmrc /root/
 RUN --mount=type=cache,target=/root/.npm,sharing=shared,id=homelab_nodejs_npmcache \
     NODE_OPTIONS=--dns-result-order=ipv4first npm install --global --no-audit --no-fund --no-progress --loglevel=error corepack && \
     corepack enable
-COPY --from=tinyauth_build_tweak_paths /output/tinyauth/frontend/package.json /output/tinyauth/frontend/pnpm-lock.yaml /output/tinyauth/frontend/pnpm-workspace.yaml /workdir/frontend/
-# Keep fetched packages in the layer so the offline install does not depend on a cache mount
-RUN corepack pnpm fetch
+COPY --from=tinyauth_build_tweak_paths /output/tinyauth/frontend/package.json /workdir/frontend/
+RUN retry --times=3 -- corepack install
+COPY --from=tinyauth_build_tweak_paths /output/tinyauth/frontend/pnpm-lock.yaml /output/tinyauth/frontend/pnpm-workspace.yaml /workdir/frontend/
+RUN retry --times=3 -- corepack pnpm fetch
 COPY --from=tinyauth_build_tweak_paths /output/tinyauth/frontend/ /workdir/frontend/
 RUN --network=none corepack pnpm install --offline --frozen-lockfile
 RUN corepack pnpm run build --base=/tinyauth/ && \
