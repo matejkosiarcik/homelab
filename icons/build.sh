@@ -1,17 +1,10 @@
 #!/bin/sh
 set -euf
 
-# shellcheck disable=SC2068
-sh "$(dirname "${0}")/prebuild.sh" ${@}
+cd "$(dirname "${0}")"
 
-# shellcheck disable=SC2068
-sh "$(dirname "${0}")/build-diagrams.sh" ${@}
-
-# shellcheck disable=SC2068
-sh "$(dirname "${0}")/build-favicons.sh" ${@}
-
-# shellcheck disable=SC2068
-sh "$(dirname "${0}")/build-healthchecks.sh" ${@}
-
-# shellcheck disable=SC2068
-sh "$(dirname "${0}")/build-homepage.sh" ${@}
+sh './prebuild.sh' "${@}"
+sh './build-diagrams.sh' "${@}"
+sh './build-favicons.sh' "${@}"
+sh './build-healthchecks.sh' "${@}"
+sh './build-homepage.sh' "${@}"
