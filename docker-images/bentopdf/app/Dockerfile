@@ -175,6 +175,7 @@ RUN sh '/workdir/validate-executable.sh' '/output/usr/sbin/nginx' --pie
 FROM --platform=$BUILDPLATFORM node:26.15.0-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818 AS app_build
 USER root
 WORKDIR /workdir/bentopdf
+COPY ./docker-images/.shared/npmrc /root/.npmrc
 COPY --from=bentopdf_gitman /output/bentopdf/package.json /output/bentopdf/package-lock.json /workdir/bentopdf/
 COPY --from=bentopdf_gitman /output/bentopdf/vendor/ /workdir/bentopdf/vendor/
 ENV HUSKY="0" \
