@@ -712,6 +712,8 @@ gatus)
     printf 'PROMETHEUS__HOMELAB_VIEWER_PASSWORD="%s"\n' "$(load_secret '.prometheus.app.homelab_viewer_user' dev=real)" >>"${initial_output}/app.env"
     printf 'SMOKEPING__HOMELAB_VIEWER_PASSWORD="%s"\n' "$(load_secret '.smokeping.app.homelab_viewer_user' dev=real)" >>"${initial_output}/app.env"
     printf 'SMTP4DEV__HOMELAB_VIEWER_PASSWORD="%s"\n' "$(load_secret '.smtp4dev.app.homelab_viewer_user' dev=real)" >>"${initial_output}/app.env"
+    printf 'VNC_RASPBERRY_PI_4B_4G__MATEJ_PASSWORD="%s"\n' "$(load_secret '.vnc_raspberry_pi_4b_4g.novnc.matej_user' dev=real)" >>"${initial_output}/app.env"
+    printf 'VNC_RASPBERRY_PI_4B_4G__APP_MATEJ_PASSWORD="%s"\n' "$(load_secret '.vnc_raspberry_pi_4b_4g.novnc.matej_user' dev=real)" >>"${initial_output}/app.env"
     printf 'TAILSCALE__HOMELAB_VIEWER_PASSWORD="%s"\n' "$(load_secret '.tailscale.app.homelab_viewer_user' dev=real)" >>"${initial_output}/app.env"
     printf 'UNBOUND_BLACKHOLE_1__HOMELAB_VIEWER_PASSWORD="%s"\n' "$(load_secret '.unbound_blackhole_1.app.homelab_viewer_user' dev=real)" >>"${initial_output}/app.env"
     printf 'UNBOUND_DEFAULT_1__HOMELAB_VIEWER_PASSWORD="%s"\n' "$(load_secret '.unbound_default_1.app.homelab_viewer_user' dev=real)" >>"${initial_output}/app.env"
@@ -1934,6 +1936,8 @@ smtp4dev)
     matej_password="$(load_secret ".${app_full_name_key}.app.matej_user" dev=default)"
     homelab_viewer_password="$(load_secret ".${app_full_name_key}.app.homelab_viewer_user" dev=default)"
     homelab_test_password="$(load_secret ".${app_full_name_key}.app.homelab_test_user" dev=default)"
+    write_http_auth_user matej "${matej_password}" prometheus
+    write_http_auth_user homelab-viewer "${homelab_viewer_password}" prometheus
 
     # Apache #
     write_http_auth_user matej "${matej_password}" users-viewers
@@ -2258,7 +2262,6 @@ vnc)
 
     # App #
     printf 'novnc-matej,%s\n' "${novnc_matej_password}" >>"${initial_output}/.secrets.csv"
-    printf 'WEB_AUTH_PASSWORD="%s"\n' "${novnc_matej_password}" >>"${initial_output}/novnc.env"
     printf 'wayvnc-homelab,%s\n' "${wayvnc_homelab_password}" >>"${initial_output}/.secrets.csv"
     printf 'WAYVNC_PASSWORD="%s"\n' "${wayvnc_homelab_password}" >>"${initial_output}/wayvnc.env"
 
@@ -2270,13 +2273,15 @@ vnc)
 
     # Apache #
     write_default_proxy_users "${app_full_name_key}"
+    write_http_auth_user matej "${novnc_matej_password}" users-viewers
+    write_http_auth_user matej "${novnc_matej_password}" users-admins
 
     # Certificator #
     write_certificator_users
     write_healthcheck_url "${app_full_name_machine}" certificator
 
     # Favicons #
-    printf 'FAVICON_PASSWORD="%s"\n' "${novnc_matej_password}" >>"${initial_output}/favicons.env"
+    touch "${initial_output}/favicons.env"
     ;;
 
 *)

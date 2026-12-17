@@ -67,6 +67,22 @@ test.describe(app.title, () => {
                 }
             });
 
+            test('API: Proxy authenticates metrics requests', async () => {
+                for (const user of [
+                    { username: 'homelab-viewer', passwordEnv: 'HOMELAB_VIEWER_PASSWORD' },
+                    { username: 'prometheus', passwordEnv: 'PROXY_PROMETHEUS_PASSWORD' },
+                ]) {
+                    await test.step(`Request /metrics with ${user.username} credentials`, async () => {
+                        const response = await axios.get(`${instance.url}/metrics`, {
+                            auth: { username: user.username, password: getEnv(instance.url, user.passwordEnv) },
+                        });
+                        expect(response.status, 'Response status should not be unauthorized').not.toStrictEqual(401);
+                        expect(response.status, 'Response status should not be forbidden').not.toStrictEqual(403);
+                        expect(response.status, 'Response status should not be a server error').toBeLessThan(500);
+                    });
+                }
+            });
+
             test('API: Proxy restricts non-readonly requests to administrators', async () => {
                 const url = `${instance.url}/api/homelab-auth-test`;
 

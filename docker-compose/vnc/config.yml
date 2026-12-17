@@ -14,10 +14,12 @@ favicons:
 
 gatus:
   enabled: true
+  authentication:
+    basic: homelab-viewer
   endpoints:
     - path: /vnc_lite.html
       authentication:
-        basic: matej
+        basic: homelab-viewer
 
 healthchecks:
   - slug: certificator

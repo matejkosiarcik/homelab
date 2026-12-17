@@ -11,8 +11,6 @@ services:
     build:
       dockerfile: ./docker-images/novnc/app/Dockerfile
     container_name: ${DOCKER_COMPOSE_APP_SHORTNAME}-app-novnc
-    env_file:
-      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/novnc.env
     environment:
       VNC_SERVER: app-wayvnc:5900
     image: ${DOCKER_COMPOSE_APP_SHORTNAME}-app-novnc:latest
@@ -49,6 +47,10 @@ services:
     extends:
       file: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-compose/.shared/compose.yml
       service: apache
+    # Override:
+    volumes:
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/users-admins.htpasswd:/homelab/users/users-admins.htpasswd:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/users-viewers.htpasswd:/homelab/users/users-viewers.htpasswd:ro
 
   apache-prometheus-exporter:
     extends:

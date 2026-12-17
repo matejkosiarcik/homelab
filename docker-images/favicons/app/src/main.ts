@@ -237,40 +237,6 @@ async function requestImage(imageUrl: string): Promise<Buffer> {
     })();
 
     const headers: Record<string, string> = {};
-    const basicAuthUsername = (() => {
-        switch (appType) {
-            case 'vnc': {
-                return 'matej';
-            }
-            default: {
-                return '';
-            }
-        }
-    })();
-    const basicAuthPassword = (() => {
-        switch (appType) {
-            case 'vnc': {
-                const password = process.env['FAVICON_PASSWORD'];
-                if (!password) {
-                    throw new Error('Env FAVICON_PASSWORD unset');
-                }
-                return password;
-            }
-            default: {
-                return '';
-            }
-        }
-    })();
-    switch (appType) {
-        case 'vnc': {
-            headers['Authorization'] = `Basic ${Buffer.from(`${basicAuthUsername}:${basicAuthPassword}`).toString('base64')}`;
-            break;
-        }
-        default: {
-            break;
-        }
-    }
-
     const requestConfig: AxiosRequestConfig = {
         headers: headers,
         maxRedirects: 99,
