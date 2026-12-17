@@ -72,8 +72,8 @@ http {
 
     map $$original_uri $$auth_policy {
         default {% if app_type in protected_apps %}users{% else %}public{% endif %};
-        ~*^/\.nginx/metrics$ proxy-prometheus;
-        ~*^/\.nginx/status$ proxy-prometheus;
+        ~*^/\.nginx/metrics$ prometheus;
+        ~*^/\.nginx/status$ prometheus;
         ~*^/favicon\.(ico|png)$ {% if app_type in protected_apps %}favicon{% else %}public{% endif %};
 {%- if app_type in metrics_apps %}
         ~*^/metrics$ prometheus;
@@ -98,7 +98,6 @@ http {
 {%- if app_type != 'dockerstats' %}
         ~^users: /homelab/users/users-admins.htpasswd;
 {%- endif %}
-        ~^proxy-prometheus:(GET|HEAD|OPTIONS)$ /homelab/users/proxy-prometheus.htpasswd;
         ~^prometheus:(GET|HEAD|OPTIONS)$ /homelab/users/prometheus.htpasswd;
         ~^docker-sockguard-prometheus:(GET|HEAD|OPTIONS)$ /homelab/users/docker-sockguard-prometheus.htpasswd;
         ~^redis-prometheus:(GET|HEAD|OPTIONS)$ /homelab/users/redis-prometheus.htpasswd;

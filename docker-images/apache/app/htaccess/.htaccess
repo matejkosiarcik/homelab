@@ -172,7 +172,7 @@ RewriteRule ^ /ui/ [L,R=307]
         AuthName Protected
         AuthBasicProvider file
         Require valid-user
-        AuthUserFile /homelab/users/proxy-prometheus.htpasswd
+        AuthUserFile /homelab/users/prometheus.htpasswd
     </ElseIf>
     <ElseIf "%{REQUEST_METHOD} =~ m#^(GET|HEAD|OPTIONS)$# && %{REQUEST_URI} =~ m#(?i)^/\.apache/status$#">
         # Allow readonly methods for proxy status handler
@@ -180,7 +180,7 @@ RewriteRule ^ /ui/ [L,R=307]
         AuthName Protected
         AuthBasicProvider file
         Require valid-user
-        AuthUserFile /homelab/users/proxy-prometheus.htpasswd
+        AuthUserFile /homelab/users/prometheus.htpasswd
     </ElseIf>
     <ElseIf "%{REQUEST_METHOD} =~ m#^(GET|HEAD|OPTIONS)$# && %{REQUEST_URI} =~ m#(?i)^/\.apache/errors/[0-9]+(?:/index\.html)?$#">
         # Allow unprotected access to error pages for all readonly methods

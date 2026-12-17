@@ -103,7 +103,7 @@ services:
       - ${DOCKER_COMPOSE_APP_PATH}/app-data/certs/letsencrypt:/homelab/certs/letsencrypt:ro
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/apache/default:/homelab/logs/apache:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/apache/healthcheck:/homelab/logs/healthcheck:rw
-      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/proxy-prometheus.htpasswd:/homelab/users/proxy-prometheus.htpasswd:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/prometheus.htpasswd:/homelab/users/prometheus.htpasswd:ro
 
   apache-prometheus-exporter:
     extends:
@@ -220,7 +220,7 @@ services:
     volumes:
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/nginx/healthcheck:/homelab/logs/healthcheck:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-data/certs/letsencrypt:/homelab/certs/letsencrypt:ro
-      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/proxy-prometheus.htpasswd:/homelab/users/proxy-prometheus.htpasswd:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/prometheus.htpasswd:/homelab/users/prometheus.htpasswd:ro
       - ${DOCKER_COMPOSE_APP_PATH}/app-runtime/nginx/status-socket:/homelab/run/nginx-status-socket:rw
 
   nginx-prometheus-exporter:

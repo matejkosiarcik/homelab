@@ -273,6 +273,9 @@ export function createProxyTests(url: string, _options?: { redirect?: boolean | 
                 { username: 'prometheus', passwordEnv: 'PROXY_PROMETHEUS_PASSWORD' },
                 ...(hasEnv(url, 'MATEJ_PASSWORD') ? [{ username: 'matej' }] : []),
                 ...(hasEnv(url, 'HOMELAB_VIEWER_PASSWORD') ? [{ username: 'homelab-viewer' }] : []),
+                ...['homelab-admin', 'homelab-writer', 'homelab-publisher']
+                    .filter((username) => hasEnv(url, `${username}_PASSWORD`))
+                    .map((username) => ({ username })),
             ],
             invalidUsers: [
                 { username: 'proxy-prometheus', passwordEnv: 'PROXY_PROMETHEUS_PASSWORD' },
@@ -391,6 +394,11 @@ export function createProxyTests(url: string, _options?: { redirect?: boolean | 
                 { title: 'homelab-viewer', auth: { username: 'homelab-viewer', password: getEnv(url, 'HOMELAB_VIEWER_PASSWORD') }, status: 200 },
             );
         }
+        for (const username of ['homelab-admin', 'homelab-writer', 'homelab-publisher']) {
+            if (hasEnv(url, `${username}_PASSWORD`)) {
+                proxyStatusVariants.push({ title: username, auth: { username, password: getEnv(url, `${username}_PASSWORD`) }, status: 200 });
+            }
+        }
         if (hasEnv(url, 'HOMELAB_TEST_PASSWORD')) {
             proxyStatusVariants.push({
                 title: 'homelab-test',
@@ -418,7 +426,11 @@ export function createNginxPrometheusTests(url: string) {
             type: 'basic',
             users: [
                 { username: 'prometheus', passwordEnv: 'PROXY_PROMETHEUS_PASSWORD' },
+                ...(hasEnv(url, 'MATEJ_PASSWORD') ? [{ username: 'matej' }] : []),
                 ...(hasEnv(url, 'HOMELAB_VIEWER_PASSWORD') ? [{ username: 'homelab-viewer' }] : []),
+                ...['homelab-admin', 'homelab-writer', 'homelab-publisher']
+                    .filter((username) => hasEnv(url, `${username}_PASSWORD`))
+                    .map((username) => ({ username })),
             ],
         },
         [
@@ -453,6 +465,11 @@ export function createNginxStatusTests(url: string) {
                 { title: 'homelab-viewer with empty password', auth: { username: 'homelab-viewer', password: '' }, status: 401 },
                 { title: 'homelab-viewer', auth: { username: 'homelab-viewer', password: getEnv(url, 'HOMELAB_VIEWER_PASSWORD') }, status: 200 },
             );
+        }
+        for (const username of ['matej', 'homelab-admin', 'homelab-writer', 'homelab-publisher']) {
+            if (hasEnv(url, `${username}_PASSWORD`)) {
+                variants.push({ title: username, auth: { username, password: getEnv(url, `${username}_PASSWORD`) }, status: 200 });
+            }
         }
         for (const variant of variants) {
             await test.step.soft(`Request ${variant.title}`, async () => {
