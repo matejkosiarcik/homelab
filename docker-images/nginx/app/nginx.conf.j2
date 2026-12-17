@@ -29,8 +29,8 @@
     {%- endif %}
   {%- endfor %}
 {%- endfor %}
-{%- set protected_apps = ['bentopdf', 'dockerstats', 'certbot', 'gatus', 'kiwix', 'libretranslate', 'nodeexporter', 'ollama', 'prometheus', 'smokeping', 'tailscale', 'unbound', 'unbound-blackhole'] %}
-{%- set metrics_apps = ['dockerstats', 'dawarich', 'glances', 'gatus', 'jellyfin', 'libretranslate', 'nodeexporter', 'pihole', 'prometheus', 'renovatebot', 'samba', 'tailscale', 'unbound', 'unbound-blackhole'] %}
+{%- set protected_apps = ['bentopdf', 'dockerstats', 'certbot', 'gatus', 'kiwix', 'libretranslate', 'nodeexporter', 'ollama', 'prometheus', 'smokeping', 'smtp4dev', 'tailscale', 'unbound', 'unbound-blackhole', 'vnc'] %}
+{%- set metrics_apps = ['dockerstats', 'dawarich', 'glances', 'gatus', 'jellyfin', 'libretranslate', 'nodeexporter', 'pihole', 'prometheus', 'renovatebot', 'samba', 'smtp4dev', 'tailscale', 'unbound', 'unbound-blackhole', 'vnc'] %}
 worker_processes 1;
 pid /tmp/nginx/nginx.pid;
 error_log stderr warn;
@@ -101,6 +101,13 @@ http {
         ~^prometheus:(GET|HEAD|OPTIONS)$ /homelab/users/prometheus.htpasswd;
     }
 
+{%- if app_type in ['prometheus', 'smtp4dev', 'vnc'] %}
+    # Forward the internal credential only after proxy authentication
+    map "$$auth_policy:$$remote_user:$$original_uri" $$upstream_authorization {
+        default "";
+        "~*^(?:users|prometheus):[^:]+:/(?!\.nginx(?:/|$)|\.apache(?:/|$)|favicon\.(?:ico|png)$|(?:docker-sockguard|redis|runwisp)/metrics$)" "Basic ${HOMELAB_UPSTREAM_BASIC_AUTH}";
+    }
+{%- else %}
     # Forward application credentials only on public routes of other applications
     map $$auth_policy $$upstream_authorization {
         default "";
@@ -108,6 +115,7 @@ http {
         public $$http_authorization;
 {%- endif %}
     }
+{%- endif %}
 
     map $$uri $$restricted_metrics {
         default 0;
@@ -280,7 +288,7 @@ http {
             return 307 https://${HOMELAB_NGINX_EXTERNAL_HOST}/ui/$$is_args$$args;
         }
 {%- endif %}
-{%- for route in routes if not (redirect and route.path == '/') and not (app_type == 'minio' and route.path == '/ui') %}
+{%- for route in routes if not (app_type == 'minio' and route.path == '/ui') %}
         location {% if route.path == '/' %}/{% elif route.path.endswith('/') %}~* ^{{ route.path[:-1] | regex_escape }}(?:/|$){% else %}~* ^{{ route.path | regex_escape }}${% endif %} {
   {%- if route.path != '/' %}
             error_page 418 = @unmatched_route;

@@ -203,6 +203,15 @@ write_default_proxy_users() {
     printf 'proxy-prometheus,%s\n' "${proxy_prometheus_password}" >>"${initial_output}/.secrets.csv"
 }
 
+write_upstream_auth() {
+    # ${1} - application admin password
+
+    upstream_basic_auth="$(printf 'admin:%s' "${1}" | base64 -w 0)"
+    printf 'HOMELAB_UPSTREAM_BASIC_AUTH="%s"\n' "${upstream_basic_auth}" >"${initial_output}/proxy-upstream.env"
+    printf 'FAVICON_PASSWORD="%s"\n' "${1}" >"${initial_output}/favicons.env"
+    printf 'app-admin,%s\n' "${1}" >>"${initial_output}/.secrets.csv"
+}
+
 write_certificator_users() {
     # No arguments
 
@@ -1600,6 +1609,7 @@ prebudget)
 
 prometheus)
     # Preload #
+    admin_password="$(load_secret ".${app_full_name_key}.app.admin_user" dev=default)"
     matej_password="$(load_secret ".${app_full_name_key}.app.matej_user" dev=default)"
     write_http_auth_user matej "${matej_password}" prometheus
     homelab_viewer_password="$(load_secret ".${app_full_name_key}.app.homelab_viewer_user" dev=default)"
@@ -1608,6 +1618,9 @@ prometheus)
     prometheus_password="$(load_secret ".${app_full_name_key}.metrics.prometheus_user" dev=default)"
 
     # App #
+    printf 'PROMETHEUS__ADMIN_PASSWORD="%s"\n' "${admin_password}" >>"${initial_output}/app.env"
+    printf 'PROMETHEUS__ADMIN_PASSWORD_ENCRYPTED="%s"\n' "$(hash_password_bcrypt "${admin_password}" | base64 -w 0)" >>"${initial_output}/app.env"
+    write_upstream_auth "${admin_password}"
     printf 'matej,%s\n' "${matej_password}" >>"${initial_output}/.secrets.csv"
     write_http_auth_user matej "${matej_password}" users-viewers
     write_http_auth_user matej "${matej_password}" users-admins
@@ -1788,8 +1801,7 @@ prometheus)
     write_certificator_users
     write_healthcheck_url "${app_full_name_machine}" certificator
 
-    # Favicons #
-    touch "${initial_output}/favicons.env"
+    # Favicons are configured by write_upstream_auth
     ;;
 
 renovatebot)
@@ -1933,11 +1945,16 @@ smokeping)
 
 smtp4dev)
     # Preload #
+    admin_password="$(load_secret ".${app_full_name_key}.app.admin_user" dev=default)"
     matej_password="$(load_secret ".${app_full_name_key}.app.matej_user" dev=default)"
     homelab_viewer_password="$(load_secret ".${app_full_name_key}.app.homelab_viewer_user" dev=default)"
     homelab_test_password="$(load_secret ".${app_full_name_key}.app.homelab_test_user" dev=default)"
     write_http_auth_user matej "${matej_password}" prometheus
     write_http_auth_user homelab-viewer "${homelab_viewer_password}" prometheus
+
+    # App #
+    printf 'ServerOptions__Users__0__Password="%s"\n' "${admin_password}" >>"${initial_output}/app.env"
+    write_upstream_auth "${admin_password}"
 
     # Apache #
     write_http_auth_user matej "${matej_password}" users-viewers
@@ -1956,8 +1973,7 @@ smtp4dev)
     write_certificator_users
     write_healthcheck_url "${app_full_name_machine}" certificator
 
-    # Favicons #
-    touch "${initial_output}/favicons.env"
+    # Favicons are configured by write_upstream_auth
     ;;
 
 speedtesttracker)
@@ -2255,12 +2271,15 @@ vikunja)
 
 vnc)
     # Preload #
+    novnc_admin_password="$(load_secret ".${app_full_name_key}.novnc.admin_user" dev=default)"
     novnc_matej_password="$(load_secret ".${app_full_name_key}.novnc.matej_user" dev=default)"
     matej_password="${novnc_matej_password}"
     write_http_auth_user matej "${novnc_matej_password}" prometheus
     wayvnc_homelab_password="$(load_secret ".${app_full_name_key}.wayvnc.homelab_user" dev=default)"
 
     # App #
+    printf 'WEB_AUTH_PASSWORD="%s"\n' "${novnc_admin_password}" >>"${initial_output}/novnc.env"
+    write_upstream_auth "${novnc_admin_password}"
     printf 'novnc-matej,%s\n' "${novnc_matej_password}" >>"${initial_output}/.secrets.csv"
     printf 'wayvnc-homelab,%s\n' "${wayvnc_homelab_password}" >>"${initial_output}/.secrets.csv"
     printf 'WAYVNC_PASSWORD="%s"\n' "${wayvnc_homelab_password}" >>"${initial_output}/wayvnc.env"
@@ -2280,8 +2299,7 @@ vnc)
     write_certificator_users
     write_healthcheck_url "${app_full_name_machine}" certificator
 
-    # Favicons #
-    touch "${initial_output}/favicons.env"
+    # Favicons are configured by write_upstream_auth
     ;;
 
 *)

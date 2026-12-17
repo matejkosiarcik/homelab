@@ -55,22 +55,30 @@ func run() error {
 		return err
 	}
 
+	// process_template '/homelab/web.yml' '/homelab/tmpfs/web.yml'
 	// process_template '/homelab/prometheus.yml' '/homelab/tmpfs/prometheus.yml'
 	decodedVariables := make(map[string]bool)
+	if err := processTemplate("/homelab/web.yml", "/homelab/tmpfs/web.yml", decodedVariables); err != nil {
+		return err
+	}
 	if err := processTemplate("/homelab/prometheus.yml", "/homelab/tmpfs/prometheus.yml", decodedVariables); err != nil {
 		return err
 	}
 
+	// promtool check web-config '/homelab/tmpfs/web.yml'
 	// promtool check config '/homelab/tmpfs/prometheus.yml'
-	if err := process.Run("promtool", "check", "config", "/homelab/tmpfs/prometheus.yml"); err != nil {
-		return err
+	for _, args := range [][]string{{"check", "web-config", "/homelab/tmpfs/web.yml"}, {"check", "config", "/homelab/tmpfs/prometheus.yml"}} {
+		if err := process.Run("promtool", args...); err != nil {
+			return err
+		}
 	}
 
 	// exec prometheus \
 	//     --config.file='/homelab/tmpfs/prometheus.yml' \
 	//     --storage.tsdb.path='/prometheus' \
-	//     --storage.tsdb.retention.time=30d
-	return process.Exec("prometheus", "--config.file=/homelab/tmpfs/prometheus.yml", "--storage.tsdb.path=/prometheus", "--storage.tsdb.retention.time=30d")
+	//     --storage.tsdb.retention.time=30d \
+	//     --web.config.file='/homelab/tmpfs/web.yml'
+	return process.Exec("prometheus", "--config.file=/homelab/tmpfs/prometheus.yml", "--storage.tsdb.path=/prometheus", "--storage.tsdb.retention.time=30d", "--web.config.file=/homelab/tmpfs/web.yml")
 }
 
 func main() {

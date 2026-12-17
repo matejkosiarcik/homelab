@@ -51,6 +51,15 @@ test.describe(app.title, () => {
                 { username: 'homelab-test' },
             ];
 
+            test('API: Internal admin credentials are rejected by the proxy', async () => {
+                await test.step('Request the application with internal credentials', async () => {
+                    const response = await axios.get(`${instance.url}/api/messages?page=1&pageSize=10`, {
+                        auth: { username: 'admin', password: getEnv(instance.url, 'INTERNAL_ADMIN_PASSWORD') },
+                    });
+                    expect(response.status, 'Response status should be unsuccessful').toStrictEqual(401);
+                });
+            });
+
             test('API: Proxy protects application endpoints', async () => {
                 for (const path of ['/api/messages?page=1&pageSize=10', '/metrics']) {
                     await test.step(`Request ${path} without credentials`, async () => {

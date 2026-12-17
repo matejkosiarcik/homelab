@@ -237,6 +237,45 @@ async function requestImage(imageUrl: string): Promise<Buffer> {
     })();
 
     const headers: Record<string, string> = {};
+    const basicAuthUsername = (() => {
+        switch (appType) {
+            case 'prometheus':
+            case 'smtp4dev':
+            case 'vnc': {
+                return 'admin';
+            }
+            default: {
+                return '';
+            }
+        }
+    })();
+    const basicAuthPassword = (() => {
+        switch (appType) {
+            case 'prometheus':
+            case 'smtp4dev':
+            case 'vnc': {
+                const password = process.env['FAVICON_PASSWORD'];
+                if (!password) {
+                    throw new Error('Env FAVICON_PASSWORD unset');
+                }
+                return password;
+            }
+            default: {
+                return '';
+            }
+        }
+    })();
+    switch (appType) {
+        case 'prometheus':
+        case 'smtp4dev':
+        case 'vnc': {
+            headers['Authorization'] = `Basic ${Buffer.from(`${basicAuthUsername}:${basicAuthPassword}`).toString('base64')}`;
+            break;
+        }
+        default: {
+            break;
+        }
+    }
     const requestConfig: AxiosRequestConfig = {
         headers: headers,
         maxRedirects: 99,

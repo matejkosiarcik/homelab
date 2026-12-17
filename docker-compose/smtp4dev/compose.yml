@@ -13,6 +13,8 @@ services:
     dns: # Use blackhole DNS
       - 10.1.12.7
       - 10.1.10.7
+    env_file:
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/app.env
     environment:
       HOSTNAME: ${DOCKER_COMPOSE_NETWORK_DOMAIN}
       ServerOptions__HostName: ${DOCKER_COMPOSE_NETWORK_DOMAIN}

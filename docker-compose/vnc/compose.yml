@@ -11,6 +11,8 @@ services:
     build:
       dockerfile: ./docker-images/novnc/app/Dockerfile
     container_name: ${DOCKER_COMPOSE_APP_SHORTNAME}-app-novnc
+    env_file:
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/novnc.env
     environment:
       VNC_SERVER: app-wayvnc:5900
     image: ${DOCKER_COMPOSE_APP_SHORTNAME}-app-novnc:latest

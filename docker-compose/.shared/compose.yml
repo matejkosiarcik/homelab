@@ -91,6 +91,9 @@ services:
     dns: # Use blackhole DNS
       - 10.1.12.7
       - 10.1.10.7
+    env_file:
+      - path: ${DOCKER_COMPOSE_APP_PATH}/app-secrets/proxy-upstream.env
+        required: false
     image: ${DOCKER_COMPOSE_APP_SHORTNAME}-apache:latest
     networks:
       - external-network # TODO: Connect to external world via socat instead
@@ -211,6 +214,9 @@ services:
     dns: # Use blackhole DNS
       - 10.1.12.7
       - 10.1.10.7
+    env_file:
+      - path: ${DOCKER_COMPOSE_APP_PATH}/app-secrets/proxy-upstream.env
+        required: false
     networks:
       - external-network
       - internal-network
