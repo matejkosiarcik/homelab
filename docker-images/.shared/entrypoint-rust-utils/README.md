@@ -66,7 +66,9 @@ fn main() -> Result<()> {
   default for an unset or empty variable. Unlike the Go helper, it reports only the first lookup error, leaves unmatched
   braces untouched, and does not implement `${NAME-default}`, `${NAME:=default}`, `${NAME:+value}`, or expansion inside
   default values. Environment values must be UTF-8. `render_file_with_env` adds or overrides variables for a single
-  render without changing the process environment
+  render without changing the process environment. The helpers write into a temporary directory beside the destination
+  and atomically replace it only after a successful write, so the source and destination may be the same file.
+  `render_file_with_mode` sets the exact mode before replacement
 - `su::run_as_homelab` runs a callback on a dedicated Linux thread and joins it; `su::spawn_as_homelab` returns a join
   handle for long-running work after checking that the thread switched credentials. Both permanently change that
   thread's real, effective, and saved UID and GID and supplementary groups using Linux syscalls, without changing
