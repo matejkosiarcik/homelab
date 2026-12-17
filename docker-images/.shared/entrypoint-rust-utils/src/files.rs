@@ -1,11 +1,33 @@
 use anyhow::{Context, Result, bail};
 use std::{
-    fs::{self, OpenOptions},
+    fs::{self, FileTimes, OpenOptions},
     io::{self, Write},
     os::fd::IntoRawFd,
     os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt, PermissionsExt, symlink},
     path::Path,
+    time::SystemTime,
 };
+
+/// Create or update each file's timestamps without changing its contents
+pub fn touch_files<I, P>(paths: I) -> Result<()>
+where
+    I: IntoIterator<Item = P>,
+    P: AsRef<Path>,
+{
+    for path in paths {
+        let path = path.as_ref();
+        let file = OpenOptions::new()
+            .create(true)
+            .write(true)
+            .truncate(false)
+            .open(path)
+            .with_context(|| format!("open file for touch {}", path.display()))?;
+        let now = SystemTime::now();
+        file.set_times(FileTimes::new().set_accessed(now).set_modified(now))
+            .with_context(|| format!("update timestamps for {}", path.display()))?;
+    }
+    Ok(())
+}
 
 pub fn write_file_with_mode(path: impl AsRef<Path>, data: &[u8], mode: u32) -> Result<()> {
     let mut file = OpenOptions::new()

@@ -68,6 +68,56 @@ func TestCheckHTTPLogsRedirectTarget(t *testing.T) {
 	}
 }
 
+func TestCheckHTTPBasicAuth(t *testing.T) {
+	t.Setenv("HEALTHCHECK_TEST_PASSWORD", "")
+	tests := []struct {
+		name         string
+		credentials  string
+		wantUsername string
+		wantPassword string
+		wantAuth     bool
+		wantError    bool
+	}{
+		{name: "no credentials"},
+		{name: "empty password", credentials: `, basicAuthUsername: "user", basicAuthPassword: ""`, wantUsername: "user", wantAuth: true},
+		{name: "empty expanded password", credentials: `, basicAuthUsername: "user", basicAuthPassword: "${HEALTHCHECK_TEST_PASSWORD}"`, wantUsername: "user", wantAuth: true},
+		{name: "password provided", credentials: `, basicAuthUsername: "user", basicAuthPassword: "secret"`, wantUsername: "user", wantPassword: "secret", wantAuth: true},
+		{name: "password without username", credentials: `, basicAuthPassword: "secret"`, wantError: true},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			called := make(chan struct{}, 1)
+			server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+				called <- struct{}{}
+				username, password, ok := request.BasicAuth()
+				if username != test.wantUsername || password != test.wantPassword || ok != test.wantAuth {
+					t.Errorf("BasicAuth() = (%q, %q, %t), want (%q, %q, %t)", username, password, ok, test.wantUsername, test.wantPassword, test.wantAuth)
+				}
+			}))
+			defer server.Close()
+
+			var args healthcheckArgs
+			if err := args.UnmarshalText([]byte(fmt.Sprintf(`{url: %q%s}`, server.URL, test.credentials))); err != nil {
+				t.Fatalf("UnmarshalText() error = %v", err)
+			}
+			err := checkHTTP(context.Background(), args)
+			if (err != nil) != test.wantError {
+				t.Errorf("checkHTTP() error = %v, wantError %t", err, test.wantError)
+			}
+			select {
+			case <-called:
+				if test.wantError {
+					t.Error("HTTP request unexpectedly made")
+				}
+			default:
+				if !test.wantError {
+					t.Error("HTTP request was not made")
+				}
+			}
+		})
+	}
+}
+
 func TestLoopbackSubdomainHosts(t *testing.T) {
 	for _, host := range []string{"localhost", "bentopdf.localhost", "App.Localhost."} {
 		if err := validateNetworkHost(host); err != nil {

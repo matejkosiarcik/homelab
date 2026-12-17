@@ -38,11 +38,7 @@ if [ "${PROXY_PROMETHEUS_PASSWORD+x}" != 'x' ]; then
     exit 1
 fi
 # shellcheck disable=SC2016
-endpoint='{url: "https://${APACHE_HOST}/.apache/status?auto", basicAuthUsername: "prometheus", basicAuthPassword: "${PROXY_PROMETHEUS_PASSWORD}", insecure: true, noRedirect: true, status: "100-399", timeout: "5s"}'
-if [ -z "${PROXY_PROMETHEUS_PASSWORD}" ]; then
-    # shellcheck disable=SC2016
-    endpoint='{url: "https://prometheus:@${APACHE_HOST}/.apache/status?auto", insecure: true, noRedirect: true, status: "100-399", timeout: "5s"}'
-fi
+endpoint='{url: "https://${APACHE_HOST}/.apache/status?auto", basicAuthUsername: "prometheus", basicAuthPassword: "${PROXY_PROMETHEUS_PASSWORD}", insecure: true, noRedirect: true}'
 # shellcheck disable=SC2016 # The child shell expands its own positional parameter
 if timeout 120s sh -c '
     set -euf

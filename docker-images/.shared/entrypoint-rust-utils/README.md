@@ -9,7 +9,9 @@ entrypoint-utils = { path = "../../../.shared/entrypoint-rust-utils" }
 ```
 
 Adjust the relative path for the entrypoint. The helpers use `anyhow::Result` for errors and standard Rust types for
-paths, durations, commands, and callbacks. `credentials` and `fswatch` are available on Linux only. The HTTP client
+paths, durations, commands, and callbacks. Prefer `Result<()>` for helpers that perform an action without producing a
+needed value, and attach useful error context inside the helper so callers can use `?` directly. `credentials` and
+`fswatch` are available on Linux only. The HTTP client
 uses Rustls and native CA certificates; the final image needs the appropriate certificate bundle. The shared `macros`
 crate must also be copied with the utility crate when building an entrypoint.
 
@@ -35,7 +37,13 @@ fn main() -> Result<()> {
   the `log` macros directly
 - `volume::check_writable_directory`, `check_readonly_directory`, `check_writable_file`, and `check_readonly_file`
   probe access as the effective user. The corresponding plural functions check each path in order. A failed write probe
-  counts as read-only, even when the error is unrelated to permissions
+  counts as read-only, even when the error is unrelated to permissions. `volume::check_readonly_files_recursive` checks
+  regular files in a tree without following symlinks, and returns a contextual error if no regular files are found or
+  a file check fails
+- `files::touch_files(paths)` creates or updates the access and modification times of each file without truncating it.
+  Parent directories must already exist, and failures include the affected path
+- `environment::check_required_variable` and `check_required_variables` require non-empty UTF-8 environment variables.
+  The plural helper checks names in order and reports the first missing, empty, or non-UTF-8 value
 - `files::copy_directory_contents` copies directory contents, including hidden files and symlinks, and rejects other
   special files. `copy_file` follows symlinks and requires a regular source file. `write_file_with_mode` sets the
   requested mode even for an existing file or with a restrictive umask. `link_file` creates or replaces a symlink and

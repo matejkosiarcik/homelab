@@ -80,18 +80,19 @@ test.describe(app.title, () => {
                 test(`UI: Successful login - User ${user.username}`, async ({ page }) => {
                     await test.step('Open login', async () => {
                         await page.goto(instance.url);
-                        await page.waitForURL(`${instance.url}/independent/index.html#login`);
-                        await page.locator('.login-form input[placeholder^="Username"]').waitFor({ state: 'visible', timeout: 6000 });
+                        await page.waitForURL(`${instance.url}/#/login`);
+                        await page.getByPlaceholder('Username / TP-Link ID', { exact: true }).waitFor({ state: 'visible', timeout: 6000 });
                     });
 
                     await test.step('Login', async () => {
-                        await page.locator('.login-form input[placeholder^="Username"]').fill(user.username);
-                        await page.locator('.login-form input[type="password"]').fill(getEnv(instance.url, `${user.username}_PASSWORD`));
-                        await page.locator('.login-form a.button-button[title="Log in"]').click({ noWaitAfter: true });
+                        await page.getByPlaceholder('Username / TP-Link ID', { exact: true }).fill(user.username);
+                        await page.getByPlaceholder('Password', { exact: true }).click();
+                        await page.getByPlaceholder('Password', { exact: true }).fill(getEnv(instance.url, `${user.username}_PASSWORD`));
+                        await page.getByText('Log in', { exact: true }).click({ noWaitAfter: true });
                     });
 
                     await test.step('Validate successful login', async () => {
-                        await page.waitForURL(`${instance.url}/#/dashboardGlobal`);
+                        await expect(page, 'Login page should be left after authentication').not.toHaveURL(`${instance.url}/#/login`);
                         await expect(page.locator('text="Site List"'), 'Site List should be visible').toBeVisible();
                         await expect(page.locator('text="Home"'), 'Home link should be visible').toBeVisible();
                     });
@@ -106,19 +107,20 @@ test.describe(app.title, () => {
                 test(`UI: Unsuccessful login - ${user.random ? 'Random user' : `User ${user.username()}`}`, async ({ page }) => {
                     const originalUrl = await test.step('Open login', async () => {
                         await page.goto(instance.url);
-                        await page.waitForURL(`${instance.url}/independent/index.html#login`);
-                        await page.locator('.login-form input[placeholder^="Username"]').waitFor({ state: 'visible', timeout: 6000 });
+                        await page.waitForURL(`${instance.url}/#/login`);
+                        await page.getByPlaceholder('Username / TP-Link ID', { exact: true }).waitFor({ state: 'visible', timeout: 6000 });
                         return page.url();
                     });
 
                     await test.step('Attempt login', async () => {
-                        await page.locator('.login-form input[placeholder^="Username"]').fill(user.username());
-                        await page.locator('.login-form input[type="password"]').fill(user.password());
-                        await page.locator('.login-form a.button-button[title="Log in"]').click({ noWaitAfter: true });
+                        await page.getByPlaceholder('Username / TP-Link ID', { exact: true }).fill(user.username());
+                        await page.getByPlaceholder('Password', { exact: true }).click();
+                        await page.getByPlaceholder('Password', { exact: true }).fill(user.password());
+                        await page.getByText('Log in', { exact: true }).click({ noWaitAfter: true });
                     });
 
                     await test.step('Validate unsuccessful login', async () => {
-                        await expect(page.locator('.error-tips-content:has-text("Invalid username or password.")'), 'Invalid credentials message should be visible').toBeVisible();
+                        await expect(page.getByText(/^(Invalid username(?: or password)?\.|Invalid username\. Please try again\.|Incorrect password\.(?: Attempts left: \d+| Please try again\.)?)$/), 'Invalid credentials message should be visible').toBeVisible();
                         await expect(page, 'URL should not change').toHaveURL(originalUrl);
                     });
                 });

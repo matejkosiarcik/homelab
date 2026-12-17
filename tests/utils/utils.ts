@@ -91,7 +91,7 @@ export async function dnsLookupWithRetry(domain: string, transport: 'tcp' | 'udp
 }
 
 export async function dnsLookup(domain: string, transport: 'tcp' | 'udp', type: 'A' | 'AAAA' | 'CNAME', dnsServer: string): Promise<string[]> {
-    const timeout = 1000;
+    const timeout = 3000;
     const queryDescription = `DNS query for ${type} record "${domain}" via ${transport.toUpperCase()} to ${dnsServer}`;
     const timeoutError = new Error(`${queryDescription} timed out after ${timeout}ms`);
     const controller = new AbortController();

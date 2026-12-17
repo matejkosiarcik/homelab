@@ -764,8 +764,8 @@ func checkHTTP(ctx context.Context, args healthcheckArgs) error {
 	basicAuthUsername := args.BasicAuthUsername
 	basicAuthPassword := args.BasicAuthPassword
 
-	if (basicAuthUsername == "") != (basicAuthPassword == "") {
-		return errors.New("HTTP Basic Auth requires both a username and password")
+	if basicAuthUsername == "" && basicAuthPassword != "" {
+		return errors.New("HTTP Basic Auth requires a username when a password is provided")
 	}
 
 	var argsStatus = args.Status

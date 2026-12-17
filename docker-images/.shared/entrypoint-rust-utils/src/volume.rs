@@ -5,6 +5,7 @@ use std::{
     path::Path,
     sync::atomic::{AtomicU64, Ordering},
 };
+use walkdir::WalkDir;
 
 static NEXT_PROBE: AtomicU64 = AtomicU64::new(0);
 
@@ -38,6 +39,28 @@ pub fn check_writable_files<P: AsRef<Path>>(paths: &[P]) -> Result<()> {
 
 pub fn check_readonly_files<P: AsRef<Path>>(paths: &[P]) -> Result<()> {
     paths.iter().try_for_each(check_readonly_file)
+}
+
+/// Require at least one regular file and check that all regular files in the tree are read-only
+pub fn check_readonly_files_recursive(path: impl AsRef<Path>) -> Result<()> {
+    let path = path.as_ref();
+    let mut found = false;
+    for entry in WalkDir::new(path)
+        .follow_root_links(false)
+        .sort_by_file_name()
+    {
+        let entry =
+            entry.with_context(|| format!("could not inspect files in {}", path.display()))?;
+        if entry.file_type().is_file() {
+            check_readonly_file(entry.path())
+                .with_context(|| format!("could not inspect files in {}", path.display()))?;
+            found = true;
+        }
+    }
+    if !found {
+        bail!("No files found in {}", path.display());
+    }
+    Ok(())
 }
 
 fn check_directory(path: &Path, writable: bool) -> Result<()> {

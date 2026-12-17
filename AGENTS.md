@@ -25,9 +25,9 @@ Each app has multiple types of directories it uses, namely:
 - If a project is not available through a package manager, add a gitman dependency and use the cloned repository in the
   Dockerfile to extract the latest available version.
 
-## Converting entrypoints
+## Entrypoints
 
-- Write readable Go entrypoints under `docker-images/<service>/entrypoint/` and keep the original `entrypoint.sh` shell
+- Write readable Rust entrypoints under `docker-images/<service>/entrypoint/` and keep the original `entrypoint.sh` shell
   script.
 - Separate startup sections with empty lines and place the corresponding original shell commands in comments above each
   section in `entrypoint/main.go` files.
@@ -36,7 +36,7 @@ Each app has multiple types of directories it uses, namely:
 - When a root Go entrypoint needs to perform work as `homelab`, switch credentials within the same process using the
   shared helper instead of invoking `su` or another user-switching utility. Respect the helper's process-wide
   concurrency and credential-restoration requirements.
-- Reuse shared helpers from `docker-images/.shared/entrypoint-go-utils/` and add small helpers there when behavior is
+- Reuse shared helpers from `docker-images/.shared/entrypoint-rust-utils/` and add small helpers there when behavior is
   repeated. See its `README.md` for usage, reference the shared module with a local `replace` directive, and copy both
   modules into the Docker build stage.
 - Build a static executable in a dedicated Docker stage for both `linux/amd64` and `linux/arm64/v8`, following the
@@ -44,6 +44,9 @@ Each app has multiple types of directories it uses, namely:
 - Set the entrypoint binary's owner to the container user and its mode to `0100`; use `0111` only if another user needs
   to execute it.
 - Do not retain unit tests for entrypoint conversions. If temporary unit tests are necessary, run and remove them.
+- Prefer `Result<()>` for helpers that perform actions when the caller does not need a value, and attach useful error
+  context inside the helper so callers can use `?` directly.
+- Use the macro `#[entrypoint]` for wrapping the `main` function. See its `README.md` for usage.
 
 ## Adding a service
 
