@@ -26,7 +26,8 @@ flowchart LR
         app("<div class='custom-node'><img src='../../../../icons/unifi.png' /><p>UniFi<br/>Network<br/>Application</p></div>")
         class app strong_border;
         mongodb("<div class='custom-node'><img src='../../../../icons/mongodb.png' /><p>MongoDB</p></div>")
-        script_backup("<div class='custom-node'><img src='../../../../icons/backup-script.png' /><p>Backup<br/>script<br/>(unused)</p></div>")
+        script_backup("<div class='custom-node'><img src='../../../../icons/backup-script.png' /><p>Backup<br/>script<br/>(planned)</p></div>")
+        class script_backup dashed_border
 
         inbound_interface -->|":80,443"| apache_proxy -->|"/*"| app
         inbound_interface -->|":8080,8443"| app

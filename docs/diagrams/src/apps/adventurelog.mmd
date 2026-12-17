@@ -32,6 +32,8 @@ flowchart LR
         style app_backend fill:#ffffff00,stroke:#aabbccff,stroke-width:5px,rx:8px,ry:8px;
         postgis("<div class='custom-node'><img src='../../../../icons/postgres.png' /><p>Postgis</p></div>")
         postgres_prometheus_exporter("<div class='custom-node'><img src='../../../../icons/postgres-prometheus-exporter.png' /><p>Postgres<br/>Prometheus<br/>exporter</p></div>")
+        sql_prometheus_exporter("<div class='custom-node'><img src='../../../../icons/sql-prometheus-exporter.png' /><p>SQL<br/>Prometheus<br/>exporter<br/>(planned)</p></div>")
+        class sql_prometheus_exporter dashed_border
         class app_frontend strong_border;
 
         inbound_interface -->|":80,443"| apache_proxy
@@ -39,6 +41,7 @@ flowchart LR
         apache_proxy -->|"/*"| app_frontend
         apache_prometheus_exporter -.->|"/.apache/status"| apache_proxy -->|"/.apache/metrics"| apache_prometheus_exporter
         apache_proxy -->|"/postgres/metrics"| postgres_prometheus_exporter -.->|"collect metrics"| postgis
+        apache_proxy -->|"/sql/metrics"| sql_prometheus_exporter -.->|"collect metrics"| postgis
         apache_certificate_watcher -.-|"fs"| certificator
         apache_proxy -->|"/favicon.{ico,png}"| favicons -..->|use| app_frontend
         app_frontend -->|"use"| adventurelog_web -->|"data"| postgis
