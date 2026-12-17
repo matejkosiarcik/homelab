@@ -1,12 +1,12 @@
 use crate::wait::{self, Cancellation};
-use anyhow::{bail, Result};
+use anyhow::{bail, Context, Result};
 use std::{
     process::{Command, Stdio},
     thread,
     time::Duration,
 };
 
-pub fn check(cancellation: &Cancellation, quiet: bool, endpoints: &[&str]) -> Result<()> {
+pub fn check(cancellation: &Cancellation, endpoints: &[&str]) -> Result<()> {
     if cancellation.is_cancelled() {
         bail!("healthcheck cancelled");
     }
@@ -15,9 +15,7 @@ pub fn check(cancellation: &Cancellation, quiet: bool, endpoints: &[&str]) -> Re
         command.arg("--endpoint").arg(endpoint);
     }
     command.stdin(Stdio::null());
-    if quiet {
-        command.stdout(Stdio::null()).stderr(Stdio::null());
-    }
+    command.stdout(Stdio::null()).stderr(Stdio::null());
     let mut child = command.spawn()?;
     loop {
         if cancellation.is_cancelled() {
@@ -35,13 +33,10 @@ pub fn check(cancellation: &Cancellation, quiet: bool, endpoints: &[&str]) -> Re
     }
 }
 
-pub fn until(
-    cancellation: &Cancellation,
-    interval: Duration,
-    quiet: bool,
-    endpoints: &[&str],
-) -> Result<()> {
-    wait::until(cancellation, interval, |cancellation| {
-        check(cancellation, quiet, endpoints)
+pub fn until(timeout: Duration, endpoints: &[&str]) -> Result<()> {
+    let cancellation = Cancellation::with_timeout(timeout);
+    wait::until(&cancellation, Duration::from_secs(1), |cancellation| {
+        check(cancellation, endpoints)
     })
+    .with_context(|| format!("healthcheck did not succeed within {timeout:?}"))
 }

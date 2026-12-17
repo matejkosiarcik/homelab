@@ -1,3 +1,4 @@
+use crate::wait::Cancellation;
 use anyhow::{Context, Result};
 use std::{
     ffi::OsStr,
@@ -5,6 +6,7 @@ use std::{
     process::{Child, Command, ExitStatus, Stdio},
     sync::mpsc::{self, Receiver},
     thread,
+    time::Duration,
 };
 
 #[derive(Debug)]
@@ -76,4 +78,20 @@ pub fn status_code(status: ExitStatus) -> i32 {
     status
         .code()
         .unwrap_or_else(|| status.signal().map_or(1, |signal| 128 + signal))
+}
+
+pub fn wait_or_cancel(
+    done: &Receiver<std::io::Result<ExitStatus>>,
+    cancellation: &Cancellation,
+) -> Option<i32> {
+    loop {
+        if cancellation.is_cancelled() {
+            return None;
+        }
+        match done.recv_timeout(Duration::from_millis(100)) {
+            Ok(Ok(status)) => return Some(status_code(status)),
+            Ok(Err(_)) | Err(mpsc::RecvTimeoutError::Disconnected) => return Some(1),
+            Err(mpsc::RecvTimeoutError::Timeout) => {}
+        }
+    }
 }

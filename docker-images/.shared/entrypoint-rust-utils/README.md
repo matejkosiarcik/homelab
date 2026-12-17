@@ -5,12 +5,29 @@ module. Add this crate as a path dependency and copy it into the build stage alo
 
 ```toml
 [dependencies]
-homelab-entrypoint-utils = { path = "../../../.shared/entrypoint-rust-utils" }
+entrypoint-utils = { path = "../../../.shared/entrypoint-rust-utils" }
 ```
 
 Adjust the relative path for the entrypoint. The helpers use `anyhow::Result` for errors and standard Rust types for
 paths, durations, commands, and callbacks. `credentials` and `fswatch` are available on Linux only. The HTTP client
-uses Rustls and native CA certificates; the final image needs the appropriate certificate bundle.
+uses Rustls and native CA certificates; the final image needs the appropriate certificate bundle. The shared `macros`
+crate must also be copied with the utility crate when building an entrypoint.
+
+Use the prelude and `#[entrypoint]` on a synchronous, zero-argument `main` returning `Result<()>`. The macro logs any
+propagated error and its causes, then exits with status 1. Applications can still explicitly exit with a different status
+when required by their startup behavior:
+
+```rust
+use entrypoint_utils::prelude::*;
+
+#[entrypoint]
+fn main() -> Result<()> {
+    Log.info("Starting application");
+    let _settings = std::fs::read_to_string("/config/settings.json")
+        .context("Failed to load configuration")?;
+    Ok(())
+}
+```
 
 - `logging::trace`, `debug`, `info`, `warn`, and `error` use the `log` facade and initialize `env_logger` on first use
   unless another logger is already installed. Output goes to stderr with UTC timestamps and one prefix per line. The
@@ -40,14 +57,22 @@ uses Rustls and native CA certificates; the final image needs the appropriate ce
 - `httpcheck::new_client` creates a blocking client using proxy settings from the environment, with redirects disabled
   and optional TLS verification. `check` rejects HTTP status codes of 400 or greater and consumes successful responses
 - `endpoint::tcp_address` extracts the host and port for a TCP readiness probe without exposing URL credentials
-- `healthcheck::check` runs the existing `healthcheck` executable for specialized endpoints, and `healthcheck::until`
-  retries it. The executable must be present in the final image
+- `healthcheck::check` runs the existing `healthcheck` executable for specialized endpoints with output suppressed.
+  `healthcheck::until(timeout, endpoints)` checks immediately and retries every second until success or the
+  timeout. It stops an active check and returns an error on timeout, so `?` in an `#[entrypoint]` function logs the
+  error and exits with status 1. The executable must be present in the final image
 - `process::run` and `run_command` inherit standard streams and report unsuccessful child exits as errors;
   `process::exit_code` extracts the shell-compatible status from the result. `process::start` returns a child PID and a
   channel containing its completion status; `process::status_code` converts that status, including signals.
-  `process::exec` replaces the current process and inherits its environment
+  `process::exec` replaces the current process and inherits its environment. `process::wait_or_cancel` waits for a
+  started child's status or cancellation; it does not stop the child
+- `signals::Termination::new` registers a SIGTERM handler and starts a worker that cancels its shared token on signal.
+  Use `TerminationRegistration::new` followed by `start` when signal registration must precede environment changes or
+  other work that must finish before starting a thread. Dropping `Termination` closes and joins the worker
 - `wait::until` performs an immediate check, then retries at the requested interval until success or cancellation. Use
   `wait::Cancellation::new` or `with_timeout`, and pass a clone to another thread to cancel it. A callback must observe
-  cancellation itself; the helper cannot interrupt a callback that ignores it. The error includes the last check error
+  cancellation itself; the helper cannot interrupt a callback that ignores it. The error includes the last check error.
+  `Cancellation::timeout` creates a view with a deadline that shares cancellation with its parent without cancelling the
+  parent when the deadline expires
 
 Keep service-specific paths, timeouts, log messages, and startup sequences in the corresponding entrypoint.

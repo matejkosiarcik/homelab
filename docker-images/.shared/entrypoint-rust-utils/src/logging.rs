@@ -1,4 +1,4 @@
-use std::{io::Write, sync::Once};
+use std::{fmt::Display, io::Write, sync::Once};
 
 static INIT: Once = Once::new();
 
@@ -17,27 +17,43 @@ pub fn init() {
     });
 }
 
+pub struct Log;
+
+impl Log {
+    pub fn trace(&self, message: impl Display) {
+        init();
+        log::trace!("{message}");
+    }
+    pub fn debug(&self, message: impl Display) {
+        init();
+        log::debug!("{message}");
+    }
+    pub fn info(&self, message: impl Display) {
+        init();
+        log::info!("{message}");
+    }
+    pub fn warn(&self, message: impl Display) {
+        init();
+        log::warn!("{message}");
+    }
+    pub fn error(&self, message: impl Display) {
+        init();
+        log::error!("{message}");
+    }
+}
+
 pub fn trace(message: &str) {
-    init();
-    log::trace!("{message}");
+    Log.trace(message);
 }
-
 pub fn debug(message: &str) {
-    init();
-    log::debug!("{message}");
+    Log.debug(message);
 }
-
 pub fn info(message: &str) {
-    init();
-    log::info!("{message}");
+    Log.info(message);
 }
-
 pub fn warn(message: &str) {
-    init();
-    log::warn!("{message}");
+    Log.warn(message);
 }
-
 pub fn error(message: &str) {
-    init();
-    log::error!("{message}");
+    Log.error(message);
 }

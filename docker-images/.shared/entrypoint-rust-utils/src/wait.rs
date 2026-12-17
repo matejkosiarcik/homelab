@@ -20,6 +20,17 @@ impl Cancellation {
             ..Self::new()
         }
     }
+    pub fn timeout(&self, timeout: Duration) -> Self {
+        let deadline = Instant::now().checked_add(timeout);
+        Self {
+            state: Arc::clone(&self.state),
+            deadline: match (self.deadline, deadline) {
+                (Some(parent), Some(child)) => Some(parent.min(child)),
+                (Some(parent), None) => Some(parent),
+                (None, deadline) => deadline,
+            },
+        }
+    }
     pub fn cancel(&self) {
         let (lock, condition) = &*self.state;
         *lock.lock().unwrap_or_else(|e| e.into_inner()) = true;
