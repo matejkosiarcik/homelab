@@ -15,4 +15,4 @@ pub mod credentials;
 #[cfg(target_os = "linux")]
 pub mod fswatch;
 
-pub use homelab_entrypoint_macros::entrypoint;
+pub use entrypoint_macros::entrypoint;

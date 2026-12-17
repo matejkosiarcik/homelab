@@ -149,13 +149,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "entrypoint-macros"
+version = "0.1.0"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
+]
+
+[[package]]
 name = "entrypoint-utils"
 version = "0.1.0"
 dependencies = [
  "anyhow",
  "chrono",
+ "entrypoint-macros",
  "env_logger",
- "homelab-entrypoint-macros",
  "inotify",
  "libc",
  "log",
@@ -284,15 +293,6 @@ dependencies = [
  "r-efi",
  "rand_core",
  "wasm-bindgen",
-]
-
-[[package]]
-name = "homelab-entrypoint-macros"
-version = "0.1.0"
-dependencies = [
- "proc-macro2",
- "quote",
- "syn 2.0.119",
 ]
 
 [[package]]
