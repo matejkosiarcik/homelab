@@ -319,7 +319,6 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_certifica
 COPY --from=prefinal /output/ /
 WORKDIR /homelab
 ENV CERTBOT_CERTIFICATOR_PASSWORD="" \
-    CERTBOT_HOMELAB_VIEWER_PASSWORD="" \
     HOME="/home/homelab" \
     HOMELAB_CONTAINER_NAME="certificator" \
     HOMELAB_CONTAINER_VARIANT="default" \

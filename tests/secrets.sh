@@ -83,6 +83,7 @@ rm --force './.secrets.env'
     printf 'TAILSCALE__PROXY_PROMETHEUS_PASSWORD=%s\n' "$(load_secret '.tailscale.metrics.prometheus_user')"
 
     printf 'CERTBOT__MATEJ_PASSWORD=%s\n' "$(load_secret '.certbot.app.matej_user')"
+    printf 'CERTBOT__CERTIFICATOR_PASSWORD=%s\n' "$(load_secret '.certbot.app.certificator_user')"
     printf 'CERTBOT__HOMELAB_VIEWER_PASSWORD=%s\n' "$(load_secret '.certbot.app.homelab_viewer_user')"
     printf 'CERTBOT__HOMELAB_TEST_PASSWORD=%s\n' "$(load_secret '.certbot.app.homelab_test_user')"
     printf 'CERTBOT__PROXY_PROMETHEUS_PASSWORD=%s\n' "$(load_secret '.certbot.metrics.prometheus_user')"
