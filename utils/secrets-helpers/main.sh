@@ -197,13 +197,9 @@ hash_password_bcrypt() {
 write_default_proxy_users() {
     # ${1} - app name
 
-    proxy_status_password="$(load_secret ".${1}.proxy.status_user" dev=default)"
-    write_http_auth_user status "${proxy_status_password}" proxy-status
-    printf 'PROXY_STATUS_PASSWORD="%s"\n' "${proxy_status_password}" >>"${initial_output}/apache-prometheus-exporter.env"
-    printf 'proxy-status,%s\n' "${proxy_status_password}" >>"${initial_output}/.secrets.csv"
-
     proxy_prometheus_password="$(load_secret ".${1}.metrics.prometheus_user" dev=default)"
     write_http_auth_user prometheus "${proxy_prometheus_password}" proxy-prometheus
+    printf 'PROXY_PROMETHEUS_PASSWORD="%s"\n' "${proxy_prometheus_password}" >>"${initial_output}/apache-prometheus-exporter.env"
     printf 'proxy-prometheus,%s\n' "${proxy_prometheus_password}" >>"${initial_output}/.secrets.csv"
 
     # Make sure some common secrets exist for all apps
@@ -377,9 +373,7 @@ bentopdf)
     # Apache #
     write_default_proxy_users "${app_full_name_key}"
     write_http_auth_user homelab-viewer "${homelab_viewer_password}" proxy-prometheus
-    write_http_auth_user homelab-viewer "${homelab_viewer_password}" proxy-status
     write_http_auth_user matej "${matej_password}" proxy-prometheus
-    write_http_auth_user matej "${matej_password}" proxy-status
 
     # Certificator #
     write_certificator_users
@@ -433,9 +427,7 @@ certbot)
     # Apache #
     write_default_proxy_users "${app_full_name_key}"
     write_http_auth_user homelab-viewer "${certbot_homelab_viewer_password}" proxy-prometheus
-    write_http_auth_user homelab-viewer "${certbot_homelab_viewer_password}" proxy-status
     write_http_auth_user matej "${matej_password}" proxy-prometheus
-    write_http_auth_user matej "${matej_password}" proxy-status
 
     # Favicons #
     touch "${initial_output}/favicons.env"
@@ -519,7 +511,6 @@ dawarich)
     # Apache #
     write_default_proxy_users "${app_full_name_key}"
     write_http_auth_user matej "${matej_password}" proxy-prometheus
-    write_http_auth_user matej "${matej_password}" proxy-status
 
     # Certificator #
     write_certificator_users
@@ -556,7 +547,6 @@ dockercache)
     # Apache #
     write_default_proxy_users "${app_full_name_key}"
     write_http_auth_user matej "${matej_password}" proxy-prometheus
-    write_http_auth_user matej "${matej_password}" proxy-status
 
     # Certificator #
     write_certificator_users
@@ -598,9 +588,7 @@ dockerstats)
     # Apache #
     write_default_proxy_users "${app_full_name_key}"
     write_http_auth_user homelab-viewer "${homelab_viewer_password}" proxy-prometheus
-    write_http_auth_user homelab-viewer "${homelab_viewer_password}" proxy-status
     write_http_auth_user matej "${matej_password}" proxy-prometheus
-    write_http_auth_user matej "${matej_password}" proxy-status
 
     # Certificator #
     write_certificator_users
@@ -622,7 +610,6 @@ donetick)
     # Apache #
     write_default_proxy_users "${app_full_name_key}"
     write_http_auth_user matej "${matej_password}" proxy-prometheus
-    write_http_auth_user matej "${matej_password}" proxy-status
 
     # Certificator #
     write_certificator_users
@@ -662,7 +649,6 @@ dozzle)
     # Apache #
     write_default_proxy_users "${app_full_name_key}"
     write_http_auth_user matej "${matej_password}" proxy-prometheus
-    write_http_auth_user matej "${matej_password}" proxy-status
 
     # Certificator #
     write_certificator_users
@@ -695,7 +681,6 @@ dozzleagent)
     # Apache #
     write_default_proxy_users "${app_full_name_key}"
     write_http_auth_user matej "${matej_password}" proxy-prometheus
-    write_http_auth_user matej "${matej_password}" proxy-status
 
     # Certificator #
     write_certificator_users
@@ -931,9 +916,7 @@ gatus)
     # Apache #
     write_default_proxy_users "${app_full_name_key}"
     write_http_auth_user homelab-viewer "${homelab_viewer_password}" proxy-prometheus
-    write_http_auth_user homelab-viewer "${homelab_viewer_password}" proxy-status
     write_http_auth_user matej "${matej_password}" proxy-prometheus
-    write_http_auth_user matej "${matej_password}" proxy-status
 
     # Certificator #
     write_certificator_users
@@ -971,7 +954,6 @@ gitcache)
     # Apache #
     write_default_proxy_users "${app_full_name_key}"
     write_http_auth_user matej "${matej_password}" proxy-prometheus
-    write_http_auth_user matej "${matej_password}" proxy-status
 
     # Certificator #
     write_certificator_users
@@ -1004,9 +986,7 @@ gotify)
     # Apache #
     write_default_proxy_users "${app_full_name_key}"
     write_http_auth_user homelab-viewer "${homelab_viewer_password}" proxy-prometheus
-    write_http_auth_user homelab-viewer "${homelab_viewer_password}" proxy-status
     write_http_auth_user matej "${matej_password}" proxy-prometheus
-    write_http_auth_user matej "${matej_password}" proxy-status
 
     # Certificator #
     write_certificator_users
@@ -1035,9 +1015,7 @@ grafana)
     # Apache #
     write_default_proxy_users "${app_full_name_key}"
     write_http_auth_user homelab-viewer "${homelab_viewer_password}" proxy-prometheus
-    write_http_auth_user homelab-viewer "${homelab_viewer_password}" proxy-status
     write_http_auth_user matej "${matej_password}" proxy-prometheus
-    write_http_auth_user matej "${matej_password}" proxy-status
 
     # Certificator #
     write_certificator_users
@@ -1073,7 +1051,6 @@ healthchecks)
     # Apache #
     write_default_proxy_users "${app_full_name_key}"
     write_http_auth_user matej "${matej_password}" proxy-prometheus
-    write_http_auth_user matej "${matej_password}" proxy-status
 
     # Certificator #
     write_certificator_users
@@ -1115,9 +1092,7 @@ homeassistant)
     # Apache #
     write_default_proxy_users "${app_full_name_key}"
     write_http_auth_user homelab-viewer "${homelab_viewer_password}" proxy-prometheus
-    write_http_auth_user homelab-viewer "${homelab_viewer_password}" proxy-status
     write_http_auth_user matej "${matej_password}" proxy-prometheus
-    write_http_auth_user matej "${matej_password}" proxy-status
 
     # Certificator #
     write_certificator_users
@@ -1195,9 +1170,7 @@ jellyfin)
     # Apache #
     write_default_proxy_users "${app_full_name_key}"
     write_http_auth_user homelab-viewer "${homelab_viewer_password}" proxy-prometheus
-    write_http_auth_user homelab-viewer "${homelab_viewer_password}" proxy-status
     write_http_auth_user matej "${matej_password}" proxy-prometheus
-    write_http_auth_user matej "${matej_password}" proxy-status
 
     app_prometheus_password="$(load_secret ".${app_full_name_key}.metrics.prometheus_user" dev=default)"
     write_http_auth_user prometheus "${app_prometheus_password}" prometheus
@@ -1223,9 +1196,7 @@ kiwix)
     # Apache #
     write_default_proxy_users "${app_full_name_key}"
     write_http_auth_user homelab-viewer "${homelab_viewer_password}" proxy-prometheus
-    write_http_auth_user homelab-viewer "${homelab_viewer_password}" proxy-status
     write_http_auth_user matej "${matej_password}" proxy-prometheus
-    write_http_auth_user matej "${matej_password}" proxy-status
 
     write_http_auth_user matej "${matej_password}" users-viewers
     write_http_auth_user matej "${matej_password}" users-admins
@@ -1281,9 +1252,7 @@ libretranslate)
     # Apache #
     write_default_proxy_users "${app_full_name_key}"
     write_http_auth_user homelab-viewer "${homelab_viewer_password}" proxy-prometheus
-    write_http_auth_user homelab-viewer "${homelab_viewer_password}" proxy-status
     write_http_auth_user matej "${matej_password}" proxy-prometheus
-    write_http_auth_user matej "${matej_password}" proxy-status
 
     write_http_auth_user matej "${matej_password}" users-viewers
     write_http_auth_user matej "${matej_password}" users-admins
@@ -1336,9 +1305,7 @@ minio)
     # Apache #
     write_default_proxy_users "${app_full_name_key}"
     write_http_auth_user homelab-viewer "${homelab_viewer_password}" proxy-prometheus
-    write_http_auth_user homelab-viewer "${homelab_viewer_password}" proxy-status
     write_http_auth_user matej "${matej_password}" proxy-prometheus
-    write_http_auth_user matej "${matej_password}" proxy-status
 
     # Certificator #
     write_certificator_users
@@ -1400,9 +1367,7 @@ nodeexporter)
     # Apache #
     write_default_proxy_users "${app_full_name_key}"
     write_http_auth_user homelab-viewer "${homelab_viewer_password}" proxy-prometheus
-    write_http_auth_user homelab-viewer "${homelab_viewer_password}" proxy-status
     write_http_auth_user matej "${matej_password}" proxy-prometheus
-    write_http_auth_user matej "${matej_password}" proxy-status
 
     write_http_auth_user matej "${matej_password}" users-viewers
     write_http_auth_user matej "${matej_password}" users-admins
@@ -1446,7 +1411,6 @@ npmcache)
     # Apache #
     write_default_proxy_users "${app_full_name_key}"
     write_http_auth_user matej "${matej_password}" proxy-prometheus
-    write_http_auth_user matej "${matej_password}" proxy-status
 
     # Certificator #
     write_certificator_users
@@ -1488,9 +1452,7 @@ ntfy)
     # Apache #
     write_default_proxy_users "${app_full_name_key}"
     write_http_auth_user homelab-viewer "${homelab_viewer_password}" proxy-prometheus
-    write_http_auth_user homelab-viewer "${homelab_viewer_password}" proxy-status
     write_http_auth_user matej "${matej_password}" proxy-prometheus
-    write_http_auth_user matej "${matej_password}" proxy-status
 
     # Certificator #
     write_certificator_users
@@ -1527,9 +1489,7 @@ ollama)
     # Apache #
     write_default_proxy_users "${app_full_name_key}"
     write_http_auth_user homelab-viewer "${homelab_viewer_password}" proxy-prometheus
-    write_http_auth_user homelab-viewer "${homelab_viewer_password}" proxy-status
     write_http_auth_user matej "${matej_password}" proxy-prometheus
-    write_http_auth_user matej "${matej_password}" proxy-status
 
     # Certificator #
     write_certificator_users
@@ -1558,9 +1518,7 @@ omadacontroller)
     # Apache #
     write_default_proxy_users "${app_full_name_key}"
     write_http_auth_user homelab-viewer "${homelab_viewer_password}" proxy-prometheus
-    write_http_auth_user homelab-viewer "${homelab_viewer_password}" proxy-status
     write_http_auth_user matej "${matej_password}" proxy-prometheus
-    write_http_auth_user matej "${matej_password}" proxy-status
 
     # Certificator #
     write_certificator_users
@@ -1577,7 +1535,6 @@ openspeedtest)
     # Apache #
     write_default_proxy_users "${app_full_name_key}"
     write_http_auth_user matej "${matej_password}" proxy-prometheus
-    write_http_auth_user matej "${matej_password}" proxy-status
 
     # Certificator #
     write_certificator_users
@@ -1611,7 +1568,6 @@ openwebui)
     # Apache #
     write_default_proxy_users "${app_full_name_key}"
     write_http_auth_user matej "${matej_password}" proxy-prometheus
-    write_http_auth_user matej "${matej_password}" proxy-status
 
     # Certificator #
     write_certificator_users
@@ -1637,7 +1593,6 @@ pihole)
     # Apache #
     write_default_proxy_users "${app_full_name_key}"
     write_http_auth_user matej "${admin_password}" proxy-prometheus
-    write_http_auth_user matej "${admin_password}" proxy-status
 
     write_http_auth_user prometheus "${app_prometheus_password}" prometheus
     write_http_auth_user matej "${admin_password}" prometheus
@@ -1681,7 +1636,6 @@ planka)
     # Apache #
     write_default_proxy_users "${app_full_name_key}"
     write_http_auth_user matej "${matej_password}" proxy-prometheus
-    write_http_auth_user matej "${matej_password}" proxy-status
 
     # Certificator #
     write_certificator_users
@@ -1703,7 +1657,6 @@ prebudget)
     # Apache #
     write_default_proxy_users "${app_full_name_key}"
     write_http_auth_user matej "${matej_password}" proxy-prometheus
-    write_http_auth_user matej "${matej_password}" proxy-status
 
     # Certificator #
     write_certificator_users
@@ -1904,9 +1857,7 @@ prometheus)
     # Apache #
     write_default_proxy_users "${app_full_name_key}"
     write_http_auth_user homelab-viewer "${homelab_viewer_password}" proxy-prometheus
-    write_http_auth_user homelab-viewer "${homelab_viewer_password}" proxy-status
     write_http_auth_user matej "${matej_password}" proxy-prometheus
-    write_http_auth_user matej "${matej_password}" proxy-status
 
     # Certificator #
     write_certificator_users
@@ -1958,7 +1909,6 @@ renovatebot)
     # Apache #
     write_default_proxy_users "${app_full_name_key}"
     write_http_auth_user matej "${runwisp_admin_password}" proxy-prometheus
-    write_http_auth_user matej "${runwisp_admin_password}" proxy-status
 
     # Certificator #
     write_certificator_users
@@ -2002,7 +1952,6 @@ reportportal)
     # Apache #
     write_default_proxy_users "${app_full_name_key}"
     write_http_auth_user matej "${matej_password}" proxy-prometheus
-    write_http_auth_user matej "${matej_password}" proxy-status
 
     # Certificator #
     write_certificator_users
@@ -2046,9 +1995,7 @@ smokeping)
     # Apache #
     write_default_proxy_users "${app_full_name_key}"
     write_http_auth_user homelab-viewer "${homelab_viewer_password}" proxy-prometheus
-    write_http_auth_user homelab-viewer "${homelab_viewer_password}" proxy-status
     write_http_auth_user matej "${matej_password}" proxy-prometheus
-    write_http_auth_user matej "${matej_password}" proxy-status
 
     write_http_auth_user matej "${matej_password}" users-viewers
     write_http_auth_user matej "${matej_password}" users-admins
@@ -2089,9 +2036,7 @@ smtp4dev)
     # Apache #
     write_default_proxy_users "${app_full_name_key}"
     write_http_auth_user homelab-viewer "${homelab_viewer_password}" proxy-prometheus
-    write_http_auth_user homelab-viewer "${homelab_viewer_password}" proxy-status
     write_http_auth_user matej "${matej_password}" proxy-prometheus
-    write_http_auth_user matej "${matej_password}" proxy-status
 
     # Certificator #
     write_certificator_users
@@ -2129,7 +2074,6 @@ speedtesttracker)
     # Apache #
     write_default_proxy_users "${app_full_name_key}"
     write_http_auth_user matej "${matej_password}" proxy-prometheus
-    write_http_auth_user matej "${matej_password}" proxy-status
 
     # Certificator #
     write_certificator_users
@@ -2158,9 +2102,7 @@ tailscale)
     # Apache #
     write_default_proxy_users "${app_full_name_key}"
     write_http_auth_user homelab-viewer "${homelab_viewer_password}" proxy-prometheus
-    write_http_auth_user homelab-viewer "${homelab_viewer_password}" proxy-status
     write_http_auth_user matej "${matej_password}" proxy-prometheus
-    write_http_auth_user matej "${matej_password}" proxy-status
 
     write_http_auth_user matej "${matej_password}" users-viewers
     write_http_auth_user matej "${matej_password}" users-admins
@@ -2201,9 +2143,7 @@ tvheadend)
     # Apache #
     write_default_proxy_users "${app_full_name_key}"
     write_http_auth_user homelab-viewer "${homelab_viewer_password}" proxy-prometheus
-    write_http_auth_user homelab-viewer "${homelab_viewer_password}" proxy-status
     write_http_auth_user matej "${matej_password}" proxy-prometheus
-    write_http_auth_user matej "${matej_password}" proxy-status
 
     # Certificator #
     write_certificator_users
@@ -2225,9 +2165,7 @@ unbound | unbound-blackhole)
     # Apache #
     write_default_proxy_users "${app_full_name_key}"
     write_http_auth_user homelab-viewer "${homelab_viewer_password}" proxy-prometheus
-    write_http_auth_user homelab-viewer "${homelab_viewer_password}" proxy-status
     write_http_auth_user matej "${matej_password}" proxy-prometheus
-    write_http_auth_user matej "${matej_password}" proxy-status
 
     write_http_auth_user matej "${matej_password}" users-viewers
     write_http_auth_user matej "${matej_password}" users-admins
@@ -2323,9 +2261,7 @@ unificontroller)
     # Apache #
     write_default_proxy_users "${app_full_name_key}"
     write_http_auth_user homelab-viewer "${homelab_viewer_password}" proxy-prometheus
-    write_http_auth_user homelab-viewer "${homelab_viewer_password}" proxy-status
     write_http_auth_user matej "${matej_password}" proxy-prometheus
-    write_http_auth_user matej "${matej_password}" proxy-status
 
     # Certificator #
     write_certificator_users
@@ -2346,7 +2282,6 @@ uptimekuma)
     # Apache #
     write_default_proxy_users "${app_full_name_key}"
     write_http_auth_user matej "${matej_password}" proxy-prometheus
-    write_http_auth_user matej "${matej_password}" proxy-status
 
     # Certificator #
     write_certificator_users
@@ -2376,9 +2311,7 @@ vaultwarden)
     # Apache #
     write_default_proxy_users "${app_full_name_key}"
     write_http_auth_user homelab-viewer "${homelab_viewer_password}" proxy-prometheus
-    write_http_auth_user homelab-viewer "${homelab_viewer_password}" proxy-status
     write_http_auth_user matej "${matej_password}" proxy-prometheus
-    write_http_auth_user matej "${matej_password}" proxy-status
 
     # Certificator #
     write_certificator_users
@@ -2412,7 +2345,6 @@ vikunja)
     # Apache #
     write_default_proxy_users "${app_full_name_key}"
     write_http_auth_user matej "${matej_password}" proxy-prometheus
-    write_http_auth_user matej "${matej_password}" proxy-status
 
     # Certificator #
     write_certificator_users
@@ -2444,7 +2376,6 @@ vnc)
     # Apache #
     write_default_proxy_users "${app_full_name_key}"
     write_http_auth_user matej "${matej_password}" proxy-prometheus
-    write_http_auth_user matej "${matej_password}" proxy-status
 
     # Certificator #
     write_certificator_users

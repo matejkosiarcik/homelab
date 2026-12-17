@@ -276,8 +276,8 @@ export function createProxyTests(url: string, _options?: { redirect?: boolean | 
             ],
             invalidUsers: [
                 { username: 'proxy-prometheus', passwordEnv: 'PROXY_PROMETHEUS_PASSWORD' },
-                { username: 'proxy-status', passwordEnv: 'PROXY_STATUS_PASSWORD' },
-                { username: 'status', passwordEnv: 'PROXY_STATUS_PASSWORD' },
+                { username: 'proxy-status', passwordEnv: 'PROXY_PROMETHEUS_PASSWORD' },
+                { username: 'status', passwordEnv: 'PROXY_PROMETHEUS_PASSWORD' },
             ],
         },
         [
@@ -331,7 +331,7 @@ export function createProxyTests(url: string, _options?: { redirect?: boolean | 
             {
                 title: 'empty password',
                 auth: {
-                    username: 'status',
+                    username: 'prometheus',
                     password: '',
                 },
                 status: 401,
@@ -339,7 +339,7 @@ export function createProxyTests(url: string, _options?: { redirect?: boolean | 
             {
                 title: 'wrong password',
                 auth: {
-                    username: 'status',
+                    username: 'prometheus',
                     password: faker.string.alphanumeric(10),
                 },
                 status: 401,
@@ -356,15 +356,23 @@ export function createProxyTests(url: string, _options?: { redirect?: boolean | 
                 title: 'old username',
                 auth: {
                     username: 'proxy-status',
-                    password: getEnv(url, 'PROXY_STATUS_PASSWORD'),
+                    password: getEnv(url, 'PROXY_PROMETHEUS_PASSWORD'),
+                },
+                status: 401,
+            },
+            {
+                title: 'removed status user',
+                auth: {
+                    username: 'status',
+                    password: getEnv(url, 'PROXY_PROMETHEUS_PASSWORD'),
                 },
                 status: 401,
             },
             {
                 title: 'successful',
                 auth: {
-                    username: 'status',
-                    password: getEnv(url, 'PROXY_STATUS_PASSWORD'),
+                    username: 'prometheus',
+                    password: getEnv(url, 'PROXY_PROMETHEUS_PASSWORD'),
                 },
                 status: 200,
             },
@@ -433,11 +441,11 @@ export function createNginxStatusTests(url: string) {
         const statusUrl = `${url}/.nginx/status`;
         const variants = [
             { title: 'no credentials', auth: undefined, status: 401 },
-            { title: 'empty password', auth: { username: 'status', password: '' }, status: 401 },
-            { title: 'wrong password', auth: { username: 'status', password: faker.string.alphanumeric(10) }, status: 401 },
+            { title: 'empty password', auth: { username: 'prometheus', password: '' }, status: 401 },
+            { title: 'wrong password', auth: { username: 'prometheus', password: faker.string.alphanumeric(10) }, status: 401 },
             { title: 'wrong username/password', auth: { username: faker.string.alphanumeric(10), password: faker.string.alphanumeric(10) }, status: 401 },
-            { title: 'unauthorized user', auth: { username: 'prometheus', password: getEnv(url, 'PROXY_PROMETHEUS_PASSWORD') }, status: 401 },
-            { title: 'successful', auth: { username: 'status', password: getEnv(url, 'PROXY_STATUS_PASSWORD') }, status: 200 },
+            { title: 'removed status user', auth: { username: 'status', password: getEnv(url, 'PROXY_PROMETHEUS_PASSWORD') }, status: 401 },
+            { title: 'successful', auth: { username: 'prometheus', password: getEnv(url, 'PROXY_PROMETHEUS_PASSWORD') }, status: 200 },
         ];
         if (hasEnv(url, 'HOMELAB_VIEWER_PASSWORD')) {
             variants.push(
@@ -460,14 +468,14 @@ export function createNginxStatusTests(url: string) {
             const statusUrlUppercase = `${url}/.NGINX/STATUS`;
             expect((await axios.get(statusUrlUppercase)).status).toStrictEqual(401);
             const response = await axios.get(statusUrlUppercase, {
-                auth: { username: 'status', password: getEnv(url, 'PROXY_STATUS_PASSWORD') },
+                auth: { username: 'prometheus', password: getEnv(url, 'PROXY_PROMETHEUS_PASSWORD') },
             });
             expect(response.status).toStrictEqual(200);
             expect(response.data).toMatch(/^Active connections: [0-9]+/m);
         });
 
         await test.step.soft('Request with non-readonly method', async () => {
-            const response = await axios.post(statusUrl, '', { auth: { username: 'status', password: getEnv(url, 'PROXY_STATUS_PASSWORD') }, maxRedirects: 0 });
+            const response = await axios.post(statusUrl, '', { auth: { username: 'prometheus', password: getEnv(url, 'PROXY_PROMETHEUS_PASSWORD') }, maxRedirects: 0 });
             expect(response.status, 'Response status should be unsuccessful').toStrictEqual(401);
         });
     });
