@@ -62,8 +62,10 @@ RUN apk add --no-cache grep binutils file
 COPY ./docker-images/.shared/entrypoint-go-utils/ /workdir/.shared/entrypoint-go-utils/
 COPY ./docker-images/samba/app/entrypoint/main.go ./docker-images/samba/app/entrypoint/go.mod ./docker-images/samba/app/entrypoint/go.sum /workdir/placeholder.d/placeholder.d/entrypoint/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
-    --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     go mod edit -replace=homelab/entrypointutils=../../../.shared/entrypoint-go-utils && \
+    go mod download
+RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
+    --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     mkdir -p '/output' && \
     CGO_ENABLED='0' GOOS='linux' go build -ldflags='-s -w -buildid=' -installsuffix cgo -o '/output/entrypoint' -buildvcs=false -trimpath '.' && \
     strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/output/entrypoint' && \
@@ -115,6 +117,10 @@ COPY --from=samba_exporter_gitman /output/gitman-repositories/samba_exporter/ ./
 COPY --from=samba_exporter_gitman /output/gitcache/samba_exporter.reference/ /root/.gitcache/samba_exporter.reference/
 WORKDIR /workdir/samba_exporter
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
+    go -C './build/workflow' mod download && \
+    go -C './src/tobi.backfrak.de/cmd/samba_exporter' mod download && \
+    go -C './src/tobi.backfrak.de/cmd/samba_statusd' mod download
+RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     CGO_ENABLED='0' GOOS='linux' GOFLAGS='-buildvcs=false -installsuffix=cgo -ldflags=-buildid= -trimpath' PATH=".:${PATH}" build.sh build && \
     mkdir --parents '/output' && \
@@ -132,6 +138,8 @@ USER root
 WORKDIR /workdir
 RUN apk add --no-cache grep binutils file
 COPY ./docker-images/.shared/healthcheck/main.go ./docker-images/.shared/healthcheck/go.mod ./docker-images/.shared/healthcheck/go.sum /workdir/
+RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
+    go mod download
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     mkdir -p '/output' && \

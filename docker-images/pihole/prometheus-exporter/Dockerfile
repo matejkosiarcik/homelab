@@ -93,6 +93,8 @@ WORKDIR /workdir
 RUN apk add --no-cache grep binutils file
 COPY ./docker-images/.shared/healthcheck/main.go ./docker-images/.shared/healthcheck/go.mod ./docker-images/.shared/healthcheck/go.sum /workdir/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
+    go mod download
+RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     mkdir -p '/output' && \
     CGO_ENABLED='0' GOOS='linux' go build -ldflags='-s -w -buildid=' -installsuffix cgo -o '/output/healthcheck' -buildvcs=false -trimpath '.' && \
@@ -150,10 +152,13 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_pihole_pr
     rm --recursive --force /var/lib/apt/lists/*
 COPY --from=pihole_prometheus_exporter_gitman /output/pihole-exporter-version.txt /workdir/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
-    --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     version="$(cat '/workdir/pihole-exporter-version.txt')" && \
     go mod init 'homelab-pihole-exporter-build' && \
     go get "github.com/eko/pihole-exporter@${version}" && \
+    go mod download
+RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
+    --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
+    version="$(cat '/workdir/pihole-exporter-version.txt')" && \
     mkdir --parents '/output' && \
     CGO_ENABLED='0' GOOS='linux' go build -installsuffix cgo -ldflags="-s -w -buildid= -X main.version=${version}" -buildvcs=false -trimpath -o '/output/pihole-exporter' 'github.com/eko/pihole-exporter' && \
     strip --strip-all --remove-section='.comment' '/output/pihole-exporter' && \

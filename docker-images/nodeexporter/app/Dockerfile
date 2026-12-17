@@ -83,6 +83,8 @@ WORKDIR /workdir
 RUN apk add --no-cache grep binutils file
 COPY ./docker-images/.shared/healthcheck/main.go ./docker-images/.shared/healthcheck/go.mod ./docker-images/.shared/healthcheck/go.sum /workdir/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
+    go mod download
+RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     mkdir -p '/output' && \
     CGO_ENABLED='0' GOOS='linux' go build -ldflags='-s -w -buildid=' -installsuffix cgo -o '/output/healthcheck' -buildvcs=false -trimpath '.' && \
@@ -140,10 +142,13 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_nodeexpor
     rm --recursive --force /var/lib/apt/lists/*
 COPY --from=nodeexporter_gitman /output/node-exporter-version.txt /workdir/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
-    --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     version="$(cat '/workdir/node-exporter-version.txt')" && \
     go mod init 'homelab-node-exporter-build' && \
     go get "github.com/prometheus/node_exporter@${version}" && \
+    go mod download
+RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
+    --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
+    version="$(cat '/workdir/node-exporter-version.txt')" && \
     mkdir --parents '/output' && \
     CGO_ENABLED='0' GOOS='linux' go build -installsuffix cgo -ldflags="-s -w -buildid= -X github.com/prometheus/common/version.Version=${version#v}" -buildvcs=false -trimpath -o '/output/node_exporter' 'github.com/prometheus/node_exporter' && \
     strip --strip-all --remove-section='.comment' '/output/node_exporter' && \

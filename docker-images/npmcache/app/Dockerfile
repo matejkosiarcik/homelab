@@ -110,14 +110,17 @@ RUN apk add --no-cache grep binutils file git
 COPY ./docker-images/npmcache/app/redis-tls.patch /workdir/
 COPY --from=ncp_gitman /output/npm-cache-proxy-version.txt /workdir/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
-    --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     version="$(cat '/workdir/npm-cache-proxy-version.txt')" && \
     go mod download "github.com/pkgems/npm-cache-proxy@${version}" && \
     source_dir="$(go list -m -f '{{.Dir}}' "github.com/pkgems/npm-cache-proxy@${version}")" && \
     cp -R "${source_dir}/." /workdir/ && \
     chmod -R u+w /workdir && \
     git apply --check redis-tls.patch && \
-    git apply redis-tls.patch && \
+    git apply redis-tls.patch
+RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
+    go mod download
+RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
+    --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     mkdir -p /output && \
     CGO_ENABLED='0' GOOS='linux' go build -mod=mod -ldflags='-s -w -buildid=' -installsuffix cgo -o '/output/ncp' -buildvcs=false -trimpath '.' && \
     strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/output/ncp' && \
@@ -130,6 +133,8 @@ USER root
 WORKDIR /workdir
 RUN apk add --no-cache grep binutils file
 COPY ./docker-images/.shared/healthcheck/main.go ./docker-images/.shared/healthcheck/go.mod ./docker-images/.shared/healthcheck/go.sum /workdir/
+RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
+    go mod download
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     mkdir -p '/output' && \
