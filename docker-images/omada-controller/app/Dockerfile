@@ -114,7 +114,7 @@ COPY --from=homelab_dir /homelab/ /output/homelab/
 
 ### Final ###
 
-FROM mbentley/omada-controller:6.3.0.112@sha256:436ee0171489b1334a2bd6ac00205137f32ed79166cfffe5f8348d1495c20aa5 AS final
+FROM mbentley/omada-controller:6.4.0.53@sha256:b1d2649d81567de0e57c5ce06eb546befa06959763cdaff9583d19b92b235be7 AS final
 USER root
 RUN rm -rf '/usr/share/zoneinfo'
 ARG GID=1000 \
