@@ -21,6 +21,7 @@ func run() error {
 	}
 
 	// exec '/usr/bin/tinyauth'
+	logging.Info("Starting Tinyauth")
 	return process.Exec("/usr/bin/tinyauth")
 }
 

@@ -6,7 +6,16 @@ apache:
     - path: /*/metrics
     - path: /projects/*/metrics
     - path: /projects/*/metrics/*
-  upstream-url:
+  routes:
+    - path: /
+      target: http://app:8000
+
+nginx:
+  metrics-endpoints:
+    - path: /*/metrics
+    - path: /projects/*/metrics
+    - path: /projects/*/metrics/*
+  routes:
     - path: /
       target: http://app:8000
 

@@ -29,7 +29,7 @@ flowchart LR
 
         inbound_interface -->|":80,443"| apache_proxy -->|"/*"| app -->|"use"| sockpuppetbrowser
         apache_certificate_watcher -.-|"fs"| certificator
-        apache_prometheus_exporter -.->|"/.apache/status"| apache_proxy -->|"/.apache/metrics"| apache_prometheus_exporter
+        apache_prometheus_exporter -->|"/.apache/status"| apache_proxy -->|"/.apache/metrics"| apache_prometheus_exporter
         apache_proxy -->|"/favicon.{ico,png}"| favicons -.->|"use"| app
     end
 
@@ -39,8 +39,8 @@ flowchart LR
         gatus("<div class='custom-node'><img src='../../../../icons/gatus.png' /><p>Gatus</p></div>")
 
         home_network <--> inbound_interface
-        prometheus -->|"collect metrics"| inbound_interface
-        gatus -->|"monitor"| inbound_interface
+        prometheus -->|"collect all metrics"| inbound_interface
+        gatus -->|"monitor health"| inbound_interface
     end
 
     subgraph others_2["Others"]
@@ -54,7 +54,7 @@ flowchart LR
 
         app -->|"notification"| gotify & ntfy & smtp
         certificator -->|"report status"| healthchecks
-        certificator -.->|"download certificate"| certbot
+        certificator -->|"download certificate"| certbot
         sockpuppetbrowser -->|"fetch"| websites
     end
 

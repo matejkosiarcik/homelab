@@ -1,7 +1,6 @@
 package main
 
 import (
-	"context"
 	"fmt"
 	"os"
 	"time"
@@ -15,11 +14,9 @@ import (
 func run() error {
 	// printf 'starting\n' >'/homelab/tmpfs/status.txt'
 	// chmod 0644 '/homelab/tmpfs/status.txt'
-	// log INFO 'Starting migrations'
 	if err := files.WriteFileWithMode("/homelab/tmpfs/status.txt", []byte("starting\n"), 0o644); err != nil {
 		return err
 	}
-	logging.Info("Starting migrations")
 
 	// printf '%s\n' 'Waiting for PostgreSQL' >&2
 	// if ! timeout 90s sh -c '
@@ -31,9 +28,7 @@ func run() error {
 	//     exit 1
 	// fi
 	fmt.Fprintln(os.Stderr, "Waiting for PostgreSQL")
-	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
-	defer cancel()
-	if err := healthcheck.Until(ctx, time.Second, true, `{url: "postgres://${POSTGRES_SERVER}:${POSTGRES_PORT}/${POSTGRES_DB}", username: "${POSTGRES_USER}", password: "${POSTGRES_PASSWORD}", tlsServerCACert: "${SSL_CERT_FILE}", tlsClientCert: "${PGSSLCERT}", tlsClientKey: "${PGSSLKEY}"}`); err != nil {
+	if err := healthcheck.Until(90*time.Second, `{url: "postgres://${POSTGRES_SERVER}:${POSTGRES_PORT}/${POSTGRES_DB}", username: "${POSTGRES_USER}", password: "${POSTGRES_PASSWORD}", tlsServerCACert: "${SSL_CERT_FILE}", tlsClientCert: "${PGSSLCERT}", tlsClientKey: "${PGSSLKEY}"}`); err != nil {
 		return fmt.Errorf("PostgreSQL did not become available within 90 seconds")
 	}
 
@@ -41,6 +36,7 @@ func run() error {
 	fmt.Fprintln(os.Stderr, "PostgreSQL is available")
 
 	// '/entrypoint.sh' up
+	logging.Info("Starting ReportPortal migrations")
 	if err := process.Run("/entrypoint.sh", "up"); err != nil {
 		return err
 	}

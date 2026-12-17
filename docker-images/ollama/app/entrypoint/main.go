@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 
+	"homelab/entrypointutils/logging"
 	"homelab/entrypointutils/process"
 	"homelab/entrypointutils/volume"
 )
@@ -30,6 +31,7 @@ func run() error {
 	}
 
 	// exec ollama serve
+	logging.Info("Starting Ollama")
 	return process.Exec("ollama", "serve")
 }
 

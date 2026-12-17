@@ -4,7 +4,22 @@ app:
 apache:
   metrics-endpoints:
     - path: /*/metrics
-  upstream-url:
+  routes:
+    - path: /analyzer
+      target: http://app-analyzer:5001
+    - path: /api/
+      target: http://app-api:8585
+    - path: /jobs/
+      target: http://app-jobs:8686
+    - path: /ui/
+      target: http://app-ui:8080
+    - path: /
+      target: http://app-ui:8080
+
+nginx:
+  metrics-endpoints:
+    - path: /*/metrics
+  routes:
     - path: /analyzer
       target: http://app-analyzer:5001
     - path: /api/

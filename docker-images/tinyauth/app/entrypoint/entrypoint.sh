@@ -31,4 +31,5 @@ check_volume_directory 'rw' '/homelab/logs/healthcheck'
 # Check mounted files for correct mode
 check_volume_file 'ro' '/homelab/users/users.htpasswd'
 
+log INFO 'Starting Tinyauth'
 exec '/usr/bin/tinyauth'

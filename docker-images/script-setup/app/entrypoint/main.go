@@ -22,10 +22,10 @@ func run() error {
 		return err
 	}
 
-	// log INFO 'Starting setup'
+	// log INFO 'Starting script setup'
 	// sh '/homelab/setup.sh'
 	// log INFO 'Finished setup'
-	logging.Info("Starting setup")
+	logging.Info("Starting script setup")
 	if err := process.Run("sh", "/homelab/setup.sh"); err != nil {
 		return err
 	}

@@ -1,7 +1,6 @@
 package main
 
 import (
-	"context"
 	"fmt"
 	"os"
 	"time"
@@ -22,9 +21,7 @@ func run() error {
 	//     exit 1
 	// fi
 	logging.Info("Waiting for Redis")
-	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
-	defer cancel()
-	if err := healthcheck.Until(ctx, time.Second, true, `{url: "rediss://redis", password: "${REDIS_PASSWORD}", tlsServerCACert: "/homelab/certs/redis-server/ca.crt", tlsClientCert: "/homelab/certs/redis-client/app/client.crt", tlsClientKey: "/homelab/certs/redis-client/app/client.key"}`); err != nil {
+	if err := healthcheck.Until(90*time.Second, `{url: "rediss://redis", password: "${REDIS_PASSWORD}", tlsServerCACert: "/homelab/certs/redis-server/ca.crt", tlsClientCert: "/homelab/certs/redis-client/app/client.crt", tlsClientKey: "/homelab/certs/redis-client/app/client.key"}`); err != nil {
 		return fmt.Errorf("Redis did not become available")
 	}
 
@@ -36,6 +33,7 @@ func run() error {
 	if !ok {
 		return fmt.Errorf("REDIS_PASSWORD is unset")
 	}
+	logging.Info("Starting npm cache")
 	return process.Exec("ncp", "--listen", "0.0.0.0:8080", "--redis-address", "rediss://redis:6379", "--redis-password", password)
 }
 

@@ -20,3 +20,6 @@ services:
 
   favicons:
     <<: *common-service-options
+
+  file-server:
+    <<: *common-service-options

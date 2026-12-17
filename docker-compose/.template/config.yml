@@ -5,23 +5,21 @@ apache:
   metrics-endpoints:
     - path: /metrics
     - path: /*/metrics
-  upstream-url:
+  routes:
     - path: /api/
       target: http://example.com:12345
     - path: /
       target: http://example.com:12345
 
 nginx:
-  routes:
+  metrics-endpoints:
     - path: /metrics
-      target: http://example.com:12345/metrics
-      users:
-        matej: "*"
-        prometheus: [GET, HEAD]
+    - path: /*/metrics
+  routes:
+    - path: /api/
+      target: http://example.com:12345
     - path: /
       target: http://example.com:12345
-      users:
-        matej: "*"
 
 favicons:
   default: /favicon.svg

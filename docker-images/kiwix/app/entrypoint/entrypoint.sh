@@ -9,6 +9,7 @@ check_volume_directory 'ro' '/homelab/data'
 check_volume_directory 'rw' '/homelab/logs/healthcheck'
 
 # Start server
+printf '%s\n' 'Starting Kiwix' >&2
 sh '/homelab/main.sh'
 
 # Setup monitoring and restart server when ZIM files change

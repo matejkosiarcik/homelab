@@ -5,7 +5,17 @@ apache:
   metrics-endpoints:
     - path: /*/metrics
     - path: /minio/v2/metrics/cluster
-  upstream-url:
+  routes:
+    - path: /ui/
+      target: http://app:9001
+    - path: /
+      target: http://app:9000
+
+nginx:
+  metrics-endpoints:
+    - path: /*/metrics
+    - path: /minio/v2/metrics/cluster
+  routes:
     - path: /ui/
       target: http://app:9001
     - path: /

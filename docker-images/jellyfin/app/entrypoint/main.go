@@ -9,6 +9,7 @@ import (
 
 func run() error {
 	// exec '/jellyfin/jellyfin'
+	logging.Info("Starting Jellyfin")
 	return process.Exec("/jellyfin/jellyfin")
 }
 

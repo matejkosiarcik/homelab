@@ -61,4 +61,5 @@ if ! timeout 180s sh -c '
 fi
 log INFO 'RabbitMQ is available'
 
+log INFO 'Starting ReportPortal Analyzer'
 exec '/venv/bin/python' 'app/main.py'

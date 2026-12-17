@@ -9,6 +9,7 @@ import (
 
 func run() error {
 	// exec '/usr/bin/ntfy' serve
+	logging.Info("Starting ntfy")
 	return process.Exec("/usr/bin/ntfy", "serve")
 }
 

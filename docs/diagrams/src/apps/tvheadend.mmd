@@ -31,7 +31,7 @@ flowchart LR
         inbound_interface -->|":80,443,9981"| apache_proxy -->|"/*"| app
         inbound_interface -->|":9982"| app
         apache_certificate_watcher -.-|"fs"| certificator
-        apache_prometheus_exporter -.->|"/.apache/status"| apache_proxy -->|"/.apache/metrics"| apache_prometheus_exporter
+        apache_prometheus_exporter -->|"/.apache/status"| apache_proxy -->|"/.apache/metrics"| apache_prometheus_exporter
         apache_proxy -->|"/favicon.{ico,png}"| favicons -.->|"use"| app
         app ~~~ antenna
         antenna ---|"signal"| app
@@ -45,8 +45,8 @@ flowchart LR
         jellyfin("<div class='custom-node'><img src='../../../../icons/jellyfin.png' /><p>Jellyfin</p></div>")
 
         home_network <--> inbound_interface
-        prometheus -->|"collect metrics"| inbound_interface
-        gatus -->|"monitor"| inbound_interface
+        prometheus -->|"collect all metrics"| inbound_interface
+        gatus -->|"monitor health"| inbound_interface
         personal_devices -.->|"view"| inbound_interface
         jellyfin -.->|"use"| inbound_interface
     end
@@ -56,7 +56,7 @@ flowchart LR
         certbot("<div class='custom-node'><img src='../../../../icons/lets-encrypt.png' /><p>Certbot</p></div>")
 
         certificator -->|"report status"| healthchecks
-        certificator -.->|"download certificate"| certbot
+        certificator -->|"download certificate"| certbot
     end
 
     certificator & antenna ~~~ others_2

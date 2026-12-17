@@ -9,6 +9,7 @@ import (
 	"net/netip"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -94,4 +95,25 @@ func TestLoopbackSubdomainHosts(t *testing.T) {
 		t.Fatalf("dialing bentopdf.localhost: %v", err)
 	}
 	connection.Close()
+}
+
+func TestResolveLocalHostIPv4MappedAddresses(t *testing.T) {
+	lookup := func(context.Context, string, string) ([]netip.Addr, error) {
+		return []netip.Addr{
+			netip.MustParseAddr("::ffff:127.0.0.1"),
+			netip.MustParseAddr("::ffff:10.0.0.10"),
+			netip.MustParseAddr("::ffff:8.8.8.8"),
+		}, nil
+	}
+	addresses, err := resolveLocalHost(context.Background(), "apache", lookup)
+	if err != nil {
+		t.Fatalf("resolveLocalHost() error = %v", err)
+	}
+	want := []netip.Addr{netip.MustParseAddr("127.0.0.1"), netip.MustParseAddr("10.0.0.10")}
+	if !slices.Equal(addresses, want) {
+		t.Errorf("resolveLocalHost() = %v, want %v", addresses, want)
+	}
+	if isAllowedLocalAddress(netip.MustParseAddr("::ffff:8.8.8.8")) {
+		t.Error("public IPv4-mapped address unexpectedly allowed")
+	}
 }

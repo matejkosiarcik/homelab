@@ -25,17 +25,17 @@ flowchart LR
         favicons("<div class='custom-node'><img src='../../../../icons/picture.png' /><p>Favicons</p></div>")
         subgraph app["Docker Stats exporter container"]
             docker_stats_exporter("<div class='custom-node'><img src='../../../../icons/dockerstats.png' /><p>Docker Stats<br/>exporter</p></div>")
-            docker_stats_stunnel("<div class='custom-node'><img src='../../../../icons/dockerstats.png' /><p>stunnel</p></div>")
+            docker_stats_stunnel("<div class='custom-node'><img src='../../../../icons/stunnel.png' /><p>stunnel</p></div>")
             docker_stats_exporter -->|"localhost:2376"| docker_stats_stunnel
         end
         style app fill:#ffffff00,stroke:#aabbccff,stroke-width:5px,rx:8px,ry:8px;
         nginx("<div class='custom-node'><img src='../../../../icons/nginx.png' /><p>Nginx<br/>gateway</p></div>")
         nginx_prometheus_exporter("<div class='custom-node'><img src='../../../../icons/nginx.png' /><p>Nginx<br/>prometheus<br/>exporter</p></div>")
         tinyauth("<div class='custom-node'><img src='../../../../icons/tinyauth.png' /><p>Tinyauth</p></div>")
-        docker_sockguard("<div class='custom-node'><img src='../../../../icons/placeholder.png' /><p>Docker<br/>Sockguard</p></div>")
+        docker_sockguard("<div class='custom-node'><img src='../../../../icons/docker-sockguard.png' /><p>Docker<br/>Sockguard</p></div>")
         subgraph docker_socket_proxy["Docker socket proxy container"]
-            docker_socket_stunnel("<div class='custom-node'><img src='../../../../icons/placeholder.png' /><p>stunnel</p></div>")
-            docker_socket_haproxy("<div class='custom-node'><img src='../../../../icons/placeholder.png' /><p>HAProxy</p></div>")
+            docker_socket_stunnel("<div class='custom-node'><img src='../../../../icons/stunnel.png' /><p>stunnel</p></div>")
+            docker_socket_haproxy("<div class='custom-node'><img src='../../../../icons/haproxy.png' /><p>HAProxy</p></div>")
             docker_socket_stunnel -->|"localhost:2376"| docker_socket_haproxy
         end
         style docker_socket_proxy fill:#ffffff00,stroke:#aabbccff,stroke-width:2px,rx:8px,ry:8px;
@@ -48,9 +48,10 @@ flowchart LR
         nginx -->|"/metrics<br/>(authorized)"| docker_stats_exporter
         nginx -->|"/*<br/>(authorized)"| file_server
         apache_certificate_watcher -.-|"fs"| certificator
-        apache_prometheus_exporter -.->|"/.apache/status"| apache_proxy -->|"/.apache/metrics"| apache_prometheus_exporter
+        apache_prometheus_exporter -->|"/.apache/status"| apache_proxy -->|"/.apache/metrics"| apache_prometheus_exporter
         apache_proxy -->|"/.nginx/metrics"| nginx_prometheus_exporter -.->|"/stub_status"| nginx
         apache_proxy -->|"/favicon.{ico,png}"| favicons
+        favicons -->|"/favicon.png"| file_server
         docker_stats_stunnel -.->|"Docker TCP with mTLS"| docker_sockguard -.->|"Docker TCP with mTLS"| docker_socket_stunnel
         docker_socket_haproxy -.->|"docker sock"| docker
         nginx -->|"/docker-sockguard/metrics (authorized)"| docker_sockguard
@@ -62,8 +63,8 @@ flowchart LR
         gatus("<div class='custom-node'><img src='../../../../icons/gatus.png' /><p>Gatus</p></div>")
 
         home_network <--> inbound_interface
-        prometheus -->|"collect metrics"| inbound_interface
-        gatus -->|"monitor"| inbound_interface
+        prometheus -->|"collect all metrics"| inbound_interface
+        gatus -->|"monitor health"| inbound_interface
     end
 
     subgraph others_2["Others"]
@@ -71,7 +72,7 @@ flowchart LR
         certbot("<div class='custom-node'><img src='../../../../icons/lets-encrypt.png' /><p>Certbot</p></div>")
 
         certificator -.->|"report status"| healthchecks
-        certificator -.->|"download certificate"| certbot
+        certificator -->|"download certificate"| certbot
     end
 
     certificator & app ~~~ others_2

@@ -5,14 +5,24 @@ apache:
   metrics-endpoints:
     - path: /metrics
     - path: /*/metrics
-  upstream-url:
+  routes:
+    - path: /metrics
+      target: http://app:9922/metrics
+    - path: /
+      target: http://file-server:8080
+
+nginx:
+  metrics-endpoints:
+    - path: /metrics
+    - path: /*/metrics
+  routes:
     - path: /metrics
       target: http://app:9922/metrics
     - path: /
       target: http://file-server:8080
 
 favicons:
-  default: "@samba.png"
+  default: "/favicon.png"
 
 gatus:
   enabled: true
@@ -33,5 +43,8 @@ prometheus:
   enabled: true
   endpoints:
     - path: /.apache/metrics
+      auth:
+        type: basic
+    - path: /metrics
       auth:
         type: basic

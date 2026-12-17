@@ -32,6 +32,12 @@ services:
       file: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-compose/.shared/compose.yml
       service: file-server
     # Override:
+    build:
+      args:
+        HOMELAB_COPY_PATH_1_SRC: "./docker-images/certbot/app/icons/favicon.png"
+        HOMELAB_COPY_PATH_1_DEST: "favicon.png"
+        HOMELAB_COPY_PATH_2_SRC: "./docker-images/certbot/app/icons/favicon.ico"
+        HOMELAB_COPY_PATH_2_DEST: "favicon.ico"
     volumes:
       - ${DOCKER_COMPOSE_APP_PATH}/app-data/app/data:/homelab/www/download:rw
 

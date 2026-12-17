@@ -9,6 +9,7 @@ import (
 
 func run() error {
 	// exec '/app/shopping-list'
+	logging.Info("Starting Koffan")
 	return process.Exec("/app/shopping-list")
 }
 

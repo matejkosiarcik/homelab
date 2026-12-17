@@ -62,9 +62,6 @@ func run() int {
 		return 1
 	}
 
-	// trap 'stop_children; exit 0' TERM INT
-	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, syscall.SIGINT)
-	defer stop()
 	var haproxy, stunnel *exec.Cmd
 	var haproxyDone, stunnelDone <-chan error
 	defer func() {
@@ -84,6 +81,7 @@ func run() int {
 
 	// '/docker-entrypoint.sh' &
 	// haproxy_pid="${!}"
+	logging.Info("Starting HAProxy")
 	haproxy, haproxyDone, err := process.Start("/docker-entrypoint.sh")
 	if err != nil {
 		logging.Error(err.Error())
@@ -101,13 +99,7 @@ func run() int {
 	//     exit 1
 	// fi
 	logging.Info("Waiting for the Docker API")
-	deadline, cancel := context.WithTimeout(ctx, 90*time.Second)
-	err = healthcheck.Until(deadline, time.Second, true, `{url: "http://127.0.0.1:2376/_ping", body: "OK"}`)
-	cancel()
-	if ctx.Err() != nil {
-		return 0
-	}
-	if err != nil {
+	if err := healthcheck.Until(90*time.Second, `{url: "http://127.0.0.1:2376/_ping", body: "OK"}`); err != nil {
 		logging.Error("Docker API did not become available")
 		return 1
 	}
@@ -115,8 +107,13 @@ func run() int {
 	// log INFO 'Docker API is available'
 	logging.Info("Docker API is available")
 
+	// trap 'stop_children; exit 0' TERM INT
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, syscall.SIGINT)
+	defer stop()
+
 	// stunnel "${config_out}" &
 	// stunnel_pid="${!}"
+	logging.Info("Starting stunnel")
 	stunnel, stunnelDone, err = process.Start("stunnel", output)
 	if err != nil {
 		logging.Error(err.Error())

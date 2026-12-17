@@ -30,7 +30,7 @@ flowchart LR
 
         inbound_interface -->|":80,443"| apache_proxy -->|"/*"| app
         apache_certificate_watcher -.-|"fs"| certificator
-        apache_prometheus_exporter -.->|"/.apache/status"| apache_proxy -->|"/.apache/metrics"| apache_prometheus_exporter
+        apache_prometheus_exporter -->|"/.apache/status"| apache_proxy -->|"/.apache/metrics"| apache_prometheus_exporter
         apache_proxy -->|"/redis/metrics"| redis_prometheus_exporter -.->|"collect metrics"| redis
         apache_proxy -->|"/favicon.{ico,png}"| favicons
         app -.->|"cache"| redis
@@ -43,8 +43,8 @@ flowchart LR
         other_devices("<div class='custom-node'><img src='../../../../icons/servers.png' /><p>Other<br/>Devices</p></div>")
 
         home_network <--> inbound_interface
-        prometheus -->|"collect metrics"| inbound_interface
-        gatus -->|"monitor"| inbound_interface
+        prometheus -->|"collect all metrics"| inbound_interface
+        gatus -->|"monitor health"| inbound_interface
         other_devices -.->|"use"| inbound_interface
     end
 
@@ -60,7 +60,7 @@ flowchart LR
         certbot("<div class='custom-node'><img src='../../../../icons/lets-encrypt.png' /><p>Certbot</p></div>")
 
         certificator -->|"report status"| healthchecks
-        certificator -.->|"download certificate"| certbot
+        certificator -->|"download certificate"| certbot
     end
 
     certificator & app ~~~ others_2 & outside

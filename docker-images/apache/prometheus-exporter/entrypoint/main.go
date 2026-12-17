@@ -3,17 +3,15 @@ package main
 import (
 	"context"
 	"fmt"
-	"net/http"
 	"os"
 	"os/signal"
 	"syscall"
 	"time"
 
-	"homelab/entrypointutils/httpcheck"
+	"homelab/entrypointutils/healthcheck"
 	"homelab/entrypointutils/logging"
 	"homelab/entrypointutils/process"
 	"homelab/entrypointutils/volume"
-	"homelab/entrypointutils/wait"
 )
 
 func run() int {
@@ -22,10 +20,6 @@ func run() int {
 		fmt.Fprintln(os.Stderr, "Error:", err)
 		return 1
 	}
-
-	// trap 'exit 0' TERM
-	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM)
-	defer stop()
 
 	// apache_host='apache'
 	// if [ "${HOMELAB_CONTAINER_VARIANT-}" != '' ] && [ "${HOMELAB_CONTAINER_VARIANT}" != 'default' ]; then
@@ -46,12 +40,20 @@ func run() int {
 	// log INFO 'Checking Apache status endpoint availability'
 	logging.Info("Checking Apache status endpoint availability")
 
+	// if [ "${PROXY_PROMETHEUS_PASSWORD+x}" != 'x' ]; then
+	//     log ERROR 'Could not read PROXY_PROMETHEUS_PASSWORD: environment variable is not set'
+	//     exit 1
+	// fi
+	// endpoint='{url: "https://${APACHE_STATUS_HOST}/.apache/status?auto", basicAuthUsername: "prometheus", basicAuthPassword: "${PROXY_PROMETHEUS_PASSWORD}", insecure: true, noRedirect: true, status: "100-399", timeout: "5s"}'
+	// if [ -z "${PROXY_PROMETHEUS_PASSWORD}" ]; then
+	//     endpoint='{url: "https://prometheus:@${APACHE_STATUS_HOST}/.apache/status?auto", insecure: true, noRedirect: true, status: "100-399", timeout: "5s"}'
+	// fi
 	// if timeout 120s sh -c '
 	//     set -euf
-	//     until curl --fail --silent --show-error --insecure --max-time 5 --user "prometheus:${PROXY_PROMETHEUS_PASSWORD}" --output "/dev/null" "https://${APACHE_STATUS_HOST}/.apache/status?auto"; do
+	//     until healthcheck --endpoint "${1}" >"/dev/null" 2>&1; do
 	//         sleep 1
 	//     done
-	// '; then
+	// ' sh "${endpoint}"; then
 	//     true
 	// else
 	//     timeout_status="${?}"
@@ -60,35 +62,24 @@ func run() int {
 	// fi
 	password, ok := os.LookupEnv("PROXY_PROMETHEUS_PASSWORD")
 	if !ok {
-		logging.Error("Timeout error: Apache status endpoint did not become available")
+		logging.Error("Could not read PROXY_PROMETHEUS_PASSWORD: environment variable is not set")
 		return 1
 	}
-	deadline, cancel := context.WithTimeout(ctx, 120*time.Second)
-	client := httpcheck.NewClient(5*time.Second, true)
-	defer client.CloseIdleConnections()
-	err := wait.Until(deadline, time.Second, func(ctx context.Context) error {
-		request, err := http.NewRequestWithContext(ctx, http.MethodGet, "https://"+host+"/.apache/status?auto", nil)
-		if err != nil {
-			return err
-		}
-		request.SetBasicAuth("prometheus", password)
-		err = httpcheck.Check(client, request)
-		if err != nil {
-			fmt.Fprintln(os.Stderr, err)
-		}
-		return err
-	})
-	cancel()
-	if ctx.Err() != nil {
-		return 0
+	endpoint := `{url: "https://${APACHE_STATUS_HOST}/.apache/status?auto", basicAuthUsername: "prometheus", basicAuthPassword: "${PROXY_PROMETHEUS_PASSWORD}", insecure: true, noRedirect: true, status: "100-399", timeout: "5s"}`
+	if password == "" {
+		endpoint = `{url: "https://prometheus:@${APACHE_STATUS_HOST}/.apache/status?auto", insecure: true, noRedirect: true, status: "100-399", timeout: "5s"}`
 	}
-	if err != nil {
+	if err := healthcheck.Until(120*time.Second, endpoint); err != nil {
 		logging.Error("Timeout error: Apache status endpoint did not become available")
 		return 124
 	}
 
 	// log INFO 'Apache status endpoint is available'
 	logging.Info("Apache status endpoint is available")
+
+	// trap 'exit 0' TERM
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM)
+	defer stop()
 
 	// log INFO 'Starting Apache Prometheus exporter'
 	// prometheus-apache-exporter --insecure --scrape_uri="https://prometheus:${PROXY_PROMETHEUS_PASSWORD}@${apache_host}/.apache/status?auto" &

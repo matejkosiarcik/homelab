@@ -36,12 +36,12 @@ flowchart LR
         apache_proxy -->|"/*"| file_server
         inbound_interface -->|":53"| app
         app_prometheus_exporter -.->|"use"| app
-        apache_prometheus_exporter -.->|"/.apache/status"| apache_proxy -->|"/.apache/metrics"| apache_prometheus_exporter
+        apache_prometheus_exporter -->|"/.apache/status"| apache_proxy -->|"/.apache/metrics"| apache_prometheus_exporter
         apache_certificate_watcher -.-|"fs"| certificator
         apache_proxy -->|"/favicon.{ico,png}"| favicons
 
         apache_prometheus_exporter ~~~ file_server & favicons & certificator
-        favicons -.->|"use"| file_server
+        favicons -->|"/favicon.png"| file_server
 
         app ---x|DNS requests| transparent
     end
@@ -52,8 +52,8 @@ flowchart LR
         gatus("<div class='custom-node'><img src='../../../../icons/gatus.png' /><p>Gatus</p></div>")
 
         home_network <--> inbound_interface
-        prometheus -->|"collect metrics"| inbound_interface
-        gatus -->|"monitor"| inbound_interface
+        prometheus -->|"collect all metrics"| inbound_interface
+        gatus -->|"monitor health"| inbound_interface
     end
 
     subgraph others_2["Others"]
@@ -61,7 +61,7 @@ flowchart LR
         certbot("<div class='custom-node'><img src='../../../../icons/lets-encrypt.png' /><p>Certbot</p></div>")
 
         certificator -->|"report status"| healthchecks
-        certificator -.->|"download certificate"| certbot
+        certificator -->|"download certificate"| certbot
     end
 
     certificator & app ~~~ others_2

@@ -5,6 +5,7 @@ import (
 	"os"
 
 	"homelab/entrypointutils/files"
+	"homelab/entrypointutils/logging"
 	"homelab/entrypointutils/process"
 )
 
@@ -16,6 +17,7 @@ func run() error {
 	}
 
 	// exec '/usr/share/opensearch/opensearch-docker-entrypoint.sh' opensearch
+	logging.Info("Starting ReportPortal OpenSearch")
 	return process.Exec("/usr/share/opensearch/opensearch-docker-entrypoint.sh", "opensearch")
 }
 

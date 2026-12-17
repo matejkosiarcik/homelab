@@ -5,7 +5,15 @@ apache:
   metrics-endpoints:
     - path: /metrics
     - path: /*/metrics
-  upstream-url:
+  routes:
+    - path: /
+      target: http://app:8096
+
+nginx:
+  metrics-endpoints:
+    - path: /metrics
+    - path: /*/metrics
+  routes:
     - path: /
       target: http://app:8096
 

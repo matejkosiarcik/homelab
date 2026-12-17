@@ -37,4 +37,5 @@ envsubst -no-digit -no-unset -no-empty -i "${redis_config_input_file}" -o "${red
 }
 
 # Start
+log INFO 'Starting Redis'
 exec redis-server '/homelab/tmpfs/redis.conf'

@@ -1,7 +1,6 @@
 package main
 
 import (
-	"context"
 	"fmt"
 	"os"
 	"strconv"
@@ -23,7 +22,7 @@ func run() int {
 	// log INFO 'Checking VNC backend availability'
 	// if timeout 30s sh -c '
 	//     set -euf
-	//     until healthcheck --endpoint "{\"url\":\"tcp://${VNC_SERVER}\"}"; do
+	//     until healthcheck --endpoint "{\"url\":\"tcp://${VNC_SERVER}\"}" >"/dev/null" 2>&1; do
 	//         sleep 1
 	//     done
 	// '; then
@@ -39,9 +38,7 @@ func run() int {
 		logging.Error("VNC_SERVER is unset")
 		return 1
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	err := healthcheck.Until(ctx, time.Second, false, `{"url":`+strconv.Quote("tcp://"+server)+`}`)
-	cancel()
+	err := healthcheck.Until(30*time.Second, `{"url":`+strconv.Quote("tcp://"+server)+`}`)
 	if err != nil {
 		logging.Error("Timeout error: VNC backend did not become available: " + server)
 		return 124
@@ -50,15 +47,16 @@ func run() int {
 	// log INFO 'VNC backend is available'
 	logging.Info("VNC backend is available")
 
-	// log INFO 'Starting noVNC proxy'
-	// exec novnc_proxy --listen '0.0.0.0:6080' --vnc "${VNC_SERVER}" --file-only --web-auth --auth-plugin 'BasicHTTPAuth' --auth-source "${WEB_AUTH_USERNAME}:${WEB_AUTH_PASSWORD}"
-	logging.Info("Starting noVNC proxy")
 	username, userSet := os.LookupEnv("WEB_AUTH_USERNAME")
 	password, passwordSet := os.LookupEnv("WEB_AUTH_PASSWORD")
 	if !userSet || !passwordSet || username == "" || password == "" {
 		logging.Error("WEB_AUTH_USERNAME or WEB_AUTH_PASSWORD is unset or empty")
 		return 1
 	}
+
+	// log INFO 'Starting noVNC proxy'
+	// exec novnc_proxy --listen '0.0.0.0:6080' --vnc "${VNC_SERVER}" --file-only --web-auth --auth-plugin 'BasicHTTPAuth' --auth-source "${WEB_AUTH_USERNAME}:${WEB_AUTH_PASSWORD}"
+	logging.Info("Starting noVNC proxy")
 	if err := process.Exec("novnc_proxy", "--listen", "0.0.0.0:6080", "--vnc", server, "--file-only", "--web-auth", "--auth-plugin", "BasicHTTPAuth", "--auth-source", username+":"+password); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		return 1

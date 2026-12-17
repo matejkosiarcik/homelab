@@ -5,12 +5,20 @@ apache:
   metrics-endpoints:
     - path: /metrics
     - path: /*/metrics
-  upstream-url:
+  routes:
+    - path: /
+      target: http://app:9100
+
+nginx:
+  metrics-endpoints:
+    - path: /metrics
+    - path: /*/metrics
+  routes:
     - path: /
       target: http://app:9100
 
 favicons:
-  default: "@nodeexporter.png"
+  default: "http://file-server:8080/favicon.png"
 
 gatus:
   enabled: true

@@ -9,6 +9,7 @@ import (
 
 func run() error {
 	// exec '/usr/bin/dotnet' '/app/Rnwood.Smtp4dev.dll'
+	logging.Info("Starting smtp4dev")
 	return process.Exec("/usr/bin/dotnet", "/app/Rnwood.Smtp4dev.dll")
 }
 

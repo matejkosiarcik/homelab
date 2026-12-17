@@ -21,6 +21,10 @@ flowchart LR
         end
         style apache_container fill:#ffffff00,stroke:#aabbccff,stroke-width:2px,rx:8px,ry:8px;
         apache_prometheus_exporter("<div class='custom-node'><img src='../../../../icons/apache-prometheus-exporter.png' /><p>Apache<br/>prometheus<br/>exporter</p></div>")
+        sql_prometheus_exporter("<div class='custom-node'><img src='../../../../icons/sql-prometheus-exporter.png' /><p>SQL<br/>Prometheus<br/>exporter<br/>(planned)</p></div>")
+        class sql_prometheus_exporter dashed_border
+        sqlite("<div class='custom-node'><img src='../../../../icons/database.png' /><p>SQLite</p></div>")
+        class sqlite dashed_border
         certificator("<div class='custom-node'><img src='../../../../icons/certificator.png' /><p>Certificator</p></div>")
         favicons("<div class='custom-node'><img src='../../../../icons/picture.png' /><p>Favicons</p></div>")
         app("<div class='custom-node'><img src='../../../../icons/uptimekuma.png' /><p>Uptime<br/>Kuma</p></div>")
@@ -28,7 +32,9 @@ flowchart LR
 
         inbound_interface -->|":80,443"| apache_proxy -->|"/*"| app
         apache_certificate_watcher -.-|"fs"| certificator
-        apache_prometheus_exporter -.->|"/.apache/status"| apache_proxy -->|"/.apache/metrics"| apache_prometheus_exporter
+        apache_prometheus_exporter -->|"/.apache/status"| apache_proxy -->|"/.apache/metrics"| apache_prometheus_exporter
+        apache_proxy -->|"/sql/metrics"| sql_prometheus_exporter -.->|"collect metrics"| sqlite
+        app -->|"data"| sqlite
         apache_proxy -->|"/favicon.{ico,png}"| favicons -.->|"use"| app
     end
 
@@ -38,8 +44,8 @@ flowchart LR
         gatus("<div class='custom-node'><img src='../../../../icons/gatus.png' /><p>Gatus</p></div>")
 
         home_network <--> inbound_interface
-        prometheus -->|"collect metrics"| inbound_interface
-        gatus -->|"monitor"| inbound_interface
+        prometheus -->|"collect all metrics"| inbound_interface
+        gatus -->|"monitor health"| inbound_interface
     end
 
     subgraph others_2["Others"]
@@ -47,7 +53,7 @@ flowchart LR
         certbot("<div class='custom-node'><img src='../../../../icons/lets-encrypt.png' /><p>Certbot</p></div>")
 
         certificator -->|"report status"| healthchecks
-        certificator -.->|"download certificate"| certbot
+        certificator -->|"download certificate"| certbot
     end
 
     certificator & app ~~~ others_2

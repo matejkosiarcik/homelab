@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"homelab/entrypointutils/files"
+	"homelab/entrypointutils/logging"
 	"homelab/entrypointutils/process"
 	"homelab/entrypointutils/volume"
 )
@@ -110,6 +111,7 @@ func run() error {
 	}
 
 	// exec '/init'
+	logging.Info("Starting Home Assistant")
 	return process.Exec("/init")
 }
 

@@ -42,4 +42,5 @@ if ! timeout 90s sh -c '
 fi
 log INFO 'PostgreSQL is available'
 
+log INFO 'Starting Planka'
 exec '/usr/local/bin/docker-entrypoint.sh' './start.sh'

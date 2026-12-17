@@ -222,6 +222,7 @@ func run() error {
 	}
 
 	// exec smbd --foreground --no-process-group --configfile="${samba_config_output_file}" --log-basename='/var/log/samba/'
+	logging.Info("Starting Samba")
 	return process.Exec("smbd", "--foreground", "--no-process-group", "--configfile=/homelab/tmpfs/smb.conf", "--log-basename=/var/log/samba/")
 }
 

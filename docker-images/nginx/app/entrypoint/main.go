@@ -5,12 +5,14 @@ import (
 	"context"
 	"crypto/sha256"
 	"crypto/tls"
+	"encoding/base64"
 	"errors"
 	"fmt"
 	"os"
 	"os/exec"
 	"os/signal"
 	"regexp"
+	"strings"
 	"syscall"
 	"time"
 
@@ -133,6 +135,16 @@ func run() error {
 	// check_volume_directory 'rw' '/homelab/run/nginx-status-socket'
 	if err := volume.CheckWritableDirectory("/homelab/run/nginx-status-socket"); err != nil {
 		return err
+	}
+
+	// Validate the credential before substituting it into the nginx config
+	switch os.Getenv("HOMELAB_APP_TYPE") {
+	case "prometheus", "smtp4dev", "vnc":
+		encoded := os.Getenv("HOMELAB_UPSTREAM_BASIC_AUTH")
+		decoded, err := base64.StdEncoding.DecodeString(encoded)
+		if err != nil || base64.StdEncoding.EncodeToString(decoded) != encoded || !strings.HasPrefix(string(decoded), "admin:") || len(decoded) == len("admin:") {
+			return errors.New("invalid HOMELAB_UPSTREAM_BASIC_AUTH")
+		}
 	}
 
 	// host="${HOMELAB_APP_EXTERNAL_DOMAIN-}"

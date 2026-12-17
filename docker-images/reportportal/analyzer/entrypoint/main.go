@@ -1,7 +1,6 @@
 package main
 
 import (
-	"context"
 	"fmt"
 	"os"
 	"time"
@@ -23,10 +22,8 @@ func run() error {
 	//     exit 1
 	// fi
 	logging.Info("Waiting for OpenSearch")
-	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
-	defer cancel()
 	searchEndpoint := `{url: "${ES_HOSTS}", basicAuthUsername: "${ES_USER:-}", basicAuthPassword: "${ES_PASSWORD:-}"}`
-	if err := healthcheck.Until(ctx, time.Second, true, searchEndpoint); err != nil {
+	if err := healthcheck.Until(90*time.Second, searchEndpoint); err != nil {
 		return fmt.Errorf("OpenSearch did not become available within 90 seconds")
 	}
 
@@ -67,9 +64,7 @@ func run() error {
 	//     exit 1
 	// fi
 	logging.Info("Waiting for RabbitMQ")
-	rabbitCtx, rabbitCancel := context.WithTimeout(context.Background(), 180*time.Second)
-	defer rabbitCancel()
-	if err := healthcheck.Until(rabbitCtx, time.Second, true, `{url: "tcp://${AMQP_PROBE_ADDRESS}"}`); err != nil {
+	if err := healthcheck.Until(180*time.Second, `{url: "tcp://${AMQP_PROBE_ADDRESS}"}`); err != nil {
 		return fmt.Errorf("RabbitMQ did not become available within 180 seconds")
 	}
 
@@ -77,6 +72,7 @@ func run() error {
 	logging.Info("RabbitMQ is available")
 
 	// exec '/venv/bin/python' 'app/main.py'
+	logging.Info("Starting ReportPortal Analyzer")
 	return process.Exec("/venv/bin/python", "app/main.py")
 }
 

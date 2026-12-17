@@ -1,7 +1,6 @@
 package main
 
 import (
-	"context"
 	"fmt"
 	"os"
 	"time"
@@ -42,11 +41,9 @@ func run() error {
 	//     exit 1
 	// fi
 	logging.Info("Waiting for PostgreSQL and Redis")
-	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
-	defer cancel()
 	postgres := `{url: "postgres://${DATABASE_HOST}:${DATABASE_PORT}/${DATABASE_NAME}", username: "${DATABASE_USERNAME}", password: "${DATABASE_PASSWORD}", tlsServerCACert: "/homelab/certs/postgres-server/postgres.crt", tlsClientCert: "/homelab/certs/postgres-client/postgres-client.crt", tlsClientKey: "/homelab/certs/postgres-client/postgres-client.key"}`
 	redis := `{url: "rediss://redis", password: "${REDIS_PASSWORD}", tlsServerCACert: "/homelab/certs/redis-server/ca.crt", tlsClientCert: "/homelab/certs/redis-client/app/client.crt", tlsClientKey: "/homelab/certs/redis-client/app/client.key"}`
-	if err := healthcheck.Until(ctx, time.Second, true, postgres, redis); err != nil {
+	if err := healthcheck.Until(90*time.Second, postgres, redis); err != nil {
 		return fmt.Errorf("PostgreSQL and Redis did not become available")
 	}
 
@@ -67,9 +64,7 @@ func run() error {
 	// fi
 	if os.Getenv("MODE") == "sidekiq" {
 		logging.Info("Waiting for Dawarich app")
-		appCtx, appCancel := context.WithTimeout(context.Background(), 180*time.Second)
-		defer appCancel()
-		if err := healthcheck.Until(appCtx, time.Second, true, `{url: "http://app-main:3000/api/v1/health", bodyJSON: '.status == "ok"'}`); err != nil {
+		if err := healthcheck.Until(180*time.Second, `{url: "http://app-main:3000/api/v1/health", bodyJSON: '.status == "ok"'}`); err != nil {
 			return fmt.Errorf("Dawarich app did not become available")
 		}
 		logging.Info("Dawarich app is available")
@@ -95,8 +90,10 @@ func run() error {
 	}
 	switch mode {
 	case "app":
+		logging.Info("Starting Dawarich web server")
 		return process.Exec("bash", "./docker/web-entrypoint.sh", "./bin/dev", "server", "-p", "3000", "-b", "::")
 	case "sidekiq":
+		logging.Info("Starting Dawarich Sidekiq")
 		return process.Exec("bash", "./docker/sidekiq-entrypoint.sh", "sidekiq")
 	default:
 		return fmt.Errorf("Unknown mode %s", mode)

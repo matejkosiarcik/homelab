@@ -33,4 +33,5 @@ if ! timeout 30s sh -c '
 fi
 log INFO 'AdventureLog backend is available'
 
+log INFO 'Starting AdventureLog frontend'
 exec '/usr/bin/node' 'start.js'

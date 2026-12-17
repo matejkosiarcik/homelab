@@ -73,6 +73,7 @@ convert_image_full "${input_dir}/gitman-repositories/bash-logo/assets/Logos/Icon
 ### Dashboard Icons ###
 
 convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/svg/actual-budget.svg" "${output_dir}/actualbudget.png"
+convert_image_full "${input_dir}/prebuild/prebudget.png" "${output_dir}/prebudget.png"
 convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/svg/adventure-log.svg" "${output_dir}/adventurelog.png"
 convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/svg/alma-linux.svg" "${output_dir}/almalinux.png"
 convert_image_full "${input_dir}/gitman-repositories/dashboard-icons/svg/alpine-linux.svg" "${output_dir}/alpine.png"
@@ -178,6 +179,14 @@ convert_image_full "${input_dir}/gitman-repositories/homer-icons/svg/chrome.svg"
 convert_image_full "${input_dir}/gitman-repositories/homer-icons/png/chromium.png" "${output_dir}/chromium.png"
 convert_image_full "${input_dir}/gitman-repositories/homer-icons/png/azuredns.png" "${output_dir}/dns.png"
 convert_image_full "${input_dir}/gitman-repositories/homer-icons/png/docker-moby.png" "${output_dir}/docker.png"
+convert_image_full "${input_dir}/gitman-repositories/homer-icons/png/haproxy.png" "${output_dir}/haproxy.png"
+convert_image_full "${input_dir}/other/stunnel.svg" "${output_dir}/stunnel.png"
+
+convert_image_draft 'magick INPUT_FILE -resize 1000x1000 OUTPUT_FILE' "${input_dir}/gitman-repositories/homer-icons/png/docker-moby.png" "${tmpdir}/docker-sockguard-base.png"
+convert_image_draft 'magick INPUT_FILE -resize 250x250 OUTPUT_FILE' "${input_dir}/other/ssl-certificate.png" "${tmpdir}/docker-sockguard-shield.png"
+convert_image_draft_2 'magick INPUT_FILE1 INPUT_FILE2 -gravity SouthEast -geometry +0+0 -composite OUTPUT_FILE' "${tmpdir}/docker-sockguard-base.png" "${tmpdir}/docker-sockguard-shield.png" "${tmpdir}/docker-sockguard.png"
+convert_image_full "${tmpdir}/docker-sockguard.png" "${output_dir}/docker-sockguard.png"
+rm --force "${tmpdir}/docker-sockguard-base.png" "${tmpdir}/docker-sockguard-shield.png" "${tmpdir}/docker-sockguard.png"
 convert_image_full "${input_dir}/gitman-repositories/homer-icons/png/dozzle.png" "${output_dir}/dozzle.png"
 convert_image_full "${input_dir}/gitman-repositories/homer-icons/svg/filebrowser.svg" "${output_dir}/filebrowser.png"
 convert_image_draft 'magick -background none -bordercolor transparent INPUT_FILE -resize RESOLUTION -density 1200 -fill black -colorize 100% OUTPUT_FILE' "${input_dir}/gitman-repositories/homer-icons/svg/github.svg" "${tmpdir}/github.png"

@@ -107,6 +107,8 @@ jobs:
           VALIDATE_JSCPD: false
           VALIDATE_JSON: false # Because eslint considers .json as .js (so rules like single-quote don't make sense)
           VALIDATE_RUST_2015: false
+          VALIDATE_RUST_2018: false
+          VALIDATE_RUST_2021: false # The Rust crates use edition 2024
           VALIDATE_RUST_CLIPPY: false # Somehow fails the compilation
           VALIDATE_TRIVY: false
           VALIDATE_TYPESCRIPT_ES: false

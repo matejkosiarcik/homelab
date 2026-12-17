@@ -4,7 +4,16 @@ app:
 apache:
   metrics-endpoints:
     - path: /*/metrics
-  upstream-url:
+  routes:
+    - path: /redis/metrics
+      target: http://redis-prometheus-exporter:9121/metrics
+    - path: /
+      target: http://app:80
+
+nginx:
+  metrics-endpoints:
+    - path: /*/metrics
+  routes:
     - path: /redis/metrics
       target: http://redis-prometheus-exporter:9121/metrics
     - path: /

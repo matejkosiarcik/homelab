@@ -9,6 +9,7 @@ import (
 
 func run() error {
 	// exec nginx -e stderr -g 'daemon off;'
+	logging.Info("Starting BentoPDF Nginx")
 	return process.Exec("nginx", "-e", "stderr", "-g", "daemon off;")
 }
 

@@ -44,5 +44,5 @@ export CRON
 # Sleep indefinitely
 CRON=1
 printf 'started\n' >'/homelab/tmpfs/status.txt'
-log INFO 'Renovatebot is sleeping now'
+log INFO 'Starting RenovateBot idle process'
 exec sleep infinity

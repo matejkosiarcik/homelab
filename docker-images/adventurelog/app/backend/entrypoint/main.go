@@ -1,12 +1,12 @@
 package main
 
 import (
-	"context"
 	"fmt"
 	"os"
 	"time"
 
 	"homelab/entrypointutils/healthcheck"
+	"homelab/entrypointutils/logging"
 	"homelab/entrypointutils/process"
 )
 
@@ -22,10 +22,8 @@ func run() error {
 	//     printf '%s\n' 'PostgreSQL did not become available within 90 seconds' >&2
 	//     exit 1
 	// fi
-	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
-	defer cancel()
 	endpoint := `{url: "postgres://${PGHOST}:${PGPORT:-5432}/${PGDATABASE}", username: "${PGUSER}", password: "${PGPASSWORD}", tlsServerCACert: "${PGSSLROOTCERT}", tlsClientCert: "${PGSSLCERT}", tlsClientKey: "${PGSSLKEY}"}`
-	if err := healthcheck.Until(ctx, time.Second, true, endpoint); err != nil {
+	if err := healthcheck.Until(90*time.Second, endpoint); err != nil {
 		return fmt.Errorf("PostgreSQL did not become available within 90 seconds")
 	}
 
@@ -33,6 +31,7 @@ func run() error {
 	fmt.Fprintln(os.Stderr, "PostgreSQL is available")
 
 	// exec '/code/entrypoint.sh' supervisord -c '/etc/supervisor/conf.d/supervisord.conf'
+	logging.Info("Starting AdventureLog backend")
 	return process.Exec("/code/entrypoint.sh", "supervisord", "-c", "/etc/supervisor/conf.d/supervisord.conf")
 }
 

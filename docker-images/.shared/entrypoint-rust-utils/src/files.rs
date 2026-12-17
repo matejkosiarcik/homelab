@@ -1,0 +1,155 @@
+use anyhow::{Context, Result, bail};
+use std::{
+    fs::{self, OpenOptions},
+    io::{self, Write},
+    os::fd::IntoRawFd,
+    os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt, PermissionsExt, symlink},
+    path::Path,
+};
+
+pub fn write_file_with_mode(path: impl AsRef<Path>, data: &[u8], mode: u32) -> Result<()> {
+    let mut file = OpenOptions::new()
+        .write(true)
+        .create(true)
+        .truncate(true)
+        .mode(mode)
+        .open(path)?;
+    file.set_permissions(fs::Permissions::from_mode(mode))?;
+    let result = file.write_all(data);
+    let close_result = close(file);
+    result?;
+    close_result?;
+    Ok(())
+}
+
+pub fn symlink_file(source: impl AsRef<Path>, destination: impl AsRef<Path>) -> Result<()> {
+    let source = source.as_ref();
+    let destination = destination.as_ref();
+    let destination = if destination.is_dir() {
+        destination.join(source.file_name().unwrap_or(source.as_os_str()))
+    } else {
+        destination.to_path_buf()
+    };
+    match fs::symlink_metadata(&destination) {
+        Ok(info) if info.is_dir() => bail!(
+            "cannot replace directory {} with a symlink",
+            destination.display()
+        ),
+        Ok(_) => fs::remove_file(&destination)?,
+        Err(err) if err.kind() == io::ErrorKind::NotFound => {}
+        Err(err) => return Err(err.into()),
+    }
+    symlink(source, destination)?;
+    Ok(())
+}
+
+pub fn copy_file(source: impl AsRef<Path>, destination: impl AsRef<Path>) -> Result<()> {
+    let source = source.as_ref();
+    let info = fs::metadata(source)?;
+    if !info.is_file() {
+        bail!("source is not a regular file: {}", source.display());
+    }
+    copy_regular(source, destination.as_ref(), &info)
+}
+
+pub fn copy_directory_contents(
+    source: impl AsRef<Path>,
+    destination: impl AsRef<Path>,
+) -> Result<()> {
+    let source = source.as_ref();
+    let destination = destination.as_ref();
+    let info = fs::metadata(source)
+        .with_context(|| format!("inspect source directory {}", source.display()))?;
+    if !info.is_dir() {
+        bail!("source is not a directory: {}", source.display());
+    }
+    fs::create_dir_all(destination)
+        .with_context(|| format!("create directory {}", destination.display()))?;
+    if fs::canonicalize(destination)?.starts_with(fs::canonicalize(source)?) {
+        bail!(
+            "destination is inside source directory: {}",
+            destination.display()
+        );
+    }
+    copy_contents(source, destination)
+}
+
+fn copy_contents(source: &Path, destination: &Path) -> Result<()> {
+    let mut entries = fs::read_dir(source)
+        .with_context(|| format!("read directory {}", source.display()))?
+        .collect::<io::Result<Vec<_>>>()?;
+    entries.sort_by_key(|entry| entry.file_name());
+    for entry in entries {
+        let from = entry.path();
+        let to = destination.join(entry.file_name());
+        let info = fs::symlink_metadata(&from)?;
+        if info.is_dir() {
+            let created = match fs::DirBuilder::new().mode(info.mode() | 0o700).create(&to) {
+                Ok(()) => true,
+                Err(err) if err.kind() == io::ErrorKind::AlreadyExists => false,
+                Err(err) => {
+                    return Err(err).with_context(|| format!("create directory {}", to.display()));
+                }
+            };
+            let dest_info = fs::metadata(&to)
+                .ok()
+                .filter(|info| info.is_dir())
+                .with_context(|| format!("destination is not a directory: {}", to.display()))?;
+            copy_contents(&from, &to)?;
+            if created {
+                fs::set_permissions(
+                    &to,
+                    fs::Permissions::from_mode(info.mode() & dest_info.mode() & 0o777),
+                )?;
+            }
+        } else if info.is_file() {
+            copy_regular(&from, &to, &info)?;
+        } else if info.file_type().is_symlink() {
+            let target = fs::read_link(&from)?;
+            match fs::symlink_metadata(&to) {
+                Ok(existing) if existing.is_dir() => {
+                    bail!("cannot overwrite directory {} with a symlink", to.display())
+                }
+                Ok(_) => fs::remove_file(&to)?,
+                Err(err) if err.kind() == io::ErrorKind::NotFound => {}
+                Err(err) => return Err(err.into()),
+            }
+            symlink(target, to)?;
+        } else {
+            bail!("unsupported file type: {}", from.display());
+        }
+    }
+    Ok(())
+}
+
+fn copy_regular(source: &Path, destination: &Path, info: &fs::Metadata) -> Result<()> {
+    if let Ok(dest) = fs::metadata(destination) {
+        if info.dev() == dest.dev() && info.ino() == dest.ino() {
+            bail!(
+                "source and destination are the same file: {}",
+                source.display()
+            );
+        }
+    }
+    let mut input = fs::File::open(source)?;
+    let mut output = OpenOptions::new()
+        .write(true)
+        .create(true)
+        .truncate(true)
+        .mode(info.mode() & 0o777)
+        .open(destination)?;
+    let result = io::copy(&mut input, &mut output);
+    let close_result = close(output);
+    result?;
+    close_result?;
+    Ok(())
+}
+
+pub(crate) fn close(file: fs::File) -> io::Result<()> {
+    let fd = file.into_raw_fd();
+    if unsafe { libc::close(fd) } < 0 {
+        Err(io::Error::last_os_error())
+    } else {
+        Ok(())
+    }
+}

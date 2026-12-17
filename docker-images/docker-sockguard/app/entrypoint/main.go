@@ -1,7 +1,6 @@
 package main
 
 import (
-	"context"
 	"os"
 	"os/exec"
 	"time"
@@ -53,7 +52,7 @@ func run() int {
 
 	// log INFO 'Waiting for Docker socket proxy'
 	// if timeout 90 sh -c '
-	//     until healthcheck --endpoint "{url: '\''https://docker-socket-proxy:2375/_ping'\'', body: '\''OK'\'', tlsServerCACert: '\''/homelab/tls-certs/client/docker-socket-proxy/ca.pem'\'', tlsClientCert: '\''/homelab/tls-certs/client/docker-socket-proxy/cert.pem'\'', tlsClientKey: '\''/homelab/tls-certs/client/docker-socket-proxy/key.pem'\''}"; do
+	//     until healthcheck --endpoint "{url: '\''https://docker-socket-proxy:2375/_ping'\'', body: '\''OK'\'', tlsServerCACert: '\''/homelab/tls-certs/client/docker-socket-proxy/ca.pem'\'', tlsClientCert: '\''/homelab/tls-certs/client/docker-socket-proxy/cert.pem'\'', tlsClientKey: '\''/homelab/tls-certs/client/docker-socket-proxy/key.pem'\''}" >"/dev/null" 2>&1; do
 	//         sleep 1
 	//     done
 	// '; then
@@ -64,18 +63,16 @@ func run() int {
 	//     exit "${timeout_status}"
 	// fi
 	logging.Info("Waiting for Docker socket proxy")
-	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
-	defer cancel()
 	endpoint := `{url: 'https://docker-socket-proxy:2375/_ping', body: 'OK', tlsServerCACert: '/homelab/tls-certs/client/docker-socket-proxy/ca.pem', tlsClientCert: '/homelab/tls-certs/client/docker-socket-proxy/cert.pem', tlsClientKey: '/homelab/tls-certs/client/docker-socket-proxy/key.pem'}`
-	if err := healthcheck.Until(ctx, time.Second, false, endpoint); err != nil {
+	if err := healthcheck.Until(90*time.Second, endpoint); err != nil {
 		logging.Error("Docker socket proxy did not become available")
 		return 124
 	}
 	logging.Info("Docker socket proxy is available")
 
-	// log INFO 'Starting server'
+	// log INFO 'Starting Docker Sockguard'
 	// exec sockguard serve -c "${config_out}"
-	logging.Info("Starting server")
+	logging.Info("Starting Docker Sockguard")
 	if err := process.Exec("sockguard", "serve", "-c", output); err != nil {
 		logging.Error(err.Error())
 		return 1

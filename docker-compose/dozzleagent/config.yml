@@ -4,7 +4,16 @@ app:
 apache:
   metrics-endpoints:
     - path: /*/metrics
-  upstream-url:
+  routes:
+    - path: /docker-sockguard/metrics
+      target: http://docker-sockguard:8080/metrics
+    - path: /
+      target: http://file-server:8080
+
+nginx:
+  metrics-endpoints:
+    - path: /*/metrics
+  routes:
     - path: /docker-sockguard/metrics
       target: http://docker-sockguard:8080/metrics
     - path: /

@@ -8,6 +8,7 @@ import (
 	"syscall"
 
 	"homelab/entrypointutils/fswatch"
+	"homelab/entrypointutils/logging"
 	"homelab/entrypointutils/process"
 	"homelab/entrypointutils/volume"
 )
@@ -24,6 +25,7 @@ func run() error {
 	}
 
 	// sh '/homelab/main.sh'
+	logging.Info("Starting Kiwix")
 	if err := process.Run("sh", "/homelab/main.sh"); err != nil {
 		return err
 	}

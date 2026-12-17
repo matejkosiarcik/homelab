@@ -5,6 +5,7 @@ import (
 	"os"
 
 	"homelab/entrypointutils/files"
+	"homelab/entrypointutils/logging"
 	"homelab/entrypointutils/process"
 	"homelab/entrypointutils/volume"
 )
@@ -33,6 +34,7 @@ func run() error {
 	}
 
 	// exec '/usr/local/bin/docker-entrypoint.sh' node 'server.js'
+	logging.Info("Starting Homepage")
 	return process.Exec("/usr/local/bin/docker-entrypoint.sh", "node", "server.js")
 }
 

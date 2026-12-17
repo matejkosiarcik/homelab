@@ -21,4 +21,5 @@ log() {
     done >&2
 }
 
+log INFO 'Starting Uptime Kuma'
 exec '/usr/bin/dumb-init' -- node 'server/server.js'

@@ -37,6 +37,7 @@ func run() error {
 	}
 
 	// exec wayvnc --config "${wayvnc_config_output_file}"
+	logging.Info("Starting WayVNC")
 	return process.Exec("wayvnc", "--config", output)
 }
 

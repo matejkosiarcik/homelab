@@ -44,13 +44,12 @@ func run() error {
 	}
 
 	// printf 'started\n' >'/homelab/tmpfs/status.txt'
-	// log INFO 'Renovatebot is sleeping now'
 	if err := files.WriteFileWithMode("/homelab/tmpfs/status.txt", []byte("started\n"), 0o644); err != nil {
 		return err
 	}
-	logging.Info("Renovatebot is sleeping now")
 
 	// exec sleep infinity
+	logging.Info("Starting RenovateBot idle process")
 	return process.Exec("sleep", "infinity")
 }
 

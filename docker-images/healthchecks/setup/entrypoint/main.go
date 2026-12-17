@@ -52,6 +52,7 @@ func run() error {
 	logging.Info("Healthchecks app is ready")
 
 	// exec '/nodejs/bin/node' '/homelab/dist/main.js'
+	logging.Info("Starting Healthchecks setup")
 	return process.Exec("/nodejs/bin/node", "/homelab/dist/main.js")
 }
 

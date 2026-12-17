@@ -20,7 +20,6 @@ log() {
 
 printf 'starting\n' >'/homelab/tmpfs/status.txt'
 chmod 0644 '/homelab/tmpfs/status.txt'
-log INFO 'Starting migrations'
 
 printf '%s\n' 'Waiting for PostgreSQL' >&2
 # shellcheck disable=SC2016
@@ -34,6 +33,7 @@ if ! timeout 90s sh -c '
 fi
 printf '%s\n' 'PostgreSQL is available' >&2
 
+log INFO 'Starting ReportPortal migrations'
 '/entrypoint.sh' up
 
 log INFO 'Finished migrations'

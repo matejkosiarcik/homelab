@@ -9,6 +9,7 @@ import (
 
 func run() error {
 	// exec '/nodejs/bin/node' '/homelab/app/app.js'
+	logging.Info("Starting ActualBudget")
 	return process.Exec("/nodejs/bin/node", "/homelab/app/app.js")
 }
 

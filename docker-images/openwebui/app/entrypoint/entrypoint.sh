@@ -12,4 +12,5 @@ check_volume_directory 'rw' '/homelab/logs/healthcheck'
 mkdir -p '/app/backend/open_webui/static'
 cp -R '/homelab/original/app/backend/open_webui/static/.' '/app/backend/open_webui/static'
 
+printf '%s\n' 'Starting Open WebUI' >&2
 exec bash '/app/backend/start.sh'

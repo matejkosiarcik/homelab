@@ -21,4 +21,5 @@ log() {
     done >&2
 }
 
+log INFO 'Starting MinIO Server'
 exec '/usr/bin/minio' server '/data' --address :9000 --console-address :9001

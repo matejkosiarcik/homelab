@@ -98,19 +98,19 @@ func run() int {
 	}
 	time.Sleep(duration)
 
-	// log INFO "Starting setup in container ${HOMELAB_SETUP_TARGET_CONTAINER}"
+	// log INFO "Starting Docker setup in container ${HOMELAB_SETUP_TARGET_CONTAINER}"
 	// if [ -n "${HOMELAB_SETUP_TARGET_USER-}" ]; then
 	//     docker exec --user "${HOMELAB_SETUP_TARGET_USER}" "${HOMELAB_SETUP_TARGET_CONTAINER}" sh '/homelab/setup.sh'
 	// else
 	//     docker exec "${HOMELAB_SETUP_TARGET_CONTAINER}" sh '/homelab/setup.sh'
 	// fi
 	// log INFO "Finished setup in container ${HOMELAB_SETUP_TARGET_CONTAINER}"
-	logging.Info("Starting setup in container " + target)
 	args := []string{"exec"}
 	if user := os.Getenv("HOMELAB_SETUP_TARGET_USER"); user != "" {
 		args = append(args, "--user", user)
 	}
 	args = append(args, target, "sh", "/homelab/setup.sh")
+	logging.Info("Starting Docker setup in container " + target)
 	if err := process.Run("docker", args...); err != nil {
 		return process.ExitCode(err)
 	}

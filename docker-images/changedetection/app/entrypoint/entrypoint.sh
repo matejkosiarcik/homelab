@@ -34,4 +34,5 @@ if ! timeout 90s sh -c '
 fi
 printf '%s\n' 'Playwright browser is available' >&2
 
+printf '%s\n' 'Starting Changedetection' >&2
 exec '/docker-entrypoint.sh' python './changedetection.py' -d '/datastore'

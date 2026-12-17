@@ -38,4 +38,5 @@ envsubst -no-digit -no-unset -no-empty -i "${wayvnc_config_input_file}" -o "${wa
 cp '/homelab/rsa_key.pem' '/homelab/tmpfs/rsa_key.pem'
 cp '/homelab/rsa_key.pem.pub' '/homelab/tmpfs/rsa_key.pem.pub'
 
+log INFO 'Starting WayVNC'
 exec wayvnc --config "${wayvnc_config_output_file}"

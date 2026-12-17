@@ -21,4 +21,5 @@ log() {
     done >&2
 }
 
+log INFO 'Starting ActualBudget'
 exec '/nodejs/bin/node' '/homelab/app/app.js'

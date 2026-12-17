@@ -1,7 +1,6 @@
 package main
 
 import (
-	"context"
 	"fmt"
 	"os"
 	"time"
@@ -40,9 +39,7 @@ func run() error {
 	//     exit 1
 	// fi
 	logging.Info("Waiting for PostgreSQL")
-	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
-	defer cancel()
-	if err := healthcheck.Until(ctx, time.Second, true, `{url: "postgres://postgres/database", username: "postgres", password: "${DATABASE_PASSWORD}", tlsServerCACert: "/homelab/certs/postgres-server/postgres.crt", tlsClientCert: "/homelab/certs/postgres-client/postgres-client.crt", tlsClientKey: "/homelab/certs/postgres-client/postgres-client.key"}`); err != nil {
+	if err := healthcheck.Until(90*time.Second, `{url: "postgres://postgres/database", username: "postgres", password: "${DATABASE_PASSWORD}", tlsServerCACert: "/homelab/certs/postgres-server/postgres.crt", tlsClientCert: "/homelab/certs/postgres-client/postgres-client.crt", tlsClientKey: "/homelab/certs/postgres-client/postgres-client.key"}`); err != nil {
 		return fmt.Errorf("PostgreSQL did not become available")
 	}
 
@@ -50,6 +47,7 @@ func run() error {
 	logging.Info("PostgreSQL is available")
 
 	// exec '/usr/local/bin/docker-entrypoint.sh' './start.sh'
+	logging.Info("Starting Planka")
 	return process.Exec("/usr/local/bin/docker-entrypoint.sh", "./start.sh")
 }
 

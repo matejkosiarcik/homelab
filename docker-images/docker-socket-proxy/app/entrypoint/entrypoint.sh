@@ -70,8 +70,7 @@ stop_children() {
     done
 }
 
-trap 'stop_children; exit 0' TERM INT
-
+log INFO 'Starting HAProxy'
 '/docker-entrypoint.sh' &
 haproxy_pid="${!}"
 
@@ -89,6 +88,9 @@ if ! timeout 90s sh -c '
 fi
 log INFO 'Docker API is available'
 
+trap 'stop_children; exit 0' TERM INT
+
+log INFO 'Starting stunnel'
 stunnel "${config_out}" &
 stunnel_pid="${!}"
 

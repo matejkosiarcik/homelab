@@ -25,11 +25,12 @@ flowchart LR
         favicons("<div class='custom-node'><img src='../../../../icons/picture.png' /><p>Favicons</p></div>")
         app("<div class='custom-node'><img src='../../../../icons/tp-link-omada.png' /><p>Omada<br/>Controller</p></div>")
         class app strong_border;
-        script_backup("<div class='custom-node'><img src='../../../../icons/backup-script.png' /><p>Backup<br/>script<br/>(unused)</p></div>")
+        script_backup("<div class='custom-node'><img src='../../../../icons/backup-script.png' /><p>Backup<br/>script<br/>(planned)</p></div>")
+        class script_backup dashed_border
 
         inbound_interface -->|":80,443"| apache_proxy -->|"/*"| app
         inbound_interface -->|":8080,8443,27001,29810-29816"| app
-        apache_proxy -->|"/.apache/metrics"| apache_prometheus_exporter -.->|"/.apache/status"| apache_proxy
+        apache_proxy -->|"/.apache/metrics"| apache_prometheus_exporter -->|"/.apache/status"| apache_proxy
         apache_certificate_watcher -.-|"fs"| certificator
         app ~~~ script_backup -.->|"use"| app
         apache_proxy -->|"/favicon.{ico,png}"| favicons -.->|"use"| app
@@ -41,8 +42,8 @@ flowchart LR
         gatus("<div class='custom-node'><img src='../../../../icons/gatus.png' /><p>Gatus</p></div>")
 
         home_network <--> inbound_interface
-        prometheus -->|"collect metrics"| inbound_interface
-        gatus -->|"monitor"| inbound_interface
+        prometheus -->|"collect all metrics"| inbound_interface
+        gatus -->|"monitor health"| inbound_interface
     end
 
     subgraph others_2["Others"]
@@ -53,7 +54,7 @@ flowchart LR
 
         app -.->|"control"| tp_link_equipment
         certificator -->|"report status"| healthchecks
-        certificator -.->|"download certificate"| certbot
+        certificator -->|"download certificate"| certbot
         script_backup -.->|"send backup"| minio
     end
 
