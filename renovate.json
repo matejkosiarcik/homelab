@@ -1,9 +1,9 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "dependencyDashboard": false,
   "extends": [
     "config:recommended",
-    "group:allDigest"
+    "group:allDigest",
+    ":disableDependencyDashboard"
   ],
   "lockFileMaintenance": {
     "automerge": true,
@@ -41,6 +41,24 @@
   ],
   "packageRules": [
     {
+      "description": "Show the previous version or range in dependency update titles",
+      "matchUpdateTypes": [
+        "major",
+        "minor",
+        "patch"
+      ],
+      "commitMessageExtra": "{{#unless isGroup}}{{#if displayFrom}}from {{{displayFrom}}} {{else if currentVersion}}from {{{currentVersion}}} {{/if}}{{/unless}}to {{#if isMajor}}{{{prettyNewMajor}}}{{else if (or isSingleVersion (equals datasource 'docker'))}}{{{prettyNewVersion}}}{{else if newValue}}{{{newValue}}}{{else}}{{{newDigestShort}}}{{/if}}"
+    },
+    {
+      "description": "Group minor and patch updates by the directory containing their dependency files",
+      "matchUpdateTypes": [
+        "minor",
+        "patch"
+      ],
+      "groupName": "non-major dependencies",
+      "additionalBranchPrefix": "{{{packageFileDir}}}-"
+    },
+    {
       "description": "Compile LibreTranslate requirements with Python 3.14 and refresh them separately, otherwise it fails because of incompatibility (note: checked on 2026-12-01, TODO: Remove the rule when compatibility is available upstream)",
       "matchManagers": [
         "pip-compile"
@@ -52,7 +70,7 @@
       "constraints": {
         "python": "=3.15.3"
       },
-      "additionalBranchPrefix": "{{#if (equals updateType 'lockFileMaintenance')}}libretranslate-{{/if}}"
+      "additionalBranchPrefix": "{{#if (equals updateType 'lockFileMaintenance')}}libretranslate-{{/if}}{{{packageFileDir}}}-"
     },
     {
       "description": "Keep LibreTranslate Python version on 3.14, because of incompatibility with 3.15+ (note: checked on 2026-12-01, TODO: Remove the rule when compatibility is available upstream)",
@@ -112,7 +130,7 @@
       "versioning": "regex:^RELEASE\\.(?<major>\\d{4})-(?<minor>\\d{2})-(?<patch>\\d{2})T(?:\\d{2})-(?:\\d{2})-(?:\\d{2})Z$"
     }
   ],
-  "prConcurrentLimit": 20,
-  "prHourlyLimit": 20,
+  "prConcurrentLimit": 5,
+  "prHourlyLimit": 5,
   "rangeStrategy": "bump"
 }
