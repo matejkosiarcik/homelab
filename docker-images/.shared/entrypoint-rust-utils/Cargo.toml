@@ -5,7 +5,7 @@ edition = "2024"
 
 [dependencies]
 anyhow = "1"
-base64 = "0.23"
+base64 = "0.23.1"
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
 entrypoint-macros = { path = "macros" }
 env_logger = { version = "0.11", default-features = false }
