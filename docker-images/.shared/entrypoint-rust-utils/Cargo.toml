@@ -11,7 +11,7 @@ entrypoint-macros = { path = "macros" }
 env_logger = { version = "0.11.13", default-features = false }
 libc = "0.2"
 log = "0.4.35"
-reqwest = { version = "0.12", default-features = false, features = ["blocking", "rustls-tls-native-roots"] }
+reqwest = { version = "0.13.5", default-features = false, features = ["blocking", "rustls-tls-native-roots"] }
 signal-hook = "0.4.6"
 shellexpand = { version = "3", default-features = false, features = ["base-0"] }
 tempfile = "3"
