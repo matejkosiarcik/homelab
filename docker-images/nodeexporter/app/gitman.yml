@@ -16,7 +16,7 @@ sources:
 sources_locked:
   - repo: https://github.com/prometheus/node_exporter.git
     name: node_exporter
-    rev: 0b4b4ee317fed34119e466527d079127c030b82c
+    rev: 84e12f95bc6028fc87526b4e23087ae0c9d91309
     type: git
     params:
     sparse_paths:

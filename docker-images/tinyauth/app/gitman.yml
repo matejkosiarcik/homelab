@@ -16,9 +16,9 @@ sources:
 sources_locked:
   - repo: https://github.com/tinyauthapp/tinyauth.git
     name: tinyauth
-    rev: main
+    rev: d0efed4b0127d671d996c9a8750e08bc66d3591a
     type: git
-    params: --depth=1
+    params:
     sparse_paths:
       -
     links:

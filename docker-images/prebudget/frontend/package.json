@@ -16,7 +16,7 @@
   "dependencies": {
     "modern-normalize": "^3.0.1",
     "vue": "^3.5.47",
-    "vue-router": "^5.7.1"
+    "vue-router": "^5.7.3"
   },
   "devDependencies": {
     "@tsconfig/strictest": "^2.0.9",
@@ -28,6 +28,6 @@
     "tsx": "^4.23.16",
     "typescript": "^5.9.3",
     "vite": "^8.4.4",
-    "vue-tsc": "^3.4.2"
+    "vue-tsc": "^3.4.3"
   }
 }
