@@ -106,12 +106,10 @@ check_certbot_availability() {
     # shellcheck disable=SC2016
     if timeout 60s sh -c '
         set -euf
-        until curl --fail --silent --show-error --retry 2 --retry-connrefused --retry-max-time 10 --user "certificator:${CERTBOT_CERTIFICATOR_PASSWORD}" \
-            --output "/dev/null" \
-            "https://certbot.matejhome.com/files/download/certificate.tar.xz"; do
+        until healthcheck --endpoint "${1}"; do
             sleep 5
         done
-    '; then
+    ' sh '{url: "https://certbot.matejhome.com/files/download/certificate.tar.xz", noRedirect: true, timeout: "10s", basicAuthUsername: "certificator", basicAuthPassword: "${CERTBOT_CERTIFICATOR_PASSWORD}"}'; then
         true
     else
         timeout_status="${?}"
