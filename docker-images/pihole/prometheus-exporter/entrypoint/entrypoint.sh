@@ -28,8 +28,8 @@ check_volume_directory 'rw' '/homelab/logs/healthcheck'
 log INFO 'Checking app availability'
 insecure=false
 case "${SKIP_TLS_VERIFICATION-false}" in
-    1 | [tT] | [tT][rR][uU][eE]) insecure=true ;;
-    *) true ;;
+1 | [tT] | [tT][rR][uU][eE]) insecure=true ;;
+*) true ;;
 esac
 # shellcheck disable=SC2016
 if timeout 90s sh -c '
