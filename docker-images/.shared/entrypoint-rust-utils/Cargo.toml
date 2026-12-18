@@ -10,7 +10,7 @@ chrono = { version = "0.4", default-features = false, features = ["clock"] }
 entrypoint-macros = { path = "macros" }
 env_logger = { version = "0.11", default-features = false }
 libc = "0.2"
-log = "0.4"
+log = "0.4.35"
 reqwest = { version = "0.12", default-features = false, features = ["blocking", "rustls-tls-native-roots"] }
 signal-hook = "0.4"
 shellexpand = { version = "3", default-features = false, features = ["base-0"] }
