@@ -3,11 +3,10 @@ package main
 import (
 	"context"
 	"fmt"
-	"net/http"
 	"os"
 	"time"
 
-	"homelab/entrypointutils/httpcheck"
+	"homelab/entrypointutils/healthcheck"
 	"homelab/entrypointutils/logging"
 	"homelab/entrypointutils/process"
 	"homelab/entrypointutils/wait"
@@ -26,25 +25,11 @@ func run() error {
 	logging.Info("Waiting for the Home Assistant app")
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
-	client := httpcheck.NewClient(5*time.Second, false)
-	client.Transport.(*http.Transport).Proxy = nil
-	defer client.CloseIdleConnections()
+	endpoint := `{url: 'http://app:8123', noRedirect: true, status: '200,302'}`
 	if err := wait.Until(ctx, 2*time.Second, func(ctx context.Context) error {
-		request, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://app:8123", nil)
-		if err != nil {
-			return err
-		}
-		response, err := client.Do(request)
-		if err != nil {
-			return err
-		}
-		defer response.Body.Close()
-		if response.StatusCode != http.StatusOK && response.StatusCode != http.StatusFound {
-			return fmt.Errorf("unexpected HTTP status %d", response.StatusCode)
-		}
-		return nil
+		return healthcheck.Check(ctx, endpoint)
 	}); err != nil {
-		return fmt.Errorf("Home Assistant app did not become available within 60 seconds")
+		return fmt.Errorf("Home Assistant app did not become available within 60 seconds: %w", err)
 	}
 
 	// log INFO 'Home Assistant app is ready'
