@@ -41,6 +41,15 @@
   ],
   "packageRules": [
     {
+      "description": "Show the previous version or range in dependency update titles",
+      "matchUpdateTypes": [
+        "major",
+        "minor",
+        "patch"
+      ],
+      "commitMessageExtra": "{{#unless isGroup}}{{#if displayFrom}}from {{{displayFrom}}} {{else if currentVersion}}from {{{currentVersion}}} {{/if}}{{/unless}}to {{#if isMajor}}{{{prettyNewMajor}}}{{else if (or isSingleVersion (equals datasource 'docker'))}}{{{prettyNewVersion}}}{{else if newValue}}{{{newValue}}}{{else}}{{{newDigestShort}}}{{/if}}"
+    },
+    {
       "description": "Compile LibreTranslate requirements with Python 3.14 and refresh them separately, otherwise it fails because of incompatibility (note: checked on 2026-12-01, TODO: Remove the rule when compatibility is available upstream)",
       "matchManagers": [
         "pip-compile"
