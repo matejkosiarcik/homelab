@@ -24,7 +24,7 @@ USER root
 WORKDIR /workdir
 RUN mkdir --parents '/output/empty.d'
 
-FROM golang:1.27.5-alpine@sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1 AS entrypoint_build
+FROM golang:1.27.5-alpine@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa AS entrypoint_build
 USER root
 WORKDIR /workdir/placeholder.d/placeholder.d/entrypoint
 RUN apk add --no-cache grep binutils file
@@ -70,7 +70,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_package_c
         ca-certificates >'/dev/null' && \
     rm --recursive --force /var/lib/apt/lists/*
 
-FROM --platform=$BUILDPLATFORM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS package_tzdata
+FROM --platform=$BUILDPLATFORM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e AS package_tzdata
 USER root
 WORKDIR /workdir
 RUN apk add --no-cache tzdata && \
@@ -85,7 +85,7 @@ FROM nginx/nginx-prometheus-exporter:1.5.4@sha256:a29a3292b9b539cdc21fae4d7d143f
 USER root
 WORKDIR /workdir
 
-FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS nginx_prometheus_exporter_final
+FROM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e AS nginx_prometheus_exporter_final
 USER root
 WORKDIR /workdir
 RUN apk add --no-cache grep binutils file

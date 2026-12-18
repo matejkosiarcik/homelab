@@ -45,7 +45,7 @@ RUN mkdir --parents '/output' && \
 
 ### Dependencies ###
 
-FROM golang:1.27.5-alpine@sha256:5f45016684b61f62471a0fb44e9f5db16a4583df2cd2897c8e601123415c124d AS entrypoint_build
+FROM golang:1.27.5-alpine@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa AS entrypoint_build
 USER root
 WORKDIR /workdir/placeholder.d/placeholder.d/entrypoint
 RUN apk add --no-cache grep binutils file
@@ -122,7 +122,7 @@ COPY --from=homelab_dir /homelab/ /output/homelab/
 
 ### Final ###
 
-FROM mbentley/omada-controller:6.4.0.53@sha256:b1d2649d81567de0e57c5ce06eb546befa06959763cdaff9583d19b92b235be7 AS final
+FROM mbentley/omada-controller:6.4.0.53@sha256:0e1ef4ddce500b02a950bf9578169b27f5bb516dd027646b5df93b6d51ef831a AS final
 USER root
 RUN rm -rf '/usr/share/zoneinfo'
 ARG GID=1000 \
