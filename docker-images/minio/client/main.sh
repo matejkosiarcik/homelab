@@ -39,13 +39,13 @@ export MC_INSECURE
 # Wait for minio to start
 log INFO 'Waiting for minio deployment'
 # shellcheck disable=SC2016
-if busybox timeout 30s busybox sh -c '
+if MINIO_PROBE_URL="${minio_url}/minio/health/live" busybox timeout 30s busybox sh -c '
     set -euf
-    until curl --fail "${1}/minio/health/live"; do
+    until healthcheck --endpoint "${1}"; do
         busybox sleep 1
     done
     busybox sleep 1
-' sh "${minio_url}"; then
+' sh '{url: "${MINIO_PROBE_URL}", noRedirect: true}'; then
     true
 else
     timeout_status="${?}"
