@@ -3,6 +3,7 @@
 This is a `healthcheck` program for monitoring individual application services, mostly as part of a Docker image.
 The `healthcheck` executable accepts one or more `--endpoint` probes.
 Run `healthcheck --help` for all supported fields and the network host restrictions.
+Use it for startup readiness checks as well as Docker `HEALTHCHECK` instructions.
 
 Some implementation notes:
 
