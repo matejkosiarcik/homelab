@@ -108,7 +108,7 @@ COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 
 ### Final ###
 
-FROM dgtlmoon/changedetection.io:0.71.3@sha256:0f930879aec40b9b9d1d39b07136962393972c434f6b10b9e25046103c522480 AS final
+FROM dgtlmoon/changedetection.io:0.71.4@sha256:444db9ddda32fbec09b1026d3f9664367209fa1376b7e4f6cb11660fff45eb05 AS final
 USER root
 RUN rm -rf '/usr/share/zoneinfo'
 COPY --from=prefinal /output/ /
