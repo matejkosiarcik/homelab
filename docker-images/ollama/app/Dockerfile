@@ -109,7 +109,7 @@ COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 
 ### Final ###
 
-FROM ollama/ollama:0.40.23@sha256:fd07cd63f1f4bd2243d7d85d1b1b0ab89404ce29f21ad87128bf5e75426c93d8 AS final
+FROM ollama/ollama:0.40.24@sha256:f9a92abdf334d4b28a0f4549ba42b155382ed8cfb154e9a88411daa61fad8c60 AS final
 USER root
 RUN rm -rf '/usr/share/zoneinfo'
 COPY --from=prefinal /output/ /
