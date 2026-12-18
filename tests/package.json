@@ -28,7 +28,8 @@
     "tar": "^7.5.24",
     "tslib": "^2.9.1",
     "user-agents": "^2.1.275",
-    "winston": "^3.19.0"
+    "winston": "^3.19.0",
+    "yaml": "^2.9.1"
   },
   "devDependencies": {
     "@reportportal/agent-js-playwright": "^5.5.1",
