@@ -87,65 +87,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_package_c
         ca-certificates >'/dev/null' && \
     rm --recursive --force /var/lib/apt/lists/*
 
-FROM python:3.15.3-slim@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d AS package_curl_version
-USER root
-WORKDIR /workdir
-RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_script_setup_package_curl_gitman_aptcache \
-    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_script_setup_package_curl_gitman_aptlibcache \
-    apt-get update --quiet=2 && \
-    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
-        git retry >'/dev/null' && \
-    rm --recursive --force /var/lib/apt/lists/*
-COPY --from=gitman /output/python-vendor/ /workdir/python-vendor/
-ENV GITMAN_CACHE="/root/.gitcache" \
-    PATH="/workdir/python-vendor/bin:${PATH}" \
-    PYTHONPATH="/workdir/python-vendor"
-COPY ./docker-images/.shared/dependencies/static-curl/gitman.yml /workdir/
-COPY --from=gitconfig /output/.gitconfig /root/
-RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_gitcache \
-    retry --times=3 -- gitman install --quiet --fetch
-WORKDIR /workdir/gitman-repositories/static-curl
-RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_gitcache \
-    if [ "$(git rev-parse --is-shallow-repository)" = 'true' ]; then \
-        retry --times=3 -- git fetch --unshallow origin; \
-    fi && \
-    tag="$(git tag --merged HEAD --list | grep --extended-regexp '^[0-9]+\.[0-9]+\.[0-9]+$' | sort --version-sort | tail --lines 1)" && \
-    version="${tag}" && \
-    test -n "${version}" && \
-    mkdir --parents '/output' && \
-    printf '%s\n' "${version}" >'/output/curl-tag.txt'
-
-FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS package_curl_final
-USER root
-WORKDIR /workdir
-RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_script_setup_package_curl_final_aptcache \
-    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_script_setup_package_curl_final_aptlibcache \
-    apt-get update --quiet=2 && \
-    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
-        ca-certificates curl xz-utils >'/dev/null' && \
-    rm --recursive --force /var/lib/apt/lists/*
-COPY --from=package_curl_version /output/curl-tag.txt /workdir/
-RUN tag="$(cat '/workdir/curl-tag.txt')" && \
-    asset="curl-linux-$(uname --machine)-glibc-${tag}.tar.xz" && \
-    tmpdir="$(mktemp --directory)" && \
-    curl --fail --silent --show-error --location --retry 5 --retry-connrefused --retry-max-time 60 \
-        --output "${tmpdir}/release.html" \
-        "https://github.com/stunnel/static-curl/releases/expanded_assets/${tag}" && \
-    expected_sha256="$(grep --fixed-strings "aria-label=\"Copy to clipboard digest for ${asset}\"" "${tmpdir}/release.html" | sed --quiet --regexp-extended 's~.*value="sha256:([0-9a-f]{64})".*~\1~p')" && \
-    test "${#expected_sha256}" -eq 64 && \
-    curl --fail --silent --show-error --location --retry 5 --retry-connrefused --retry-max-time 60 \
-        --output "${tmpdir}/curl.tar.xz" \
-        "https://github.com/stunnel/static-curl/releases/download/${tag}/${asset}" && \
-    printf '%s  %s\n' "${expected_sha256}" "${tmpdir}/curl.tar.xz" >"${tmpdir}/curl.tar.xz.sha256" && \
-    sha256sum --check --status "${tmpdir}/curl.tar.xz.sha256" && \
-    mkdir --parents "${tmpdir}/curl.d" && \
-    tar --extract --xz --file "${tmpdir}/curl.tar.xz" --directory "${tmpdir}/curl.d" && \
-    mkdir --parents '/output' && \
-    mv "${tmpdir}/curl.d/curl" '/output/curl' && \
-    chmod 0111 '/output/curl' && \
-    rm --recursive --force "${tmpdir}"
-
-FROM golang:1.27.5-alpine@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa AS entrypoint_build
+FROM golang:1.27.5-alpine@sha256:5f45016684b61f62471a0fb44e9f5db16a4583df2cd2897c8e601123415c124d AS entrypoint_build
 USER root
 WORKDIR /workdir/placeholder.d/placeholder.d/entrypoint
 RUN apk add --no-cache grep binutils file
@@ -265,7 +207,6 @@ COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/etc/ssl/
 COPY --from=package_ca_certificates --chown=0:0 --chmod=0444 /etc/ssl/certs/ca-certificates.crt /output/etc/ssl/certs/
 COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/bin/
 COPY --from=minio_mc_build --chown=0:0 --chmod=0111 /output/mc /output/usr/bin/
-COPY --from=package_curl_final --chown=0:0 --chmod=0111 /output/curl /output/usr/bin/
 COPY --from=busybox --chown=0:0 --chmod=0111 /output/bin/busybox /output/usr/bin/
 COPY --from=healthcheck_build --chown=0:0 --chmod=0111 /output/healthcheck /output/usr/bin/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/home/homelab/

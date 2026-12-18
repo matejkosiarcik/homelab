@@ -1,18 +1,15 @@
 package main
 
 import (
-	"context"
 	"fmt"
-	"net/http"
 	"os"
 	"strings"
 	"time"
 
-	"homelab/entrypointutils/httpcheck"
+	"homelab/entrypointutils/healthcheck"
 	"homelab/entrypointutils/logging"
 	"homelab/entrypointutils/process"
 	"homelab/entrypointutils/volume"
-	"homelab/entrypointutils/wait"
 )
 
 func run() int {
@@ -23,17 +20,17 @@ func run() int {
 	}
 
 	// log INFO 'Checking app availability'
+	// insecure=false
+	// case "${SKIP_TLS_VERIFICATION-false}" in
+	//     1 | [tT] | [tT][rR][uU][eE]) insecure=true ;;
+	//     *) true ;;
+	// esac
 	// if timeout 90s sh -c '
 	//     set -euf
-	//     insecure=""
-	//     case "${SKIP_TLS_VERIFICATION-false}" in
-	//     1 | [tT] | [tT][rR][uU][eE]) insecure="--insecure" ;;
-	//     *) true ;;
-	//     esac
-	//     until curl --fail --silent --show-error --max-time 5 --output "/dev/null" ${insecure} "${PIHOLE_PROTOCOL}://${PIHOLE_HOSTNAME}:${PIHOLE_PORT}/api/info/login"; do
+	//     until healthcheck --endpoint "${1}"; do
 	//         sleep 1
 	//     done
-	// '; then
+	// ' sh '<Pi-hole API endpoint>'; then
 	//     true
 	// else
 	//     timeout_status="${?}"
@@ -41,7 +38,7 @@ func run() int {
 	//     exit "${timeout_status}"
 	// fi
 	logging.Info("Checking app availability")
-	protocol, protocolSet := os.LookupEnv("PIHOLE_PROTOCOL")
+	_, protocolSet := os.LookupEnv("PIHOLE_PROTOCOL")
 	host, hostSet := os.LookupEnv("PIHOLE_HOSTNAME")
 	port, portSet := os.LookupEnv("PIHOLE_PORT")
 	if !protocolSet || !hostSet || !portSet {
@@ -49,21 +46,9 @@ func run() int {
 		return 1
 	}
 	skipTLS := strings.ToLower(os.Getenv("SKIP_TLS_VERIFICATION"))
-	client := httpcheck.NewClient(5*time.Second, skipTLS == "1" || skipTLS == "t" || skipTLS == "true")
-	defer client.CloseIdleConnections()
-	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
-	err := wait.Until(ctx, time.Second, func(ctx context.Context) error {
-		request, err := http.NewRequestWithContext(ctx, http.MethodGet, protocol+"://"+host+":"+port+"/api/info/login", nil)
-		if err == nil {
-			err = httpcheck.Check(client, request)
-		}
-		if err != nil {
-			fmt.Fprintln(os.Stderr, err)
-		}
-		return err
-	})
-	cancel()
-	if err != nil {
+	insecure := skipTLS == "1" || skipTLS == "t" || skipTLS == "true"
+	endpoint := fmt.Sprintf(`{url: "${PIHOLE_PROTOCOL}://${PIHOLE_HOSTNAME}:${PIHOLE_PORT}/api/info/login", timeout: "5s", noRedirect: true, insecure: %t}`, insecure)
+	if err := healthcheck.Until(90*time.Second, endpoint); err != nil {
 		logging.Error("Timeout error: Pi-hole API did not become available on " + host + ":" + port)
 		return 124
 	}
