@@ -123,7 +123,7 @@
       "versioning": "regex:^RELEASE\\.(?<major>\\d{4})-(?<minor>\\d{2})-(?<patch>\\d{2})T(?:\\d{2})-(?:\\d{2})-(?:\\d{2})Z$"
     }
   ],
-  "prConcurrentLimit": 20,
-  "prHourlyLimit": 20,
+  "prConcurrentLimit": 5,
+  "prHourlyLimit": 5,
   "rangeStrategy": "bump"
 }
