@@ -1,16 +1,13 @@
 package main
 
 import (
-	"context"
 	"fmt"
-	"net/http"
 	"os"
 	"time"
 
-	"homelab/entrypointutils/httpcheck"
+	"homelab/entrypointutils/healthcheck"
 	"homelab/entrypointutils/logging"
 	"homelab/entrypointutils/process"
-	"homelab/entrypointutils/wait"
 )
 
 func run() error {
@@ -24,28 +21,9 @@ func run() error {
 	//     exit 1
 	// fi
 	logging.Info("Waiting for the Healthchecks app")
-	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
-	defer cancel()
-	client := httpcheck.NewClient(5*time.Second, false)
-	client.CheckRedirect = nil
-	client.Transport.(*http.Transport).Proxy = nil
-	defer client.CloseIdleConnections()
-	if err := wait.Until(ctx, time.Second, func(ctx context.Context) error {
-		request, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://app:8000/api/v3/status", nil)
-		if err != nil {
-			return err
-		}
-		response, err := client.Do(request)
-		if err != nil {
-			return err
-		}
-		defer response.Body.Close()
-		if response.StatusCode != http.StatusOK && response.StatusCode != http.StatusBadRequest {
-			return fmt.Errorf("unexpected HTTP status %d", response.StatusCode)
-		}
-		return nil
-	}); err != nil {
-		return fmt.Errorf("Healthchecks app did not become available within 60 seconds")
+	endpoint := `{url: 'http://app:8000/api/v3/status', status: '200,400'}`
+	if err := healthcheck.Until(60*time.Second, endpoint); err != nil {
+		return fmt.Errorf("Healthchecks app did not become available within 60 seconds: %w", err)
 	}
 
 	// log INFO 'Healthchecks app is ready'
