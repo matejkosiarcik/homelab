@@ -65,7 +65,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_gitconfig
 RUN mkdir --parents '/output' && \
     cp --archive '/root/.gitconfig' '/output/.gitconfig'
 
-FROM node:26.15.0-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818 AS npmconfig
+FROM node:26.15.1-slim@sha256:733cc443cf6497f7bbaa3e522c0367f36a806b53713eae68cbc28bfbc5e8849b AS npmconfig
 USER root
 WORKDIR /workdir
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_npmconfig_aptcache \
@@ -351,7 +351,7 @@ RUN yq '.' '/workdir/urls.yml' >'/workdir/urls.json' && \
 
 ### App ###
 
-FROM node:26.15.0-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818 AS nodejs_build
+FROM node:26.15.1-slim@sha256:733cc443cf6497f7bbaa3e522c0367f36a806b53713eae68cbc28bfbc5e8849b AS nodejs_build
 USER root
 WORKDIR /workdir
 COPY ./docker-images/favicons/app/package-lock.json ./docker-images/favicons/app/package.json /workdir/
