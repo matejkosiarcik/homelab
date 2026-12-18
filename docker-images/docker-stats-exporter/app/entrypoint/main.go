@@ -1,18 +1,15 @@
 package main
 
 import (
-	"context"
 	"fmt"
-	"net/http"
 	"os"
 	"os/exec"
 	"time"
 
-	"homelab/entrypointutils/httpcheck"
+	"homelab/entrypointutils/healthcheck"
 	"homelab/entrypointutils/logging"
 	"homelab/entrypointutils/process"
 	"homelab/entrypointutils/volume"
-	"homelab/entrypointutils/wait"
 )
 
 func run() int {
@@ -32,10 +29,10 @@ func run() int {
 	// log INFO 'Checking Docker API availability'
 	// if timeout 90s sh -c '
 	//     set -euf
-	//     until curl --fail --silent --show-error --max-time 5 --output "/dev/null" "http://${DOCKERSTATS_HOSTIP}:${DOCKERSTATS_HOSTPORT}/containers/json"; do
+	//     until healthcheck --endpoint "${1}"; do
 	//         sleep 1
 	//     done
-	// '; then
+	// ' sh '<Docker API endpoint>'; then
 	//     true
 	// else
 	//     timeout_status="${?}"
@@ -49,22 +46,8 @@ func run() int {
 		logging.Error("DOCKERSTATS_HOSTIP or DOCKERSTATS_HOSTPORT unset")
 		return 1
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
-	defer cancel()
-	client := &http.Client{Timeout: 5 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
-	defer client.CloseIdleConnections()
-	err := wait.Until(ctx, time.Second, func(ctx context.Context) error {
-		request, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://"+host+":"+port+"/containers/json", nil)
-		if err != nil {
-			return err
-		}
-		if err := httpcheck.Check(client, request); err != nil {
-			fmt.Fprintln(os.Stderr, err)
-			return err
-		}
-		return nil
-	})
-	if err != nil {
+	endpoint := `{url: "http://${DOCKERSTATS_HOSTIP}:${DOCKERSTATS_HOSTPORT}/containers/json", timeout: "5s", noRedirect: true}`
+	if err := healthcheck.Until(90*time.Second, endpoint); err != nil {
 		logging.Error(fmt.Sprintf("Timeout error: Docker API did not become available on %s:%s", host, port))
 		return 124
 	}

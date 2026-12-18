@@ -32,10 +32,10 @@ log INFO 'Checking Docker API availability'
 # shellcheck disable=SC2016
 if timeout 90s sh -c '
     set -euf
-    until curl --fail --silent --show-error --max-time 5 --output "/dev/null" "http://${DOCKERSTATS_HOSTIP}:${DOCKERSTATS_HOSTPORT}/containers/json"; do
+    until healthcheck --endpoint "${1}"; do
         sleep 1
     done
-'; then
+' sh '{url: "http://${DOCKERSTATS_HOSTIP}:${DOCKERSTATS_HOSTPORT}/containers/json", timeout: "5s", noRedirect: true}'; then
     true
 else
     timeout_status="${?}"
