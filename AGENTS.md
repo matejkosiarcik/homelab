@@ -3,6 +3,12 @@
 Follow the repository's established coding guidelines, standards, and conventions when making changes.
 Do not end comments with a period.
 
+## Modern, idiomatic changes
+
+- Use current, idiomatic practices for the language or configuration format being edited.
+- Fix small, safe legacy or deprecated patterns encountered in the files being changed.
+- If modernization would be substantial or could change behavior, do not expand the task silently; notify the user and explain the impact.
+
 ## Application directories
 
 Each app has multiple types of directories it uses, namely:
