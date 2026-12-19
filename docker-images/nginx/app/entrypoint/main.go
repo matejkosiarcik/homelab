@@ -360,7 +360,7 @@ func main() {
 	if err := run(); err != nil {
 		if errors.Is(err, errCertificateTimeout) {
 			logging.Error("Timeout error: " + errCertificateTimeout.Error())
-			os.Exit(124)
+			os.Exit(wait.TimeoutExitCode)
 		}
 		logging.Error(err.Error())
 		os.Exit(1)

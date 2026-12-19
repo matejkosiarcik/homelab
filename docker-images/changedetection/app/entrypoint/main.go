@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"homelab/entrypointutils/endpoint"
+	"homelab/entrypointutils/entrypoint"
 	"homelab/entrypointutils/healthcheck"
 	"homelab/entrypointutils/logging"
 	"homelab/entrypointutils/process"
@@ -62,8 +63,5 @@ func run() error {
 }
 
 func main() {
-	if err := run(); err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(1)
-	}
+	entrypoint.Main(run)
 }

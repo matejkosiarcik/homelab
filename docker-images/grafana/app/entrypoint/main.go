@@ -1,18 +1,17 @@
 package main
 
 import (
-	"fmt"
-	"os"
-
+	"homelab/entrypointutils/entrypoint"
 	"homelab/entrypointutils/logging"
 	"homelab/entrypointutils/process"
 )
 
-func main() {
+func run() error {
 	// exec '/run.sh'
 	logging.Info("Starting Grafana")
-	if err := process.Exec("/run.sh"); err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(1)
-	}
+	return process.Exec("/run.sh")
+}
+
+func main() {
+	entrypoint.Main(run)
 }

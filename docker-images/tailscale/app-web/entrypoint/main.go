@@ -1,11 +1,11 @@
 package main
 
 import (
-	"context"
 	"errors"
 	"os"
 	"time"
 
+	"homelab/entrypointutils/entrypoint"
 	"homelab/entrypointutils/healthcheck"
 	"homelab/entrypointutils/logging"
 	"homelab/entrypointutils/process"
@@ -43,13 +43,7 @@ func run() error {
 	//     exit 1
 	// fi
 	logging.Info("Waiting for Tailscale socket")
-	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
-	err := wait.Until(ctx, time.Second, func(context.Context) error {
-		_, err := os.Stat(socketPath)
-		return err
-	})
-	cancel()
-	if err != nil {
+	if err := wait.UntilExists(90*time.Second, socketPath); err != nil {
 		return errors.New("Tailscale socket did not become available within 90 seconds")
 	}
 
@@ -62,8 +56,5 @@ func run() error {
 }
 
 func main() {
-	if err := run(); err != nil {
-		logging.Error(err.Error())
-		os.Exit(process.ExitCode(err))
-	}
+	entrypoint.MainWithExitCode(run)
 }

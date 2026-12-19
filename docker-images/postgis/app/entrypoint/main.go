@@ -1,18 +1,17 @@
 package main
 
 import (
-	"fmt"
-	"os"
-
+	"homelab/entrypointutils/entrypoint"
 	"homelab/entrypointutils/logging"
 	"homelab/entrypointutils/process"
 )
 
-func main() {
+func run() error {
 	// exec docker-entrypoint.sh postgres -c config_file='/homelab/postgresql.conf' -c hba_file='/homelab/pg_hba.conf'
 	logging.Info("Starting PostGIS")
-	if err := process.Exec("docker-entrypoint.sh", "postgres", "-c", "config_file=/homelab/postgresql.conf", "-c", "hba_file=/homelab/pg_hba.conf"); err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(1)
-	}
+	return process.Exec("docker-entrypoint.sh", "postgres", "-c", "config_file=/homelab/postgresql.conf", "-c", "hba_file=/homelab/pg_hba.conf")
+}
+
+func main() {
+	entrypoint.Main(run)
 }

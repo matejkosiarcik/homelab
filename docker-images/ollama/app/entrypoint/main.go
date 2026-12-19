@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 
+	"homelab/entrypointutils/entrypoint"
 	"homelab/entrypointutils/logging"
 	"homelab/entrypointutils/process"
 	"homelab/entrypointutils/volume"
@@ -36,8 +37,5 @@ func run() error {
 }
 
 func main() {
-	if err := run(); err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(1)
-	}
+	entrypoint.Main(run)
 }

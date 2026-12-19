@@ -1,8 +1,14 @@
-use anyhow::{Result, bail};
+use crate::logging;
+use anyhow::{Context, Result, bail};
 use std::{
+    fs,
+    path::Path,
     sync::{Arc, Condvar, Mutex},
     time::{Duration, Instant},
 };
+
+/// Exit status used by the `timeout` utility
+pub const TIMEOUT_EXIT_CODE: i32 = 124;
 
 #[derive(Clone, Default)]
 pub struct Cancellation {
@@ -82,5 +88,22 @@ where
     match last_error {
         Some(err) => bail!("readiness check stopped: cancelled or deadline exceeded: {err:#}"),
         None => bail!("readiness check stopped: cancelled or deadline exceeded"),
+    }
+}
+
+/// Wait until a path exists, checking immediately and then every second
+pub fn until_exists(timeout: Duration, path: impl AsRef<Path>) -> Result<()> {
+    let path = path.as_ref();
+    until(&Cancellation::with_timeout(timeout), Duration::from_secs(1), |_| {
+        fs::metadata(path).with_context(|| format!("inspect {}", path.display()))?;
+        Ok(())
+    })
+}
+
+/// Log a timeout error and exit like the `timeout` utility when waiting failed
+pub fn exit_on_timeout(result: Result<()>, message: &str) {
+    if result.is_err() {
+        logging::error(&format!("Timeout error: {message}"));
+        std::process::exit(TIMEOUT_EXIT_CODE);
     }
 }

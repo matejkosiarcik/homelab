@@ -98,6 +98,23 @@ pub fn write_file_with_mode(path: impl AsRef<Path>, data: &[u8], mode: u32) -> R
     Ok(())
 }
 
+/// Set the exact mode of an existing path
+pub fn set_mode(path: impl AsRef<Path>, mode: u32) -> Result<()> {
+    let path = path.as_ref();
+    fs::set_permissions(path, fs::Permissions::from_mode(mode))
+        .with_context(|| format!("set permissions on {}", path.display()))
+}
+
+/// Create a single directory and set its exact mode, regardless of the umask
+pub fn create_directory_with_mode(path: impl AsRef<Path>, mode: u32) -> Result<()> {
+    let path = path.as_ref();
+    fs::DirBuilder::new()
+        .mode(mode)
+        .create(path)
+        .with_context(|| format!("create directory {}", path.display()))?;
+    set_mode(path, mode)
+}
+
 pub fn symlink_file(source: impl AsRef<Path>, destination: impl AsRef<Path>) -> Result<()> {
     let source = source.as_ref();
     let destination = destination.as_ref();

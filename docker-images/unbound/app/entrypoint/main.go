@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"time"
 
+	"homelab/entrypointutils/entrypoint"
 	"homelab/entrypointutils/logging"
 	"homelab/entrypointutils/process"
 	"homelab/entrypointutils/volume"
@@ -81,8 +82,5 @@ func run() error {
 }
 
 func main() {
-	if err := run(); err != nil {
-		logging.Error(err.Error())
-		os.Exit(process.ExitCode(err))
-	}
+	entrypoint.MainWithExitCode(run)
 }

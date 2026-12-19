@@ -49,8 +49,5 @@ fn main() -> Result<()> {
     ]);
     let (_, done) = process::start_command(process::set_env(&mut exporter, environment))?;
     let code = process::wait_or_cancel(&done, termination.cancellation()).unwrap_or(0);
-    if code != 0 {
-        std::process::exit(code);
-    }
-    Ok(())
+    process::exit_on_failure(code)
 }

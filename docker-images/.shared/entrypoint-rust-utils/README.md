@@ -58,8 +58,11 @@ fn main() -> Result<()> {
 - `base64::encode` and `base64::decode` use standard base64 and accept strings or byte slices
 - `files::copy_directory_contents` copies directory contents, including hidden files and symlinks, and rejects other
   special files. `copy_file` follows symlinks and requires a regular source file. `write_file_with_mode` sets the
-  requested mode even for an existing file or with a restrictive umask. `link_file` creates or replaces a symlink and
-  accepts a directory destination
+  requested mode even for an existing file or with a restrictive umask. `set_mode` sets the exact mode of an existing
+  path, and `create_directory_with_mode` creates a single directory (like `mkdir -m`) with an exact mode. `link_file`
+  creates or replaces a symlink and accepts a directory destination
+- `status::starting` and `status::started` write the healthcheck status file `/homelab/tmpfs/status.txt` with mode
+  `0644`
 - `fswatch::Watcher::new` watches a Linux directory and optionally its descendants. `watch` delivers selected events
   to a callback; `close` wakes and stops an active watch. Share the watcher with `Arc` when closing it from another
   thread
@@ -88,6 +91,8 @@ fn main() -> Result<()> {
 - `process::run` and `run_command` inherit standard streams and report unsuccessful child exits as errors;
   `process::exit_code` extracts the shell-compatible status from the result. `process::run_check_exit` runs with no stdin
   and inherited output, exits with the child's status on failure, and returns spawn or wait errors to the caller.
+  `process::run_command_check_exit` does the same for a configured command without changing its standard streams.
+  `process::exit_on_failure` exits with a nonzero status code and returns successfully for zero.
   `process::start` returns a child PID and a
   channel containing its completion status; `process::status_code` converts that status, including signals.
   `process::set_env` sets variables on a `Command` without modifying the parent environment. Use `process::start_command`
@@ -104,7 +109,8 @@ fn main() -> Result<()> {
   `wait::Cancellation::new` or `with_timeout`, and pass a clone to another thread to cancel it. A callback must observe
   cancellation itself; the helper cannot interrupt a callback that ignores it. The error includes the last check error.
   `Cancellation::timeout` creates a view with a deadline that shares cancellation with its parent without cancelling the
-  parent when the deadline expires
+  parent when the deadline expires. `wait::until_exists` waits for a path to exist, checking every second.
+  `wait::exit_on_timeout` logs `Timeout error: <message>` and exits with status 124, like `timeout`, when a wait failed
 
 Keep service-specific paths, timeouts, log messages, and startup sequences in the corresponding entrypoint.
 Log `Starting <service>` after prerequisite checks and immediately before launching the service or setup command.

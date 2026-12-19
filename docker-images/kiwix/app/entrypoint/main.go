@@ -7,6 +7,7 @@ import (
 	"os/signal"
 	"syscall"
 
+	"homelab/entrypointutils/entrypoint"
 	"homelab/entrypointutils/fswatch"
 	"homelab/entrypointutils/logging"
 	"homelab/entrypointutils/process"
@@ -101,8 +102,5 @@ func run() error {
 }
 
 func main() {
-	if err := run(); err != nil {
-		fmt.Fprintln(os.Stderr, "Error:", err)
-		os.Exit(process.ExitCode(err))
-	}
+	entrypoint.MainWithExitCode(run)
 }

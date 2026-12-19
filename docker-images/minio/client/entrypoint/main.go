@@ -1,12 +1,10 @@
 package main
 
 import (
-	"fmt"
-	"os"
-
-	"homelab/entrypointutils/files"
+	"homelab/entrypointutils/entrypoint"
 	"homelab/entrypointutils/logging"
 	"homelab/entrypointutils/process"
+	"homelab/entrypointutils/status"
 	"homelab/entrypointutils/volume"
 )
 
@@ -18,7 +16,7 @@ func run() error {
 
 	// printf 'starting\n' >'/homelab/tmpfs/status.txt'
 	// chmod 0644 '/homelab/tmpfs/status.txt'
-	if err := files.WriteFileWithMode("/homelab/tmpfs/status.txt", []byte("starting\n"), 0o644); err != nil {
+	if err := status.Starting(); err != nil {
 		return err
 	}
 
@@ -29,7 +27,7 @@ func run() error {
 	}
 
 	// printf 'started\n' >'/homelab/tmpfs/status.txt'
-	if err := files.WriteFileWithMode("/homelab/tmpfs/status.txt", []byte("started\n"), 0o644); err != nil {
+	if err := status.Started(); err != nil {
 		return err
 	}
 
@@ -38,8 +36,5 @@ func run() error {
 }
 
 func main() {
-	if err := run(); err != nil {
-		fmt.Fprintln(os.Stderr, "Error:", err)
-		os.Exit(process.ExitCode(err))
-	}
+	entrypoint.MainWithExitCode(run)
 }

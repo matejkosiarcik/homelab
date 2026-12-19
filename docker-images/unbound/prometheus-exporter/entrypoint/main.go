@@ -1,7 +1,6 @@
 package main
 
 import (
-	"context"
 	"os"
 	"time"
 
@@ -33,15 +32,9 @@ func run() int {
 	//     exit "${timeout_status}"
 	// fi
 	logging.Info("Checking Unbound socket availability")
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	err := wait.Until(ctx, time.Second, func(context.Context) error {
-		_, err := os.Stat("/homelab/sock/unbound.sock")
-		return err
-	})
-	cancel()
-	if err != nil {
+	if err := wait.UntilExists(30*time.Second, "/homelab/sock/unbound.sock"); err != nil {
 		logging.Error("Timeout error: Unbound socket did not become available")
-		return 124
+		return wait.TimeoutExitCode
 	}
 
 	// log INFO 'Unbound socket is available'
