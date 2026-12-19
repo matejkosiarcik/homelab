@@ -13,6 +13,11 @@ use std::{
     time::{Duration, Instant},
 };
 
+const CONFIG: &str = "/homelab/tmpfs/smb.conf";
+const SMBD_LOG: &str = "/var/log/samba_smbd/samba_smbd.log";
+const STATUSD_LOG: &str = "/var/log/samba_statusd/samba_statusd.log";
+const EXPORTER_LOG: &str = "/var/log/samba_exporter/samba_exporter.log";
+
 struct Forwarders {
     stop: Cancellation,
     workers: Vec<JoinHandle<Result<()>>>,
@@ -68,15 +73,7 @@ fn prepare() -> Result<Forwarders> {
     check_account("SAMBA_USERNAME", "/etc/passwd", "User")?;
 
     // install --mode=0644 '/dev/null' "${samba_logfile}"
-    files::touch_files_with_mode(
-        [
-            "/var/log/samba/samba_smbd.log",
-            "/var/log/samba_smbd/samba_smbd.log",
-            "/var/log/samba_statusd/samba_statusd.log",
-            "/var/log/samba_exporter/samba_exporter.log",
-        ],
-        0o644,
-    )?;
+    files::touch_files_with_mode(["/var/log/samba/samba_smbd.log", SMBD_LOG, STATUSD_LOG, EXPORTER_LOG], 0o644)?;
 
     // start_log_forwarder "${samba_smbd_logfile_original}" "${samba_smbd_logfile_out}"
     // start_log_forwarder "${samba_statusd_logfile_original}" "${samba_statusd_logfile_out}"
@@ -85,21 +82,20 @@ fn prepare() -> Result<Forwarders> {
         stop: Cancellation::new(),
         workers: Vec::new(),
     };
-    forwarders.start("/var/log/samba_smbd/samba_smbd.log", "/homelab/logs/samba_smbd/samba_smbd.log")?;
-    forwarders.start("/var/log/samba_statusd/samba_statusd.log", "/homelab/logs/samba_statusd/samba_statusd.log")?;
-    forwarders
-        .start("/var/log/samba_exporter/samba_exporter.log", "/homelab/logs/samba_exporter/samba_exporter.log")?;
+    forwarders.start(SMBD_LOG, "/homelab/logs/samba_smbd/samba_smbd.log")?;
+    forwarders.start(STATUSD_LOG, "/homelab/logs/samba_statusd/samba_statusd.log")?;
+    forwarders.start(EXPORTER_LOG, "/homelab/logs/samba_exporter/samba_exporter.log")?;
 
     // su --shell='/bin/sh' --command='envsubst ...' 'homelab'
     // su --shell='/bin/sh' --command='install --mode=0444 ...; rm ...' 'homelab'
-    su::run_as_homelab(|| envsubst::render_file_with_mode("/homelab/smb.conf", "/homelab/tmpfs/smb.conf", 0o444))?;
+    su::run_as_homelab(|| envsubst::render_file_with_mode("/homelab/smb.conf", CONFIG, 0o444))?;
 
     // printf '%s\n%s\n' "${SAMBA_PASSWORD}" "${SAMBA_PASSWORD}" | smbpasswd -s -c "${samba_config_output_file}" -a "${SAMBA_USERNAME}"
     let password = environment::get("SAMBA_PASSWORD")?;
     let username = environment::get("SAMBA_USERNAME")?;
     let mut child = process::spawn_command(
         Command::new("smbpasswd")
-            .args(["-s", "-c", "/homelab/tmpfs/smb.conf", "-a", &username])
+            .args(["-s", "-c", CONFIG, "-a", &username])
             .stdin(Stdio::piped()),
     )?;
     let write = child
@@ -112,7 +108,7 @@ fn prepare() -> Result<Forwarders> {
     ensure!(status.success(), "smbpasswd exited with {status}");
 
     // testparm -s "${samba_config_output_file}"
-    process::run("testparm", ["-s", "/homelab/tmpfs/smb.conf"]).context("validate Samba config")?;
+    process::run("testparm", ["-s", CONFIG]).context("validate Samba config")?;
     Ok(forwarders)
 }
 
@@ -138,7 +134,7 @@ fn supervise(forwarders: &Forwarders) -> Result<i32> {
     let mut smbd = process::spawn_command(Command::new("smbd").args([
         "--foreground",
         "--no-process-group",
-        "--configfile=/homelab/tmpfs/smb.conf",
+        &format!("--configfile={CONFIG}"),
         "--log-basename=/var/log/samba/",
     ]))?;
     let result = (|| -> Result<i32> {
@@ -155,13 +151,13 @@ fn supervise(forwarders: &Forwarders) -> Result<i32> {
                 bail!("Samba log forwarder stopped unexpectedly");
             }
             if statusd.is_none() && start.elapsed() >= Duration::from_secs(1) {
-                match start_companion("samba_statusd", "/var/log/samba_statusd/samba_statusd.log") {
+                match start_companion("samba_statusd", STATUSD_LOG) {
                     Ok(child) => statusd = Some(child),
                     Err(err) => break Err(err),
                 }
             }
             if exporter.is_none() && start.elapsed() >= Duration::from_secs(2) {
-                match start_companion("samba_exporter", "/var/log/samba_exporter/samba_exporter.log") {
+                match start_companion("samba_exporter", EXPORTER_LOG) {
                     Ok(child) => exporter = Some(child),
                     Err(err) => break Err(err),
                 }

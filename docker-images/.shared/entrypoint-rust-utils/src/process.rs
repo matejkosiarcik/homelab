@@ -39,6 +39,20 @@ pub fn run_command(command: &mut Command) -> Result<ExitStatus> {
     Ok(status)
 }
 
+pub fn run_check_exit<I, S>(command: &str, args: I) -> Result<()>
+where
+    I: IntoIterator<Item = S>,
+    S: AsRef<OsStr>,
+{
+    let status = spawn_command(Command::new(command).args(args).stdin(Stdio::null()))?
+        .wait()
+        .with_context(|| format!("wait for {command}"))?;
+    if !status.success() {
+        std::process::exit(status_code(status));
+    }
+    Ok(())
+}
+
 /// Spawn a configured command without changing its standard streams or environment
 pub fn spawn_command(command: &mut Command) -> Result<Child> {
     let program = command.get_program().to_string_lossy().into_owned();
@@ -83,6 +97,10 @@ where
     S: AsRef<OsStr>,
 {
     exec_command(Command::new(command).args(args))
+}
+
+pub fn exec_no_args(command: &str) -> Result<()> {
+    exec::<_, &str>(command, [])
 }
 
 /// Replace the current process with a configured command

@@ -33,7 +33,7 @@ check_volume_file 'ro' '/homelab/tls-certs/client/docker-socket-proxy/ca.pem'
 check_volume_file 'ro' '/homelab/tls-certs/client/docker-socket-proxy/cert.pem'
 check_volume_file 'ro' '/homelab/tls-certs/client/docker-socket-proxy/key.pem'
 
-log INFO 'Filling env placeholders in config'
+log INFO 'Rendering config'
 config_in='/homelab/sockguard.yaml'
 config_out='/homelab/tmpfs/sockguard.yaml'
 envsubst -no-digit -no-unset -no-empty -i "${config_in}" -o "${config_out}" || {

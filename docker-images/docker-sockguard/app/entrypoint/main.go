@@ -28,11 +28,11 @@ func run() int {
 		return 1
 	}
 
-	// log INFO 'Filling env placeholders in config'
+	// log INFO 'Rendering config'
 	// config_in='/homelab/sockguard.yaml'
 	// config_out='/homelab/tmpfs/sockguard.yaml'
 	// envsubst -no-digit -no-unset -no-empty -i "${config_in}" -o "${config_out}" || {
-	logging.Info("Filling env placeholders in config")
+	logging.Info("Rendering config")
 	input, output := "/homelab/sockguard.yaml", "/homelab/tmpfs/sockguard.yaml"
 	if err := envsubst.RenderFile(input, output); err != nil {
 		logging.Error(err.Error())

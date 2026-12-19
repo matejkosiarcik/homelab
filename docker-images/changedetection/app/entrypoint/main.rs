@@ -5,7 +5,7 @@ use std::{process::Command, time::Duration};
 #[entrypoint]
 fn main() -> Result<()> {
     // if [ -z "${PLAYWRIGHT_DRIVER_URL:-}" ]; then exit 1; fi
-    let driver = environment::get_require_nonempty("PLAYWRIGHT_DRIVER_URL")?;
+    let driver = environment::get("PLAYWRIGHT_DRIVER_URL")?;
 
     // PLAYWRIGHT_PROBE_ADDRESS="${PLAYWRIGHT_DRIVER_URL#*://}"
     // PLAYWRIGHT_PROBE_ADDRESS="${PLAYWRIGHT_PROBE_ADDRESS%%/*}"
@@ -23,8 +23,7 @@ fn main() -> Result<()> {
         Duration::from_secs(90),
         &[r#"{url: "tcp://${PLAYWRIGHT_PROBE_ADDRESS}"}"#],
         &[("PLAYWRIGHT_PROBE_ADDRESS", &address)],
-    )
-    .context("Playwright browser did not become available within 90 seconds")?;
+    )?;
     logging::info("Playwright browser is available");
 
     // exec '/docker-entrypoint.sh' python './changedetection.py' -d '/datastore'

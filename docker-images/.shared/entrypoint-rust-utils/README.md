@@ -50,9 +50,11 @@ fn main() -> Result<()> {
 - `log_forwarder::forward` copies raw bytes from the start of a source file to an append-only destination, follows
   source and destination rotation, handles truncation, and retries filesystem errors until cancelled. Polling can miss
   a truncation and regrowth between checks; initialize an empty source if historical lines should not be copied
-- `environment::get` reads a UTF-8 environment variable with contextual errors; `get_require_nonempty` also rejects
-  empty values. `get_os` reads values without requiring UTF-8. `check_required_variable` and
-  `check_required_variables` require non-empty UTF-8 values, checking names in order
+- `environment::get` requires a non-empty UTF-8 value. Use `get_or_default(name, "")` when an empty value is valid;
+  it uses the fallback when the variable is unset or empty and still rejects invalid UTF-8. `get_os` reads a set
+  variable without requiring UTF-8. `get_os_or_default` also accepts non-UTF-8 values and uses the fallback when
+  the variable is unset or empty. `check` and `check_os` require non-empty values without returning them; only
+  `check` requires UTF-8. `check_multiple` applies `check` to each name in order
 - `base64::encode` and `base64::decode` use standard base64 and accept strings or byte slices
 - `files::copy_directory_contents` copies directory contents, including hidden files and symlinks, and rejects other
   special files. `copy_file` follows symlinks and requires a regular source file. `write_file_with_mode` sets the
@@ -84,7 +86,9 @@ fn main() -> Result<()> {
   error and exits with status 1. Use `healthcheck::until_with_env` to provide variables to the healthcheck child only.
   The executable must be present in the final image
 - `process::run` and `run_command` inherit standard streams and report unsuccessful child exits as errors;
-  `process::exit_code` extracts the shell-compatible status from the result. `process::start` returns a child PID and a
+  `process::exit_code` extracts the shell-compatible status from the result. `process::run_check_exit` runs with no stdin
+  and inherited output, exits with the child's status on failure, and returns spawn or wait errors to the caller.
+  `process::start` returns a child PID and a
   channel containing its completion status; `process::status_code` converts that status, including signals.
   `process::set_env` sets variables on a `Command` without modifying the parent environment. Use `process::start_command`
   to start a configured command, or `process::spawn_command` to retain the child handle and configured streams.

@@ -1,10 +1,10 @@
-import nodeDns from 'node:dns/promises';
 import { faker } from '@faker-js/faker';
+import pParallel from 'p-parallel';
 import { lazy } from '#/utils/lazy.ts';
 import { expect, test } from '#/playwright/test.ts';
 import { apps } from '#/utils/apps.ts';
 import { createApiRootTest, createDockerSockguardTests, createFaviconTests, createGenericPrometheusTests, createHttpToHttpsRedirectTests, createHttpsRootRedirectTest, createProxyTests, createTcpTests } from '#/utils/tests.ts';
-import { dnsLookupWithRetry, getAllHomelabDomains, getEnv, validators } from '#/utils/utils.ts';
+import { dnsLookupWithRetry, getAllHomelabDomains, getEnv, resolveDnsServer, validators } from '#/utils/utils.ts';
 
 const app = apps.pihole;
 
@@ -58,7 +58,7 @@ test.describe(app.title, () => {
 
             test('DNS: example.com lookup', async () => {
                 const instanceIp = await (async () => {
-                    const instancesIps = await nodeDns.resolve(domain);
+                    const instancesIps = await resolveDnsServer(domain);
                     expect(instancesIps, 'PiHole DNS address resolution').toHaveLength(1);
                     return instancesIps[0];
                 })();
@@ -92,7 +92,7 @@ test.describe(app.title, () => {
 
             test('DNS: self domain lookup', async () => {
                 const instanceIp = await (async () => {
-                    const instancesIps = await nodeDns.resolve(domain);
+                    const instancesIps = await resolveDnsServer(domain);
                     expect(instancesIps, 'PiHole DNS address resolution').toHaveLength(1);
                     return instancesIps[0];
                 })();
@@ -119,7 +119,7 @@ test.describe(app.title, () => {
 
             test('DNS: local unused domain', async () => {
                 const instanceIp = await (async () => {
-                    const instancesIps = await nodeDns.resolve(domain);
+                    const instancesIps = await resolveDnsServer(domain);
                     expect(instancesIps, 'PiHole DNS address resolution').toHaveLength(1);
                     return instancesIps[0];
                 })();
@@ -137,14 +137,14 @@ test.describe(app.title, () => {
 
             test('DNS: Local domains lookup', async () => {
                 const instanceIp = await (async () => {
-                    const instanceIps = await nodeDns.resolve(domain);
+                    const instanceIps = await resolveDnsServer(domain);
                     expect(instanceIps, 'PiHole DNS address resolution').toHaveLength(1);
                     return instanceIps[0];
                 })();
 
-                const domains = await getAllHomelabDomains();
+                const domains = await test.step('Load configured local domains', getAllHomelabDomains);
 
-                for (const domain of domains) {
+                await pParallel(domains.map((domain) => async () => {
                     for (const transportVariant of ['tcp', 'udp'] as const) {
                         for (const queryType of ['A', 'AAAA'] as const) {
                             await test.step.soft(`Check domain ${domain.name} type ${queryType} via ${transportVariant.toUpperCase()}`, async () => {
@@ -157,7 +157,7 @@ test.describe(app.title, () => {
                             });
                         }
                     }
-                }
+                }), 4);
             });
 
             const validUsers = [

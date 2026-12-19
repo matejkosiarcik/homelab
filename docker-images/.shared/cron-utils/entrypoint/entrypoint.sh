@@ -21,33 +21,30 @@ log() {
     done >&2
 }
 
-printf 'starting\n' >'/homelab/tmpfs/status.txt'
-chmod 0644 '/homelab/tmpfs/status.txt'
+cronfile='/homelab/crontab.cron'
 
-# Setup Environment variables
-CRON='0'
-export CRON
+if [ ! -f "${cronfile}" ]; then
+    log ERROR "Crontab file ${cronfile} is missing or not a regular file"
+    exit 1
+fi
+if (true >>"${cronfile}") 2>'/dev/null'; then
+    log ERROR "Crontab file ${cronfile} must not be writable"
+    exit 1
+fi
 
 # Run script initially
 if [ "${HOMELAB_CRON_SKIP_INITIAL-}" != '1' ]; then
     log INFO 'Running initial cron job'
-    sh '/homelab/cron-wrapper.sh'
+    CRON=0 sh '/homelab/cron-wrapper.sh'
 fi
 
 # Run cron indefinitely
-CRON=1
 printf 'started\n' >'/homelab/tmpfs/status.txt'
-
-cronfile='/homelab/crontab.cron'
-
-if [ ! -e "${cronfile}" ]; then
-    log ERROR "Crontab file ${cronfile} not found"
-    exit 1
-fi
+chmod 0644 '/homelab/tmpfs/status.txt'
 
 # Prepare Graceful shutdown
 trap 'exit 0' TERM
 
 # Start cron
 log INFO "Starting supercronic"
-exec supercronic "${cronfile}"
+CRON=1 exec supercronic "${cronfile}"
