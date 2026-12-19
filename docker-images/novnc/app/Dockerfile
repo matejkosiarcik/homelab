@@ -6,7 +6,7 @@ FROM gcr.io/distroless/static-debian13:latest@sha256:4c2cd1dee442c9a99924a378c7c
 USER root
 WORKDIR /workdir
 
-FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS user_setup
+FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:353279db7fe205451ab3aaf24621c31ce51c344b72fc8a1e9e8003dc03833747 AS user_setup
 USER root
 WORKDIR /workdir
 COPY --from=user_setup_base /etc/group /etc/passwd /etc/
@@ -19,12 +19,12 @@ RUN sh '/workdir/create-user.sh' && \
 
 ### Empty directory and empty file ###
 
-FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_dir
+FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:353279db7fe205451ab3aaf24621c31ce51c344b72fc8a1e9e8003dc03833747 AS empty_dir
 USER root
 WORKDIR /workdir
 RUN mkdir --parents '/output/empty.d'
 
-FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_file
+FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:353279db7fe205451ab3aaf24621c31ce51c344b72fc8a1e9e8003dc03833747 AS empty_file
 USER root
 WORKDIR /workdir
 RUN mkdir --parents '/output' && \
@@ -80,7 +80,7 @@ RUN apk add --no-cache tzdata && \
 
 ### Prefinal ###
 
-FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS homelab_dir
+FROM debian:13.8-slim@sha256:353279db7fe205451ab3aaf24621c31ce51c344b72fc8a1e9e8003dc03833747 AS homelab_dir
 USER root
 WORKDIR /workdir
 COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /etc/
@@ -89,7 +89,7 @@ COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/
 COPY --from=entrypoint_build --chown=homelab:homelab --chmod=0100 /output/entrypoint /homelab/
 
-FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS prefinal
+FROM debian:13.8-slim@sha256:353279db7fe205451ab3aaf24621c31ce51c344b72fc8a1e9e8003dc03833747 AS prefinal
 USER root
 WORKDIR /workdir
 COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /etc/
@@ -110,7 +110,7 @@ COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 ### Final ###
 
 # hadolint ignore=DL3029
-FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS final
+FROM debian:13.8-slim@sha256:353279db7fe205451ab3aaf24621c31ce51c344b72fc8a1e9e8003dc03833747 AS final
 USER root
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_novnc_final_aptcache \
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_novnc_final_aptlibcache \

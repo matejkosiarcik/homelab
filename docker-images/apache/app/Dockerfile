@@ -6,7 +6,7 @@ FROM gcr.io/distroless/static-debian13:latest@sha256:4c2cd1dee442c9a99924a378c7c
 USER root
 WORKDIR /workdir
 
-FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS user_setup
+FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:353279db7fe205451ab3aaf24621c31ce51c344b72fc8a1e9e8003dc03833747 AS user_setup
 USER root
 WORKDIR /workdir
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_apache_user_setup_aptcache \
@@ -28,12 +28,12 @@ RUN sh '/workdir/create-user.sh' && \
 
 ### Empty directory and empty file ###
 
-FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_dir
+FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:353279db7fe205451ab3aaf24621c31ce51c344b72fc8a1e9e8003dc03833747 AS empty_dir
 USER root
 WORKDIR /workdir
 RUN mkdir --parents '/output/empty.d'
 
-FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_file
+FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:353279db7fe205451ab3aaf24621c31ce51c344b72fc8a1e9e8003dc03833747 AS empty_file
 USER root
 WORKDIR /workdir
 RUN mkdir --parents '/output' && \
@@ -61,7 +61,7 @@ RUN mkdir --parents '/output' && \
 
 ### Dependencies ###
 
-FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS yq
+FROM debian:13.8-slim@sha256:353279db7fe205451ab3aaf24621c31ce51c344b72fc8a1e9e8003dc03833747 AS yq
 USER root
 WORKDIR /workdir
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_yq_aptcache \
@@ -79,7 +79,7 @@ RUN --mount=type=cache,target=/root/.cache/pip,sharing=shared,id=homelab_python_
 ENV PATH="/output/python-vendor/bin:${PATH}" \
     PYTHONPATH="/output/python-vendor"
 
-FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS jinja
+FROM debian:13.8-slim@sha256:353279db7fe205451ab3aaf24621c31ce51c344b72fc8a1e9e8003dc03833747 AS jinja
 USER root
 WORKDIR /workdir
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_jinja_aptcache \
@@ -182,7 +182,7 @@ RUN jinja2 --strict --filter custom_filters './.htaccess-extra.j2' './config.jso
     mkdir --parents '/output' && \
     cp --archive '/workdir/.htaccess-extra' '/output/.htaccess-extra'
 
-FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS htaccess_config_3
+FROM debian:13.8-slim@sha256:353279db7fe205451ab3aaf24621c31ce51c344b72fc8a1e9e8003dc03833747 AS htaccess_config_3
 USER root
 WORKDIR /workdir
 COPY --from=htaccess_config_2 /output/.htaccess-extra /workdir/
@@ -215,7 +215,7 @@ RUN yq -r '[.[] | select(.enabled != false) | "ErrorDocument " + (.code | tostri
     mkdir --parents '/output' && \
     cp --archive '/workdir/apache-error-documents.conf' '/output/apache-error-documents.conf'
 
-FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS apache_config_3
+FROM debian:13.8-slim@sha256:353279db7fe205451ab3aaf24621c31ce51c344b72fc8a1e9e8003dc03833747 AS apache_config_3
 USER root
 WORKDIR /workdir
 COPY --from=apache_config_2 /output/apache.conf-extra /workdir/
@@ -325,7 +325,7 @@ COPY --from=apache_config_3 --chown=homelab:homelab --chmod=0444 /output/apache.
 
 ### Final ###
 
-FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS final
+FROM debian:13.8-slim@sha256:353279db7fe205451ab3aaf24621c31ce51c344b72fc8a1e9e8003dc03833747 AS final
 USER root
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_apache_final_aptcache \
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_apache_final_aptlibcache \

@@ -6,7 +6,7 @@ FROM gcr.io/distroless/static-debian13:latest@sha256:4c2cd1dee442c9a99924a378c7c
 USER root
 WORKDIR /workdir
 
-FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS user_setup
+FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:353279db7fe205451ab3aaf24621c31ce51c344b72fc8a1e9e8003dc03833747 AS user_setup
 USER root
 WORKDIR /workdir
 COPY --from=user_setup_base /etc/group /etc/passwd /etc/
@@ -19,12 +19,12 @@ RUN sh '/workdir/create-user.sh' && \
 
 ### Empty directory and empty file ###
 
-FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_dir
+FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:353279db7fe205451ab3aaf24621c31ce51c344b72fc8a1e9e8003dc03833747 AS empty_dir
 USER root
 WORKDIR /workdir
 RUN mkdir --parents '/output/empty.d'
 
-FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_file
+FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:353279db7fe205451ab3aaf24621c31ce51c344b72fc8a1e9e8003dc03833747 AS empty_file
 USER root
 WORKDIR /workdir
 RUN mkdir --parents '/output' && \
@@ -113,7 +113,7 @@ COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 ### Final ###
 
 # hadolint ignore=DL3029
-FROM postgres:19.0@sha256:ffa9a6909478743bc0d0ad74a0540bba05b2986730665aa4ad8b092ec0422553 AS final
+FROM postgres:19.0@sha256:d11f64f5fe04413b7d4bf43d18aca59096bc6150926f310ee2b2dea9cfea8ba3 AS final
 USER root
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_postgres_final_aptcache \
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_postgres_final_aptlibcache \
