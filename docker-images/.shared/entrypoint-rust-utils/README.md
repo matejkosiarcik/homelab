@@ -103,7 +103,8 @@ fn main() -> Result<()> {
 - `signals::Termination::new` registers a SIGTERM handler and starts a worker that cancels its shared token on signal.
   Use `TerminationRegistration::new` followed by `start` when signal registration must precede environment changes or
   other work that must finish before starting a thread. Dropping `Termination` closes and joins the worker.
-  `ShutdownSignals` polls for SIGINT and SIGTERM; `signal_child` forwards either signal to a child, and
+  `ShutdownSignals` polls for SIGINT and SIGTERM; `signal_child` forwards either signal to a child.
+  `send_signal` sends SIGHUP, SIGINT, SIGQUIT, or SIGTERM to an unreaped child, ignoring ESRCH if it has exited.
   `ignore_hangup` configures a child to ignore SIGHUP
 - `wait::until` performs an immediate check, then retries at the requested interval until success or cancellation. Use
   `wait::Cancellation::new` or `with_timeout`, and pass a clone to another thread to cancel it. A callback must observe

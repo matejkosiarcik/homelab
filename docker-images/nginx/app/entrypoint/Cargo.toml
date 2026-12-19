@@ -9,4 +9,3 @@ path = "main.rs"
 
 [dependencies]
 entrypoint-utils = { path = "../../../.shared/entrypoint-rust-utils" }
-libc = "0.2.191"
