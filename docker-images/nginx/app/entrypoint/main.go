@@ -203,14 +203,14 @@ func run() error {
 		}
 	}
 
-	// log INFO 'Filling env placeholders in config'
+	// log INFO 'Rendering config'
 	// config_in='/etc/nginx/nginx.conf'
 	// config_out='/tmp/nginx/nginx.conf'
 	// (umask 077; envsubst -no-digit -no-unset -no-empty -i "${config_in}" -o "${config_out}" || {
 	//     log ERROR "$(printf 'An error happened during processing of %s to %s' "${config_in}" "${config_out}")"
 	//     exit 1
 	// }; chmod 0600 "${config_out}")
-	logging.Info("Filling env placeholders in config")
+	logging.Info("Rendering config")
 	input, output := "/etc/nginx/nginx.conf", configPath
 	if err := envsubst.RenderFile(input, output); err != nil {
 		return err

@@ -64,8 +64,8 @@ if [ "${HOMELAB_FORCE_PROTOCOL-}" = 'HTTP' ]; then
 fi
 export HOMELAB_NGINX_EXTERNAL_HOST HOMELAB_NGINX_HTTPS_PORT HOMELAB_NGINX_HTTP_EXTERNAL_HOST HOMELAB_NGINX_FORCE_HTTP
 
-# Fill environment placeholders in the nginx config
-log INFO 'Filling env placeholders in config'
+# Render the nginx config
+log INFO 'Rendering config'
 config_in='/etc/nginx/nginx.conf'
 config_out='/tmp/nginx/nginx.conf'
 (

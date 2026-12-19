@@ -36,7 +36,7 @@ func run() error {
 	// log INFO 'Docker API is available'
 	logging.Info("Docker API is available")
 
-	// log INFO 'Rendering RunWisp config'
+	// log INFO 'Rendering config'
 	// config_in='/homelab/runwisp.toml'
 	// if [ -z "${RUNWISP_CONFIG:-}" ]; then
 	//     log ERROR 'RUNWISP_CONFIG is unset'
@@ -49,7 +49,7 @@ func run() error {
 	// }
 	// chmod 0600 "${config_out}"
 	// log INFO 'RunWisp config rendered successfully'
-	logging.Info("Rendering RunWisp config")
+	logging.Info("Rendering config")
 	configPath := os.Getenv("RUNWISP_CONFIG")
 	if configPath == "" {
 		return fmt.Errorf("RUNWISP_CONFIG is unset")

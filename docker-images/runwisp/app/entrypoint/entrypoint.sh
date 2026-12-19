@@ -39,7 +39,7 @@ if ! timeout 90s sh -c '
 fi
 log INFO 'Docker API is available'
 
-log INFO 'Rendering RunWisp config'
+log INFO 'Rendering config'
 config_in='/homelab/runwisp.toml'
 config_out="${RUNWISP_CONFIG:-}"
 if [ -z "${config_out}" ]; then
