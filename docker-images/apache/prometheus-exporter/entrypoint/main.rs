@@ -1,6 +1,6 @@
 use entrypoint_utils::prelude::*;
 use entrypoint_utils::{environment, healthcheck, logging, process, signals::Termination, volume};
-use std::{env, process::Command, time::Duration};
+use std::{process::Command, time::Duration};
 
 #[entrypoint]
 fn main() -> Result<()> {
@@ -10,8 +10,8 @@ fn main() -> Result<()> {
     // apache_host='apache'
     // if [ "${HOMELAB_CONTAINER_VARIANT-}" != '' ] && [ "${HOMELAB_CONTAINER_VARIANT}" != 'default' ]; then apache_host="${apache_host}-${HOMELAB_CONTAINER_VARIANT}"; fi
     let mut apache_host = String::from("apache");
-    let variant = env::var("HOMELAB_CONTAINER_VARIANT").unwrap_or_default();
-    if !variant.is_empty() && variant != "default" {
+    let variant = environment::get_or_default("HOMELAB_CONTAINER_VARIANT", "default")?;
+    if variant != "default" {
         apache_host = format!("{apache_host}-{variant}");
     }
 

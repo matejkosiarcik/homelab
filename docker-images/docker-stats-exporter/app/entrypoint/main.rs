@@ -14,8 +14,7 @@ fn main() -> Result<()> {
 
     // timeout 90s sh -c 'until healthcheck --endpoint "${1}"; do sleep 1; done' sh '<Docker API endpoint>'
     logging::info("Checking Docker API availability");
-    environment::get("DOCKERSTATS_HOSTIP")?;
-    environment::get("DOCKERSTATS_HOSTPORT")?;
+    environment::check_multiple(["DOCKERSTATS_HOSTIP", "DOCKERSTATS_HOSTPORT"])?;
     let endpoint = r#"{url: "http://${DOCKERSTATS_HOSTIP}:${DOCKERSTATS_HOSTPORT}/containers/json", timeout: "5s", noRedirect: true}"#;
     healthcheck::until(Duration::from_secs(90), &[endpoint])?;
     logging::info("Docker API is available");

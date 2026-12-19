@@ -6,7 +6,7 @@ use entrypoint_utils::{
     wait::{self, Cancellation},
 };
 use std::{
-    env, fs,
+    fs,
     process::{Command, Stdio},
     sync::Arc,
     thread,
@@ -42,13 +42,11 @@ fn configure_environment() -> Result<Vec<(&'static str, String)>> {
     // if [ "${HOMELAB_ENV-x}" = 'x' ]; then
     // if [ "${HOMELAB_APP_TYPE-x}" = 'x' ]; then
     // if [ "${HOMELAB_APP_EXTERNAL_DOMAIN-x}" = 'x' ]; then
-    let homelab_env = environment::get_require_nonempty("HOMELAB_ENV")?;
-    let app_type = environment::get_require_nonempty("HOMELAB_APP_TYPE")?;
-    let mut host = environment::get_require_nonempty("HOMELAB_APP_EXTERNAL_DOMAIN")?;
+    let homelab_env = environment::get("HOMELAB_ENV")?;
+    let app_type = environment::get("HOMELAB_APP_TYPE")?;
+    let mut host = environment::get("HOMELAB_APP_EXTERNAL_DOMAIN")?;
     if ["prometheus", "smtp4dev", "vnc"].contains(&app_type.as_str()) {
-        let encoded = env::var("HOMELAB_UPSTREAM_BASIC_AUTH")
-            .unwrap_or_default()
-            .replace(['\r', '\n'], "");
+        let encoded = environment::get("HOMELAB_UPSTREAM_BASIC_AUTH")?.replace(['\r', '\n'], "");
         let valid = base64::decode(encoded)
             .is_ok_and(|decoded| decoded.starts_with(b"admin:") && decoded.len() > b"admin:".len());
         if !valid {
@@ -74,7 +72,7 @@ fn configure_environment() -> Result<Vec<(&'static str, String)>> {
     // else PROXY_FORCE_HTTPS='true'
     // if [ "${HOMELAB_FORCE_PROTOCOL-}" = 'HTTP' ]; then PROXY_REDIRECT_TO_HTTP_OR_HTTPS='HTTP'
     // else PROXY_REDIRECT_TO_HTTP_OR_HTTPS='HTTPS'
-    let (force_https, redirect) = if env::var("HOMELAB_FORCE_PROTOCOL").unwrap_or_default() == "HTTP" {
+    let (force_https, redirect) = if environment::get_or_default("HOMELAB_FORCE_PROTOCOL", "")? == "HTTP" {
         ("false", "HTTP")
     } else {
         ("true", "HTTPS")

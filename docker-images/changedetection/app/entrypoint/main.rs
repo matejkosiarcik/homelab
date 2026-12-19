@@ -5,7 +5,7 @@ use std::{process::Command, time::Duration};
 #[entrypoint]
 fn main() -> Result<()> {
     // if [ -z "${PLAYWRIGHT_DRIVER_URL:-}" ]; then exit 1; fi
-    let driver = environment::get_require_nonempty("PLAYWRIGHT_DRIVER_URL")?;
+    let driver = environment::get("PLAYWRIGHT_DRIVER_URL")?;
 
     // PLAYWRIGHT_PROBE_ADDRESS="${PLAYWRIGHT_DRIVER_URL#*://}"
     // PLAYWRIGHT_PROBE_ADDRESS="${PLAYWRIGHT_PROBE_ADDRESS%%/*}"
