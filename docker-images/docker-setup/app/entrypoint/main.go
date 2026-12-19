@@ -8,9 +8,9 @@ import (
 	"strings"
 	"time"
 
-	"homelab/entrypointutils/files"
 	"homelab/entrypointutils/logging"
 	"homelab/entrypointutils/process"
+	"homelab/entrypointutils/status"
 	"homelab/entrypointutils/volume"
 	"homelab/entrypointutils/wait"
 )
@@ -24,7 +24,7 @@ func run() int {
 
 	// printf 'starting\n' >'/homelab/tmpfs/status.txt'
 	// chmod 0644 '/homelab/tmpfs/status.txt'
-	if err := files.WriteFileWithMode("/homelab/tmpfs/status.txt", []byte("starting\n"), 0o644); err != nil {
+	if err := status.Starting(); err != nil {
 		logging.Error(err.Error())
 		return 1
 	}
@@ -63,7 +63,7 @@ func run() int {
 		return nil
 	}); err != nil {
 		logging.Error("Timeout error: Container " + target + " did not start")
-		return 124
+		return wait.TimeoutExitCode
 	}
 
 	// log INFO "Container ${HOMELAB_SETUP_TARGET_CONTAINER} found"
@@ -117,7 +117,7 @@ func run() int {
 	logging.Info("Finished setup in container " + target)
 
 	// printf 'started\n' >'/homelab/tmpfs/status.txt'
-	if err := files.WriteFileWithMode("/homelab/tmpfs/status.txt", []byte("started\n"), 0o644); err != nil {
+	if err := status.Started(); err != nil {
 		logging.Error(err.Error())
 		return 1
 	}

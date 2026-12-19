@@ -6,7 +6,6 @@ use entrypoint_utils::{
     wait::{self, Cancellation},
 };
 use std::{
-    fs,
     process::{Command, Stdio},
     sync::Arc,
     thread,
@@ -160,16 +159,10 @@ fn main() -> Result<()> {
     // log INFO 'Waiting for certificates before starting'
     // timeout 90s sh -c 'until [ -e "/homelab/certs/letsencrypt/fullchain.pem" ]; do sleep 1; done'
     logging::info("Waiting for certificates before starting");
-    let timeout = Cancellation::with_timeout(Duration::from_secs(90));
-    if wait::until(&timeout, Duration::from_secs(1), |_| {
-        fs::metadata("/homelab/certs/letsencrypt/fullchain.pem")?;
-        Ok(())
-    })
-    .is_err()
-    {
-        logging::error("Timeout error: Apache certificate did not become available");
-        std::process::exit(124);
-    }
+    wait::exit_on_timeout(
+        wait::until_exists(Duration::from_secs(90), "/homelab/certs/letsencrypt/fullchain.pem"),
+        "Apache certificate did not become available",
+    );
 
     // log INFO 'Certificates are available'
     // sleep 1
@@ -202,9 +195,5 @@ fn main() -> Result<()> {
         })
     });
     cancellation.cancel();
-    let code = code?;
-    if code != 0 {
-        std::process::exit(code);
-    }
-    Ok(())
+    process::exit_on_failure(code?)
 }

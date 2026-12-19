@@ -10,6 +10,7 @@ import (
 	"homelab/entrypointutils/logging"
 	"homelab/entrypointutils/process"
 	"homelab/entrypointutils/volume"
+	"homelab/entrypointutils/wait"
 )
 
 func run() int {
@@ -41,7 +42,7 @@ func run() int {
 	err := healthcheck.Until(30*time.Second, `{"url":`+strconv.Quote("tcp://"+server)+`}`)
 	if err != nil {
 		logging.Error("Timeout error: VNC backend did not become available: " + server)
-		return 124
+		return wait.TimeoutExitCode
 	}
 
 	// log INFO 'VNC backend is available'

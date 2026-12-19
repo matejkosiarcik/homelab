@@ -1,18 +1,17 @@
 package main
 
 import (
-	"fmt"
-	"os"
-
+	"homelab/entrypointutils/entrypoint"
 	"homelab/entrypointutils/logging"
 	"homelab/entrypointutils/process"
 )
 
-func main() {
+func run() error {
 	// exec '/entrypoint.sh'
 	logging.Info("Starting ReportPortal UI")
-	if err := process.Exec("/entrypoint.sh"); err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(1)
-	}
+	return process.Exec("/entrypoint.sh")
+}
+
+func main() {
+	entrypoint.Main(run)
 }

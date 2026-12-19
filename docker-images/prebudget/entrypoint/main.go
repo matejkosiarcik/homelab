@@ -1,18 +1,17 @@
 package main
 
 import (
-	"fmt"
-	"os"
-
+	"homelab/entrypointutils/entrypoint"
 	"homelab/entrypointutils/logging"
 	"homelab/entrypointutils/process"
 )
 
-func main() {
+func run() error {
 	// exec node '/homelab/dist/main.js'
 	logging.Info("Starting PreBudget")
-	if err := process.Exec("node", "/homelab/dist/main.js"); err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(1)
-	}
+	return process.Exec("node", "/homelab/dist/main.js")
+}
+
+func main() {
+	entrypoint.Main(run)
 }

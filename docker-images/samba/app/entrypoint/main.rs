@@ -202,9 +202,5 @@ fn main() -> Result<()> {
     let forwarders = prepare()?;
     let result = supervise(&forwarders);
     drop(forwarders);
-    let code = result?;
-    if code != 0 {
-        std::process::exit(code);
-    }
-    Ok(())
+    process::exit_on_failure(result?)
 }

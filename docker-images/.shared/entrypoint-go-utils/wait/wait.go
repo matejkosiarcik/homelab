@@ -4,8 +4,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
 	"time"
 )
+
+// TimeoutExitCode is the exit status used by the timeout utility
+const TimeoutExitCode = 124
 
 // Until retries check immediately and then at interval until it succeeds or ctx ends
 func Until(ctx context.Context, interval time.Duration, check func(context.Context) error) error {
@@ -34,4 +38,14 @@ func Until(ctx context.Context, interval time.Duration, check func(context.Conte
 		case <-timer.C:
 		}
 	}
+}
+
+// UntilExists waits until a path exists, checking immediately and then every second
+func UntilExists(timeout time.Duration, path string) error {
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	defer cancel()
+	return Until(ctx, time.Second, func(context.Context) error {
+		_, err := os.Stat(path)
+		return err
+	})
 }

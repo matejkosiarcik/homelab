@@ -51,6 +51,12 @@ in a separate step before compilation. Use the same `homelab_go_gomodcache` moun
 - `wait.Until(ctx, interval, check)` calls the readiness check immediately, retries at the given interval, and returns
   when it succeeds or the context ends. Create a context with a timeout and ensure the check respects it; the context
   cannot interrupt a check that ignores cancellation. The returned error includes the last check error on cancellation.
+- `wait.UntilExists(timeout, path)` checks every second until the path exists or the timeout expires.
+  `wait.TimeoutExitCode` is `124`, matching the `timeout` utility.
+- `status.Starting()` and `status.Started()` write `starting` or `started` to `status.File`
+  (`/homelab/tmpfs/status.txt`) with mode `0644`.
+- `entrypoint.Main(run)` calls `run` and, on error, logs it and exits with status 1. `entrypoint.MainWithExitCode(run)`
+  instead exits with `process.ExitCode(err)`, which propagates a failed child's status.
 
 Keep service-specific paths, timeouts, log messages, and startup sequences in the corresponding entrypoint.
 Log `Starting <service>` after prerequisite checks and immediately before launching the service or setup command.

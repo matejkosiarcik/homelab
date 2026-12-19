@@ -2,9 +2,9 @@ package main
 
 import (
 	"fmt"
-	"os"
 	"time"
 
+	"homelab/entrypointutils/entrypoint"
 	"homelab/entrypointutils/envsubst"
 	"homelab/entrypointutils/healthcheck"
 	"homelab/entrypointutils/logging"
@@ -54,8 +54,5 @@ func run() error {
 }
 
 func main() {
-	if err := run(); err != nil {
-		logging.Error(err.Error())
-		os.Exit(1)
-	}
+	entrypoint.Main(run)
 }

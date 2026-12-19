@@ -12,6 +12,7 @@ import (
 	"homelab/entrypointutils/logging"
 	"homelab/entrypointutils/process"
 	"homelab/entrypointutils/volume"
+	"homelab/entrypointutils/wait"
 )
 
 func run() int {
@@ -65,7 +66,7 @@ func run() int {
 	endpoint := `{url: "https://${APACHE_HOST}/.apache/status?auto", basicAuthUsername: "prometheus", basicAuthPassword: "${PROXY_PROMETHEUS_PASSWORD}", insecure: true, noRedirect: true}`
 	if err := healthcheck.Until(120*time.Second, endpoint); err != nil {
 		logging.Error("Timeout error: Apache status endpoint did not become available")
-		return 124
+		return wait.TimeoutExitCode
 	}
 
 	// log INFO 'Apache status endpoint is available'

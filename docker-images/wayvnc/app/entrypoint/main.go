@@ -1,8 +1,7 @@
 package main
 
 import (
-	"os"
-
+	"homelab/entrypointutils/entrypoint"
 	"homelab/entrypointutils/envsubst"
 	"homelab/entrypointutils/files"
 	"homelab/entrypointutils/logging"
@@ -42,8 +41,5 @@ func run() error {
 }
 
 func main() {
-	if err := run(); err != nil {
-		logging.Error(err.Error())
-		os.Exit(process.ExitCode(err))
-	}
+	entrypoint.MainWithExitCode(run)
 }

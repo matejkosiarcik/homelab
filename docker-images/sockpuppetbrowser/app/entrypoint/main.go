@@ -1,18 +1,17 @@
 package main
 
 import (
-	"fmt"
-	"os"
-
+	"homelab/entrypointutils/entrypoint"
 	"homelab/entrypointutils/logging"
 	"homelab/entrypointutils/process"
 )
 
-func main() {
+func run() error {
 	// exec '/usr/local/bin/entrypoint.sh'
 	logging.Info("Starting Sockpuppet Browser")
-	if err := process.Exec("/usr/local/bin/entrypoint.sh"); err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(1)
-	}
+	return process.Exec("/usr/local/bin/entrypoint.sh")
+}
+
+func main() {
+	entrypoint.Main(run)
 }

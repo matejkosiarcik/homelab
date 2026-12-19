@@ -10,6 +10,7 @@ import (
 	"homelab/entrypointutils/logging"
 	"homelab/entrypointutils/process"
 	"homelab/entrypointutils/volume"
+	"homelab/entrypointutils/wait"
 )
 
 func run() int {
@@ -50,7 +51,7 @@ func run() int {
 	endpoint := fmt.Sprintf(`{url: "${PIHOLE_PROTOCOL}://${PIHOLE_HOSTNAME}:${PIHOLE_PORT}/api/info/login", timeout: "5s", noRedirect: true, insecure: %t}`, insecure)
 	if err := healthcheck.Until(90*time.Second, endpoint); err != nil {
 		logging.Error("Timeout error: Pi-hole API did not become available on " + host + ":" + port)
-		return 124
+		return wait.TimeoutExitCode
 	}
 
 	// log INFO 'App check successful'

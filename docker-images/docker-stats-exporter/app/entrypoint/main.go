@@ -10,6 +10,7 @@ import (
 	"homelab/entrypointutils/logging"
 	"homelab/entrypointutils/process"
 	"homelab/entrypointutils/volume"
+	"homelab/entrypointutils/wait"
 )
 
 func run() int {
@@ -49,7 +50,7 @@ func run() int {
 	endpoint := `{url: "http://${DOCKERSTATS_HOSTIP}:${DOCKERSTATS_HOSTPORT}/containers/json", timeout: "5s", noRedirect: true}`
 	if err := healthcheck.Until(90*time.Second, endpoint); err != nil {
 		logging.Error(fmt.Sprintf("Timeout error: Docker API did not become available on %s:%s", host, port))
-		return 124
+		return wait.TimeoutExitCode
 	}
 
 	// log INFO 'Docker API is available'

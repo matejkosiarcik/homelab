@@ -44,11 +44,22 @@ where
     I: IntoIterator<Item = S>,
     S: AsRef<OsStr>,
 {
-    let status = spawn_command(Command::new(command).args(args).stdin(Stdio::null()))?
+    run_command_check_exit(Command::new(command).args(args).stdin(Stdio::null()))
+}
+
+/// Run a configured command without changing its standard streams and exit with its status on failure
+pub fn run_command_check_exit(command: &mut Command) -> Result<()> {
+    let program = command.get_program().to_string_lossy().into_owned();
+    let status = spawn_command(command)?
         .wait()
-        .with_context(|| format!("wait for {command}"))?;
-    if !status.success() {
-        std::process::exit(status_code(status));
+        .with_context(|| format!("wait for {program}"))?;
+    exit_on_failure(status_code(status))
+}
+
+/// Exit the current process with a nonzero status code, or return successfully for zero
+pub fn exit_on_failure(code: i32) -> Result<()> {
+    if code != 0 {
+        std::process::exit(code);
     }
     Ok(())
 }
