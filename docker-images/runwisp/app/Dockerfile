@@ -6,7 +6,7 @@ FROM gcr.io/distroless/static-debian13:latest@sha256:4c2cd1dee442c9a99924a378c7c
 USER root
 WORKDIR /workdir
 
-FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS user_setup
+FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:353279db7fe205451ab3aaf24621c31ce51c344b72fc8a1e9e8003dc03833747 AS user_setup
 USER root
 WORKDIR /workdir
 COPY --from=user_setup_base /etc/group /etc/passwd /etc/
@@ -34,12 +34,12 @@ COPY --from=busybox_source /output/bin/ /output/bin/
 COPY ./docker-images/.shared/build-utils/validate-executable.sh /workdir/
 RUN find '/output/bin' -type f \( -exec sh '/workdir/validate-executable.sh' {} \; -o -exec false {} + \)
 
-FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_dir
+FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:353279db7fe205451ab3aaf24621c31ce51c344b72fc8a1e9e8003dc03833747 AS empty_dir
 USER root
 WORKDIR /workdir
 RUN mkdir --parents '/output/empty.d'
 
-FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS empty_file
+FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:353279db7fe205451ab3aaf24621c31ce51c344b72fc8a1e9e8003dc03833747 AS empty_file
 USER root
 WORKDIR /workdir
 RUN mkdir --parents '/output' && \
@@ -47,7 +47,7 @@ RUN mkdir --parents '/output' && \
 
 ### Build config ###
 
-FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS gitconfig
+FROM debian:13.8-slim@sha256:353279db7fe205451ab3aaf24621c31ce51c344b72fc8a1e9e8003dc03833747 AS gitconfig
 USER root
 WORKDIR /workdir
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_gitconfig_aptcache \
@@ -148,7 +148,7 @@ RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcach
 COPY ./docker-images/.shared/build-utils/validate-executable.sh /workdir/
 RUN sh './validate-executable.sh' '/output/envsubst'
 
-FROM docker:29.10.2@sha256:13e787938caa6db4659ffe840640dddf1c406e2cff139d315df75c3407345ca5 AS docker_cli_source
+FROM docker:29.10.2@sha256:2e5afaf0dca61bfd7da2939d4d446772b9fdcd2f9da0d18a4613d4a454dfb30c AS docker_cli_source
 USER root
 WORKDIR /workdir
 
@@ -173,7 +173,7 @@ RUN apk add --no-cache tzdata && \
 
 ### App config ###
 
-FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS config
+FROM debian:13.8-slim@sha256:353279db7fe205451ab3aaf24621c31ce51c344b72fc8a1e9e8003dc03833747 AS config
 USER root
 WORKDIR /workdir
 COPY --from=envsubst_build --chmod=0111 /output/envsubst /usr/bin/
@@ -227,7 +227,7 @@ RUN sh '/workdir/tweak-paths.sh' && \
     mkdir --parents '/output' && \
     cp --archive '/workdir/runwisp' '/output/'
 
-FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS runwisp_frontend_install_inputs
+FROM debian:13.8-slim@sha256:353279db7fe205451ab3aaf24621c31ce51c344b72fc8a1e9e8003dc03833747 AS runwisp_frontend_install_inputs
 USER root
 WORKDIR /workdir
 SHELL [ "/bin/bash", "-eufo", "pipefail", "-c" ]
