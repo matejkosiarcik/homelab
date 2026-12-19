@@ -84,7 +84,9 @@ fn main() -> Result<()> {
   error and exits with status 1. Use `healthcheck::until_with_env` to provide variables to the healthcheck child only.
   The executable must be present in the final image
 - `process::run` and `run_command` inherit standard streams and report unsuccessful child exits as errors;
-  `process::exit_code` extracts the shell-compatible status from the result. `process::start` returns a child PID and a
+  `process::exit_code` extracts the shell-compatible status from the result. `process::run_check_exit` runs with no stdin
+  and inherited output, exits with the child's status on failure, and returns spawn or wait errors to the caller.
+  `process::start` returns a child PID and a
   channel containing its completion status; `process::status_code` converts that status, including signals.
   `process::set_env` sets variables on a `Command` without modifying the parent environment. Use `process::start_command`
   to start a configured command, or `process::spawn_command` to retain the child handle and configured streams.
