@@ -85,6 +85,10 @@ where
     exec_command(Command::new(command).args(args))
 }
 
+pub fn exec_no_args(command: &str) -> Result<()> {
+    exec::<_, &str>(command, [])
+}
+
 /// Replace the current process with a configured command
 pub fn exec_command(command: &mut Command) -> Result<()> {
     let program = command.get_program().to_string_lossy().into_owned();
