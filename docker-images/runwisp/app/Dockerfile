@@ -242,7 +242,7 @@ RUN test -d '/workdir/source/apps' && \
     cp '/workdir/source/apps/ui/svelte.config.js' '/workdir/source/apps/ui/tsconfig.json' '/output/runwisp/apps/ui/'
 COPY --from=runwisp_build_tweak_paths /output/runwisp/package.json /output/runwisp/bun.lock /output/runwisp/bunfig.toml /output/runwisp/
 
-FROM oven/bun:1.4.5-debian@sha256:3dddea58e1f8f2240eca906b023fedb944f9a8352515a35309fd0c879fe00aaa AS runwisp_build_frontend
+FROM oven/bun:1.5.0-debian@sha256:5093ee12bc622d7a9bff71ead39a6f248e68d4161646ed6a208daa9464464709 AS runwisp_build_frontend
 USER root
 WORKDIR /workdir
 ARG TARGETARCH
