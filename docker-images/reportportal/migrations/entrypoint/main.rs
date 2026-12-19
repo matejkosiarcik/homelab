@@ -1,9 +1,11 @@
 use entrypoint_utils::prelude::*;
-use entrypoint_utils::{healthcheck, logging, process, status};
+use entrypoint_utils::{healthcheck, logging, process, status, volume};
 use std::time::Duration;
 
 #[entrypoint]
 fn main() -> Result<()> {
+    volume::check_writable_directory("/homelab/logs/healthcheck")?;
+
     // printf 'starting\n' >'/homelab/tmpfs/status.txt'
     // chmod 0644 '/homelab/tmpfs/status.txt'
     status::starting()?;

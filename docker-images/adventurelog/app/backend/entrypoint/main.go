@@ -9,9 +9,15 @@ import (
 	"homelab/entrypointutils/healthcheck"
 	"homelab/entrypointutils/logging"
 	"homelab/entrypointutils/process"
+	"homelab/entrypointutils/volume"
 )
 
 func run() error {
+	// check_volume_directory 'rw' '/homelab/logs/healthcheck'
+	if err := volume.CheckWritableDirectory("/homelab/logs/healthcheck"); err != nil {
+		return err
+	}
+
 	// printf '%s\n' 'Waiting for PostgreSQL' >&2
 	fmt.Fprintln(os.Stderr, "Waiting for PostgreSQL")
 

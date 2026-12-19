@@ -10,9 +10,15 @@ import (
 	"homelab/entrypointutils/healthcheck"
 	"homelab/entrypointutils/logging"
 	"homelab/entrypointutils/process"
+	"homelab/entrypointutils/volume"
 )
 
 func run() error {
+	// check_volume_directory 'rw' '/homelab/logs/healthcheck'
+	if err := volume.CheckWritableDirectory("/homelab/logs/healthcheck"); err != nil {
+		return err
+	}
+
 	// if [ -z "${PLAYWRIGHT_DRIVER_URL:-}" ]; then
 	//     printf '%s\n' 'PLAYWRIGHT_DRIVER_URL must be set' >&2
 	//     exit 1

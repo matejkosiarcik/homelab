@@ -11,6 +11,11 @@ import (
 )
 
 func run() error {
+	// check_volume_directory 'rw' '/homelab/logs/healthcheck'
+	if err := volume.CheckWritableDirectory("/homelab/logs/healthcheck"); err != nil {
+		return err
+	}
+
 	// cronfile='/homelab/crontab.cron'
 	// Check that the crontab is a read-only regular file
 	const cronfile = "/homelab/crontab.cron"

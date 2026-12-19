@@ -1,9 +1,11 @@
 use entrypoint_utils::prelude::*;
-use entrypoint_utils::{healthcheck, logging, process};
+use entrypoint_utils::{healthcheck, logging, process, volume};
 use std::time::Duration;
 
 #[entrypoint]
 fn main() -> Result<()> {
+    volume::check_writable_directory("/homelab/logs/healthcheck")?;
+
     // timeout 90 sh -c 'until healthcheck --endpoint ...; do sleep 1; done'
     logging::info("Checking Docker API availability");
     let endpoint = "{url: 'https://docker-sockguard:2375/containers/json', \

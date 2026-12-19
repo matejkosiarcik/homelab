@@ -45,6 +45,7 @@ Each app has multiple types of directories it uses, namely:
 - Separate startup sections with empty lines and place the corresponding original shell commands in comments above each
   section in `entrypoint/main.go` files.
 - Preserve startup behavior, including volume checks, file operations, environment, errors, and process handoff.
+- Check that `/homelab/logs/healthcheck` is writable at startup when the container mounts it, including as tmpfs.
 - Prefer native Go code and libraries over external programs when they can preserve the required behavior.
 - When a root entrypoint needs to perform work as `homelab`, use the shared helper to run it on a dedicated Linux
   thread instead of invoking `su` or another user-switching utility. The environment is shared across threads, so set

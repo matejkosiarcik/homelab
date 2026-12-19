@@ -1,9 +1,11 @@
 use entrypoint_utils::prelude::*;
-use entrypoint_utils::{healthcheck, logging, process};
+use entrypoint_utils::{healthcheck, logging, process, volume};
 use std::time::Duration;
 
 #[entrypoint]
 fn main() -> Result<()> {
+    volume::check_writable_directory("/homelab/logs/healthcheck")?;
+
     // printf '%s\n' 'Waiting for PostgreSQL' >&2
     logging::info("Waiting for PostgreSQL");
 

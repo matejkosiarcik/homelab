@@ -1,9 +1,11 @@
 use entrypoint_utils::prelude::*;
-use entrypoint_utils::{endpoint, environment, healthcheck, logging, process};
+use entrypoint_utils::{endpoint, environment, healthcheck, logging, process, volume};
 use std::time::Duration;
 
 #[entrypoint]
 fn main() -> Result<()> {
+    volume::check_writable_directory("/homelab/logs/healthcheck")?;
+
     // until healthcheck --endpoint '{url: "${ES_HOSTS}", basicAuthUsername: "${ES_USER:-}", basicAuthPassword: "${ES_PASSWORD:-}"}'; do sleep 1; done
     logging::info("Waiting for OpenSearch");
     healthcheck::until(

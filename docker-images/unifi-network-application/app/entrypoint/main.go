@@ -15,6 +15,7 @@ import (
 	"homelab/entrypointutils/healthcheck"
 	"homelab/entrypointutils/logging"
 	"homelab/entrypointutils/process"
+	"homelab/entrypointutils/volume"
 )
 
 func runCommand(directory, name string, args ...string) error {
@@ -89,6 +90,11 @@ func installKeystore(source, destination string) error {
 }
 
 func run() error {
+	// check_volume_directory 'rw' '/homelab/logs/healthcheck'
+	if err := volume.CheckWritableDirectory("/homelab/logs/healthcheck"); err != nil {
+		return err
+	}
+
 	// MONGO_HEALTHCHECK_PASSWORD="$(cat "${FILE__MONGO_PASS}")"
 	// export MONGO_HEALTHCHECK_PASSWORD
 	// log INFO 'Waiting for MongoDB'

@@ -1,8 +1,10 @@
 use entrypoint_utils::prelude::*;
-use entrypoint_utils::{logging, process};
+use entrypoint_utils::{logging, process, volume};
 
 #[entrypoint]
 fn main() -> Result<()> {
+    volume::check_writable_directory("/homelab/logs/healthcheck")?;
+
     // exec '/entrypoint.sh'
     logging::info("Starting motionEye");
     process::exec_no_args("/entrypoint.sh")

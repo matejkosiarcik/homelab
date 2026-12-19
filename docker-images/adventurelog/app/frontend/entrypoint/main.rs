@@ -1,9 +1,11 @@
 use entrypoint_utils::prelude::*;
-use entrypoint_utils::{healthcheck, logging, process};
+use entrypoint_utils::{healthcheck, logging, process, volume};
 use std::time::Duration;
 
 #[entrypoint]
 fn main() -> Result<()> {
+    volume::check_writable_directory("/homelab/logs/healthcheck")?;
+
     // log INFO 'Waiting for AdventureLog backend'
     // timeout 30s sh -c 'until healthcheck --endpoint "${1}" >"/dev/null" 2>&1; do sleep 1; done' sh '{url: "${PUBLIC_SERVER_URL}"}'
     logging::info("Waiting for AdventureLog backend");

@@ -1,6 +1,10 @@
 #!/bin/sh
 set -euf
 
+# shellcheck source=/dev/null
+. '/homelab/check-volume.sh'
+check_volume_directory 'rw' '/homelab/logs/healthcheck'
+
 # Define portable datetime format
 date_supports_milliseconds="$(date '+%3N' 2>&1)"
 case "${date_supports_milliseconds}" in

@@ -5,7 +5,8 @@ use std::time::Duration;
 #[entrypoint]
 fn main() -> Result<()> {
     // check_volume_directory 'rw' '/data'
-    volume::check_writable_directory("/data")?;
+    // check_volume_directory 'rw' '/homelab/logs/healthcheck'
+    volume::check_writable_directories(&["/data", "/homelab/logs/healthcheck"])?;
 
     // until healthcheck --endpoint '{url: "https://docker-sockguard:2375/_ping", body: "OK", tlsServerCACert: "/homelab/tls-certs/client/docker-sockguard/ca.pem", tlsClientCert: "/homelab/tls-certs/client/docker-sockguard/cert.pem", tlsClientKey: "/homelab/tls-certs/client/docker-sockguard/key.pem"}'; do sleep 1; done
     logging::info("Waiting for Docker API through SockGuard");

@@ -1,11 +1,13 @@
 use entrypoint_utils::prelude::*;
-use entrypoint_utils::{environment, healthcheck, logging, process, wait};
+use entrypoint_utils::{environment, healthcheck, logging, process, volume, wait};
 use std::time::Duration;
 
 const TAILSCALED_SOCKET: &str = "/homelab/socket/tailscaled.sock";
 
 #[entrypoint]
 fn main() -> Result<()> {
+    volume::check_writable_directory("/homelab/logs/healthcheck")?;
+
     // until healthcheck --endpoint "{url: 'http://app-tailnet:9002/healthz', timeout: '5s'}"; do sleep 1; done
     logging::info("Waiting for Tailscale");
     healthcheck::until(Duration::from_secs(90), &[r#"{url: 'http://app-tailnet:9002/healthz', timeout: '5s'}"#])?;

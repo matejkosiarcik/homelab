@@ -1,9 +1,11 @@
 use entrypoint_utils::prelude::*;
-use entrypoint_utils::{environment, healthcheck, logging, process};
+use entrypoint_utils::{environment, healthcheck, logging, process, volume};
 use std::time::Duration;
 
 #[entrypoint]
 fn main() -> Result<()> {
+    volume::check_writable_directory("/homelab/logs/healthcheck")?;
+
     // RP_PROBE_ADDRESS="${RP_DB_URL#jdbc:postgresql://}"
     let database = environment::get("RP_DB_URL")?;
     let address = database
