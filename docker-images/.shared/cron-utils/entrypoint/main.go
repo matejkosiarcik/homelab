@@ -1,18 +1,19 @@
 package main
 
 import (
-	"fmt"
 	"os"
 
 	"homelab/entrypointutils/files"
 	"homelab/entrypointutils/logging"
 	"homelab/entrypointutils/process"
+	"homelab/entrypointutils/volume"
 )
 
 func run() error {
-	// printf 'starting\n' >'/homelab/tmpfs/status.txt'
-	// chmod 0644 '/homelab/tmpfs/status.txt'
-	if err := files.WriteFileWithMode("/homelab/tmpfs/status.txt", []byte("starting\n"), 0o644); err != nil {
+	// cronfile='/homelab/crontab.cron'
+	// Check that the crontab is a read-only regular file
+	const cronfile = "/homelab/crontab.cron"
+	if err := volume.CheckReadOnlyFile(cronfile); err != nil {
 		return err
 	}
 
@@ -33,25 +34,15 @@ func run() error {
 		}
 	}
 
-	// CRON=1
-	if err := os.Setenv("CRON", "1"); err != nil {
-		return err
-	}
-
 	// printf 'started\n' >'/homelab/tmpfs/status.txt'
+	// chmod 0644 '/homelab/tmpfs/status.txt'
 	if err := files.WriteFileWithMode("/homelab/tmpfs/status.txt", []byte("started\n"), 0o644); err != nil {
 		return err
 	}
 
-	// cronfile='/homelab/crontab.cron'
-	cronfile := "/homelab/crontab.cron"
-
-	// if [ ! -e "${cronfile}" ]; then
-	//     log ERROR "Crontab file ${cronfile} not found"
-	//     exit 1
-	// fi
-	if _, err := os.Stat(cronfile); err != nil {
-		return fmt.Errorf("Crontab file %s not found", cronfile)
+	// CRON=1
+	if err := os.Setenv("CRON", "1"); err != nil {
+		return err
 	}
 
 	// log INFO "Starting supercronic"
