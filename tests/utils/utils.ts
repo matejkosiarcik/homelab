@@ -13,6 +13,7 @@ import _ from 'lodash';
 import lzma from 'lzma-native';
 import pParallel from 'p-parallel';
 import * as tar from 'tar';
+import { readAppConfig, readComposeConfig, readServerConfig } from './config-loader.ts';
 
 const repositoryPath = fileURLToPath(new URL('../..', import.meta.url));
 
@@ -162,21 +163,23 @@ export type HomelabDomain = {
     }[],
 };
 
-let _allHomelabDomains: HomelabDomain[] | undefined = undefined;
+let _allHomelabDomains: Promise<HomelabDomain[]> | undefined;
 
 export async function getAllHomelabDomains(): Promise<HomelabDomain[]> {
-    _allHomelabDomains ??= await loadAllHomelabDomains();
-    return _allHomelabDomains;
+    return await (_allHomelabDomains ??= loadAllHomelabDomains());
 }
 
 async function loadAllHomelabDomains(): Promise<HomelabDomain[]> {
-    const appEntryUtilsPath = path.join(repositoryPath, 'docker-images', '.shared', 'build-utils', 'parse-app-entry-utils.sh');
     const appEntryParallelLimit = Math.max(1, Math.floor(os.cpus().length / 2));
 
-    const servers = await fsx.readdir(path.join(repositoryPath, 'sites', 'home', 'servers'), { withFileTypes: true });
+    const servers = (await pParallel(
+        (await fsx.readdir(path.join(repositoryPath, 'sites', 'home', 'servers'), { withFileTypes: true }))
+            .filter((server) => server.isDirectory() && !server.name.startsWith('.'))
+            .map((server) => async () => server),
+        appEntryParallelLimit,
+    ));
     const appDirectories = (await pParallel(
         servers
-            .filter((server) => server.isDirectory() && !server.name.startsWith('.'))
             .map((server) => async () => {
                 const dockerAppsPath = path.join(repositoryPath, 'sites', 'home', 'servers', server.name, 'docker-apps');
                 try {
@@ -197,20 +200,29 @@ async function loadAllHomelabDomains(): Promise<HomelabDomain[]> {
 
     const appDomains: HomelabDomain[] = await pParallel(
         appDirectories.map((appDirectory) => async () => {
-            const { stdout } = await execa('sh', [
-                '-c',
-                '. "$1"; get_app_domain "$2"; get_app_ip "$2"',
-                'sh',
-                appEntryUtilsPath,
-                appDirectory,
-            ]);
-            const [name, ip] = stdout.trim().split('\n');
+            const appConfig = await readAppConfig(path.join(appDirectory, 'config', 'config.yml'));
+            const ip = appConfig.network.ip;
             const ipVersion = net.isIP(ip);
-            if (!name || (ipVersion !== 4 && ipVersion !== 6)) {
-                throw new Error(`Could not parse the domain and IP for ${appDirectory}`);
+            if (ipVersion !== 4 && ipVersion !== 6) {
+                throw new Error(`Invalid network.ip in ${appDirectory}: ${ip}`);
+            }
+
+            let appDomain = appConfig.network.domain;
+            if (!appDomain) {
+                const instanceName = path.basename(appDirectory);
+                const type = appConfig.app.type ?? instanceName;
+                const composeConfig = await readComposeConfig(path.join(repositoryPath, 'docker-compose', type, 'config.yml'));
+                const serverConfig = await readServerConfig(path.join(appDirectory, '..', '..', 'config', 'config.yml'));
+                const appTemplateName = composeConfig.app.name;
+
+                const variantPrefix = `${type}-`;
+                const variant = appConfig.app.variant ?? (type === instanceName ? '' : instanceName.slice(instanceName.startsWith(variantPrefix) ? variantPrefix.length : 0).replaceAll('-', ' '));
+                const appTemplateFullName = variant ? `${appTemplateName} - ${variant}` : appTemplateName;
+                const appFullName = appTemplateFullName.replaceAll('<<server>>', () => serverConfig.server.name);
+                appDomain = `${appFullName.toLowerCase().replace(/[[\](){}_+ -]+/g, '-')}.matejhome.com`;
             }
             return {
-                name: name,
+                name: appDomain,
                 ips: [{ type: ipVersion === 4 ? 'A' as const : 'AAAA', ip: ip }],
             } satisfies HomelabDomain;
         }),
