@@ -2,6 +2,8 @@ use entrypoint_utils::prelude::*;
 use entrypoint_utils::{envsubst, healthcheck, logging, process, volume};
 use std::time::Duration;
 
+const CONFIG: &str = "/homelab/tmpfs/config.yml";
+
 #[entrypoint]
 fn main() -> Result<()> {
     // check_volume_directory 'rw' '/var/lib/registry'
@@ -15,10 +17,9 @@ fn main() -> Result<()> {
     logging::info("Redis is available");
 
     // envsubst -no-digit -no-unset -no-empty -i '/homelab/config.yml' -o '/homelab/tmpfs/config.yml'
-    let config = "/homelab/tmpfs/config.yml";
-    envsubst::render_file("/homelab/config.yml", config)?;
+    envsubst::render_file("/homelab/config.yml", CONFIG)?;
 
     // exec registry serve "${registry_config_output_file}"
     logging::info("Starting Docker Registry");
-    process::exec("registry", ["serve", config])
+    process::exec("registry", ["serve", CONFIG])
 }

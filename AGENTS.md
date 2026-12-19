@@ -28,6 +28,8 @@ Each app has multiple types of directories it uses, namely:
 
 - Write out simple calls instead of looping over a fixed list of fewer than 10 argument sets. Keep loops for dynamic
   inputs or nontrivial loop bodies.
+- In Rust entrypoints, extract file paths into named constants only when the same path is used more than once; keep
+  single-use paths inline.
 
 ## Build dependencies
 
