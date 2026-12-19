@@ -18,6 +18,12 @@ func run() error {
 		return err
 	}
 
+	// printf 'starting\n' >'/homelab/tmpfs/status.txt'
+	// chmod 0644 '/homelab/tmpfs/status.txt'
+	if err := status.Starting(); err != nil {
+		return err
+	}
+
 	// CRON='0'
 	// export CRON
 	if err := os.Setenv("CRON", "0"); err != nil {

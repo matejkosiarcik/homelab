@@ -32,6 +32,10 @@ if (true >>"${cronfile}") 2>'/dev/null'; then
     exit 1
 fi
 
+# Run cron indefinitely
+printf 'starting\n' >'/homelab/tmpfs/status.txt'
+chmod 0644 '/homelab/tmpfs/status.txt'
+
 # Run script initially
 if [ "${HOMELAB_CRON_SKIP_INITIAL-}" != '1' ]; then
     log INFO 'Running initial cron job'
@@ -40,7 +44,6 @@ fi
 
 # Run cron indefinitely
 printf 'started\n' >'/homelab/tmpfs/status.txt'
-chmod 0644 '/homelab/tmpfs/status.txt'
 
 # Prepare Graceful shutdown
 trap 'exit 0' TERM

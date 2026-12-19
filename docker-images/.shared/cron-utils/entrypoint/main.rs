@@ -10,6 +10,10 @@ fn main() -> Result<()> {
     // Check that the crontab is a read-only regular file
     volume::check_readonly_file(CRONTAB_FILE)?;
 
+    // printf 'starting\n' >'/homelab/tmpfs/status.txt'
+    // chmod 0644 '/homelab/tmpfs/status.txt'
+    status::starting()?;
+
     // CRON='0'; export CRON
     // if [ "${HOMELAB_CRON_SKIP_INITIAL-}" != '1' ]; then sh '/homelab/cron-wrapper.sh'; fi
     if environment::get_or_default("HOMELAB_CRON_SKIP_INITIAL", "")? != "1" {
