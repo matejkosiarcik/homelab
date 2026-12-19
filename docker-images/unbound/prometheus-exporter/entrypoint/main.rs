@@ -20,5 +20,5 @@ fn main() -> Result<()> {
     // exec unbound_exporter -unbound.host unix:///homelab/sock/unbound.sock
     logging::info("Unbound socket is available");
     logging::info("Starting Unbound Prometheus exporter");
-    process::exec("unbound_exporter", ["-unbound.host", "unix:///homelab/sock/unbound.sock"])
+    process::exec("unbound_exporter", ["-unbound.host", &format!("unix://{UNBOUND_SOCKET}")])
 }

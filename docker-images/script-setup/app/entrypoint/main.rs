@@ -19,5 +19,5 @@ fn main() -> Result<()> {
     status::started()?;
 
     // exec sleep infinity
-    process::exec("sleep", ["infinity"])
+    process::sleep_forever()
 }

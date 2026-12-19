@@ -32,7 +32,8 @@ func run() error {
 	}
 
 	// exec sleep infinity
-	return process.Exec("busybox", "sleep", "infinity")
+	process.SleepForever()
+	return nil
 }
 
 func main() {

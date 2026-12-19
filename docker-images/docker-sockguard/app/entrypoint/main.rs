@@ -3,10 +3,9 @@ use entrypoint_utils::{envsubst, healthcheck, logging, process, volume};
 use std::time::Duration;
 
 const CONFIG: &str = "/homelab/tmpfs/sockguard.yaml";
-const PROXY_ENDPOINT: &str = "{url: 'https://docker-socket-proxy:2375/_ping', body: 'OK', \
-    tlsServerCACert: '/homelab/tls-certs/client/docker-socket-proxy/ca.pem', \
-    tlsClientCert: '/homelab/tls-certs/client/docker-socket-proxy/cert.pem', \
-    tlsClientKey: '/homelab/tls-certs/client/docker-socket-proxy/key.pem'}";
+const PROXY_CA_FILE: &str = "/homelab/tls-certs/client/docker-socket-proxy/ca.pem";
+const PROXY_CERT_FILE: &str = "/homelab/tls-certs/client/docker-socket-proxy/cert.pem";
+const PROXY_KEY_FILE: &str = "/homelab/tls-certs/client/docker-socket-proxy/key.pem";
 
 #[entrypoint]
 fn main() -> Result<()> {
@@ -17,11 +16,7 @@ fn main() -> Result<()> {
     // check_volume_file 'ro' '/homelab/tls-certs/client/docker-socket-proxy/ca.pem'
     // check_volume_file 'ro' '/homelab/tls-certs/client/docker-socket-proxy/cert.pem'
     // check_volume_file 'ro' '/homelab/tls-certs/client/docker-socket-proxy/key.pem'
-    volume::check_readonly_files(&[
-        "/homelab/tls-certs/client/docker-socket-proxy/ca.pem",
-        "/homelab/tls-certs/client/docker-socket-proxy/cert.pem",
-        "/homelab/tls-certs/client/docker-socket-proxy/key.pem",
-    ])?;
+    volume::check_readonly_files(&[PROXY_CA_FILE, PROXY_CERT_FILE, PROXY_KEY_FILE])?;
 
     // log INFO 'Rendering config'
     // config_in='/homelab/sockguard.yaml'
@@ -50,7 +45,11 @@ fn main() -> Result<()> {
     //     exit "${timeout_status}"
     // fi
     logging::info("Waiting for Docker socket proxy");
-    healthcheck::until(Duration::from_secs(90), &[PROXY_ENDPOINT])?;
+    let endpoint = format!(
+        "{{url: 'https://docker-socket-proxy:2375/_ping', body: 'OK', \
+        tlsServerCACert: '{PROXY_CA_FILE}', tlsClientCert: '{PROXY_CERT_FILE}', tlsClientKey: '{PROXY_KEY_FILE}'}}"
+    );
+    healthcheck::until(Duration::from_secs(90), &[&endpoint])?;
     logging::info("Docker socket proxy is available");
 
     // log INFO 'Starting Docker Sockguard'

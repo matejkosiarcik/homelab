@@ -62,6 +62,10 @@ impl ShutdownSignals {
             _ => None,
         })
     }
+
+    pub(crate) fn wait(mut self) -> Result<i32> {
+        self.0.forever().next().context("shutdown signal listener closed")
+    }
 }
 
 /// Configure a child process to ignore SIGHUP after it starts

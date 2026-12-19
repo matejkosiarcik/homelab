@@ -47,6 +47,8 @@ in a separate step before compilation. Use the same `homelab_go_gomodcache` moun
 - `process.Start(command, args...)` starts a child with inherited stdout and stderr and returns its completion channel.
 - `process.Exec(command, args...)` searches `PATH` when needed and replaces the current process with the command,
   preserving the environment.
+- `process.SleepForever()` keeps the entrypoint idle without launching a child and exits with `128 + signal`
+  on SIGINT or SIGTERM.
 - `process.ExitCode(err)` returns a child process's exit status, including shell-style statuses for signals.
 - `wait.Until(ctx, interval, check)` calls the readiness check immediately, retries at the given interval, and returns
   when it succeeds or the context ends. Create a context with a timeout and ensure the check respects it; the context

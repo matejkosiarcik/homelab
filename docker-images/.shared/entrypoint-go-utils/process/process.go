@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"os/signal"
 	"syscall"
 )
 
@@ -42,6 +43,14 @@ func Exec(command string, args ...string) error {
 		return fmt.Errorf("execute %s: %w", command, err)
 	}
 	return nil
+}
+
+// SleepForever blocks without a child process and exits with a shell-compatible status on SIGINT or SIGTERM
+func SleepForever() {
+	shutdown := make(chan os.Signal, 1)
+	signal.Notify(shutdown, syscall.SIGINT, syscall.SIGTERM)
+	received := (<-shutdown).(syscall.Signal)
+	os.Exit(128 + int(received))
 }
 
 // ExitCode returns a shell-compatible status for a completed child process

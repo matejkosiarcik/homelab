@@ -18,5 +18,5 @@ fn main() -> Result<()> {
     status::started()?;
 
     // exec sleep infinity
-    process::exec("busybox", ["sleep", "infinity"])
+    process::sleep_forever()
 }

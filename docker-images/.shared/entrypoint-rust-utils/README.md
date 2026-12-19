@@ -41,7 +41,8 @@ fn main() -> Result<()> {
   counts as read-only, even when the error is unrelated to permissions. `volume::check_readonly_files_recursive` checks
   regular files in a tree without following symlinks, and returns a contextual error if no regular files are found or
   a file check fails
-- `files::touch_files(paths)` creates or updates the access and modification times of each file without truncating it.
+- `files::touch_files(paths)` creates missing files or updates access and modification times without opening existing
+  paths, including Unix sockets.
   `files::touch_files_with_mode(paths, mode)` also sets the exact mode of new and existing files, regardless of the
   umask. Parent directories must already exist, and failures include the affected path
 - `files::temporary_directory(prefix)` creates a temporary directory in the operating system's default temporary
@@ -99,7 +100,9 @@ fn main() -> Result<()> {
   to start a configured command, or `process::spawn_command` to retain the child handle and configured streams.
   `process::exec` and `process::exec_command` replace the current process, with `exec_command` accepting a configured
   command.
-  `process::wait_or_cancel` waits for a started child's status or cancellation; it does not stop the child
+  `process::wait_or_cancel` waits for a started child's status or cancellation; it does not stop the child.
+  `process::sleep_forever` keeps the entrypoint idle without launching a child and exits with `128 + signal`
+  on SIGINT or SIGTERM
 - `signals::Termination::new` registers a SIGTERM handler and starts a worker that cancels its shared token on signal.
   Use `TerminationRegistration::new` followed by `start` when signal registration must precede environment changes or
   other work that must finish before starting a thread. Dropping `Termination` closes and joins the worker.

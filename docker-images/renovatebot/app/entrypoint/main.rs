@@ -26,11 +26,10 @@ fn main() -> Result<()> {
     )?;
     logging::info("Renovate config is valid");
 
-    // CRON=1
     // printf 'started\n' >'/homelab/tmpfs/status.txt'
     status::started()?;
 
     // exec sleep infinity
     logging::info("Starting RenovateBot idle process");
-    process::exec_command(Command::new("sleep").arg("infinity").env("CRON", "1"))
+    process::sleep_forever()
 }

@@ -1,4 +1,4 @@
-use crate::wait::Cancellation;
+use crate::{signals::ShutdownSignals, wait::Cancellation};
 use anyhow::{Context, Result};
 use std::{
     ffi::OsStr,
@@ -118,6 +118,12 @@ pub fn exec_no_args(command: &str) -> Result<()> {
 pub fn exec_command(command: &mut Command) -> Result<()> {
     let program = command.get_program().to_string_lossy().into_owned();
     Err(command.exec()).with_context(|| format!("execute {program}"))
+}
+
+/// Block without a child process and exit with a shell-compatible status on SIGINT or SIGTERM
+pub fn sleep_forever() -> Result<()> {
+    let signal = ShutdownSignals::new()?.wait()?;
+    std::process::exit(128 + signal);
 }
 
 pub fn exit_code(result: &Result<ExitStatus>) -> i32 {

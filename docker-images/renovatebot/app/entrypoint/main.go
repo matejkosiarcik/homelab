@@ -50,7 +50,8 @@ func run() error {
 
 	// exec sleep infinity
 	logging.Info("Starting RenovateBot idle process")
-	return process.Exec("sleep", "infinity")
+	process.SleepForever()
+	return nil
 }
 
 func main() {

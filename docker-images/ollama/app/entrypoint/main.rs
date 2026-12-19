@@ -2,6 +2,8 @@ use entrypoint_utils::prelude::*;
 use entrypoint_utils::{logging, process, volume};
 use std::{fs, io::ErrorKind};
 
+const HISTORY_FILE: &str = "/home/homelab/.ollama/history";
+
 #[entrypoint]
 fn main() -> Result<()> {
     // check_volume_directory 'rw' '/home/homelab/.ollama'
@@ -9,11 +11,11 @@ fn main() -> Result<()> {
     volume::check_writable_directories(&["/home/homelab/.ollama", "/homelab/logs/healthcheck"])?;
 
     // rm -f '/home/homelab/.ollama/history'
-    match fs::symlink_metadata("/home/homelab/.ollama/history") {
-        Ok(metadata) if metadata.is_dir() => bail!("cannot remove directory /home/homelab/.ollama/history"),
-        Ok(_) => fs::remove_file("/home/homelab/.ollama/history").context("remove /home/homelab/.ollama/history")?,
+    match fs::symlink_metadata(HISTORY_FILE) {
+        Ok(metadata) if metadata.is_dir() => bail!("cannot remove directory {HISTORY_FILE}"),
+        Ok(_) => fs::remove_file(HISTORY_FILE).with_context(|| format!("remove {HISTORY_FILE}"))?,
         Err(err) if err.kind() == ErrorKind::NotFound => {}
-        Err(err) => return Err(err).context("inspect /home/homelab/.ollama/history"),
+        Err(err) => return Err(err).with_context(|| format!("inspect {HISTORY_FILE}")),
     }
 
     // exec ollama serve

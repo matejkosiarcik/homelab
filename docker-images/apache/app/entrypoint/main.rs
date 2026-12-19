@@ -12,9 +12,11 @@ use std::{
     time::Duration,
 };
 
+const CERTIFICATE_DIRECTORY: &str = "/homelab/certs/letsencrypt";
+
 fn prepare_volumes() -> Result<()> {
     // check_volume_directory 'ro' '/homelab/certs/letsencrypt'
-    volume::check_readonly_directory("/homelab/certs/letsencrypt")?;
+    volume::check_readonly_directory(CERTIFICATE_DIRECTORY)?;
 
     // check_volume_directory 'rw' '/homelab/logs/apache'
     // check_volume_directory 'rw' '/homelab/logs/healthcheck'
@@ -104,7 +106,7 @@ fn watch_certificates(cancellation: Cancellation, environment: Vec<(&'static str
     //     log INFO 'Detected new certificates - Restarting apache'
     //     apachectl -k restart
     // done &
-    let watcher = match fswatch::Watcher::new("/homelab/certs/letsencrypt", fswatch::MODIFY, false) {
+    let watcher = match fswatch::Watcher::new(CERTIFICATE_DIRECTORY, fswatch::MODIFY, false) {
         Ok(watcher) => Arc::new(watcher),
         Err(err) => {
             logging::error(&format!("{err:#}"));
