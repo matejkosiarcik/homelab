@@ -1,0 +1,23 @@
+use entrypoint_utils::prelude::*;
+use entrypoint_utils::{logging, process, status, volume};
+
+#[entrypoint]
+fn main() -> Result<()> {
+    // check_volume_directory 'rw' '/homelab/logs/healthcheck'
+    volume::check_writable_directory("/homelab/logs/healthcheck")?;
+
+    // printf 'starting\n' >'/homelab/tmpfs/status.txt'
+    // chmod 0644 '/homelab/tmpfs/status.txt'
+    status::starting()?;
+
+    // sh '/homelab/setup.sh'
+    logging::info("Starting script setup");
+    process::run_check_exit("sh", ["/homelab/setup.sh"])?;
+    logging::info("Finished setup");
+
+    // printf 'started\n' >'/homelab/tmpfs/status.txt'
+    status::started()?;
+
+    // exec sleep infinity
+    process::exec("sleep", ["infinity"])
+}
