@@ -50,10 +50,10 @@ fn main() -> Result<()> {
 - `log_forwarder::forward` copies raw bytes from the start of a source file to an append-only destination, follows
   source and destination rotation, handles truncation, and retries filesystem errors until cancelled. Polling can miss
   a truncation and regrowth between checks; initialize an empty source if historical lines should not be copied
-- `environment::get` requires a non-empty UTF-8 value. Use `get_or_default(name, "")` when an empty value is valid;
-  it uses the fallback when the variable is unset or empty and still rejects invalid UTF-8. `get_os` reads a set
-  variable without requiring UTF-8. `get_os_or_default` also accepts non-UTF-8 values and uses the fallback when
-  the variable is unset or empty. `check` and `check_os` require non-empty values without returning them; only
+- Prefer `environment::get` for required, non-empty UTF-8 values and `get_or_default` for text settings that have
+  a fallback when unset or empty. Reserve `get_os` and `get_os_or_default` for values that must preserve raw bytes,
+  such as paths or keys used as binary input. `get_os` accepts an empty value, and `get_os_or_default` uses the
+  fallback when unset or empty. `check` and `check_os` require non-empty values without returning them; only
   `check` requires UTF-8. `check_multiple` applies `check` to each name in order
 - `base64::encode` and `base64::decode` use standard base64 and accept strings or byte slices
 - `files::copy_directory_contents` copies directory contents, including hidden files and symlinks, and rejects other

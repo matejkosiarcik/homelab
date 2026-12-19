@@ -5,5 +5,5 @@ use entrypoint_utils::{logging, process};
 fn main() -> Result<()> {
     // exec '/usr/bin/dozzle'
     logging::info("Starting Dozzle");
-    process::exec::<_, &str>("/usr/bin/dozzle", [])
+    process::exec_no_args("/usr/bin/dozzle")
 }

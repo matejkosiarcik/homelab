@@ -1,6 +1,6 @@
 use entrypoint_utils::prelude::*;
-use entrypoint_utils::{logging, process, status, volume};
-use std::{env, process::Command};
+use entrypoint_utils::{environment, logging, process, status, volume};
+use std::process::Command;
 
 const CRONTAB_FILE: &str = "/homelab/crontab.cron";
 
@@ -12,7 +12,7 @@ fn main() -> Result<()> {
 
     // CRON='0'; export CRON
     // if [ "${HOMELAB_CRON_SKIP_INITIAL-}" != '1' ]; then sh '/homelab/cron-wrapper.sh'; fi
-    if env::var_os("HOMELAB_CRON_SKIP_INITIAL").is_none_or(|value| value != "1") {
+    if environment::get_or_default("HOMELAB_CRON_SKIP_INITIAL", "")? != "1" {
         logging::info("Running initial cron job");
         process::run_command_check_exit(Command::new("sh").arg("/homelab/cron-wrapper.sh").env("CRON", "0"))?;
     }
