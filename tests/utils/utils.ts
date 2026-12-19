@@ -1,3 +1,4 @@
+import { Resolver } from 'node:dns/promises';
 import fs from 'node:fs';
 import fsx from 'node:fs/promises';
 import net from 'node:net';
@@ -86,6 +87,22 @@ export function getEnv(instanceUrl: string, name: string): string {
     return process.env[envName];
 }
 
+export async function resolveDnsServer(domain: string): Promise<string[]> {
+    const timeout = 5000;
+    const resolver = new Resolver({ timeout, tries: 1 });
+    const timer = setTimeout(() => resolver.cancel(), timeout);
+    try {
+        return await resolver.resolve4(domain);
+    } catch (error) {
+        if (error instanceof Error && 'code' in error && (error.code === 'ECANCELLED' || error.code === 'ETIMEOUT')) {
+            throw new Error(`DNS server address lookup for "${domain}" timed out after ${timeout}ms`, { cause: error });
+        }
+        throw error;
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
 export async function dnsLookupWithRetry(domain: string, transport: 'tcp' | 'udp', type: 'A' | 'AAAA' | 'CNAME', dnsServer: string): Promise<string[]> {
     return await retry(() => dnsLookup(domain, transport, type, dnsServer), { retries: 2 });
 }
@@ -96,7 +113,7 @@ export async function dnsLookup(domain: string, transport: 'tcp' | 'udp', type: 
     const timeoutError = new Error(`${queryDescription} timed out after ${timeout}ms`);
     const controller = new AbortController();
     let timeoutId: NodeJS.Timeout | undefined;
-    const queryPromise = execa('dig', [`@${dnsServer}`, type, '+short', `+${transport === 'udp' ? 'no' : ''}tcp`, domain], { all: true, cancelSignal: controller.signal });
+    const queryPromise = execa('dig', [`@${dnsServer}`, type, '+short', '+time=3', '+tries=1', `+${transport === 'udp' ? 'no' : ''}tcp`, domain], { all: true, cancelSignal: controller.signal });
     const timeoutPromise = new Promise<never>((_, reject) => {
         timeoutId = setTimeout(() => {
             reject(timeoutError);
