@@ -23,8 +23,7 @@ fn main() -> Result<()> {
         Duration::from_secs(90),
         &[r#"{url: "tcp://${PLAYWRIGHT_PROBE_ADDRESS}"}"#],
         &[("PLAYWRIGHT_PROBE_ADDRESS", &address)],
-    )
-    .context("Playwright browser did not become available within 90 seconds")?;
+    )?;
     logging::info("Playwright browser is available");
 
     // exec '/docker-entrypoint.sh' python './changedetection.py' -d '/datastore'

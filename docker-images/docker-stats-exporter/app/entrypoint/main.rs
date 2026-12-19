@@ -14,12 +14,10 @@ fn main() -> Result<()> {
 
     // timeout 90s sh -c 'until healthcheck --endpoint "${1}"; do sleep 1; done' sh '<Docker API endpoint>'
     logging::info("Checking Docker API availability");
-    let (host, port) = (environment::get("DOCKERSTATS_HOSTIP")?, environment::get("DOCKERSTATS_HOSTPORT")?);
+    environment::get("DOCKERSTATS_HOSTIP")?;
+    environment::get("DOCKERSTATS_HOSTPORT")?;
     let endpoint = r#"{url: "http://${DOCKERSTATS_HOSTIP}:${DOCKERSTATS_HOSTPORT}/containers/json", timeout: "5s", noRedirect: true}"#;
-    if let Err(err) = healthcheck::until(Duration::from_secs(90), &[endpoint]) {
-        logging::error(&format!("Timeout error: Docker API did not become available on {host}:{port}: {err:#}"));
-        std::process::exit(124);
-    }
+    healthcheck::until(Duration::from_secs(90), &[endpoint])?;
     logging::info("Docker API is available");
 
     // exec node '/homelab/app/docker_stats_exporter.js'

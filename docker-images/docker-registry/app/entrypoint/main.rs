@@ -11,7 +11,7 @@ fn main() -> Result<()> {
     // timeout 90s sh -c 'until healthcheck --endpoint ...; do sleep 1; done'
     logging::info("Waiting for Redis to be available");
     let endpoint = r#"{url: "rediss://redis", password: "${REDIS_PASSWORD}", tlsServerCACert: "/homelab/certs/redis-server/ca.crt", tlsClientCert: "/homelab/certs/redis-client/app/client.crt", tlsClientKey: "/homelab/certs/redis-client/app/client.key"}"#;
-    healthcheck::until(Duration::from_secs(90), &[endpoint]).context("Redis did not become available")?;
+    healthcheck::until(Duration::from_secs(90), &[endpoint])?;
     logging::info("Redis is available");
 
     // envsubst -no-digit -no-unset -no-empty -i '/homelab/config.yml' -o '/homelab/tmpfs/config.yml'
