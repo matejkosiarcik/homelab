@@ -57,6 +57,9 @@ fn main() -> Result<()> {
   fallback when unset or empty. `check` and `check_os` require non-empty values without returning them; only
   `check` requires UTF-8. `check_multiple` applies `check` to each name in order
 - `base64::encode` and `base64::decode` use standard base64 and accept strings or byte slices
+- `duration::parse` parses a `sleep`-style duration. A bare number means seconds and a `d` suffix means days;
+  otherwise it accepts Go `time.ParseDuration` syntax, such as `1.5h` or `1m30s`. Negative and overflowing durations
+  are rejected, except for zero. Handle special values such as `infinity` in the entrypoint
 - `files::copy_directory_contents` copies directory contents, including hidden files and symlinks, and rejects other
   special files. `copy_file` follows symlinks and requires a regular source file. `write_file_with_mode` sets the
   requested mode even for an existing file or with a restrictive umask. `set_mode` sets the exact mode of an existing
