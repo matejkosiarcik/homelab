@@ -41,15 +41,15 @@ services:
     volumes:
       - ${DOCKER_COMPOSE_APP_PATH}/app-data/app/data:/homelab/www/download:rw
 
-  apache:
+  nginx:
     extends:
       file: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-compose/.shared/compose.yml
-      service: apache
+      service: nginx
 
-  apache-prometheus-exporter:
+  nginx-prometheus-exporter:
     extends:
       file: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-compose/.shared/compose.yml
-      service: apache-prometheus-exporter
+      service: nginx-prometheus-exporter
 
   favicons:
     extends:

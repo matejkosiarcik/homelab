@@ -18,7 +18,7 @@ test.describe(app.title, () => {
 
         test.describe(instance.title, () => {
             createHttpToHttpsRedirectTests(instance.url);
-            createProxyTests(instance.url, { type: 'apache' });
+            createProxyTests(instance.url, { type: 'nginx' });
             createApiRootTest(instance.url);
             createTcpTests(instance.url, [80, 443]);
             createFaviconTests(instance.url);
@@ -85,7 +85,7 @@ test.describe(agentApp.title, () => {
             const httpsUrl = instance.url.replace('tcp://', 'https://');
 
             createHttpToHttpsRedirectTests(httpsUrl);
-            createProxyTests(httpsUrl, { type: 'apache' });
+            createProxyTests(httpsUrl, { type: 'nginx' });
             createApiRootTest(httpsUrl);
             createTcpTests(httpsUrl, [80, 443, 7007]);
             createFaviconTests(httpsUrl);

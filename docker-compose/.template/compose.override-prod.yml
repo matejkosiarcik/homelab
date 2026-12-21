@@ -14,13 +14,13 @@ services:
   certificator:
     <<: *common-service-options
 
-  apache:
+  nginx:
     <<: *common-service-options
     ports:
-      - ${DOCKER_COMPOSE_NETWORK_IP}:80:80
-      - ${DOCKER_COMPOSE_NETWORK_IP}:443:443
+      - ${DOCKER_COMPOSE_NETWORK_IP}:80:8080
+      - ${DOCKER_COMPOSE_NETWORK_IP}:443:8443
 
-  apache-prometheus-exporter:
+  nginx-prometheus-exporter:
     <<: *common-service-options
 
   favicons:

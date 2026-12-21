@@ -31,7 +31,7 @@ Subservices:
 - ReportPortal UI:
     - Web-based frontend for ReportPortal
     - Provides the visual interface for test reports
-    - Routed via Apache under `/` and `/ui`
+    - Routed via Nginx under `/` and `/ui`
 - ReportPortal API:
     - ReportPortal backend API service
     - Hosts core business logic and background processing
@@ -39,12 +39,12 @@ Subservices:
     - Requires completed database migrations, RabbitMQ, and jobs
     - Automatic downloads of default plugins are disabled; plugins can be uploaded manually
     - Exposes a REST API and internal job coordination endpoints
-    - Routed via Apache under `/api`
+    - Routed via Nginx under `/api`
 - ReportPortal Jobs:
     - Scheduled job processor for ReportPortal
     - Executes cleanup, notification, and cron-based background tasks
     - Uses AMQP and DB to manage lifecycle of stored data and plugins
-    - Routed via Apache under `/jobs`
+    - Routed via Nginx under `/jobs`
 - ReportPortal Analyzer (optional):
     - Automatic test result analyzer, auto-analysis and ML training
     - Performs log analysis and pattern detection

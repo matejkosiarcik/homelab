@@ -15,7 +15,7 @@ test.describe(app.title, () => {
             const httpsUrl = instance.url.replace(/^smb:\/\//, 'https://');
 
             createHttpToHttpsRedirectTests(httpsUrl);
-            createProxyTests(httpsUrl, { type: 'apache' });
+            createProxyTests(httpsUrl, { type: 'nginx' });
             createApiRootTest(httpsUrl);
             createTcpTests(httpsUrl, [80, 139, 443, 445]);
             createFaviconTests(httpsUrl);
