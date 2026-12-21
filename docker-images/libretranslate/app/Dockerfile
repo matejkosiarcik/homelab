@@ -17,7 +17,24 @@ RUN sh '/workdir/create-user.sh' && \
     pwconv && \
     passwd --lock homelab
 
-### Empty directory and empty file ###
+### BusyBox, empty directory and empty file ###
+
+# hadolint ignore=DL3029
+FROM --platform=linux/amd64 busybox:1.38.0-uclibc@sha256:b2e35951f72501f6a99f1bf45bcfe6d4795be08c518c2f97d0ed2fe776958a3b AS busybox_source
+USER root
+WORKDIR /workdir
+RUN mkdir -p '/output/bin' && \
+    cp -a '/bin/busybox' '/output/bin/' && \
+    find '/output/bin' -type f -exec chmod 0111 {} \;
+
+# hadolint ignore=DL3029
+FROM --platform=linux/amd64 alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e AS busybox
+USER root
+WORKDIR /workdir
+RUN apk add --no-cache --no-progress grep file binutils
+COPY --from=busybox_source /output/bin/ /output/bin/
+COPY ./docker-images/.shared/build-utils/validate-executable.sh /workdir/
+RUN find '/output/bin' -type f \( -exec sh '/workdir/validate-executable.sh' {} \; -o -exec false {} + \)
 
 FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS empty_dir
 USER root
@@ -89,7 +106,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_libretran
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_libretranslate_build_aptlibcache \
     apt-get update --quiet=2 && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
-        build-essential cmake g++ gcc libprotobuf-dev libsentencepiece-dev libsentencepiece0 pkg-config procps protobuf-compiler python3 python3-dev python3-pip python3-sentencepiece sentencepiece >'/dev/null' && \
+        build-essential cmake g++ gcc libprotobuf-dev libsentencepiece-dev libsentencepiece0 pkg-config procps protobuf-compiler python3 python3-dev python3-pip sentencepiece >'/dev/null' && \
     rm --recursive --force /var/lib/apt/lists/*
 COPY ./docker-images/libretranslate/app/requirements.txt ./
 ENV PIP_DISABLE_PIP_VERSION_CHECK="1" \
@@ -153,16 +170,10 @@ COPY --from=libretranslate_build --chown=homelab:homelab /output/.local/ /output
 ### Final ###
 
 # hadolint ignore=DL3029
-FROM --platform=linux/amd64 debian:13.8-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS final
-# TODO: gcr.io/distroless/python3-debian13:latest
+FROM --platform=linux/amd64 gcr.io/distroless/python3-debian13:latest@sha256:d8a7b1a5a8bacc87574b8e37fafaa834f87acfca20ee2cbeddda6f4c8fa4764d AS final
 USER root
-RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_libretranslate_package_libsentencepiece_aptcache \
-    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_libretranslate_package_libsentencepiece_aptlibcache \
-    apt-get update && \
-    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
-        python3 >'/dev/null' && \
-    rm --recursive --force /var/lib/apt/lists/* && \
-    rm --recursive --force '/usr/share/zoneinfo'
+RUN --mount=type=bind,from=busybox,source=/output/bin/busybox,target=/tmp/busybox,readonly \
+    ["/tmp/busybox", "rm", "-rf", "/usr/share/zoneinfo"]
 COPY --from=prefinal /output/ /
 WORKDIR /homelab
 ENV HOME="/home/homelab" \
