@@ -9,7 +9,7 @@ use std::{process::Stdio, thread, time::Duration};
 
 mod utils;
 
-pub(crate) const CERTIFICATE_DIRECTORY: &str = "/homelab/certs/letsencrypt";
+const CERTIFICATE_DIRECTORY: &str = "/homelab/certs/letsencrypt";
 
 #[entrypoint]
 fn main() -> Result<()> {

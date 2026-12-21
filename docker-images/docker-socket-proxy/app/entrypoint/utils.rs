@@ -9,8 +9,7 @@ use std::{
     time::Duration,
 };
 
-pub(crate) const TIMEOUT_VARIABLE: &str = "STUNNEL_TIMEOUT_CLOSE";
-pub(crate) const CONFIG: &str = "/homelab/tmpfs/stunnel.conf";
+use crate::{CONFIG, TIMEOUT_VARIABLE};
 
 pub(crate) fn wait_for_children(
     haproxy: &mut Child,

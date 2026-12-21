@@ -2,7 +2,6 @@ use entrypoint_utils::prelude::*;
 use entrypoint_utils::{
     base64, environment, envsubst, files, fswatch, logging, process,
     signals::{self, ChildSignal, ShutdownSignals},
-    volume,
 };
 use std::{
     fs,
@@ -12,10 +11,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-pub(crate) const CONFIG_PATH: &str = "/tmp/nginx/nginx.conf";
-const CERT_DIR: &str = "/homelab/certs/letsencrypt";
-const CERT_PATH: &str = "/homelab/certs/letsencrypt/fullchain.pem";
-const KEY_PATH: &str = "/homelab/certs/letsencrypt/privkey.pem";
+use crate::{CERT_DIR, CERT_PATH, CONFIG_PATH, KEY_PATH};
 
 pub(crate) fn command_output(program: &str, args: &[&str]) -> Result<Vec<u8>> {
     let output = Command::new(program)
@@ -38,12 +34,6 @@ pub(crate) fn certificate_fingerprint() -> Result<Vec<u8>> {
 }
 
 pub(crate) fn configure() -> Result<()> {
-    // check_volume_directory 'ro' '/homelab/certs/letsencrypt'
-    // check_volume_directory 'rw' '/homelab/logs/healthcheck'
-    // check_volume_directory 'rw' '/homelab/run/nginx-status-socket'
-    volume::check_readonly_directory(CERT_DIR)?;
-    volume::check_writable_directories(&["/homelab/logs/healthcheck", "/homelab/run/nginx-status-socket"])?;
-
     // Validate the credential before substituting it into the nginx config
     let app_type = environment::get_or_default("HOMELAB_APP_TYPE", "")?;
     if ["prometheus", "smtp4dev", "vnc"].contains(&app_type.as_str()) {
