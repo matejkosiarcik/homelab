@@ -42,6 +42,8 @@ gatus:
 
 healthchecks:
   - slug: certificator
+  - slug: netcheck
+    schedule: "*/15 * * * *"
 
 prometheus:
   enabled: true
