@@ -141,7 +141,7 @@ RUN mkdir --parents '/output' && \
 
 ### App ###
 
-FROM codeswhat/sockguard:3.5.10@sha256:e86ce23deb6da44e42374b2bcb21e09eab57ea95892b1444c4671a47284b39f5 AS sockguard_app
+FROM codeswhat/sockguard:3.5.11@sha256:52ab9a691deca8976fde41c244e2a97ffe3db69aaf5364d16ab061796f4704cb AS sockguard_app
 USER root
 WORKDIR /workdir
 RUN --mount=type=bind,from=busybox,source=/output/bin/busybox,target=/workdir/busybox,readonly \
