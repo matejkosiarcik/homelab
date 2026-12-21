@@ -20,7 +20,7 @@ func run() error {
 		return err
 	}
 
-	// HMAC_KEY_BASE64="$(printf '%s' "${HMAC_KEY}" | base64 -w 0)"
+	// HMAC_KEY_BASE64="$(printf '%s' "${HMAC_KEY}" | base64 | tr -d '\n')"
 	// export HMAC_KEY_BASE64
 	key, ok := os.LookupEnv("HMAC_KEY")
 	if !ok {

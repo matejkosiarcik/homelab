@@ -25,7 +25,7 @@ log() {
 mkdir -p '/opt/couchdb/etc/local.d'
 cp -R '/homelab/original/opt/couchdb/etc/local.d/.' '/opt/couchdb/etc/local.d'
 
-HMAC_KEY_BASE64="$(printf '%s' "${HMAC_KEY}" | base64 -w 0)"
+HMAC_KEY_BASE64="$(printf '%s' "${HMAC_KEY}" | base64 | tr -d '\n')"
 export HMAC_KEY_BASE64
 
 tmpdir="$(mktemp -d)"

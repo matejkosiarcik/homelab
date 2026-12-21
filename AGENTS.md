@@ -101,6 +101,10 @@ configuration, integrations, or generated assets.
 
 - In Dockerfile, shell scripts and other files, use `~` as the separator in `sed` expressions (for example,
   `sed 's~from~to~g'`).
+- For command-line tools that need GNU behavior (such as `sed` or `rm`), use `command -v` to check for the separately
+  named GNU variant (such as `gsed` or `grm`). If found, define a function with the usual tool name that invokes the
+  GNU variant via `command` and forwards `"$@"`. Otherwise leave the system tool in place.
+- Use the system `base64` directly. Pipe encoded output to `tr -d '\n'` rather than using a GNU-specific wrapping flag.
 
 ### Compose, networking, and observability
 

@@ -9,7 +9,7 @@ fn main() -> Result<()> {
     let directory = Path::new("/opt/couchdb/etc/local.d");
     files::copy_directory_contents("/homelab/original/opt/couchdb/etc/local.d", directory)?;
 
-    // HMAC_KEY_BASE64="$(printf '%s' "${HMAC_KEY}" | base64 -w 0)"
+    // HMAC_KEY_BASE64="$(printf '%s' "${HMAC_KEY}" | base64 | tr -d '\n')"
     // export HMAC_KEY_BASE64
     let key = environment::get_os("HMAC_KEY")?;
     use std::os::unix::ffi::OsStrExt;

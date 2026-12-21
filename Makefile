@@ -11,13 +11,13 @@ COMMAND_RM := $(shell command -v grm || command -v rm)
 # Define portable datetime format
 define_log_function = log_timestamp() { date_supports_milliseconds="$$(date '+%3N')"; case "$${date_supports_milliseconds}" in [0-9][0-9][0-9]) milliseconds_format='%3N' ;; *) milliseconds_format='000' ;; esac; date -u "+%Y-%m-%dT%H:%M:%S.$${milliseconds_format}Z"; }; log() { log_level="$$1"; shift; log_timestamp="$$(log_timestamp)"; printf '%s\n' "$${*}" | while IFS= read -r log_message || [ -n "$${log_message}" ]; do printf '%s [%s]: %s\n' "$${log_timestamp}" "$$log_level" "$${log_message}"; done >&2; }
 
-DOCKER_APPS := $(shell find 'sites' -type f -path 'sites/*/servers/*/docker-apps/*/config/config.yml' -not -path '*/.*' -not \( -path '*/app-data/*' -or -path '*/gitman-repositories/*' -or -path '*/node_modules/*' -or -path '*/venv/*' \) -exec dirname {} \; | sed 's~/config$$~~' | LC_ALL=C sort | base64 -w 0)
-DOCKER_IMAGES := $(shell find 'docker-images' -type f -name 'Dockerfile' -not \( -path '*/app-data/*' -or -path '*/gitman-repositories/*' -or -path '*/node_modules/*' -or -path '*/venv/*' \) -exec dirname {} \; | LC_ALL=C sort | base64 -w 0)
-NPM_COMPONENTS_ALL := $(shell find '.' -type f -name 'package.json' -not \( -path '*/app-data/*' -or -path '*/gitman-repositories/*' -or -path '*/node_modules/*' -or -path '*/venv/*' \) -exec dirname {} \; | LC_ALL=C sort | base64 -w 0)
-NPM_COMPONENTS_BUILD := $(shell find 'docker-images' -type f -name 'package.json' -not -path '*/app-data/*' -not -path '*/gitman-repositories/*' -not -path '*/node_modules/*' -not -path '*/venv/*' -exec dirname {} \; | LC_ALL=C sort | base64 -w 0)
-NPM_COMPONENTS_POSTINSTALL := $(shell printf '%s\n' '/docs/diagrams/node_modules/puppeteer' '/docs/diagrams/node_modules/zopflipng-bin' '/icons/node_modules/zopflipng-bin' '/tests' | base64 -w 0)
-DOCKER_ARCHS := $(shell printf '%s\n' 'amd64' 'arm64/v8' | base64 -w 0)
-PYTHON_COMPONENTS := $(shell find '.' -type f -name 'requirements.txt' -not \( -path '*/app-data/*' -or -path '*/gitman-repositories/*' -or -path '*/node_modules/*' -or -path '*/venv/*' \) -exec dirname {} \; | LC_ALL=C sort | base64 -w 0)
+DOCKER_APPS := $(shell find 'sites' -type f -path 'sites/*/servers/*/docker-apps/*/config/config.yml' -not -path '*/.*' -not \( -path '*/app-data/*' -or -path '*/gitman-repositories/*' -or -path '*/node_modules/*' -or -path '*/venv/*' \) -exec dirname {} \; | sed 's~/config$$~~' | LC_ALL=C sort | base64 | tr -d '\n')
+DOCKER_IMAGES := $(shell find 'docker-images' -type f -name 'Dockerfile' -not \( -path '*/app-data/*' -or -path '*/gitman-repositories/*' -or -path '*/node_modules/*' -or -path '*/venv/*' \) -exec dirname {} \; | LC_ALL=C sort | base64 | tr -d '\n')
+NPM_COMPONENTS_ALL := $(shell find '.' -type f -name 'package.json' -not \( -path '*/app-data/*' -or -path '*/gitman-repositories/*' -or -path '*/node_modules/*' -or -path '*/venv/*' \) -exec dirname {} \; | LC_ALL=C sort | base64 | tr -d '\n')
+NPM_COMPONENTS_BUILD := $(shell find 'docker-images' -type f -name 'package.json' -not -path '*/app-data/*' -not -path '*/gitman-repositories/*' -not -path '*/node_modules/*' -not -path '*/venv/*' -exec dirname {} \; | LC_ALL=C sort | base64 | tr -d '\n')
+NPM_COMPONENTS_POSTINSTALL := $(shell printf '%s\n' '/docs/diagrams/node_modules/puppeteer' '/docs/diagrams/node_modules/zopflipng-bin' '/icons/node_modules/zopflipng-bin' '/tests' | base64 | tr -d '\n')
+DOCKER_ARCHS := $(shell printf '%s\n' 'amd64' 'arm64/v8' | base64 | tr -d '\n')
+PYTHON_COMPONENTS := $(shell find '.' -type f -name 'requirements.txt' -not \( -path '*/app-data/*' -or -path '*/gitman-repositories/*' -or -path '*/node_modules/*' -or -path '*/venv/*' \) -exec dirname {} \; | LC_ALL=C sort | base64 | tr -d '\n')
 
 .POSIX:
 .SILENT:
@@ -43,11 +43,11 @@ bootstrap:
 	## NodeJS ##
 	#
 
-	printf '%s' "$(NPM_COMPONENTS_ALL)" | tr -d ' ' | base64 -d | while IFS= read -r component; do \
+	printf '%s' "$(NPM_COMPONENTS_ALL)" | base64 -d | while IFS= read -r component; do \
 		npm ci --prefix "$(PROJECT_DIR)/$${component}" --no-audit --no-fund --no-progress --no-save --loglevel=error --prefer-offline <'/dev/null' && \
 	true; done
 
-	printf '%s' "$(NPM_COMPONENTS_POSTINSTALL)" | tr -d ' ' | base64 -d | while IFS= read -r component; do \
+	printf '%s' "$(NPM_COMPONENTS_POSTINSTALL)" | base64 -d | while IFS= read -r component; do \
 		npm run postinstall --prefix "$(PROJECT_DIR)/$${component}" --loglevel=error <'/dev/null' && \
 	true; done
 
@@ -55,7 +55,7 @@ bootstrap:
 	## Python ##
 	#
 
-	printf '%s' "$(PYTHON_COMPONENTS)" | tr -d ' ' | base64 -d | while IFS= read -r component; do \
+	printf '%s' "$(PYTHON_COMPONENTS)" | base64 -d | while IFS= read -r component; do \
 		cd "$(PROJECT_DIR)/$${component}" && \
 		if [ -e './venv' ]; then true; else python3 -m venv './venv'; fi && \
 		PATH="$(PROJECT_DIR)/$${component}/venv/bin:$${PATH}" \
@@ -78,7 +78,7 @@ build:
 	$(define_log_function); log INFO 'Building repository components'
 
 	$(define_log_function); \
-	printf '%s' "$(NPM_COMPONENTS_BUILD)" | tr -d ' ' | base64 -d | while IFS= read -r component; do \
+	printf '%s' "$(NPM_COMPONENTS_BUILD)" | base64 -d | while IFS= read -r component; do \
 		log INFO "Building $${component}" && \
 		npm run build --prefix "$(PROJECT_DIR)/$${component}" <'/dev/null' && \
 		printf '\n\n' && \
@@ -92,14 +92,14 @@ docker-build:
 	$(define_log_function); log INFO 'Building Docker images'
 
 	$(define_log_function); \
-	printf '%s' "$(DOCKER_IMAGES)" | tr -d ' ' | base64 -d | while IFS= read -r component; do \
+	printf '%s' "$(DOCKER_IMAGES)" | base64 -d | while IFS= read -r component; do \
 		log INFO "Building $${component}" && \
 		docker build "$(PROJECT_DIR)" --file "$(PROJECT_DIR)/$${component}/Dockerfile" --tag "$$(printf '%s\n' "$${component}" | tr '/' '-' | tr -d '.'):homelab" <'/dev/null' && \
 		printf '\n\n' && \
 	true; done
 
 	# Disabled - It's complicated
-	# printf '%s' "$(DOCKER_APPS)" | tr -d ' ' | base64 -d | while IFS= read -r app; do \
+	# printf '%s' "$(DOCKER_APPS)" | base64 -d | while IFS= read -r app; do \
 	# 	printf 'Building %s\n' "$${app}" && \
 	# 	docker buildx bake --file "$(PROJECT_DIR)/$${app}/compose.yml" <'/dev/null' && \
 	# 	printf '\n\n' && \
@@ -113,8 +113,8 @@ docker-build-multiarch:
 	$(define_log_function); log INFO 'Building multi-architecture Docker images'
 
 	$(define_log_function); \
-	printf '%s' "$(DOCKER_ARCHS)" | tr -d ' ' | base64 -d | while IFS= read -r arch; do \
-		printf '%s' "$(DOCKER_IMAGES)" | tr -d ' ' | base64 -d | while IFS= read -r component; do \
+	printf '%s' "$(DOCKER_ARCHS)" | base64 -d | while IFS= read -r arch; do \
+		printf '%s' "$(DOCKER_IMAGES)" | base64 -d | while IFS= read -r component; do \
 			log INFO "Building $${component} for linux/$${arch}" && \
 			docker build "$(PROJECT_DIR)" --file "$(PROJECT_DIR)/$${component}/Dockerfile" --platform "linux/$${arch}" --tag "$$(printf '%s\n' "$${component}" | tr '/' '-' | tr -d '.'):homelab-$$(printf '%s\n' "$${arch}" | tr '/' '-')" <'/dev/null' && \
 			printf '\n\n' && \
@@ -129,7 +129,7 @@ dryrun:
 	$(define_log_function); log INFO 'Running Docker Compose dry runs'
 
 	$(define_log_function); \
-	printf '%s' "$(DOCKER_APPS)" | tr -d ' ' | base64 -d | while IFS= read -r app; do \
+	printf '%s' "$(DOCKER_APPS)" | base64 -d | while IFS= read -r app; do \
 		log INFO "Running Docker Compose dry run for $${app}" && \
 		docker compose --project-directory "$(PROJECT_DIR)/$${app}" --dry-run up --force-recreate --always-recreate-deps --remove-orphans --build <'/dev/null' && \
 		printf '\n\n' && \
