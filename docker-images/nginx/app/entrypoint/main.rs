@@ -2,6 +2,7 @@ use entrypoint_utils::prelude::*;
 use entrypoint_utils::{
     logging, process,
     signals::{self, ChildSignal, ShutdownSignals},
+    volume,
     wait::{self, Cancellation},
 };
 use std::{
@@ -11,8 +12,19 @@ use std::{
 
 mod utils;
 
+const CONFIG_PATH: &str = "/tmp/nginx/nginx.conf";
+const CERT_DIR: &str = "/homelab/certs/letsencrypt";
+const CERT_PATH: &str = "/homelab/certs/letsencrypt/fullchain.pem";
+const KEY_PATH: &str = "/homelab/certs/letsencrypt/privkey.pem";
+
 #[entrypoint]
 fn main() -> Result<()> {
+    // check_volume_directory 'ro' '/homelab/certs/letsencrypt'
+    // check_volume_directory 'rw' '/homelab/logs/healthcheck'
+    // check_volume_directory 'rw' '/homelab/run/nginx-status-socket'
+    volume::check_readonly_directory(CERT_DIR)?;
+    volume::check_writable_directories(&["/homelab/logs/healthcheck", "/homelab/run/nginx-status-socket"])?;
+
     utils::configure()?;
 
     // Wait for the certificate and key written by Certificator
@@ -27,7 +39,7 @@ fn main() -> Result<()> {
 
     // nginx -t -c '/tmp/nginx/nginx.conf'
     logging::info("Validating nginx config");
-    process::run("nginx", ["-t", "-c", utils::CONFIG_PATH]).context("nginx config is not valid")?;
+    process::run("nginx", ["-t", "-c", CONFIG_PATH]).context("nginx config is not valid")?;
     logging::info("Nginx config valid");
 
     let (watcher, events, watcher_done, watcher_thread) = utils::start_certificate_watcher()?;
@@ -37,7 +49,7 @@ fn main() -> Result<()> {
     logging::info("Starting nginx");
     let mut child = process::spawn_command(
         Command::new("nginx")
-            .args(["-c", utils::CONFIG_PATH, "-g", "daemon off;"])
+            .args(["-c", CONFIG_PATH, "-g", "daemon off;"])
             .stdin(Stdio::inherit())
             .stdout(Stdio::inherit())
             .stderr(Stdio::inherit()),

@@ -178,11 +178,18 @@ http {
         listen 8080;
         add_header X-Content-Type-Options nosniff always;
         add_header Referrer-Policy strict-origin-when-cross-origin always;
+        add_header Access-Control-Allow-Origin "*" always;
         if ($$force_http) {
             return 404;
         }
         location ~* ^/\.well-known/acme-challenge/ {
             return 404;
+        }
+        location = / {
+            if ($$request_method ~ ^(GET|HEAD)$) {
+                return 302 https://${HOMELAB_NGINX_EXTERNAL_HOST}$$is_args$$args;
+            }
+            return 307 https://${HOMELAB_NGINX_EXTERNAL_HOST}$$is_args$$args;
         }
         location / {
             if ($$request_method ~ ^(GET|HEAD)$) {
@@ -203,6 +210,8 @@ http {
         add_header Allow $$metrics_allow always;
         add_header X-Content-Type-Options nosniff always;
         add_header Referrer-Policy strict-origin-when-cross-origin always;
+        add_header Access-Control-Allow-Origin "*" always;
+        proxy_hide_header Access-Control-Allow-Origin;
         proxy_hide_header X-Powered-By;
         proxy_hide_header X-Content-Type-Options;
         proxy_hide_header Referrer-Policy;

@@ -14,22 +14,22 @@ flowchart LR
 
     subgraph app_wrapper["App"]
         inbound_interface(" ")
-        subgraph apache_container["Apache proxy container"]
-            apache_proxy("<div class='custom-node'><img src='../../../../icons/apache.png' /><p>Apache<br/>proxy</p></div>")
-            apache_certificate_watcher("<div class='custom-node'><img src='../../../../icons/filesystem-watcher.png' /><p>Certificate<br/>watcher</p></div>")
-            apache_certificate_watcher -.->|"restart"| apache_proxy
+        subgraph nginx_container["Nginx proxy container"]
+            nginx_proxy("<div class='custom-node'><img src='../../../../icons/nginx.png' /><p>Nginx<br/>proxy</p></div>")
+            nginx_certificate_watcher("<div class='custom-node'><img src='../../../../icons/filesystem-watcher.png' /><p>Certificate<br/>watcher</p></div>")
+            nginx_certificate_watcher -.->|"reload"| nginx_proxy
         end
-        style apache_container fill:#ffffff00,stroke:#aabbccff,stroke-width:2px,rx:8px,ry:8px;
-        apache_prometheus_exporter("<div class='custom-node'><img src='../../../../icons/apache-prometheus-exporter.png' /><p>Apache<br/>prometheus<br/>exporter</p></div>")
+        style nginx_container fill:#ffffff00,stroke:#aabbccff,stroke-width:2px,rx:8px,ry:8px;
+        nginx_prometheus_exporter("<div class='custom-node'><img src='../../../../icons/prometheus.png' /><p>Nginx<br/>prometheus<br/>exporter</p></div>")
         certificator("<div class='custom-node'><img src='../../../../icons/certificator.png' /><p>Certificator</p></div>")
         favicons("<div class='custom-node'><img src='../../../../icons/picture.png' /><p>Favicons</p></div>")
         app("<div class='custom-node'><img src='../../../../icons/libretranslate.png' /><p>LibreTranslate</p></div>")
         class app strong_border;
 
-        inbound_interface -->|":80,443"| apache_proxy -->|"/*"| app
-        apache_certificate_watcher -.-|"fs"| certificator
-        apache_prometheus_exporter -->|"/.apache/status"| apache_proxy -->|"/.apache/metrics"| apache_prometheus_exporter
-        apache_proxy --->|"/favicon.{ico,png}"| favicons -.->|"Use"| app
+        inbound_interface -->|":80,443"| nginx_proxy -->|"/*"| app
+        nginx_certificate_watcher -.-|"fs"| certificator
+        nginx_prometheus_exporter -->|"status socket"| nginx_proxy -->|"/.nginx/metrics"| nginx_prometheus_exporter
+        nginx_proxy --->|"/favicon.{ico,png}"| favicons -.->|"Use"| app
     end
 
     subgraph others_1["Others"]

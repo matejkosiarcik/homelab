@@ -34,7 +34,7 @@ test.describe(app.title, () => {
 
         test.describe(instance.title, () => {
             createHttpToHttpsRedirectTests(instance.url);
-            createProxyTests(instance.url);
+            createProxyTests(instance.url, { type: 'apache' });
             createApiRootTest(instance.url);
             // createApiRootTest(`${instance.url}:8443`, { title: 'portal' });
             createTcpTests(instance.url, [80, 443, 29814, 29815, 29816]); // TODO: Add also ports 8080, 8443

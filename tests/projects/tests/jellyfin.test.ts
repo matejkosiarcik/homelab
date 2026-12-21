@@ -42,7 +42,7 @@ test.describe(app.title, () => {
                     'system_runtime_cpu_usage',
                 ],
             );
-            createProxyTests(instance.url);
+            createProxyTests(instance.url, { type: 'apache' });
             createApiRootTest(instance.url);
             createTcpTests(instance.url, [80, 443, 8096]);
             createFaviconTests(instance.url);
