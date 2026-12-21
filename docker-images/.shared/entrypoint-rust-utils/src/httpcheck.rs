@@ -6,7 +6,7 @@ pub fn new_client(timeout: Duration, skip_tls_verification: bool) -> Result<Clie
     Ok(Client::builder()
         .timeout(timeout)
         .redirect(reqwest::redirect::Policy::none())
-        .danger_accept_invalid_certs(skip_tls_verification)
+        .tls_danger_accept_invalid_certs(skip_tls_verification)
         .build()?)
 }
 
