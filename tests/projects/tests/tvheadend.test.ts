@@ -26,7 +26,7 @@ test.describe.skip(app.title, () => {
         test.describe(instance.title, () => {
             createHttpToHttpsRedirectTests(instance.url);
             createHttpToHttpsRedirectTests(`${instance.url.replace('https://', 'http://')}:9981`);
-            createProxyTests(instance.url);
+            createProxyTests(instance.url, { type: 'apache' });
             createApiRootTest(instance.url);
             createTcpTests(instance.url, [80, 443, 9981, 9982]);
             createFaviconTests(instance.url);

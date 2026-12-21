@@ -20,7 +20,7 @@ test.describe(app.title, () => {
             const runWispUrl = `${instance.url}/runwisp/`;
 
             createHttpToHttpsRedirectTests(instance.url);
-            createProxyTests(instance.url);
+            createProxyTests(instance.url, { type: 'apache' });
             createApiRootTest(instance.url);
             createTcpTests(instance.url, [80, 443]);
             createFaviconTests(instance.url);

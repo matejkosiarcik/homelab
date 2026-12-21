@@ -274,11 +274,11 @@ export function createFaviconTests(url: string, _options?: { headers?: Record<st
     });
 }
 
-export function createProxyTests(url: string, _options?: { type?: 'apache' | 'nginx' | undefined; redirect?: boolean | undefined; title?: string | undefined } | undefined) {
+export function createProxyTests(url: string, _options: { type: 'apache' | 'nginx'; redirect?: boolean | undefined; title?: string | undefined }) {
     const options = {
-        type: _options?.type ?? 'apache',
-        redirect: _options?.redirect ?? true,
-        title: _options?.title ?? '',
+        type: _options.type,
+        redirect: _options.redirect ?? true,
+        title: _options.title ?? '',
     };
     const proxyPath = `/.${options.type}`;
 
@@ -445,7 +445,7 @@ export function createApacheStatusTests(url: string, options?: { title?: string 
         for (const variant of proxyStatusVariants) {
             await test.step.soft(`API: Proxy status (${variant.title})${options?.title ? ` - ${options.title}` : ''}`, async () => {
                 await test.step('Request server', async () => {
-                    const response = await axios.get(`${url}/.apache/status`, { auth: variant.auth });
+                    const response = await axios.get(`${url}/.apache/status`, { ...(variant.auth ? { auth: variant.auth } : {}) });
                     expect(response.status, variant.status === 200 ? 'Response status should be successful' : 'Response status should be unsuccessful').toStrictEqual(variant.status);
                 });
             });
