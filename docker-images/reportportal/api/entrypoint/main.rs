@@ -1,5 +1,5 @@
 use entrypoint_utils::prelude::*;
-use entrypoint_utils::{environment, healthcheck, logging, process, thread, volume};
+use entrypoint_utils::{endpoint, environment, healthcheck, logging, process, thread, volume};
 use std::time::Duration;
 
 #[entrypoint]
@@ -8,19 +8,7 @@ fn main() -> Result<()> {
 
     // RP_PROBE_ADDRESS="${RP_DB_URL#jdbc:postgresql://}"
     let database = environment::get("RP_DB_URL")?;
-    let address = database
-        .strip_prefix("jdbc:postgresql://")
-        .unwrap_or(&database)
-        .split_once('?')
-        .map_or_else(
-            || {
-                database
-                    .strip_prefix("jdbc:postgresql://")
-                    .unwrap_or(&database)
-                    .to_owned()
-            },
-            |(address, _)| address.to_owned(),
-        );
+    let address = endpoint::postgres_jdbc_address(&database).to_owned();
 
     let mut threads = thread::Group::default();
     threads.launch("PostgreSQL", move || {

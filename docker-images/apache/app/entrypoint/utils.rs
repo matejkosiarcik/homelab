@@ -1,5 +1,5 @@
 use entrypoint_utils::prelude::*;
-use entrypoint_utils::{base64, environment, files, fswatch, logging, process, volume, wait::Cancellation};
+use entrypoint_utils::{base64, environment, fswatch, logging, process, wait::Cancellation};
 use std::{
     process::{Command, Stdio},
     sync::Arc,
@@ -7,32 +7,7 @@ use std::{
     time::Duration,
 };
 
-const CERTIFICATE_DIRECTORY: &str = "/homelab/certs/letsencrypt";
-
-pub(crate) fn prepare_volumes() -> Result<()> {
-    // check_volume_directory 'ro' '/homelab/certs/letsencrypt'
-    volume::check_readonly_directory(CERTIFICATE_DIRECTORY)?;
-
-    // check_volume_directory 'rw' '/homelab/logs/apache'
-    // check_volume_directory 'rw' '/homelab/logs/healthcheck'
-    volume::check_writable_directories(&["/homelab/logs/apache", "/homelab/logs/healthcheck"])?;
-
-    // find '/homelab/users' -type f
-    // check_volume_file 'ro' for each user file
-    volume::check_readonly_files_recursive("/homelab/users")?;
-
-    // mkdir -p '/homelab/logs/apache'
-    // touch '/homelab/logs/apache/generic-access.log' '/homelab/logs/apache/generic-error.log' '/homelab/logs/apache/http-access.log' '/homelab/logs/apache/http-error.log' '/homelab/logs/apache/https-access.log' '/homelab/logs/apache/https-error.log'
-    files::touch_files([
-        "/homelab/logs/apache/generic-access.log",
-        "/homelab/logs/apache/generic-error.log",
-        "/homelab/logs/apache/http-access.log",
-        "/homelab/logs/apache/http-error.log",
-        "/homelab/logs/apache/https-access.log",
-        "/homelab/logs/apache/https-error.log",
-    ])?;
-    Ok(())
-}
+use crate::CERTIFICATE_DIRECTORY;
 
 pub(crate) fn configure_environment() -> Result<Vec<(&'static str, String)>> {
     // if [ "${HOMELAB_ENV-x}" = 'x' ]; then

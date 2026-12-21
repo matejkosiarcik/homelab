@@ -1,11 +1,9 @@
 use entrypoint_utils::prelude::*;
 use entrypoint_utils::{
-    duration, environment, logging, process, status, volume,
+    docker, duration, environment, logging, process, status, volume,
     wait::{self, Cancellation},
 };
 use std::{process::Command, thread, time::Duration};
-
-mod utils;
 
 #[entrypoint]
 fn main() -> Result<()> {
@@ -27,7 +25,9 @@ fn main() -> Result<()> {
     logging::info(&format!("Waiting for container {target}"));
     let deadline = Cancellation::with_timeout(Duration::from_secs(90));
     wait::exit_on_timeout(
-        wait::until(&deadline, Duration::from_secs(1), |cancellation| utils::check_container(&target, cancellation)),
+        wait::until(&deadline, Duration::from_secs(1), |cancellation| {
+            docker::check_container_running(&target, cancellation)
+        }),
         &format!("Container {target} did not start"),
     );
     logging::info(&format!("Container {target} found"));
