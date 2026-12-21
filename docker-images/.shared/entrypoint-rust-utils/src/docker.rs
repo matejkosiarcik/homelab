@@ -1,5 +1,5 @@
-use entrypoint_utils::prelude::*;
-use entrypoint_utils::{process, wait::Cancellation};
+use crate::{process, wait::Cancellation};
+use anyhow::{Context, Result, bail, ensure};
 use std::{
     io::Read,
     process::{Command, Stdio},
@@ -7,11 +7,13 @@ use std::{
     time::Duration,
 };
 
-pub(crate) fn check_container(target: &str, cancellation: &Cancellation) -> Result<()> {
+/// Checks that a container with exactly this name is running, like a non-empty
+/// `docker ps --quiet --filter name=^<name>$ --filter status=running`; kills `docker` when cancelled
+pub fn check_container_running(name: &str, cancellation: &Cancellation) -> Result<()> {
     let mut child = process::spawn_command(
         Command::new("docker")
             .args(["ps", "--quiet", "--filter"])
-            .arg(format!("name=^{target}$"))
+            .arg(format!("name=^{name}$"))
             .args(["--filter", "status=running"])
             .stdin(Stdio::null())
             .stdout(Stdio::piped()),
@@ -38,7 +40,7 @@ pub(crate) fn check_container(target: &str, cancellation: &Cancellation) -> Resu
                     .ok()
                     .context("docker ps output reader panicked")?
                     .context("read docker ps output")?;
-                ensure!(found, "container not running");
+                ensure!(found, "container {name} is not running");
                 return Ok(());
             }
             cancellation.wait(Duration::from_millis(20));

@@ -60,6 +60,8 @@ fn main() -> Result<()> {
 - `duration::parse` parses a `sleep`-style duration. A bare number means seconds and a `d` suffix means days;
   otherwise it accepts Go `time.ParseDuration` syntax, such as `1.5h` or `1m30s`. Negative and overflowing durations
   are rejected, except for zero. Handle special values such as `infinity` in the entrypoint
+- `docker::check_container_running` succeeds when `docker ps` finds a running container with exactly the given name.
+  It takes a `wait::Cancellation` and kills `docker` when cancelled, so it composes with `wait::until`
 - `files::copy_directory_contents` copies directory contents, including hidden files and symlinks, and rejects other
   special files. `copy_file` follows symlinks and requires a regular source file. `write_file_with_mode` sets the
   requested mode even for an existing file or with a restrictive umask. `set_mode` sets the exact mode of an existing
