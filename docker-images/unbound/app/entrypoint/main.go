@@ -1,6 +1,8 @@
 package main
 
 import (
+	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"time"
@@ -11,10 +13,12 @@ import (
 	"homelab/entrypointutils/volume"
 )
 
-func touchIfMissing(path string, mode os.FileMode, chmod bool) error {
-	if _, err := os.Stat(path); err == nil {
-		return nil
-	}
+const (
+	socketDirectory = "/homelab/sock"
+	configFile      = "/homelab/unbound.conf"
+)
+
+func createAndTouchFile(path string, mode os.FileMode) error {
 	file, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_APPEND, mode)
 	if err != nil {
 		return err
@@ -23,38 +27,53 @@ func touchIfMissing(path string, mode os.FileMode, chmod bool) error {
 		return err
 	}
 	now := time.Now()
-	if err := os.Chtimes(path, now, now); err != nil {
-		return err
+	return os.Chtimes(path, now, now)
+}
+
+func touchSocket(path string) error {
+	now := time.Now()
+	err := os.Chtimes(path, now, now)
+	if errors.Is(err, os.ErrNotExist) {
+		err = createAndTouchFile(path, 0o666)
 	}
-	if chmod {
-		return os.Chmod(path, mode)
+	if err != nil {
+		return fmt.Errorf("touch %s: %w", path, err)
 	}
 	return nil
+}
+
+func touchLogIfMissing(path string) error {
+	const mode = 0o644
+	if _, err := os.Stat(path); err == nil {
+		return nil
+	}
+	if err := createAndTouchFile(path, mode); err != nil {
+		return err
+	}
+	return os.Chmod(path, mode)
 }
 
 func run() error {
 	// check_volume_directory 'rw' '/homelab/sock'
 	// check_volume_directory 'rw' '/homelab/logs/default'
 	// check_volume_directory 'rw' '/homelab/logs/healthcheck'
-	if err := volume.CheckWritableDirectories("/homelab/sock", "/homelab/logs/default", "/homelab/logs/healthcheck"); err != nil {
+	if err := volume.CheckWritableDirectories(socketDirectory, "/homelab/logs/default", "/homelab/logs/healthcheck"); err != nil {
 		return err
 	}
 
 	// ls -lah '/homelab/sock' >'/dev/null' # This command has to be here, it seem to help with issue `touch: cannot touch '<file>': Operation not supported`
-	entries, err := os.ReadDir("/homelab/sock")
+	entries, err := os.ReadDir(socketDirectory)
 	if err != nil {
 		return err
 	}
 	for _, entry := range entries {
-		if _, err := os.Lstat(filepath.Join("/homelab/sock", entry.Name())); err != nil {
+		if _, err := os.Lstat(filepath.Join(socketDirectory, entry.Name())); err != nil {
 			return err
 		}
 	}
 
-	// if [ ! -e '/homelab/sock/unbound.sock' ]; then
-	//     touch '/homelab/sock/unbound.sock'
-	// fi
-	if err := touchIfMissing("/homelab/sock/unbound.sock", 0o666, false); err != nil {
+	// touch '/homelab/sock/unbound.sock'
+	if err := touchSocket("/homelab/sock/unbound.sock"); err != nil {
 		return err
 	}
 
@@ -62,7 +81,7 @@ func run() error {
 	//     touch '/homelab/logs/default/unbound.log'
 	//     chmod 0644 '/homelab/logs/default/unbound.log'
 	// fi
-	if err := touchIfMissing("/homelab/logs/default/unbound.log", 0o644, true); err != nil {
+	if err := touchLogIfMissing("/homelab/logs/default/unbound.log"); err != nil {
 		return err
 	}
 
@@ -70,7 +89,7 @@ func run() error {
 	// unbound-checkconf '/homelab/unbound.conf'
 	// log INFO 'Config OK'
 	logging.Info("Checking config")
-	if err := process.Run("unbound-checkconf", "/homelab/unbound.conf"); err != nil {
+	if err := process.Run("unbound-checkconf", configFile); err != nil {
 		return err
 	}
 	logging.Info("Config OK")
@@ -78,7 +97,7 @@ func run() error {
 	// log INFO 'Starting unbound'
 	// exec unbound -v -d -c '/homelab/unbound.conf'
 	logging.Info("Starting unbound")
-	return process.Exec("unbound", "-v", "-d", "-c", "/homelab/unbound.conf")
+	return process.Exec("unbound", "-v", "-d", "-c", configFile)
 }
 
 func main() {

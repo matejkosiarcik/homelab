@@ -1,6 +1,10 @@
 #!/bin/sh
 set -euf
 
+# shellcheck source=/dev/null
+. '/homelab/check-volume.sh'
+check_volume_directory 'rw' '/homelab/logs/healthcheck'
+
 # Define portable datetime format
 date_supports_milliseconds="$(date '+%3N' 2>&1)"
 case "${date_supports_milliseconds}" in
@@ -32,6 +36,10 @@ if (true >>"${cronfile}") 2>'/dev/null'; then
     exit 1
 fi
 
+# Run cron indefinitely
+printf 'starting\n' >'/homelab/tmpfs/status.txt'
+chmod 0644 '/homelab/tmpfs/status.txt'
+
 # Run script initially
 if [ "${HOMELAB_CRON_SKIP_INITIAL-}" != '1' ]; then
     log INFO 'Running initial cron job'
@@ -40,7 +48,6 @@ fi
 
 # Run cron indefinitely
 printf 'started\n' >'/homelab/tmpfs/status.txt'
-chmod 0644 '/homelab/tmpfs/status.txt'
 
 # Prepare Graceful shutdown
 trap 'exit 0' TERM

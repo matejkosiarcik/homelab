@@ -26,6 +26,7 @@ log() {
 
 # Check mounted directories for correct mode
 check_volume_directory 'rw' '/data'
+check_volume_directory 'rw' '/homelab/logs/healthcheck'
 
 log INFO 'Waiting for Docker API through SockGuard'
 # shellcheck disable=SC2016

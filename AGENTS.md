@@ -45,6 +45,7 @@ Each app has multiple types of directories it uses, namely:
 - Separate startup sections with empty lines and place the corresponding original shell commands in comments above each
   section in `entrypoint/main.go` files.
 - Preserve startup behavior, including volume checks, file operations, environment, errors, and process handoff.
+- Check that `/homelab/logs/healthcheck` is writable at startup when the container mounts it, including as tmpfs.
 - Prefer native Go code and libraries over external programs when they can preserve the required behavior.
 - When a root entrypoint needs to perform work as `homelab`, use the shared helper to run it on a dedicated Linux
   thread instead of invoking `su` or another user-switching utility. The environment is shared across threads, so set
@@ -100,6 +101,10 @@ configuration, integrations, or generated assets.
 
 - In Dockerfile, shell scripts and other files, use `~` as the separator in `sed` expressions (for example,
   `sed 's~from~to~g'`).
+- For command-line tools that need GNU behavior (such as `sed` or `rm`), use `command -v` to check for the separately
+  named GNU variant (such as `gsed` or `grm`). If found, define a function with the usual tool name that invokes the
+  GNU variant via `command` and forwards `"$@"`. Otherwise leave the system tool in place.
+- Use the system `base64` directly. Pipe encoded output to `tr -d '\n'` rather than using a GNU-specific wrapping flag.
 
 ### Compose, networking, and observability
 

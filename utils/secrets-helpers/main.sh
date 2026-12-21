@@ -113,14 +113,14 @@ load_secret() {
             openssl genpkey -algorithm RSA -out "${tmpdir_dozzle_agent_cert}/key.pem" -pkeyopt rsa_keygen_bits:4096
             openssl req -new -sha256 -key "${tmpdir_dozzle_agent_cert}/key.pem" -out "${tmpdir_dozzle_agent_cert}/request.csr" -subj "/C=SK/ST=Slovakia/L=Bratislava/O=Homelab"
             openssl x509 -req -sha256 -in "${tmpdir_dozzle_agent_cert}/request.csr" -signkey "${tmpdir_dozzle_agent_cert}/key.pem" -out "${tmpdir_dozzle_agent_cert}/cert.pem" -days 3650
-            main_secret="$(base64 -w 0 <"${tmpdir_dozzle_agent_cert}/key.pem")"
+            main_secret="$(base64 <"${tmpdir_dozzle_agent_cert}/key.pem" | tr -d '\n')"
             rm --recursive --force "${tmpdir_dozzle_agent_cert}"
         elif [ "${1}" = '.dozzle.agent.cert' ]; then
             tmpdir_dozzle_agent_cert="$(mktemp -d "${tmpdir}/dozzle-agent.XXXXXX")"
             openssl genpkey -algorithm RSA -out "${tmpdir_dozzle_agent_cert}/key.pem" -pkeyopt rsa_keygen_bits:4096
             openssl req -new -sha256 -key "${tmpdir_dozzle_agent_cert}/key.pem" -out "${tmpdir_dozzle_agent_cert}/request.csr" -subj "/C=SK/ST=Slovakia/L=Bratislava/O=Homelab"
             openssl x509 -req -sha256 -in "${tmpdir_dozzle_agent_cert}/request.csr" -signkey "${tmpdir_dozzle_agent_cert}/key.pem" -out "${tmpdir_dozzle_agent_cert}/cert.pem" -days 3650
-            main_secret="$(base64 -w 0 <"${tmpdir_dozzle_agent_cert}/cert.pem")"
+            main_secret="$(base64 <"${tmpdir_dozzle_agent_cert}/cert.pem" | tr -d '\n')"
             rm --recursive --force "${tmpdir_dozzle_agent_cert}"
         fi
     else
@@ -207,7 +207,7 @@ write_default_proxy_users() {
 write_upstream_auth() {
     # ${1} - application admin password
 
-    upstream_basic_auth="$(printf 'admin:%s' "${1}" | base64 -w 0)"
+    upstream_basic_auth="$(printf 'admin:%s' "${1}" | base64 | tr -d '\n')"
     printf 'HOMELAB_UPSTREAM_BASIC_AUTH="%s"\n' "${upstream_basic_auth}" >"${initial_output}/proxy-upstream.env"
     printf 'FAVICON_PASSWORD="%s"\n' "${1}" >"${initial_output}/favicons.env"
     printf 'inner-app-admin,%s\n' "${1}" >>"${initial_output}/.secrets.csv"
@@ -576,7 +576,7 @@ dockerstats)
 donetick)
     # Preload #
     matej_password="$(load_secret ".${app_full_name_key}.app.matej_user" dev=default)"
-    jwt_secret="$(load_secret ".${app_full_name_key}.app.jwt_secret" "dev=value=$(openssl rand -base64 32 | base64 -w 0)")"
+    jwt_secret="$(load_secret ".${app_full_name_key}.app.jwt_secret" "dev=value=$(openssl rand -base64 32 | base64 | tr -d '\n')")"
     printf 'jwt-secret,%s\n' "${jwt_secret}" >>"${initial_output}/.secrets.csv"
     printf 'matej-password,%s\n' "${matej_password}" >>"${initial_output}/.secrets.csv"
 
@@ -645,8 +645,8 @@ dozzleagent)
 
     # Preload #
     matej_password="$(load_secret ".${app_full_name_key}.app.matej_user" dev=default)"
-    dozzle_agent_key="$(load_secret ".dozzle.agent.key" "dev=value=$(base64 -w 0 <"${tmpdir}/key.pem")")"
-    dozzle_agent_cert="$(load_secret ".dozzle.agent.cert" "dev=value=$(base64 -w 0 <"${tmpdir}/cert.pem")")"
+    dozzle_agent_key="$(load_secret ".dozzle.agent.key" "dev=value=$(base64 <"${tmpdir}/key.pem" | tr -d '\n')")"
+    dozzle_agent_cert="$(load_secret ".dozzle.agent.cert" "dev=value=$(base64 <"${tmpdir}/cert.pem" | tr -d '\n')")"
     printf 'matej-password,%s\n' "${matej_password}" >>"${initial_output}/.secrets.csv"
     printf 'dozzle-agent-key,%s\n' "${dozzle_agent_key}" >>"${initial_output}/.secrets.csv"
     printf 'dozzle-agent-cert,%s\n' "${dozzle_agent_cert}" >>"${initial_output}/.secrets.csv"
@@ -679,7 +679,7 @@ gatus)
     printf 'homelab-test,%s\n' "${homelab_test_password}" >>"${initial_output}/.secrets.csv"
 
     # App #
-    printf 'PASSWORD_ENCRYPTED="%s"\n' "$(hash_password_bcrypt "${matej_password}" | base64 -w 0)" >>"${initial_output}/app.env"
+    printf 'PASSWORD_ENCRYPTED="%s"\n' "$(hash_password_bcrypt "${matej_password}" | base64 | tr -d '\n')" >>"${initial_output}/app.env"
 
     # Main credentials
     printf 'BENTOPDF__HOMELAB_VIEWER_PASSWORD="%s"\n' "$(load_secret '.bentopdf.app.homelab_viewer_user' dev=real)" >>"${initial_output}/app.env"
@@ -1571,7 +1571,7 @@ prometheus)
 
     # App #
     printf 'PROMETHEUS__ADMIN_PASSWORD="%s"\n' "${inner_admin_password}" >>"${initial_output}/app.env"
-    printf 'PROMETHEUS__ADMIN_PASSWORD_ENCRYPTED="%s"\n' "$(hash_password_bcrypt "${inner_admin_password}" | base64 -w 0)" >>"${initial_output}/app.env"
+    printf 'PROMETHEUS__ADMIN_PASSWORD_ENCRYPTED="%s"\n' "$(hash_password_bcrypt "${inner_admin_password}" | base64 | tr -d '\n')" >>"${initial_output}/app.env"
 
     # Other apps metrics credentials #
     printf 'DAWARICH__APP_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.dawarich.metrics.prometheus_user' dev=real)" >>"${initial_output}/app.env"
@@ -2064,7 +2064,7 @@ unificontroller)
     homelab_viewer_password="$(load_secret ".${app_full_name_key}.app.homelab_viewer_user" dev=default)"
     mongodb_password="$(load_secret ".${app_full_name_key}.mongodb.user" dev=default)"
     passphrase="$(load_secret ".${app_full_name_key}.mongodb.passphrase" dev=default)"
-    unifi_keystore="$(load_secret ".${app_full_name_key}.app.keystore" dev=value="$(base64 -w 0 <"${unifi_tmpdir}/keystore")")"
+    unifi_keystore="$(load_secret ".${app_full_name_key}.app.keystore" dev=value="$(base64 <"${unifi_tmpdir}/keystore" | tr -d '\n')")"
     printf 'matej,%s\n' "${matej_password}" >>"${initial_output}/.secrets.csv"
     printf 'homelab-admin,%s\n' "${homelab_admin_password}" >>"${initial_output}/.secrets.csv"
     printf 'homelab-test,%s\n' "${homelab_test_password}" >>"${initial_output}/.secrets.csv"
@@ -2200,8 +2200,8 @@ vnc)
     inner_novnc_admin_password="$(load_secret ".${app_full_name_key}.novnc.inner.admin_user" dev=default)"
     matej_password="$(load_secret ".${app_full_name_key}.app.matej_user" dev=default)"
     wayvnc_homelab_password="$(load_secret ".${app_full_name_key}.wayvnc.homelab_user" dev=default)"
-    wayvnc_rsa_private_key="$(load_secret ".${app_full_name_key}.wayvnc.rsa_private_key" "dev=value=$(base64 -w 0 <"${tmpdir}/rsa_key.pem")")"
-    wayvnc_rsa_public_key="$(load_secret ".${app_full_name_key}.wayvnc.rsa_public_key" "dev=value=$(base64 -w 0 <"${tmpdir}/rsa_key.pem.pub")")"
+    wayvnc_rsa_private_key="$(load_secret ".${app_full_name_key}.wayvnc.rsa_private_key" "dev=value=$(base64 <"${tmpdir}/rsa_key.pem" | tr -d '\n')")"
+    wayvnc_rsa_public_key="$(load_secret ".${app_full_name_key}.wayvnc.rsa_public_key" "dev=value=$(base64 <"${tmpdir}/rsa_key.pem.pub" | tr -d '\n')")"
     printf 'matej,%s\n' "${matej_password}" >>"${initial_output}/.secrets.csv"
     printf 'inner-admin-novnc,%s\n' "${inner_novnc_admin_password}" >>"${initial_output}/.secrets.csv"
     printf 'wayvnc-homelab,%s\n' "${wayvnc_homelab_password}" >>"${initial_output}/.secrets.csv"

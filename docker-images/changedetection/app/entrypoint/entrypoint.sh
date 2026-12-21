@@ -1,6 +1,10 @@
 #!/bin/sh
 set -euf
 
+# shellcheck source=/dev/null
+. '/homelab/check-volume.sh'
+check_volume_directory 'rw' '/homelab/logs/healthcheck'
+
 if [ -z "${PLAYWRIGHT_DRIVER_URL:-}" ]; then
     printf '%s\n' 'PLAYWRIGHT_DRIVER_URL must be set' >&2
     exit 1

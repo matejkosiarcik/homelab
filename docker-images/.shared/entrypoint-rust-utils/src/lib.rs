@@ -1,4 +1,5 @@
 pub mod base64;
+pub mod duration;
 pub mod endpoint;
 pub mod environment;
 pub mod envsubst;
@@ -11,6 +12,7 @@ pub mod prelude;
 pub mod process;
 pub mod signals;
 pub mod status;
+pub mod thread;
 pub mod volume;
 pub mod wait;
 

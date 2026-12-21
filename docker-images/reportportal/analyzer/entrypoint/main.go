@@ -10,9 +10,15 @@ import (
 	"homelab/entrypointutils/healthcheck"
 	"homelab/entrypointutils/logging"
 	"homelab/entrypointutils/process"
+	"homelab/entrypointutils/volume"
 )
 
 func run() error {
+	// check_volume_directory 'rw' '/homelab/logs/healthcheck'
+	if err := volume.CheckWritableDirectory("/homelab/logs/healthcheck"); err != nil {
+		return err
+	}
+
 	// log INFO 'Waiting for OpenSearch'
 	// if ! timeout 90s sh -c '
 	//     until healthcheck --endpoint "${1}" >"/dev/null" 2>&1; do

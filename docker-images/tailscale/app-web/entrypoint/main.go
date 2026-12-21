@@ -9,12 +9,18 @@ import (
 	"homelab/entrypointutils/healthcheck"
 	"homelab/entrypointutils/logging"
 	"homelab/entrypointutils/process"
+	"homelab/entrypointutils/volume"
 	"homelab/entrypointutils/wait"
 )
 
 const socketPath = "/homelab/socket/tailscaled.sock"
 
 func run() error {
+	// check_volume_directory 'rw' '/homelab/logs/healthcheck'
+	if err := volume.CheckWritableDirectory("/homelab/logs/healthcheck"); err != nil {
+		return err
+	}
+
 	// log INFO 'Waiting for Tailscale'
 	logging.Info("Waiting for Tailscale")
 

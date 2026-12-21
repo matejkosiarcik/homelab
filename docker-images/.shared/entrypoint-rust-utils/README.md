@@ -41,7 +41,8 @@ fn main() -> Result<()> {
   counts as read-only, even when the error is unrelated to permissions. `volume::check_readonly_files_recursive` checks
   regular files in a tree without following symlinks, and returns a contextual error if no regular files are found or
   a file check fails
-- `files::touch_files(paths)` creates or updates the access and modification times of each file without truncating it.
+- `files::touch_files(paths)` creates missing files or updates access and modification times without opening existing
+  paths, including Unix sockets.
   `files::touch_files_with_mode(paths, mode)` also sets the exact mode of new and existing files, regardless of the
   umask. Parent directories must already exist, and failures include the affected path
 - `files::temporary_directory(prefix)` creates a temporary directory in the operating system's default temporary
@@ -50,12 +51,15 @@ fn main() -> Result<()> {
 - `log_forwarder::forward` copies raw bytes from the start of a source file to an append-only destination, follows
   source and destination rotation, handles truncation, and retries filesystem errors until cancelled. Polling can miss
   a truncation and regrowth between checks; initialize an empty source if historical lines should not be copied
-- `environment::get` requires a non-empty UTF-8 value. Use `get_or_default(name, "")` when an empty value is valid;
-  it uses the fallback when the variable is unset or empty and still rejects invalid UTF-8. `get_os` reads a set
-  variable without requiring UTF-8. `get_os_or_default` also accepts non-UTF-8 values and uses the fallback when
-  the variable is unset or empty. `check` and `check_os` require non-empty values without returning them; only
+- Prefer `environment::get` for required, non-empty UTF-8 values and `get_or_default` for text settings that have
+  a fallback when unset or empty. Reserve `get_os` and `get_os_or_default` for values that must preserve raw bytes,
+  such as paths or keys used as binary input. `get_os` accepts an empty value, and `get_os_or_default` uses the
+  fallback when unset or empty. `check` and `check_os` require non-empty values without returning them; only
   `check` requires UTF-8. `check_multiple` applies `check` to each name in order
 - `base64::encode` and `base64::decode` use standard base64 and accept strings or byte slices
+- `duration::parse` parses a `sleep`-style duration. A bare number means seconds and a `d` suffix means days;
+  otherwise it accepts Go `time.ParseDuration` syntax, such as `1.5h` or `1m30s`. Negative and overflowing durations
+  are rejected, except for zero. Handle special values such as `infinity` in the entrypoint
 - `files::copy_directory_contents` copies directory contents, including hidden files and symlinks, and rejects other
   special files. `copy_file` follows symlinks and requires a regular source file. `write_file_with_mode` sets the
   requested mode even for an existing file or with a restrictive umask. `set_mode` sets the exact mode of an existing
@@ -88,6 +92,10 @@ fn main() -> Result<()> {
   timeout. It stops an active check and returns an error on timeout, so `?` in an `#[entrypoint]` function logs the
   error and exits with status 1. Use `healthcheck::until_with_env` to provide variables to the healthcheck child only.
   The executable must be present in the final image
+- Use `thread::Group::default()` to wait for independent startup dependencies concurrently. Each
+  `threads.launch("dependency", || { ... })` starts a named worker immediately. Give each dependency its own probe and
+  timeout, and log when its wait starts and when it succeeds. Call `threads.join()?` before starting the application;
+  it waits for every worker and reports failures by dependency name
 - `process::run` and `run_command` inherit standard streams and report unsuccessful child exits as errors;
   `process::exit_code` extracts the shell-compatible status from the result. `process::run_check_exit` runs with no stdin
   and inherited output, exits with the child's status on failure, and returns spawn or wait errors to the caller.
@@ -99,11 +107,14 @@ fn main() -> Result<()> {
   to start a configured command, or `process::spawn_command` to retain the child handle and configured streams.
   `process::exec` and `process::exec_command` replace the current process, with `exec_command` accepting a configured
   command.
-  `process::wait_or_cancel` waits for a started child's status or cancellation; it does not stop the child
+  `process::wait_or_cancel` waits for a started child's status or cancellation; it does not stop the child.
+  `process::sleep_forever` keeps the entrypoint idle without launching a child and exits with `128 + signal`
+  on SIGINT or SIGTERM
 - `signals::Termination::new` registers a SIGTERM handler and starts a worker that cancels its shared token on signal.
   Use `TerminationRegistration::new` followed by `start` when signal registration must precede environment changes or
   other work that must finish before starting a thread. Dropping `Termination` closes and joins the worker.
-  `ShutdownSignals` polls for SIGINT and SIGTERM; `signal_child` forwards either signal to a child, and
+  `ShutdownSignals` polls for SIGINT and SIGTERM; `signal_child` forwards either signal to a child.
+  `send_signal` sends SIGHUP, SIGINT, SIGQUIT, or SIGTERM to an unreaped child, ignoring ESRCH if it has exited.
   `ignore_hangup` configures a child to ignore SIGHUP
 - `wait::until` performs an immediate check, then retries at the requested interval until success or cancellation. Use
   `wait::Cancellation::new` or `with_timeout`, and pass a clone to another thread to cancel it. A callback must observe

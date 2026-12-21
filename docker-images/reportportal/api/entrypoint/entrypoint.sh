@@ -1,6 +1,10 @@
 #!/bin/sh
 set -euf
 
+# shellcheck source=/dev/null
+. '/homelab/check-volume.sh'
+check_volume_directory 'rw' '/homelab/logs/healthcheck'
+
 RP_PROBE_ADDRESS="${RP_DB_URL#jdbc:postgresql://}"
 RP_PROBE_ADDRESS="${RP_PROBE_ADDRESS%%\?*}"
 export RP_PROBE_ADDRESS

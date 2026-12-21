@@ -10,9 +10,15 @@ import (
 	"homelab/entrypointutils/healthcheck"
 	"homelab/entrypointutils/logging"
 	"homelab/entrypointutils/process"
+	"homelab/entrypointutils/volume"
 )
 
 func run() error {
+	// check_volume_directory 'rw' '/homelab/logs/healthcheck'
+	if err := volume.CheckWritableDirectory("/homelab/logs/healthcheck"); err != nil {
+		return err
+	}
+
 	// RP_PROBE_ADDRESS="${RP_DB_URL#jdbc:postgresql://}"
 	// RP_PROBE_ADDRESS="${RP_PROBE_ADDRESS%%\?*}"
 	// export RP_PROBE_ADDRESS

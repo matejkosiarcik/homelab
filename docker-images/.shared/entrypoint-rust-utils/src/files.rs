@@ -65,6 +65,16 @@ where
 {
     for path in paths {
         let path = path.as_ref();
+        let now = SystemTime::now();
+        let times = FileTimes::new().set_accessed(now).set_modified(now);
+        if mode.is_none() {
+            match fs::set_times(path, times) {
+                Ok(()) => continue,
+                Err(err) if err.kind() == io::ErrorKind::NotFound => {}
+                Err(err) => return Err(err).with_context(|| format!("update timestamps for {}", path.display())),
+            }
+        }
+
         let file = OpenOptions::new()
             .create(true)
             .write(true)
@@ -72,8 +82,7 @@ where
             .mode(mode.unwrap_or(0o666))
             .open(path)
             .with_context(|| format!("open file for touch {}", path.display()))?;
-        let now = SystemTime::now();
-        file.set_times(FileTimes::new().set_accessed(now).set_modified(now))
+        file.set_times(times)
             .with_context(|| format!("update timestamps for {}", path.display()))?;
         if let Some(mode) = mode {
             file.set_permissions(fs::Permissions::from_mode(mode))
@@ -226,6 +235,44 @@ pub(crate) fn close(file: fs::File) -> io::Result<()> {
     if unsafe { libc::close(fd) } < 0 {
         Err(io::Error::last_os_error())
     } else {
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::os::unix::{fs::FileTypeExt, net::UnixListener};
+
+    #[test]
+    fn touch_updates_an_existing_socket_without_replacing_it() -> Result<()> {
+        let directory = temporary_directory("touch-")?;
+        let path = directory.path().join("socket");
+        let _listener = UnixListener::bind(&path)?;
+        let old = SystemTime::UNIX_EPOCH;
+        fs::set_times(&path, FileTimes::new().set_accessed(old).set_modified(old))?;
+        let original = fs::metadata(&path)?;
+
+        touch_files([&path])?;
+
+        let updated = fs::metadata(&path)?;
+        assert!(updated.file_type().is_socket());
+        assert_eq!(updated.ino(), original.ino());
+        assert!(updated.accessed()? > old);
+        assert!(updated.modified()? > old);
+        Ok(())
+    }
+
+    #[test]
+    fn touch_creates_a_missing_placeholder() -> Result<()> {
+        let directory = temporary_directory("touch-")?;
+        let path = directory.path().join("socket");
+
+        touch_files([&path])?;
+
+        let metadata = fs::metadata(path)?;
+        assert!(metadata.is_file());
+        assert_eq!(metadata.len(), 0);
         Ok(())
     }
 }

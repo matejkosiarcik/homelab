@@ -15,7 +15,8 @@ import (
 
 func run() error {
 	// check_volume_directory 'rw' '/data'
-	if err := volume.CheckWritableDirectory("/data"); err != nil {
+	// check_volume_directory 'rw' '/homelab/logs/healthcheck'
+	if err := volume.CheckWritableDirectories("/data", "/homelab/logs/healthcheck"); err != nil {
 		return err
 	}
 

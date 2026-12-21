@@ -1,18 +1,24 @@
 use entrypoint_utils::prelude::*;
-use entrypoint_utils::{logging, process, status, volume};
-use std::{env, process::Command};
+use entrypoint_utils::{environment, logging, process, status, volume};
+use std::process::Command;
 
 const CRONTAB_FILE: &str = "/homelab/crontab.cron";
 
 #[entrypoint]
 fn main() -> Result<()> {
+    volume::check_writable_directory("/homelab/logs/healthcheck")?;
+
     // cronfile='/homelab/crontab.cron'
     // Check that the crontab is a read-only regular file
     volume::check_readonly_file(CRONTAB_FILE)?;
 
+    // printf 'starting\n' >'/homelab/tmpfs/status.txt'
+    // chmod 0644 '/homelab/tmpfs/status.txt'
+    status::starting()?;
+
     // CRON='0'; export CRON
     // if [ "${HOMELAB_CRON_SKIP_INITIAL-}" != '1' ]; then sh '/homelab/cron-wrapper.sh'; fi
-    if env::var_os("HOMELAB_CRON_SKIP_INITIAL").is_none_or(|value| value != "1") {
+    if environment::get_or_default("HOMELAB_CRON_SKIP_INITIAL", "")? != "1" {
         logging::info("Running initial cron job");
         process::run_command_check_exit(Command::new("sh").arg("/homelab/cron-wrapper.sh").env("CRON", "0"))?;
     }

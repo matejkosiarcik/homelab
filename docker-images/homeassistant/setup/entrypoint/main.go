@@ -9,10 +9,16 @@ import (
 	"homelab/entrypointutils/healthcheck"
 	"homelab/entrypointutils/logging"
 	"homelab/entrypointutils/process"
+	"homelab/entrypointutils/volume"
 	"homelab/entrypointutils/wait"
 )
 
 func run() error {
+	// check_volume_directory 'rw' '/homelab/logs/healthcheck'
+	if err := volume.CheckWritableDirectory("/homelab/logs/healthcheck"); err != nil {
+		return err
+	}
+
 	// log INFO 'Waiting for the Home Assistant app'
 	// if ! timeout 60s sh -c '
 	//     until healthcheck --endpoint "${1}" >"/dev/null" 2>&1; do

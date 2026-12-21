@@ -20,9 +20,28 @@ pub enum ShutdownSignal {
 }
 
 impl ShutdownSignal {
+    fn child_signal(self) -> ChildSignal {
+        match self {
+            Self::Interrupt => ChildSignal::Interrupt,
+            Self::Terminate => ChildSignal::Terminate,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ChildSignal {
+    Hangup,
+    Interrupt,
+    Quit,
+    Terminate,
+}
+
+impl ChildSignal {
     fn number(self) -> i32 {
         match self {
+            Self::Hangup => SIGHUP,
             Self::Interrupt => SIGINT,
+            Self::Quit => libc::SIGQUIT,
             Self::Terminate => SIGTERM,
         }
     }
@@ -42,6 +61,10 @@ impl ShutdownSignals {
             SIGTERM => Some(ShutdownSignal::Terminate),
             _ => None,
         })
+    }
+
+    pub(crate) fn wait(mut self) -> Result<i32> {
+        self.0.forever().next().context("shutdown signal listener closed")
     }
 }
 
@@ -69,8 +92,14 @@ pub fn signal_child(child: &mut Child, signal: ShutdownSignal) -> Result<()> {
     {
         return Ok(());
     }
+    send_signal(child, signal.child_signal())
+}
+
+/// Send a signal to an unreaped child process, ignoring ESRCH if it has exited
+pub fn send_signal(child: &Child, signal: ChildSignal) -> Result<()> {
+    let child_id = child.id();
     let pid = i32::try_from(child_id).context("convert child process ID")?;
-    // SAFETY: The PID identifies a child process that has not been reaped
+    // SAFETY: The caller must not reap the child before this call, so its PID cannot be reused
     if unsafe { libc::kill(pid, signal.number()) } == -1 {
         let err = io::Error::last_os_error();
         if err.raw_os_error() != Some(libc::ESRCH) {

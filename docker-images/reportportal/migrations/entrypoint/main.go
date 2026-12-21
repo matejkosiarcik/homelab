@@ -10,9 +10,15 @@ import (
 	"homelab/entrypointutils/logging"
 	"homelab/entrypointutils/process"
 	"homelab/entrypointutils/status"
+	"homelab/entrypointutils/volume"
 )
 
 func run() error {
+	// check_volume_directory 'rw' '/homelab/logs/healthcheck'
+	if err := volume.CheckWritableDirectory("/homelab/logs/healthcheck"); err != nil {
+		return err
+	}
+
 	// printf 'starting\n' >'/homelab/tmpfs/status.txt'
 	// chmod 0644 '/homelab/tmpfs/status.txt'
 	if err := status.Starting(); err != nil {
@@ -50,7 +56,8 @@ func run() error {
 	}
 
 	// exec sleep infinity
-	return process.Exec("sleep", "infinity")
+	process.SleepForever()
+	return nil
 }
 
 func main() {

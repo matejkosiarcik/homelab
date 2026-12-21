@@ -75,10 +75,8 @@ func run() int {
 		delay = "10"
 	}
 	if delay == "infinity" {
-		if err := process.Exec("busybox", "sleep", "infinity"); err != nil {
-			logging.Error(err.Error())
-			return 1
-		}
+		process.SleepForever()
+		return 0
 	}
 	if !strings.ContainsAny(delay, "smhd") {
 		delay += "s"
@@ -123,10 +121,7 @@ func run() int {
 	}
 
 	// exec sleep infinity
-	if err := process.Exec("busybox", "sleep", "infinity"); err != nil {
-		logging.Error(err.Error())
-		return 1
-	}
+	process.SleepForever()
 	return 0
 }
 
