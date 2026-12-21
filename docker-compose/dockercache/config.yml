@@ -43,6 +43,6 @@ prometheus:
     - path: /redis/metrics
       auth:
         type: basic
-    - path: /.apache/metrics
+    - path: /.nginx/metrics
       auth:
         type: basic

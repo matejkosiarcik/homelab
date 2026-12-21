@@ -22,7 +22,7 @@ test.describe(app.title, () => {
             const instanceDomain = instance.url.replace(/^https?:\/\//, '');
 
             createHttpToHttpsRedirectTests(instance.url);
-            createProxyTests(instance.url, { type: 'apache' });
+            createProxyTests(instance.url, { type: 'nginx' });
             createGenericPrometheusTests(
                 `${instance.url}/metrics`,
                 'App',

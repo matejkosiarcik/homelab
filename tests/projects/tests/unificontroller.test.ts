@@ -27,7 +27,7 @@ test.describe(app.title, () => {
 
         test.describe(instance.title, () => {
             createHttpToHttpsRedirectTests(instance.url);
-            createProxyTests(instance.url, { type: 'apache' });
+            createProxyTests(instance.url, { type: 'nginx' });
             createApiRootTest(instance.url);
             createApiRootTest(`${instance.url}:8443`, { title: 'portal' });
             createTcpTests(instance.url, [80, 443, 8080, 8443]); // port 6789 skipped

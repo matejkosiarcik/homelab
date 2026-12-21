@@ -2,7 +2,7 @@ storage:
   type: sqlite
   path: /data/gatus.db
 
-# Security settings moved to Apache server
+# Security settings are handled by the reverse proxy
 # security:
 #   basic:
 #     username: matej
@@ -330,7 +330,7 @@ endpoints:
   - <<: *default_https_infrequent
     name: HTTPS Proxy /metrics (noauth) - {{ item.full_name_pretty }}
     group: App - {{ item.full_name_pretty }}
-    url: https://{{ item.domain }}/.apache/metrics
+    url: https://{{ item.domain }}/.nginx/metrics
     {% if item.gatus.insecure | default(false) %}client:
       insecure: true{% else %}{{ "# insecure: false" }}{% endif %}
     conditions:
@@ -342,7 +342,7 @@ endpoints:
   - <<: *default_https_infrequent
     name: HTTPS Proxy /metrics - {{ item.full_name_pretty }}
     group: App - {{ item.full_name_pretty }}
-    url: https://prometheus:${{ "{" }}{{ item.full_name_env }}__PROXY_PROMETHEUS_PASSWORD{{ "}" }}@{{ item.domain }}/.apache/metrics
+    url: https://prometheus:${{ "{" }}{{ item.full_name_env }}__PROXY_PROMETHEUS_PASSWORD{{ "}" }}@{{ item.domain }}/.nginx/metrics
     {% if item.gatus.insecure | default(false) %}client:
       insecure: true{% else %}{{ "# insecure: false" }}{% endif %}
     {{- is_enabled(item) }}
@@ -350,7 +350,7 @@ endpoints:
   {%- if item.gatus.endpoints is defined %}
   {%- for endpoint in item.gatus.endpoints %}
 
-  {%- if endpoint.path.startswith("/.apache/") %}
+  {%- if endpoint.path.startswith("/.nginx/") or endpoint.path.startswith("/.apache/") %}
     {%- set endpoint_secret_prefix = "" %}
   {%- elif endpoint.path.startswith("/docker-sockguard/") or endpoint.path.startswith("/redis/") or endpoint.path.startswith("/runwisp/") %}
     {%- set endpoint_secret_prefix = endpoint.path.split("/")[1] | replace("-", "_") | replace(" ", "_") ~ "_" %}

@@ -18,7 +18,7 @@ test.describe(app.title, () => {
 
         test.describe(instance.title, () => {
             createHttpToHttpsRedirectTests(instance.url);
-            createProxyTests(instance.url, { type: 'apache', redirect: false });
+            createProxyTests(instance.url, { type: 'nginx', redirect: false });
             createTcpTests(instance.url, [80, 443]);
             createFaviconTests(instance.url);
             createApiRootTest(instance.url, { title: 'Unauthenticated', status: 401 });

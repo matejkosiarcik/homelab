@@ -64,15 +64,15 @@ services:
       file: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-compose/.shared/compose.yml
       service: certificator
 
-  apache:
+  nginx:
     extends:
       file: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-compose/.shared/compose.yml
-      service: apache
+      service: nginx
 
-  apache-prometheus-exporter:
+  nginx-prometheus-exporter:
     extends:
       file: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-compose/.shared/compose.yml
-      service: apache-prometheus-exporter
+      service: nginx-prometheus-exporter
 
   favicons:
     extends:

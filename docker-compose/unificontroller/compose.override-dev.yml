@@ -22,10 +22,10 @@ services:
   certificator:
     <<: *common-service-options
 
-  apache:
+  nginx:
     <<: *common-service-options
 
-  apache-prometheus-exporter:
+  nginx-prometheus-exporter:
     <<: *common-service-options
 
   favicons:

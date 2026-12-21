@@ -17,7 +17,7 @@ test.describe(app.title, () => {
 
         test.describe(instance.title, () => {
             createHttpToHttpsRedirectTests(instance.url);
-            createProxyTests(instance.url, { type: 'apache' });
+            createProxyTests(instance.url, { type: 'nginx' });
             createRedisPrometheusTests(instance.url);
             createGenericPrometheusTests(
                 `${instance.url}/metrics`,

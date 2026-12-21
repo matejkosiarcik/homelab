@@ -19,7 +19,7 @@ test.describe(app.title, () => {
         test.describe(instance.title, () => {
             createHttpToHttpsRedirectTests(instance.url.api);
             createHttpToHttpsRedirectTests(instance.url.ui, { title: 'UI' });
-            createProxyTests(instance.url.api, { type: 'apache' });
+            createProxyTests(instance.url.api, { type: 'nginx' });
             createGenericPrometheusTests(
                 `${instance.url.api}/minio/v2/metrics/cluster`,
                 'App',

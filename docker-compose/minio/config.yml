@@ -45,7 +45,7 @@ healthchecks:
 prometheus:
   enabled: true
   endpoints:
-    - path: /.apache/metrics
+    - path: /.nginx/metrics
       auth:
         type: basic
     - path: /minio/v2/metrics/cluster

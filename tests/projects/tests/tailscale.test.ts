@@ -12,7 +12,7 @@ test.describe(app.title, () => {
     for (const instance of app.instances) {
         test.describe(instance.title, () => {
             createHttpToHttpsRedirectTests(instance.url);
-            createProxyTests(instance.url, { type: 'apache' });
+            createProxyTests(instance.url, { type: 'nginx' });
             createTcpTests(instance.url, [80, 443]);
             createFaviconTests(instance.url);
             createGenericPrometheusTests(
