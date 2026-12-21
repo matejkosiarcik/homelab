@@ -95,6 +95,39 @@ RUN mkdir -p '/output' && \
 COPY ./docker-images/.shared/build-utils/validate-executable.sh /workdir/
 RUN sh '/workdir/validate-executable.sh' '/output/stunnel' --pie
 
+FROM rust:1.95-slim AS entrypoint_rust_build
+USER root
+WORKDIR /workdir
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_entrypoint_rust_build_aptcache \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_entrypoint_rust_build_aptlibcache \
+    apt-get update --quiet=2 && \
+    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
+        build-essential cmake file musl-tools perl >'/dev/null' && \
+    rm --recursive --force /var/lib/apt/lists/* && \
+    rustup target add "$(uname -m)-unknown-linux-musl"
+COPY ./docker-images/.shared/entrypoint-rust-utils/Cargo.toml /workdir/.shared/entrypoint-rust-utils/
+COPY ./docker-images/.shared/entrypoint-rust-utils/macros/Cargo.toml /workdir/.shared/entrypoint-rust-utils/macros/
+COPY ./docker-images/docker-socket-proxy/app/entrypoint/Cargo.toml ./docker-images/docker-socket-proxy/app/entrypoint/Cargo.lock /workdir/docker-socket-proxy/app/entrypoint/
+WORKDIR /workdir/docker-socket-proxy/app/entrypoint
+RUN mkdir -p '/workdir/.shared/entrypoint-rust-utils/src' '/workdir/.shared/entrypoint-rust-utils/macros/src' && \
+    touch '/workdir/.shared/entrypoint-rust-utils/src/lib.rs' '/workdir/.shared/entrypoint-rust-utils/macros/src/lib.rs' && \
+    cargo fetch --locked --target "$(uname -m)-unknown-linux-musl"
+COPY ./docker-images/.shared/entrypoint-rust-utils/ /workdir/.shared/entrypoint-rust-utils/
+COPY ./docker-images/docker-socket-proxy/app/entrypoint/main.rs ./docker-images/docker-socket-proxy/app/entrypoint/utils.rs /workdir/docker-socket-proxy/app/entrypoint/
+ENV CARGO_PROFILE_RELEASE_CODEGEN_UNITS="1" \
+    CARGO_PROFILE_RELEASE_LTO="fat" \
+    CARGO_PROFILE_RELEASE_OPT_LEVEL="3" \
+    CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER="musl-gcc" \
+    CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER="musl-gcc"
+RUN target="$(uname -m)-unknown-linux-musl" && \
+    CC='musl-gcc' RUSTFLAGS='-C target-feature=+crt-static' cargo build --locked --offline --release --target "${target}" && \
+    mkdir -p '/output' && \
+    cp "./target/${target}/release/entrypoint" '/output/entrypoint' && \
+    strip --strip-all --remove-section='.comment' --remove-section='.note.gnu.build-id' '/output/entrypoint' && \
+    chmod 0100 '/output/entrypoint'
+COPY ./docker-images/.shared/build-utils/validate-executable.sh /workdir/
+RUN sh '/workdir/validate-executable.sh' '/output/entrypoint'
+
 FROM golang:1.27.5-trixie@sha256:9e90ede802d84ae4c908cea5ebd9751386bd5c925d94e51c45b38844341e4e50 AS entrypoint_build
 USER root
 WORKDIR /workdir/placeholder.d/placeholder.d/entrypoint
