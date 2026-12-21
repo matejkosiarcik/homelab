@@ -11,13 +11,16 @@ COMMAND_RM := $(shell command -v grm || command -v rm)
 # Define portable datetime format
 define_log_function = log_timestamp() { date_supports_milliseconds="$$(date '+%3N')"; case "$${date_supports_milliseconds}" in [0-9][0-9][0-9]) milliseconds_format='%3N' ;; *) milliseconds_format='000' ;; esac; date -u "+%Y-%m-%dT%H:%M:%S.$${milliseconds_format}Z"; }; log() { log_level="$$1"; shift; log_timestamp="$$(log_timestamp)"; printf '%s\n' "$${*}" | while IFS= read -r log_message || [ -n "$${log_message}" ]; do printf '%s [%s]: %s\n' "$${log_timestamp}" "$$log_level" "$${log_message}"; done >&2; }
 
-DOCKER_APPS = $(shell find 'sites' -type f -path 'sites/*/servers/*/docker-apps/*/config/config.yml' -not -path '*/.*' -not \( -path '*/app-data/*' -or -path '*/gitman-repositories/*' -or -path '*/node_modules/*' -or -path '*/venv/*' \) -exec dirname {} \; | sed 's~/config$$~~' | LC_ALL=C sort | base64 | tr -d '\n')
-DOCKER_IMAGES = $(shell find 'docker-images' -type f -name 'Dockerfile' -not \( -path '*/app-data/*' -or -path '*/gitman-repositories/*' -or -path '*/node_modules/*' -or -path '*/venv/*' \) -exec dirname {} \; | LC_ALL=C sort | base64 | tr -d '\n')
-NPM_COMPONENTS_ALL = $(shell find '.' -type f -name 'package.json' -not \( -path '*/app-data/*' -or -path '*/gitman-repositories/*' -or -path '*/node_modules/*' -or -path '*/venv/*' \) -exec dirname {} \; | LC_ALL=C sort | base64 | tr -d '\n')
-NPM_COMPONENTS_BUILD = $(shell find 'docker-images' -type f -name 'package.json' -not -path '*/app-data/*' -not -path '*/gitman-repositories/*' -not -path '*/node_modules/*' -not -path '*/venv/*' -exec dirname {} \; | LC_ALL=C sort | base64 | tr -d '\n')
-NPM_COMPONENTS_POSTINSTALL = $(shell printf '%s\n' '/docs/diagrams/node_modules/puppeteer' '/docs/diagrams/node_modules/zopflipng-bin' '/icons/node_modules/zopflipng-bin' '/tests' | base64 | tr -d '\n')
-DOCKER_ARCHS = $(shell printf '%s\n' 'amd64' 'arm64/v8' | base64 | tr -d '\n')
-PYTHON_COMPONENTS = $(shell find '.' -type f -name 'requirements.txt' -not \( -path '*/app-data/*' -or -path '*/gitman-repositories/*' -or -path '*/node_modules/*' -or -path '*/venv/*' \) -exec dirname {} \; | LC_ALL=C sort | base64 | tr -d '\n')
+# Cache each list on first use for the rest of this Make invocation
+cached = $(eval $(1) := $(2))$(value $(1))
+
+DOCKER_APPS = $(call cached,DOCKER_APPS,$(shell find 'sites' -type f -path 'sites/*/servers/*/docker-apps/*/config/config.yml' -not -path '*/.*' -not \( -path '*/app-data/*' -or -path '*/gitman-repositories/*' -or -path '*/node_modules/*' -or -path '*/venv/*' \) -exec dirname {} \; | sed 's~/config$$~~' | LC_ALL=C sort | base64 | tr -d '\n'))
+DOCKER_IMAGES = $(call cached,DOCKER_IMAGES,$(shell find 'docker-images' -type f -name 'Dockerfile' -not \( -path '*/app-data/*' -or -path '*/gitman-repositories/*' -or -path '*/node_modules/*' -or -path '*/venv/*' \) -exec dirname {} \; | LC_ALL=C sort | base64 | tr -d '\n'))
+NPM_COMPONENTS_ALL = $(call cached,NPM_COMPONENTS_ALL,$(shell find '.' -type f -name 'package.json' -not \( -path '*/app-data/*' -or -path '*/gitman-repositories/*' -or -path '*/node_modules/*' -or -path '*/venv/*' \) -exec dirname {} \; | LC_ALL=C sort | base64 | tr -d '\n'))
+NPM_COMPONENTS_BUILD = $(call cached,NPM_COMPONENTS_BUILD,$(shell find 'docker-images' -type f -name 'package.json' -not -path '*/app-data/*' -not -path '*/gitman-repositories/*' -not -path '*/node_modules/*' -not -path '*/venv/*' -exec dirname {} \; | LC_ALL=C sort | base64 | tr -d '\n'))
+NPM_COMPONENTS_POSTINSTALL = $(call cached,NPM_COMPONENTS_POSTINSTALL,$(shell printf '%s\n' '/docs/diagrams/node_modules/puppeteer' '/docs/diagrams/node_modules/zopflipng-bin' '/icons/node_modules/zopflipng-bin' '/tests' | base64 | tr -d '\n'))
+DOCKER_ARCHS = $(call cached,DOCKER_ARCHS,$(shell printf '%s\n' 'amd64' 'arm64/v8' | base64 | tr -d '\n'))
+PYTHON_COMPONENTS = $(call cached,PYTHON_COMPONENTS,$(shell find '.' -type f -name 'requirements.txt' -not \( -path '*/app-data/*' -or -path '*/gitman-repositories/*' -or -path '*/node_modules/*' -or -path '*/venv/*' \) -exec dirname {} \; | LC_ALL=C sort | base64 | tr -d '\n'))
 
 .POSIX:
 .SILENT:
