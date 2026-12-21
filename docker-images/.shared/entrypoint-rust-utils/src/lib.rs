@@ -11,6 +11,7 @@ pub mod prelude;
 pub mod process;
 pub mod signals;
 pub mod status;
+pub mod thread;
 pub mod volume;
 pub mod wait;
 

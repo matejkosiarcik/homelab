@@ -89,6 +89,10 @@ fn main() -> Result<()> {
   timeout. It stops an active check and returns an error on timeout, so `?` in an `#[entrypoint]` function logs the
   error and exits with status 1. Use `healthcheck::until_with_env` to provide variables to the healthcheck child only.
   The executable must be present in the final image
+- Use `thread::Group::default()` to wait for independent startup dependencies concurrently. Each
+  `threads.launch("dependency", || { ... })` starts a named worker immediately. Give each dependency its own probe and
+  timeout, and log when its wait starts and when it succeeds. Call `threads.join()?` before starting the application;
+  it waits for every worker and reports failures by dependency name
 - `process::run` and `run_command` inherit standard streams and report unsuccessful child exits as errors;
   `process::exit_code` extracts the shell-compatible status from the result. `process::run_check_exit` runs with no stdin
   and inherited output, exits with the child's status on failure, and returns spawn or wait errors to the caller.
