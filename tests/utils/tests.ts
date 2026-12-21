@@ -118,7 +118,7 @@ export function createApiRootTest(url: string, _options?: { headers?: Record<str
 
             await test.step('Validate response', async () => {
                 if (options.title !== 'portal') {
-                    expect(response.headers['Server'] || response.headers['server'], 'Response header "Server" should equal expected value').toStrictEqual('Apache');
+                    expect(['Apache', 'nginx'], 'Response header "Server" should identify Apache or nginx').toContain(response.headers['Server'] || response.headers['server']);
                 }
             });
         }),
@@ -274,15 +274,50 @@ export function createFaviconTests(url: string, _options?: { headers?: Record<st
     });
 }
 
-export function createProxyTests(url: string, _options?: { redirect?: boolean | undefined; title?: string | undefined } | undefined) {
+export function createProxyTests(url: string, _options?: { type?: 'apache' | 'nginx' | undefined; redirect?: boolean | undefined; title?: string | undefined } | undefined) {
     const options = {
+        type: _options?.type ?? 'apache',
         redirect: _options?.redirect ?? true,
         title: _options?.title ?? '',
     };
+    const proxyPath = `/.${options.type}`;
 
-    createGenericPrometheusTests(
+    if (options.type === 'nginx') {
+        createNginxPrometheusTests(url, { title: options.title });
+        createNginxStatusTests(url, { title: options.title });
+    } else {
+        createApachePrometheusTests(url, { title: options.title });
+        createApacheStatusTests(url, { title: options.title });
+    }
+
+    return test(`API: Proxy${options.title ? ` - ${options.title}` : ''}`, async () => {
+        await test.step.soft(`API: Proxy root${options.title ? ` - ${options.title}` : ''}`, async () => {
+            await test.step('Request server', async () => {
+                const response = await axios.get(`${url}${proxyPath}`);
+                expect(response.status, 'Response status should be successful').toStrictEqual(200);
+            });
+        });
+
+        if (options.redirect) {
+            await test.step.soft(`API: Proxy redirect to HTTPS${options.title ? ` - ${options.title}` : ''}`, async () => {
+                const response = await test.step('Request server', async () => {
+                    const response = await axios.get(`${url.replace('https://', 'http://')}${proxyPath}`, { maxRedirects: 0 });
+                    expect(response.status, 'Response status should equal expected value').toStrictEqual(302);
+                    return response;
+                });
+
+                await test.step('Validate response', async () => {
+                    expect(response.headers['location'], 'Response header "Location" should equal expected value').toStrictEqual(`${url.replace('http://', 'https://')}${proxyPath}`);
+                });
+            });
+        }
+    });
+}
+
+export function createApachePrometheusTests(url: string, options?: { title?: string | undefined }) {
+    return createGenericPrometheusTests(
         `${url}/.apache/metrics`,
-        `Apache${options.title ? ` ${options.title}` : ''}`,
+        `Apache${options?.title ? ` ${options.title}` : ''}`,
         {
             type: 'basic',
             users: [
@@ -319,33 +354,14 @@ export function createProxyTests(url: string, _options?: { redirect?: boolean | 
             'apache_workers',
         ],
     );
+}
 
-    return test(`API: Proxy${options.title ? ` - ${options.title}` : ''}`, async () => {
-        await test.step.soft(`API: Proxy root${options.title ? ` - ${options.title}` : ''}`, async () => {
-            await test.step('Request server', async () => {
-                const response = await axios.get(`${url}/.apache`);
-                expect(response.status, 'Response status should be successful').toStrictEqual(200);
-            });
-        });
-
-        if (options.redirect) {
-            await test.step.soft(`API: Proxy redirect to HTTPS${options.title ? ` - ${options.title}` : ''}`, async () => {
-                const response = await test.step('Request server', async () => {
-                    const response = await axios.get(`${url.replace('https://', 'http://')}/.apache`, { maxRedirects: 0 });
-                    expect(response.status, 'Response status should equal expected value').toStrictEqual(302);
-                    return response;
-                });
-
-                await test.step('Validate response', async () => {
-                    expect(response.headers['location'], 'Response header "Location" should equal expected value').toStrictEqual(`${url.replace('http://', 'https://')}/.apache`);
-                });
-            });
-        }
-
-        const proxyStatusVariants = [
+export function createApacheStatusTests(url: string, options?: { title?: string | undefined }) {
+    test(`API: Apache status${options?.title ? ` - ${options.title}` : ''}`, async () => {
+        const proxyStatusVariants: { title: string; auth: { username: string; password: string } | undefined; status: number }[] = [
             {
                 title: 'no credentials',
-                auth: undefined as unknown as { username: string, password: string },
+                auth: undefined,
                 status: 401,
             },
             {
@@ -427,21 +443,20 @@ export function createProxyTests(url: string, _options?: { redirect?: boolean | 
             });
         }
         for (const variant of proxyStatusVariants) {
-            await test.step.soft(`API: Proxy status (${variant.title})${options.title ? ` - ${options.title}` : ''}`, async () => {
+            await test.step.soft(`API: Proxy status (${variant.title})${options?.title ? ` - ${options.title}` : ''}`, async () => {
                 await test.step('Request server', async () => {
                     const response = await axios.get(`${url}/.apache/status`, { auth: variant.auth });
                     expect(response.status, variant.status === 200 ? 'Response status should be successful' : 'Response status should be unsuccessful').toStrictEqual(variant.status);
                 });
             });
         }
-
     });
 }
 
-export function createNginxPrometheusTests(url: string) {
+export function createNginxPrometheusTests(url: string, options?: { title?: string | undefined }) {
     return createGenericPrometheusTests(
         `${url}/.nginx/metrics`,
-        'Nginx',
+        `Nginx${options?.title ? ` ${options.title}` : ''}`,
         {
             type: 'basic',
             users: [
@@ -469,8 +484,8 @@ export function createNginxPrometheusTests(url: string) {
     );
 }
 
-export function createNginxStatusTests(url: string) {
-    test('API: Nginx status', async () => {
+export function createNginxStatusTests(url: string, options?: { title?: string | undefined }) {
+    test(`API: Nginx status${options?.title ? ` - ${options.title}` : ''}`, async () => {
         const statusUrl = `${url}/.nginx/status`;
         const variants = [
             { title: 'no credentials', auth: undefined, status: 401 },
