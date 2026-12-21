@@ -3,14 +3,38 @@ use entrypoint_utils::{
     logging, process,
     signals::Termination,
     wait::{self, Cancellation},
+    volume, files,
 };
 use std::{process::Stdio, thread, time::Duration};
 
 mod utils;
 
+pub(crate) const CERTIFICATE_DIRECTORY: &str = "/homelab/certs/letsencrypt";
+
 #[entrypoint]
 fn main() -> Result<()> {
-    utils::prepare_volumes()?;
+    // check_volume_directory 'ro' '/homelab/certs/letsencrypt'
+    volume::check_readonly_directory(CERTIFICATE_DIRECTORY)?;
+
+    // check_volume_directory 'rw' '/homelab/logs/apache'
+    // check_volume_directory 'rw' '/homelab/logs/healthcheck'
+    volume::check_writable_directories(&["/homelab/logs/apache", "/homelab/logs/healthcheck"])?;
+
+    // find '/homelab/users' -type f
+    // check_volume_file 'ro' for each user file
+    volume::check_readonly_files_recursive("/homelab/users")?;
+
+    // mkdir -p '/homelab/logs/apache'
+    // touch '/homelab/logs/apache/generic-access.log' '/homelab/logs/apache/generic-error.log' '/homelab/logs/apache/http-access.log' '/homelab/logs/apache/http-error.log' '/homelab/logs/apache/https-access.log' '/homelab/logs/apache/https-error.log'
+    files::touch_files([
+        "/homelab/logs/apache/generic-access.log",
+        "/homelab/logs/apache/generic-error.log",
+        "/homelab/logs/apache/http-access.log",
+        "/homelab/logs/apache/http-error.log",
+        "/homelab/logs/apache/https-access.log",
+        "/homelab/logs/apache/https-error.log",
+    ])?;
+
     let environment = utils::configure_environment()?;
 
     // log INFO 'Waiting for certificates before starting'
