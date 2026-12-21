@@ -152,7 +152,7 @@ RUN apk add --no-cache tzdata && \
 
 ### App ###
 
-FROM linuxserver/socket-proxy:3.4.9@sha256:0d164a964d46a6981b97fd82809175f7348720f43db7b54856aebbfbfb3c35f2 AS app
+FROM linuxserver/socket-proxy:3.4.10@sha256:3089d0e7650e5dc15c1188c4a76424c6b940a99d3023cc1454c975d329e7cccd AS app
 USER root
 WORKDIR /workdir
 RUN mkdir -p '/output/bin' '/output/lib' '/output/usr/bin' '/output/usr/lib' '/output/usr/sbin' && \
