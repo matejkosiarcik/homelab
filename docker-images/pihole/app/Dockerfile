@@ -41,7 +41,7 @@ RUN mkdir --parents '/output' && \
 
 ### Dependencies ###
 
-FROM rust:1.95-slim AS entrypoint_rust_build
+FROM rust:1.100-slim@sha256:bdf548b9314415469f081d13981d641e7720fb716ca288af2006993cdf8fd819 AS entrypoint_rust_build
 USER root
 WORKDIR /workdir
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_entrypoint_rust_build_aptcache \
@@ -220,7 +220,7 @@ COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 
 ### Final ###
 
-FROM pihole/pihole:2026.11.0@sha256:66c798d79a95c2691f280329c3611dba1746117c61c9f331907ca35a06a52778 AS final
+FROM pihole/pihole:2026.12.0@sha256:dfc42061ef48df869b8ac128ff7a5d4af021d113419ac1458995f100f870d026 AS final
 USER root
 RUN --mount=type=bind,from=prefinal,source=/etc/passwd,target=/etc/passwd,readonly \
     --mount=type=bind,from=prefinal,source=/etc/group,target=/etc/group,readonly \
