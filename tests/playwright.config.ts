@@ -81,7 +81,7 @@ const config: PlaywrightTestConfig = {
         locateOnlyVisible: true,
         navigationTimeout: 20_000,
         screenshot: 'off',
-        trace: 'retain-on-first-failure',
+        trace: 'on-first-retry',
         video: 'off',
         viewport: {
             height: 720,

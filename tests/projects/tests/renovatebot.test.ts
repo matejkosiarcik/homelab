@@ -17,7 +17,7 @@ test.describe(app.title, () => {
         }
 
         test.describe(instance.title, () => {
-            const runWispUrl = `${instance.url}/runwisp/`;
+            const runWispUrl = `${instance.url}/runwisp`;
 
             createHttpToHttpsRedirectTests(instance.url);
             createProxyTests(instance.url, { type: 'nginx' });
@@ -40,7 +40,7 @@ test.describe(app.title, () => {
             test.describe('RunWisp', () => {
                 test('API: Get runwisp health', async () => {
                     const response = await test.step('Request endpoint', async () => {
-                        const response = await axios.get(`${runWispUrl}/health`);
+                        const response = await axios.get(`${runWispUrl}/health`, { maxRedirects: 0 });
                         expect(response.status, 'Response status should be successful').toStrictEqual(200);
                         return response;
                     });
@@ -127,7 +127,7 @@ test.describe(app.title, () => {
                 for (const user of validUsers) {
                     test(`UI: Successful login - User ${user.username}`, async ({ page }) => {
                         await test.step('Open login', async () => {
-                            await page.goto(runWispUrl);
+                            await page.goto(`${runWispUrl}/`);
                         });
 
                         await test.step('Login', async () => {
@@ -138,7 +138,7 @@ test.describe(app.title, () => {
 
                         await test.step('Validate successful login', async () => {
                             await expect(page.locator('#app-sidebar'), 'Sidebar should be visible').toBeVisible();
-                            expect(page.url(), 'URL should equal expected value').toStrictEqual(runWispUrl);
+                            expect(page.url(), 'URL should equal expected value').toStrictEqual(`${runWispUrl}/`);
                         });
                     });
                 }
@@ -149,7 +149,7 @@ test.describe(app.title, () => {
                 for (const user of invalidUsers) {
                     test(`UI: Unsuccessful login with wrong password - User ${user.username()}`, async ({ page }) => {
                         await test.step('Open login', async () => {
-                            await page.goto(runWispUrl);
+                            await page.goto(`${runWispUrl}/`);
                         });
 
                         await test.step('Login', async () => {
@@ -162,7 +162,7 @@ test.describe(app.title, () => {
                         await test.step('Validate unsuccessful login', async () => {
                             await expect(page.locator('text="Invalid password. Please try again."'), 'Invalid password message should be visible').toBeVisible();
                             await expect(page.locator('#app-sidebar'), 'Sidebar should not be visible').not.toBeVisible();
-                            expect(page.url(), 'URL should equal expected value').toStrictEqual(runWispUrl);
+                            expect(page.url(), 'URL should equal expected value').toStrictEqual(`${runWispUrl}/`);
                         });
                     });
                 }
