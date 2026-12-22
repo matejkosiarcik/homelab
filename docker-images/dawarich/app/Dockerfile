@@ -32,7 +32,7 @@ RUN mkdir --parents '/output' && \
 
 ### Dependencies ###
 
-FROM rust:1.95-slim AS entrypoint_rust_build
+FROM rust:1.100-slim@sha256:bdf548b9314415469f081d13981d641e7720fb716ca288af2006993cdf8fd819 AS entrypoint_rust_build
 USER root
 WORKDIR /workdir
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_entrypoint_rust_build_aptcache \
@@ -112,7 +112,7 @@ RUN apk add --no-cache tzdata && \
 
 ### App ###
 
-FROM freikin/dawarich:1.25.0@sha256:fdab10079b4cb8f2eacbcf1f929e0b5070d7a2ee9f8e03c1e1465fcc4be2dd85 AS app
+FROM freikin/dawarich:1.26.1@sha256:a954e5b3a8a47dfe5ddc28cce8a840ae02cdd16ceda399ec0ad26366bfb6d737 AS app
 USER root
 WORKDIR /var/app
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_dawarich_app_aptcache \
@@ -121,13 +121,10 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_dawarich_
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
         git >'/dev/null' && \
     rm --recursive --force /var/lib/apt/lists/*
-ENV PATH="/var/app/vendor/bundle/ruby/4.0.0/bin:${PATH}" \
-    BUNDLE_PATH="/var/app/vendor/bundle/ruby/4.0.0/gems" \
-    BUNDLE_CACHE_PATH="/workdir/bundle-cache"
+ENV BUNDLE_CACHE_PATH="/workdir/bundle-cache"
 RUN mkdir -p '/output/original/var/app/db' && \
     cp -R '/var/app/db/.' '/output/original/var/app/db' && \
     rm -rf '/var/app/db' && \
-    (test -d '/var/app/vendor/bundle/ruby/4.0.0' || (printf 'Ruby directory not found. Available versions:\n' >&2; ls -1 '/var/app/vendor/bundle/ruby' >&2; exit 1)) && \
     bundle config set --local without 'test' && \
     bundle config set --local with 'development' && \
     bundle add 'prometheus_exporter' --skip-install
@@ -136,7 +133,7 @@ RUN bundle cache --no-install --all-platforms
 RUN --network=none bundle install --local && \
     bundle exec 'foreman' --version && \
     bundle exec 'prometheus_exporter' --help >'/dev/null' && \
-    find './vendor/bundle/ruby' -path '*.*.*/cache/*.gem' -prune -exec rm -rf {} \; && \
+    find "${BUNDLE_PATH}/ruby" -path '*/cache/*.gem' -type f -delete && \
     rm -rf './tmp/cache' && \
     mkdir -p '/output/var' && \
     cp -a '/var/app' '/output/var/'
@@ -169,6 +166,7 @@ COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/shar
 COPY --from=package_tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr/share/zoneinfo/
 COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/bin/
 COPY --from=healthcheck_build --chown=0:0 --chmod=0111 /output/healthcheck /output/usr/bin/
+COPY --from=app /usr/local/bundle/ /output/usr/local/bundle/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/home/homelab/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
@@ -178,7 +176,7 @@ COPY --from=app --chown=homelab:homelab /output/var/app/ /output/var/app/
 
 ### Final ###
 
-FROM freikin/dawarich:1.25.0@sha256:fdab10079b4cb8f2eacbcf1f929e0b5070d7a2ee9f8e03c1e1465fcc4be2dd85 AS final
+FROM freikin/dawarich:1.26.1@sha256:a954e5b3a8a47dfe5ddc28cce8a840ae02cdd16ceda399ec0ad26366bfb6d737 AS final
 USER root
 RUN rm -rf '/usr/share/zoneinfo' '/var/app'
 COPY --from=prefinal /output/ /
@@ -186,7 +184,6 @@ ENV APPLICATION_HOSTS="localhost,::1,127.0.0.1" \
     APPLICATION_PROTOCOL="http" \
     BACKGROUND_PROCESSING_CONCURRENCY="1" \
     BUNDLE_GEMFILE="/var/app/Gemfile" \
-    BUNDLE_PATH="/var/app/vendor/bundle/ruby/4.0.0/gems" \
     DATABASE_HOST="postgis" \
     DATABASE_NAME="database" \
     DATABASE_PASSWORD="" \
@@ -197,7 +194,7 @@ ENV APPLICATION_HOSTS="localhost,::1,127.0.0.1" \
     HOMELAB_CONTAINER_NAME="dawarich" \
     HOMELAB_CONTAINER_VARIANT="default" \
     MIN_MINUTES_SPENT_IN_CITY="60" \
-    PATH="/usr/bin:/bin:/var/app/vendor/bundle/ruby/4.0.0/bin:${PATH}" \
+    PATH="/usr/bin:/bin:${PATH}" \
     PGSSLCERT="/homelab/certs/postgres-client/postgres-client.crt" \
     PGSSLKEY="/homelab/certs/postgres-client/postgres-client.key" \
     PGSSLMODE="verify-full" \
