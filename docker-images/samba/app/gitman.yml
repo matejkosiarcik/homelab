@@ -16,7 +16,7 @@ sources:
 sources_locked:
   - repo: https://gitlab.com/samba-team/devel/samba.git
     name: samba
-    rev: 90457660b180e435e95dd0a1f46c6aa63b50af50
+    rev: 26283c3c751097d3707c590c0d4d906127456cf4
     type: git
     params:
     sparse_paths:

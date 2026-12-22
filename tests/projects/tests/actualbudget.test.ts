@@ -30,7 +30,7 @@ test.describe(app.title, () => {
             for (const user of validUsers) {
                 test(`UI: Successful login - User ${user.username}`, async ({ page }) => {
                     await test.step('Open login', async () => {
-                        await page.goto(instance.url);
+                        await page.goto(instance.url, { timeout: Math.max(test.info().project.use.navigationTimeout ?? 0, 60_000) });
                         await page.waitForURL(`${instance.url}/login`);
                     });
 
@@ -53,7 +53,7 @@ test.describe(app.title, () => {
             for (const user of invalidUsers) {
                 test(`UI: Unsuccessful login with wrong password - User ${user.username()}`, async ({ page }) => {
                     await test.step('Open login', async () => {
-                        await page.goto(instance.url);
+                        await page.goto(instance.url, { timeout: Math.max(test.info().project.use.navigationTimeout ?? 0, 60_000) });
                         await page.waitForURL(`${instance.url}/login`);
                     });
 
