@@ -5,10 +5,12 @@ use entrypoint_utils::{
     volume,
 };
 use std::{
-    io::Write,
-    os::unix::ffi::OsStrExt,
-    process::{Command, Stdio},
-    sync::{Arc, mpsc},
+    process::{Child, Command, Stdio},
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+        mpsc,
+    },
     thread,
     time::Duration,
 };
@@ -42,51 +44,83 @@ fn main() -> Result<()> {
             | fswatch::MOVE,
         true,
     )?);
-    let mut worker = process::spawn_command(
-        Command::new("xargs")
-            .args(["-0", "-n1", "sh", MAIN_SCRIPT])
-            .stdin(Stdio::piped()),
-    )?;
-    let mut writer = worker.stdin.take().context("open ZIM file update worker input")?;
+    let (events_sender, events_receiver) = mpsc::sync_channel(256);
     let (watcher_done, watcher_result) = mpsc::channel();
+    let stopping = Arc::new(AtomicBool::new(false));
     let watch_thread = {
         let watcher = Arc::clone(&watcher);
+        let stopping = Arc::clone(&stopping);
         thread::spawn(move || {
             let result = watcher.watch(|path, _| {
-                writer
-                    .write_all(path.as_os_str().as_bytes())
-                    .and_then(|()| writer.write_all(b"\0"))
-                    .context("send file change to worker")
+                let mut path = path.to_path_buf();
+                loop {
+                    if stopping.load(Ordering::Relaxed) {
+                        return Ok(());
+                    }
+                    match events_sender.try_send(path) {
+                        Ok(()) => return Ok(()),
+                        Err(mpsc::TrySendError::Full(queued_path)) => {
+                            path = queued_path;
+                            thread::sleep(Duration::from_millis(20));
+                        }
+                        Err(mpsc::TrySendError::Disconnected(_)) => bail!("ZIM file update worker stopped"),
+                    }
+                }
             });
             let _ = watcher_done.send(result);
         })
     };
 
     // exec sleep infinity
-    let mut supervise = || -> Result<()> {
+    let mut worker: Option<Child> = None;
+    let mut worker_exit_code = None;
+    let result = (|| -> Result<()> {
         loop {
             if signals.pending().is_some() {
                 return Ok(());
             }
-            if let Ok(result) = watcher_result.try_recv() {
-                result.context("watch ZIM files")?;
-                bail!("ZIM file watcher stopped");
-            }
-            if let Some(status) = worker.try_wait().context("inspect ZIM file update worker")? {
-                if !status.success() {
-                    logging::error(&format!("ZIM file update worker stopped: {status}"));
-                    return process::exit_on_failure(process::status_code(status));
+            match watcher_result.try_recv() {
+                Ok(result) => {
+                    result.context("watch ZIM files")?;
+                    bail!("ZIM file watcher stopped");
                 }
-                bail!("ZIM file update worker stopped");
+                Err(mpsc::TryRecvError::Disconnected) => bail!("ZIM file watcher thread stopped"),
+                Err(mpsc::TryRecvError::Empty) => {}
+            }
+            if let Some(child) = &mut worker {
+                if let Some(status) = child.try_wait().context("inspect ZIM file update worker")? {
+                    if status.code().is_none() || status.code() == Some(255) {
+                        logging::error(&format!("ZIM file update worker stopped: {status}"));
+                        worker_exit_code = Some(if status.code().is_none() { 125 } else { 124 });
+                        return Ok(());
+                    }
+                    if !status.success() {
+                        logging::error(&format!("ZIM file update failed: {status}"));
+                    }
+                    worker = None;
+                }
+            }
+            if worker.is_none() {
+                if let Ok(path) = events_receiver.try_recv() {
+                    worker = Some(process::spawn_command(
+                        Command::new("sh").arg(MAIN_SCRIPT).arg(path).stdin(Stdio::null()),
+                    )?);
+                }
             }
             thread::sleep(Duration::from_millis(100));
         }
-    };
-    let result = supervise();
+    })();
 
+    stopping.store(true, Ordering::Relaxed);
     let _ = watcher.close();
-    let _ = signals::signal_child(&mut worker, ShutdownSignal::Terminate);
+    if let Some(child) = &mut worker {
+        let _ = signals::signal_child(child, ShutdownSignal::Terminate);
+        let _ = child.wait();
+    }
     let _ = watch_thread.join();
-    let _ = worker.wait();
-    result
+    result?;
+    if let Some(code) = worker_exit_code {
+        process::exit_on_failure(code)?;
+    }
+    Ok(())
 }
