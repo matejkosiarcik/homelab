@@ -50,7 +50,7 @@ RUN mkdir -p '/workdir/.shared/entrypoint-rust-utils/src' '/workdir/.shared/entr
     touch '/workdir/.shared/entrypoint-rust-utils/src/lib.rs' '/workdir/.shared/entrypoint-rust-utils/macros/src/lib.rs' && \
     cargo fetch --locked --target "$(uname -m)-unknown-linux-musl"
 COPY ./docker-images/.shared/entrypoint-rust-utils/ /workdir/.shared/entrypoint-rust-utils/
-COPY ./docker-images/reportportal/opensearch/entrypoint/main.rs /workdir/reportportal/opensearch/entrypoint/
+COPY ./docker-images/reportportal/opensearch/entrypoint/main.rs ./docker-images/reportportal/opensearch/entrypoint/utils.rs /workdir/reportportal/opensearch/entrypoint/
 ENV CARGO_PROFILE_RELEASE_CODEGEN_UNITS="1" \
     CARGO_PROFILE_RELEASE_LTO="fat" \
     CARGO_PROFILE_RELEASE_OPT_LEVEL="3" \

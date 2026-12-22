@@ -1,6 +1,8 @@
 use entrypoint_utils::prelude::*;
 use entrypoint_utils::{envsubst, files, logging, process, volume};
 
+mod utils;
+
 const CONFIG: &str = "/homelab/tmpfs/config.txt";
 
 #[entrypoint]

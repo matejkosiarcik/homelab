@@ -1,6 +1,8 @@
 use entrypoint_utils::prelude::*;
 use entrypoint_utils::{files, logging, process, volume};
 
+mod utils;
+
 const NGINX_CONFIG_DIRECTORY: &str = "/etc/nginx/conf.d";
 
 #[entrypoint]
