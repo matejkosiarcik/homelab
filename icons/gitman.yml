@@ -146,7 +146,7 @@ sources_locked:
       -
   - repo: https://github.com/kubernetes/community.git
     name: kubernetes-community
-    rev: 94c75ff569b6e1a796f9b52ac3375f127ce64a5d
+    rev: b7bb7d7c98dbdd362c4c4a631c1c1046ff404617
     type: git
     params:
     sparse_paths:

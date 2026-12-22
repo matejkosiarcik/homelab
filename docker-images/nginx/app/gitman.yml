@@ -42,7 +42,7 @@ sources:
 sources_locked:
   - repo: https://github.com/nginx/nginx.git
     name: nginx
-    rev: b4cf1d277be301a7d2df170eeab65d469230ba21
+    rev: 85d351d1742301321ac71844524e611ef6ea4fe4
     type: git
     params:
     sparse_paths:
