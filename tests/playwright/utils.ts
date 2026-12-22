@@ -59,8 +59,11 @@ async function initializePage(_page: Page): Promise<OverridenPage> {
 
     page.beforeClose = async function (): ReturnType<OverridenPage['beforeClose']> {
         await pageSetups.get(page);
-        await capturePageScreenshot(page);
-        await stopPageVideoCapture(page);
+        try {
+            await stopPageVideoCapture(page);
+        } finally {
+            await capturePageScreenshot(page);
+        }
     };
 
     const originalClose = page.close.bind(page);
