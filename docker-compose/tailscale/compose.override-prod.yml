@@ -9,6 +9,9 @@ services:
   app-web:
     <<: *common-service-options
 
+  tinyauth:
+    <<: *common-service-options
+
   certificator:
     <<: *common-service-options
 

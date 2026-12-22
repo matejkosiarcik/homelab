@@ -8,6 +8,9 @@ services:
     environment:
       SMTP_FROM: vaultwarden@localhost
 
+  tinyauth:
+    <<: *common-service-options
+
   certificator:
     <<: *common-service-options
 

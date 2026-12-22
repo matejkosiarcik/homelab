@@ -10,6 +10,9 @@ services:
     ports:
       - ${DOCKER_COMPOSE_NETWORK_IP}:9982:9982
 
+  tinyauth:
+    <<: *common-service-options
+
   certificator:
     <<: *common-service-options
 

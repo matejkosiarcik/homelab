@@ -38,6 +38,11 @@ services:
     volumes:
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/sockpuppetbrowser/healthcheck:/homelab/logs/healthcheck:rw
 
+  tinyauth:
+    extends:
+      file: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-compose/.shared/compose.yml
+      service: tinyauth
+
   certificator:
     extends:
       file: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-compose/.shared/compose.yml

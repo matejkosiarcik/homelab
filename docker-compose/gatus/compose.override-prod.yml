@@ -8,6 +8,9 @@ services:
     environment:
       GATUS_DELAY_START_SECONDS: 10
 
+  tinyauth:
+    <<: *common-service-options
+
   certificator:
     <<: *common-service-options
 

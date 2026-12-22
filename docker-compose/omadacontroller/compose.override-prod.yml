@@ -16,6 +16,9 @@ services:
       - ${DOCKER_COMPOSE_NETWORK_IP}:29810:29810/udp
       - ${DOCKER_COMPOSE_NETWORK_IP}:29811-29817:29811-29817
 
+  tinyauth:
+    <<: *common-service-options
+
   certificator:
     <<: *common-service-options
 

@@ -12,6 +12,9 @@ services:
     #   - external-network
     #   - internal-network
 
+  tinyauth:
+    <<: *common-service-options
+
   certificator:
     <<: *common-service-options
 

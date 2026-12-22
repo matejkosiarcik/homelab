@@ -48,6 +48,11 @@ services:
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app/smbd:/homelab/logs/samba_smbd:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app/statusd:/homelab/logs/samba_statusd:rw
 
+  tinyauth:
+    extends:
+      file: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-compose/.shared/compose.yml
+      service: tinyauth
+
   certificator:
     extends:
       file: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-compose/.shared/compose.yml

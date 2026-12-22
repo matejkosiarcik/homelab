@@ -11,6 +11,9 @@ services:
     volumes:
       - /run/user/${DOCKER_COMPOSE_UID}:/run/user/${DOCKER_COMPOSE_UID}:rw
 
+  tinyauth:
+    <<: *common-service-options
+
   certificator:
     <<: *common-service-options
 
