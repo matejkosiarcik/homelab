@@ -59,7 +59,7 @@ done
 
 initial_output="$(mktemp -d)"
 printf 'secret-name,secret-value\n' >"${initial_output}/.secrets.csv"
-touch "${initial_output}/prometheus.htpasswd" "${initial_output}/users-admins.htpasswd" "${initial_output}/users-viewers.htpasswd"
+touch "${initial_output}/prometheus.htpasswd" "${initial_output}/tinyauth-users.htpasswd" "${initial_output}/users-admins.htpasswd" "${initial_output}/users-viewers.htpasswd"
 
 # shellcheck source=/dev/null
 . "${git_root_dir}/docker-images/.shared/build-utils/parse-app-entry-utils.sh"
