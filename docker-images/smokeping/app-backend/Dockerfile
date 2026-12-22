@@ -291,7 +291,7 @@ COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /hom
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/data/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/logs/healthcheck/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/tmpfs/
-COPY --from=entrypoint_go_build --chown=homelab:homelab --chmod=0100 /output/entrypoint /homelab/
+COPY --from=entrypoint_rust_build --chown=homelab:homelab --chmod=0100 /output/entrypoint /homelab/
 
 FROM scratch AS prefinal
 USER root
