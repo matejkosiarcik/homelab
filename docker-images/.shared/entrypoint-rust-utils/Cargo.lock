@@ -204,6 +204,7 @@ dependencies = [
  "log",
  "nix",
  "reqwest",
+ "rustls",
  "shellexpand",
  "signal-hook",
  "tempfile",

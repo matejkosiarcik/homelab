@@ -1,6 +1,6 @@
 use entrypoint_utils::prelude::*;
 use entrypoint_utils::{
-    logging, process,
+    certificate, logging, process,
     signals::{self, ChildSignal, ShutdownSignals},
     volume,
     wait::{self, Cancellation},
@@ -31,10 +31,10 @@ fn main() -> Result<()> {
     logging::info("Waiting for certificates before starting");
     let timeout = Cancellation::with_timeout(Duration::from_secs(90));
     wait::exit_on_timeout(
-        wait::until(&timeout, Duration::from_secs(1), |_| utils::certificate_fingerprint().map(|_| ())),
+        wait::until(&timeout, Duration::from_secs(1), |_| certificate::certificate_fingerprint().map(|_| ())),
         "nginx certificate and key did not become available",
     );
-    let last_fingerprint = utils::certificate_fingerprint()?;
+    let last_fingerprint = certificate::certificate_fingerprint()?;
     logging::info("Certificates are available");
 
     // nginx -t -c '/tmp/nginx/nginx.conf'

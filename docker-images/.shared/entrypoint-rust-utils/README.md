@@ -57,6 +57,8 @@ fn main() -> Result<()> {
   fallback when unset or empty. `check` and `check_os` require non-empty values without returning them; only
   `check` requires UTF-8. `check_multiple` applies `check` to each name in order
 - `base64::encode` and `base64::decode` use standard base64 and accept strings or byte slices
+- `certificate::fingerprint(certificate_path, key_path)` validates a PEM certificate and private key pair and returns
+  their concatenated file contents for change detection; the returned bytes include the private key
 - `duration::parse` parses a `sleep`-style duration. A bare number means seconds and a `d` suffix means days;
   otherwise it accepts Go `time.ParseDuration` syntax, such as `1.5h` or `1m30s`. Negative and overflowing durations
   are rejected, except for zero. Handle special values such as `infinity` in the entrypoint
