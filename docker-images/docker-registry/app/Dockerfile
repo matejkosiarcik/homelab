@@ -47,7 +47,7 @@ RUN mkdir --parents '/output' && \
 
 ### Dependencies ###
 
-FROM rust:1.95-slim AS entrypoint_rust_build
+FROM rust:1.100-slim@sha256:bdf548b9314415469f081d13981d641e7720fb716ca288af2006993cdf8fd819 AS entrypoint_rust_build
 USER root
 WORKDIR /workdir
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_entrypoint_rust_build_aptcache \
@@ -137,7 +137,7 @@ RUN apk add --no-cache tzdata && \
 
 ### App ###
 
-FROM registry:3.1.4@sha256:5899cc96578f6bebce9d7cf8a910ced5f15b42ca5914544d2552ba8e89cfb92a AS docker_registry_app
+FROM registry:3.1.5@sha256:4462e9291b968e7103f505f94c7613450e6939a5e74809470b3984353f116e8e AS docker_registry_app
 USER root
 WORKDIR /workdir
 RUN mkdir -p '/output' && \
