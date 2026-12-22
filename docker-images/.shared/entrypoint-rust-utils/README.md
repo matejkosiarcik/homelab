@@ -120,12 +120,14 @@ fn main() -> Result<()> {
   `ShutdownSignals` polls for SIGINT and SIGTERM; `signal_child` forwards either signal to a child.
   `send_signal` sends SIGHUP, SIGINT, SIGQUIT, or SIGTERM to an unreaped child, ignoring ESRCH if it has exited.
   `ignore_hangup` configures a child to ignore SIGHUP
-- `wait::until` performs an immediate check, then retries at the requested interval until success or cancellation. Use
+- `wait::until` performs an immediate check, then retries at the requested interval until success or cancellation,
+  returning the successful check's value. Use
   `wait::Cancellation::new` or `with_timeout`, and pass a clone to another thread to cancel it. A callback must observe
   cancellation itself; the helper cannot interrupt a callback that ignores it. The error includes the last check error.
   `Cancellation::timeout` creates a view with a deadline that shares cancellation with its parent without cancelling the
   parent when the deadline expires. `wait::until_exists` waits for a path to exist, checking every second.
-  `wait::exit_on_timeout` logs `Timeout error: <message>` and exits with status 124, like `timeout`, when a wait failed
+  `wait::exit_on_timeout` returns the successful value or logs `Timeout error: <message>` and exits with status 124,
+  like `timeout`, when a wait failed
 
 Keep service-specific paths, timeouts, log messages, and startup sequences in the corresponding entrypoint.
 Log `Starting <service>` after prerequisite checks and immediately before launching the service or setup command.

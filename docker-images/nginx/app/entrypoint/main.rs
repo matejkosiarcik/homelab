@@ -30,11 +30,10 @@ fn main() -> Result<()> {
     // Wait for the certificate and key written by Certificator
     logging::info("Waiting for certificates before starting");
     let timeout = Cancellation::with_timeout(Duration::from_secs(90));
-    wait::exit_on_timeout(
-        wait::until(&timeout, Duration::from_secs(1), |_| certificate::certificate_fingerprint().map(|_| ())),
+    let last_fingerprint = wait::exit_on_timeout(
+        wait::until(&timeout, Duration::from_secs(1), |_| certificate::fingerprint(CERT_PATH, KEY_PATH)),
         "nginx certificate and key did not become available",
     );
-    let last_fingerprint = certificate::certificate_fingerprint()?;
     logging::info("Certificates are available");
 
     // nginx -t -c '/tmp/nginx/nginx.conf'
