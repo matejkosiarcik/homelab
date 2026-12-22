@@ -24,7 +24,7 @@ USER root
 WORKDIR /workdir
 RUN mkdir --parents '/output/empty.d'
 
-FROM rust:1.95-slim AS entrypoint_rust_build
+FROM rust:1.100-slim@sha256:bdf548b9314415469f081d13981d641e7720fb716ca288af2006993cdf8fd819 AS entrypoint_rust_build
 USER root
 WORKDIR /workdir
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_entrypoint_rust_build_aptcache \
@@ -114,7 +114,7 @@ RUN apk add --no-cache tzdata && \
 
 ### App ###
 
-FROM nginx/nginx-prometheus-exporter:1.5.4@sha256:a29a3292b9b539cdc21fae4d7d143fa337341e5891fd619c328086850b85cfbc AS nginx_prometheus_exporter_app
+FROM nginx/nginx-prometheus-exporter:1.5.5@sha256:11200f6b6b38eafa02976ef5b9685ed55e295c4352aa023e404614d37ffb6f90 AS nginx_prometheus_exporter_app
 USER root
 WORKDIR /workdir
 
