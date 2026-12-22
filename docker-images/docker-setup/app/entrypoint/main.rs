@@ -5,6 +5,8 @@ use entrypoint_utils::{
 };
 use std::{process::Command, thread, time::Duration};
 
+mod utils;
+
 #[entrypoint]
 fn main() -> Result<()> {
     // check_volume_directory 'rw' '/homelab/logs/healthcheck'

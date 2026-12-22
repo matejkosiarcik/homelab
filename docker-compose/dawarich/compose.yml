@@ -17,6 +17,7 @@ services:
       APPLICATION_HOSTS: app-main,localhost,${DOCKER_COMPOSE_NETWORK_DOMAIN}
       DOMAIN: ${DOCKER_COMPOSE_NETWORK_DOMAIN}
       MODE: app
+    image: ${DOCKER_COMPOSE_APP_SHORTNAME}-app-main:latest
     tmpfs:
       - /home/homelab/.cache:rw,async,noatime,nodiratime,nodev,noexec,nosuid,mode=1700,uid=${DOCKER_COMPOSE_UID},gid=${DOCKER_COMPOSE_GID}
       - /var/app/db:rw,async,noatime,nodiratime,nodev,noexec,nosuid,mode=1700,uid=${DOCKER_COMPOSE_UID},gid=${DOCKER_COMPOSE_GID}
@@ -55,7 +56,7 @@ services:
       retries: 2
       start_period: 60s
       timeout: 5s
-    image: ${DOCKER_COMPOSE_APP_SHORTNAME}-sidekiq:latest
+    image: ${DOCKER_COMPOSE_APP_SHORTNAME}-app-sidekiq:latest
     tmpfs:
       - /var/app/db:rw,async,noatime,nodiratime,nodev,noexec,nosuid,mode=1700,uid=${DOCKER_COMPOSE_UID},gid=${DOCKER_COMPOSE_GID}
       - /var/app/tmp:rw,async,noatime,nodiratime,nodev,noexec,nosuid,mode=1700,uid=${DOCKER_COMPOSE_UID},gid=${DOCKER_COMPOSE_GID}

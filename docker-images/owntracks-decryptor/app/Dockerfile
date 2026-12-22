@@ -85,7 +85,7 @@ RUN mkdir -p '/workdir/.shared/entrypoint-rust-utils/src' '/workdir/.shared/entr
     touch '/workdir/.shared/entrypoint-rust-utils/src/lib.rs' '/workdir/.shared/entrypoint-rust-utils/macros/src/lib.rs' && \
     cargo fetch --locked --target "$(uname -m)-unknown-linux-musl"
 COPY ./docker-images/.shared/entrypoint-rust-utils/ /workdir/.shared/entrypoint-rust-utils/
-COPY ./docker-images/owntracks-decryptor/app/entrypoint/main.rs /workdir/owntracks-decryptor/app/entrypoint/
+COPY ./docker-images/owntracks-decryptor/app/entrypoint/main.rs ./docker-images/owntracks-decryptor/app/entrypoint/utils.rs /workdir/owntracks-decryptor/app/entrypoint/
 ENV CARGO_PROFILE_RELEASE_CODEGEN_UNITS="1" \
     CARGO_PROFILE_RELEASE_LTO="fat" \
     CARGO_PROFILE_RELEASE_OPT_LEVEL="3" \

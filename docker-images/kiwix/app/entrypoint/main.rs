@@ -13,6 +13,8 @@ use std::{
     time::Duration,
 };
 
+mod utils;
+
 const MAIN_SCRIPT: &str = "/homelab/main.sh";
 const DATA_DIRECTORY: &str = "/homelab/data";
 

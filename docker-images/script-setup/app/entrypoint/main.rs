@@ -1,6 +1,8 @@
 use entrypoint_utils::prelude::*;
 use entrypoint_utils::{logging, process, status, volume};
 
+mod utils;
+
 #[entrypoint]
 fn main() -> Result<()> {
     // check_volume_directory 'rw' '/homelab/logs/healthcheck'

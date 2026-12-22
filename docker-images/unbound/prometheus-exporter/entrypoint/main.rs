@@ -2,6 +2,8 @@ use entrypoint_utils::prelude::*;
 use entrypoint_utils::{logging, process, volume, wait};
 use std::time::Duration;
 
+mod utils;
+
 const UNBOUND_SOCKET: &str = "/homelab/sock/unbound.sock";
 
 #[entrypoint]
