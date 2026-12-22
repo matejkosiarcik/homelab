@@ -229,7 +229,7 @@ COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/app/
 COPY --from=docker_stats_exporter_app --chown=homelab:homelab /output/app/ /homelab/app/
-COPY --from=entrypoint_go_build --chown=homelab:homelab --chmod=0100 /output/entrypoint /homelab/
+COPY --from=entrypoint_rust_build --chown=homelab:homelab --chmod=0100 /output/entrypoint /homelab/
 COPY --chown=homelab:homelab --chmod=0444 ./docker-images/docker-stats-exporter/app/stunnel.conf /homelab/
 
 FROM scratch AS prefinal
