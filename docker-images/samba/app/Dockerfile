@@ -222,7 +222,7 @@ COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1755 /output/empty.d/ /homelab/
 COPY --from=app_config --chown=homelab:homelab --chmod=0444 /output/smb.conf /homelab/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1755 /output/empty.d/ /homelab/logs/samba/
-COPY --from=entrypoint_build --chown=0:0 --chmod=0100 /output/entrypoint /homelab/
+COPY --from=entrypoint_go_build --chown=0:0 --chmod=0100 /output/entrypoint /homelab/
 
 FROM scratch AS prefinal
 USER root

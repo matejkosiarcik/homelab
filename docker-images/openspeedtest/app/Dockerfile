@@ -166,7 +166,7 @@ COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /hom
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/original/
 COPY --from=app --chown=homelab:homelab /output/app/ /homelab/app/
 COPY --from=nginxfmt --chown=homelab:homelab /output/original/ /homelab/original/
-COPY --from=entrypoint_build --chown=homelab:homelab --chmod=0100 /output/entrypoint /homelab/
+COPY --from=entrypoint_go_build --chown=homelab:homelab --chmod=0100 /output/entrypoint /homelab/
 
 FROM scratch AS prefinal
 USER root

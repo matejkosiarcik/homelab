@@ -419,7 +419,7 @@ COPY --from=imagemagick_final --chown=homelab:homelab /output/imagemagick/ /home
 COPY --from=urls_config_3 --chown=homelab:homelab --chmod=0444 /output/urls.json /homelab/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/icons/
 COPY --chown=homelab:homelab ./docker-images/favicons/app/icons/ /homelab/icons/
-COPY --from=entrypoint_build --chown=homelab:homelab --chmod=0100 /output/entrypoint /homelab/
+COPY --from=entrypoint_go_build --chown=homelab:homelab --chmod=0100 /output/entrypoint /homelab/
 
 FROM scratch AS prefinal
 USER root
