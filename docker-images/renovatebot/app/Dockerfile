@@ -52,7 +52,7 @@ RUN mkdir --parents '/output' && \
 
 ### Dependencies ###
 
-FROM rust:1.95-slim AS entrypoint_rust_build
+FROM rust:1.100-slim@sha256:bdf548b9314415469f081d13981d641e7720fb716ca288af2006993cdf8fd819 AS entrypoint_rust_build
 USER root
 WORKDIR /workdir
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_entrypoint_rust_build_aptcache \
@@ -249,7 +249,7 @@ COPY --chown=homelab:homelab --chmod=0444 ./docker-images/renovatebot/app/config
 
 ### Final ###
 
-FROM renovate/renovate:45.43.4-full@sha256:99b978f01f94f1dee5ec1608c97822320868a1dac1b911d094cf019c5d606b90 AS final
+FROM renovate/renovate:45.47.6-full@sha256:5991e11edea4b1bed1278423ebe1c27acd85c76f27a45fa0d9f07df37f12224a AS final
 USER root
 RUN --mount=type=bind,from=prefinal,source=/etc/passwd,target=/etc/passwd,readonly \
     --mount=type=bind,from=prefinal,source=/etc/group,target=/etc/group,readonly \
