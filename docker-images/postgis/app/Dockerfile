@@ -147,7 +147,7 @@ COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 ### Final ###
 
 # hadolint ignore=DL3029
-FROM --platform=linux/amd64 postgis/postgis:19-3.7@sha256:1052936115a52e738342c49d26b1e3904394ff823754bc984b927aead0fb2e9f AS final
+FROM --platform=linux/amd64 postgis/postgis:19-3.7@sha256:be7283bbe397ca1462e9706e9d667be18792332f9e14bac07f7562f7731a5201 AS final
 USER root
 RUN rm --recursive --force '/usr/share/zoneinfo'
 COPY --from=prefinal /output/ /
