@@ -32,7 +32,7 @@ RUN mkdir --parents '/output' && \
 
 ### Dependencies ###
 
-FROM rust:1.95-slim AS entrypoint_rust_build
+FROM rust:1.100-slim@sha256:bdf548b9314415469f081d13981d641e7720fb716ca288af2006993cdf8fd819 AS entrypoint_rust_build
 USER root
 WORKDIR /workdir
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_entrypoint_rust_build_aptcache \
@@ -112,7 +112,7 @@ RUN apk add --no-cache tzdata && \
 
 ### App ###
 
-FROM freikin/dawarich:1.25.0@sha256:fdab10079b4cb8f2eacbcf1f929e0b5070d7a2ee9f8e03c1e1465fcc4be2dd85 AS app
+FROM freikin/dawarich:1.26.1@sha256:a954e5b3a8a47dfe5ddc28cce8a840ae02cdd16ceda399ec0ad26366bfb6d737 AS app
 USER root
 WORKDIR /var/app
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_dawarich_app_aptcache \
@@ -178,7 +178,7 @@ COPY --from=app --chown=homelab:homelab /output/var/app/ /output/var/app/
 
 ### Final ###
 
-FROM freikin/dawarich:1.25.0@sha256:fdab10079b4cb8f2eacbcf1f929e0b5070d7a2ee9f8e03c1e1465fcc4be2dd85 AS final
+FROM freikin/dawarich:1.26.1@sha256:a954e5b3a8a47dfe5ddc28cce8a840ae02cdd16ceda399ec0ad26366bfb6d737 AS final
 USER root
 RUN rm -rf '/usr/share/zoneinfo' '/var/app'
 COPY --from=prefinal /output/ /
