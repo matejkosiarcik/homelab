@@ -1,37 +1,16 @@
 use entrypoint_utils::prelude::*;
 use entrypoint_utils::{
-    base64, environment, envsubst, files, fswatch, logging, process,
+    base64, certificate, environment, envsubst, files, fswatch, logging, process,
     signals::{self, ChildSignal, ShutdownSignals},
 };
 use std::{
-    fs,
-    process::{Child, Command},
+    process::Child,
     sync::{Arc, mpsc},
     thread,
     time::{Duration, Instant},
 };
 
 use crate::{CERT_DIR, CERT_PATH, CONFIG_PATH, KEY_PATH};
-
-pub(crate) fn command_output(program: &str, args: &[&str]) -> Result<Vec<u8>> {
-    let output = Command::new(program)
-        .args(args)
-        .output()
-        .with_context(|| format!("run {program}"))?;
-    if !output.status.success() {
-        bail!("{program} failed: {}", String::from_utf8_lossy(&output.stderr).trim());
-    }
-    Ok(output.stdout)
-}
-
-pub(crate) fn certificate_fingerprint() -> Result<Vec<u8>> {
-    let certificate_public_key = command_output("openssl", &["x509", "-in", CERT_PATH, "-pubkey", "-noout"])?;
-    let key_public_key = command_output("openssl", &["pkey", "-in", KEY_PATH, "-pubout"])?;
-    ensure!(certificate_public_key == key_public_key, "certificate and private key do not match");
-    let mut fingerprint = fs::read(CERT_PATH).context("read nginx certificate")?;
-    fingerprint.extend(fs::read(KEY_PATH).context("read nginx private key")?);
-    Ok(fingerprint)
-}
 
 pub(crate) fn configure() -> Result<()> {
     // Validate the credential before substituting it into the nginx config
@@ -144,7 +123,7 @@ pub(crate) fn supervise(
 
         if reload_at.is_some_and(|deadline| Instant::now() >= deadline) {
             reload_at = None;
-            let fingerprint = match certificate_fingerprint() {
+            let fingerprint = match certificate::fingerprint(CERT_PATH, KEY_PATH) {
                 Ok(fingerprint) => fingerprint,
                 Err(_) => {
                     reload_at = Some(Instant::now() + Duration::from_secs(5));

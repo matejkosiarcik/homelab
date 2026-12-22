@@ -65,7 +65,7 @@ RUN target="$(uname -m)-unknown-linux-musl" && \
 COPY ./docker-images/.shared/build-utils/validate-executable.sh /workdir/
 RUN sh '/workdir/validate-executable.sh' '/output/entrypoint'
 
-FROM golang:1.27.5-trixie@sha256:9e90ede802d84ae4c908cea5ebd9751386bd5c925d94e51c45b38844341e4e50 AS entrypoint_build
+FROM golang:1.27.5-trixie@sha256:9e90ede802d84ae4c908cea5ebd9751386bd5c925d94e51c45b38844341e4e50 AS entrypoint_go_build
 USER root
 WORKDIR /workdir/placeholder.d/placeholder.d/entrypoint
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_entrypoint_build_aptcache \
@@ -137,7 +137,7 @@ COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /etc/
 COPY --from=user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /etc/
 COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/
-COPY --from=entrypoint_build --chown=homelab:homelab --chmod=0100 /output/entrypoint /homelab/
+COPY --from=entrypoint_go_build --chown=homelab:homelab --chmod=0100 /output/entrypoint /homelab/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/original/
 COPY --from=app --chown=homelab:homelab /output/original/ /homelab/original/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/original/opt/couchdb/etc/local.d/

@@ -88,7 +88,7 @@ RUN target="$(uname -m)-unknown-linux-musl" && \
 COPY ./docker-images/.shared/build-utils/validate-executable.sh /workdir/
 RUN sh '/workdir/validate-executable.sh' '/output/entrypoint'
 
-FROM golang:1.27.5-trixie@sha256:9e90ede802d84ae4c908cea5ebd9751386bd5c925d94e51c45b38844341e4e50 AS entrypoint_build
+FROM golang:1.27.5-trixie@sha256:9e90ede802d84ae4c908cea5ebd9751386bd5c925d94e51c45b38844341e4e50 AS entrypoint_go_build
 USER root
 WORKDIR /workdir/placeholder.d/placeholder.d/entrypoint
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_entrypoint_build_aptcache \
@@ -222,7 +222,7 @@ COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1755 /output/empty.d/ /homelab/
 COPY --from=app_config --chown=homelab:homelab --chmod=0444 /output/smb.conf /homelab/
 COPY --from=empty_dir --chown=homelab:homelab --chmod=1755 /output/empty.d/ /homelab/logs/samba/
-COPY --from=entrypoint_build --chown=0:0 --chmod=0100 /output/entrypoint /homelab/
+COPY --from=entrypoint_go_build --chown=0:0 --chmod=0100 /output/entrypoint /homelab/
 
 FROM scratch AS prefinal
 USER root

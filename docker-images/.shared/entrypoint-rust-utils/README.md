@@ -57,6 +57,8 @@ fn main() -> Result<()> {
   fallback when unset or empty. `check` and `check_os` require non-empty values without returning them; only
   `check` requires UTF-8. `check_multiple` applies `check` to each name in order
 - `base64::encode` and `base64::decode` use standard base64 and accept strings or byte slices
+- `certificate::fingerprint(certificate_path, key_path)` validates a PEM certificate and private key pair and returns
+  their concatenated file contents for change detection; the returned bytes include the private key
 - `duration::parse` parses a `sleep`-style duration. A bare number means seconds and a `d` suffix means days;
   otherwise it accepts Go `time.ParseDuration` syntax, such as `1.5h` or `1m30s`. Negative and overflowing durations
   are rejected, except for zero. Handle special values such as `infinity` in the entrypoint
@@ -118,12 +120,14 @@ fn main() -> Result<()> {
   `ShutdownSignals` polls for SIGINT and SIGTERM; `signal_child` forwards either signal to a child.
   `send_signal` sends SIGHUP, SIGINT, SIGQUIT, or SIGTERM to an unreaped child, ignoring ESRCH if it has exited.
   `ignore_hangup` configures a child to ignore SIGHUP
-- `wait::until` performs an immediate check, then retries at the requested interval until success or cancellation. Use
+- `wait::until` performs an immediate check, then retries at the requested interval until success or cancellation,
+  returning the successful check's value. Use
   `wait::Cancellation::new` or `with_timeout`, and pass a clone to another thread to cancel it. A callback must observe
   cancellation itself; the helper cannot interrupt a callback that ignores it. The error includes the last check error.
   `Cancellation::timeout` creates a view with a deadline that shares cancellation with its parent without cancelling the
   parent when the deadline expires. `wait::until_exists` waits for a path to exist, checking every second.
-  `wait::exit_on_timeout` logs `Timeout error: <message>` and exits with status 124, like `timeout`, when a wait failed
+  `wait::exit_on_timeout` returns the successful value or logs `Timeout error: <message>` and exits with status 124,
+  like `timeout`, when a wait failed
 
 Keep service-specific paths, timeouts, log messages, and startup sequences in the corresponding entrypoint.
 Log `Starting <service>` after prerequisite checks and immediately before launching the service or setup command.

@@ -60,9 +60,9 @@ impl Cancellation {
     }
 }
 
-pub fn until<F>(cancellation: &Cancellation, interval: Duration, mut check: F) -> Result<()>
+pub fn until<T, F>(cancellation: &Cancellation, interval: Duration, mut check: F) -> Result<T>
 where
-    F: FnMut(&Cancellation) -> Result<()>,
+    F: FnMut(&Cancellation) -> Result<T>,
 {
     if interval.is_zero() {
         bail!("retry interval must be positive");
@@ -78,7 +78,7 @@ where
             break;
         }
         match result {
-            Ok(()) => return Ok(()),
+            Ok(value) => return Ok(value),
             Err(err) => last_error = Some(err),
         }
         if cancellation.wait(interval) {
@@ -101,9 +101,12 @@ pub fn until_exists(timeout: Duration, path: impl AsRef<Path>) -> Result<()> {
 }
 
 /// Log a timeout error and exit like the `timeout` utility when waiting failed
-pub fn exit_on_timeout(result: Result<()>, message: &str) {
-    if result.is_err() {
-        logging::error(&format!("Timeout error: {message}"));
-        std::process::exit(TIMEOUT_EXIT_CODE);
+pub fn exit_on_timeout<T>(result: Result<T>, message: &str) -> T {
+    match result {
+        Ok(value) => value,
+        Err(_) => {
+            logging::error(&format!("Timeout error: {message}"));
+            std::process::exit(TIMEOUT_EXIT_CODE);
+        }
     }
 }

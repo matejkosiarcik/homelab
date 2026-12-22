@@ -1,9 +1,13 @@
 use anyhow::{Context, Result, bail};
 use std::{
+    ffi::CString,
     fs::{self, FileTimes, OpenOptions},
     io::{self, Write},
     os::fd::IntoRawFd,
-    os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt, PermissionsExt, symlink},
+    os::unix::{
+        ffi::OsStrExt,
+        fs::{DirBuilderExt, MetadataExt, OpenOptionsExt, PermissionsExt, symlink},
+    },
     path::Path,
     time::SystemTime,
 };
@@ -68,7 +72,7 @@ where
         let now = SystemTime::now();
         let times = FileTimes::new().set_accessed(now).set_modified(now);
         if mode.is_none() {
-            match fs::set_times(path, times) {
+            match set_current_times(path) {
                 Ok(()) => continue,
                 Err(err) if err.kind() == io::ErrorKind::NotFound => {}
                 Err(err) => return Err(err).with_context(|| format!("update timestamps for {}", path.display())),
@@ -88,6 +92,15 @@ where
             file.set_permissions(fs::Permissions::from_mode(mode))
                 .with_context(|| format!("set permissions on {}", path.display()))?;
         }
+    }
+    Ok(())
+}
+
+fn set_current_times(path: &Path) -> io::Result<()> {
+    let path =
+        CString::new(path.as_os_str().as_bytes()).map_err(|err| io::Error::new(io::ErrorKind::InvalidInput, err))?;
+    if unsafe { libc::utimensat(libc::AT_FDCWD, path.as_ptr(), std::ptr::null(), 0) } < 0 {
+        return Err(io::Error::last_os_error());
     }
     Ok(())
 }
@@ -250,7 +263,11 @@ mod tests {
         let path = directory.path().join("socket");
         let _listener = UnixListener::bind(&path)?;
         let old = SystemTime::UNIX_EPOCH;
-        fs::set_times(&path, FileTimes::new().set_accessed(old).set_modified(old))?;
+        let c_path = CString::new(path.as_os_str().as_bytes())?;
+        let times = [libc::timespec { tv_sec: 0, tv_nsec: 0 }; 2];
+        if unsafe { libc::utimensat(libc::AT_FDCWD, c_path.as_ptr(), times.as_ptr(), 0) } < 0 {
+            return Err(io::Error::last_os_error().into());
+        }
         let original = fs::metadata(&path)?;
 
         touch_files([&path])?;

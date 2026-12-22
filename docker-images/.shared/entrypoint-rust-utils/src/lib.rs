@@ -1,4 +1,5 @@
 pub mod base64;
+pub mod certificate;
 pub mod docker;
 pub mod duration;
 pub mod endpoint;
