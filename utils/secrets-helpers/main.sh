@@ -2283,7 +2283,7 @@ vnc)
     ssh-keygen -m pem -f "${tmpdir}/rsa_key.pem" -t rsa -N ""
 
     # Preload #
-    inner_novnc_admin_password="$(load_secret ".${app_full_name_key}.novnc.inner.admin_user" dev=default)"
+    inner_novnc_admin_password="$(load_secret ".${app_full_name_key}.novnc.admin_user" dev=default)"
     matej_password="$(load_secret ".${app_full_name_key}.app.matej_user" dev=default)"
     wayvnc_homelab_password="$(load_secret ".${app_full_name_key}.wayvnc.homelab_user" dev=default)"
     wayvnc_rsa_private_key="$(load_secret ".${app_full_name_key}.wayvnc.rsa_private_key" "dev=value=$(base64 <"${tmpdir}/rsa_key.pem" | tr -d '\n')")"
