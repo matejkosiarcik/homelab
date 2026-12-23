@@ -96,7 +96,7 @@ RUN jinja2 --strict --filter custom_filters './config.yml.j2' './apps.json' --fo
 FROM twinproduction/gatus:v5.38.0@sha256:085ed63da963728965d00a3c78aa6167e3bf135218485b893201758e079e8415 AS gatus_app
 USER 0
 WORKDIR /workdir
-RUN --mount=type=bind,from=user_setup,source=/etc/passwd,target=/etc/passwd,readonly \
+RUN --mount=type=bind,from=component_user_setup,source=/etc/passwd,target=/etc/passwd,readonly \
     --mount=type=bind,from=component_busybox,source=/output/bin/busybox,target=/workdir/busybox,readonly \
     ["/workdir/busybox", "sh", "-c", "/workdir/busybox mkdir -p '/output' && /workdir/busybox cp -a '/gatus' '/output/gatus'"]
 

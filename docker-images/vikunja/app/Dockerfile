@@ -55,7 +55,7 @@ RUN sh '/workdir/validate-executable.sh' '/output/entrypoint'
 FROM vikunja/vikunja:2.9.1@sha256:16a1048ae97df4a591b5f58e7481445c96a1fbc66bf63c0d76533259612f200a AS vikunja_app
 USER 0
 WORKDIR /workdir
-RUN --mount=type=bind,from=user_setup,source=/etc/passwd,target=/etc/passwd,readonly \
+RUN --mount=type=bind,from=component_user_setup,source=/etc/passwd,target=/etc/passwd,readonly \
     --mount=type=bind,from=component_busybox,source=/output/bin/busybox,target=/workdir/busybox,readonly \
     ["/workdir/busybox", "sh", "-c", "/workdir/busybox mkdir -p '/output/app' && /workdir/busybox cp -a '/app/.' '/output/app/' && /workdir/busybox chmod 0111 '/output/app/vikunja/vikunja'"]
 
