@@ -23,12 +23,14 @@ flowchart LR
         nginx_prometheus_exporter("<div class='custom-node'><img src='../../../../icons/prometheus.png' /><p>Nginx<br/>prometheus<br/>exporter</p></div>")
         certificator("<div class='custom-node'><img src='../../../../icons/certificator.png' /><p>Certificator</p></div>")
         favicons("<div class='custom-node'><img src='../../../../icons/picture.png' /><p>Favicons</p></div>")
+        tinyauth("<div class='custom-node'><img src='../../../../icons/tinyauth.png' /><p>Tinyauth</p></div>")
         app("<div class='custom-node'><img src='../../../../icons/tp-link-omada.png' /><p>Omada<br/>Controller</p></div>")
         class app strong_border;
         script_backup("<div class='custom-node'><img src='../../../../icons/backup-script.png' /><p>Backup<br/>script<br/>(planned)</p></div>")
         class script_backup dashed_border
 
         inbound_interface -->|":80,443"| nginx_proxy -->|"/*"| app
+        nginx_proxy -.->|"(conditional) auth request"| tinyauth
         inbound_interface -->|":8080,8443,27001,29810-29816"| app
         nginx_proxy -->|"/.nginx/metrics"| nginx_prometheus_exporter -->|"status socket"| nginx_proxy
         nginx_certificate_watcher -.-|"fs"| certificator

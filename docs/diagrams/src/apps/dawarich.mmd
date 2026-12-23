@@ -23,6 +23,7 @@ flowchart LR
         nginx_prometheus_exporter("<div class='custom-node'><img src='../../../../icons/prometheus.png' /><p>Nginx<br/>prometheus<br/>exporter</p></div>")
         certificator("<div class='custom-node'><img src='../../../../icons/certificator.png' /><p>Certificator</p></div>")
         favicons("<div class='custom-node'><img src='../../../../icons/picture.png' /><p>Favicons</p></div>")
+        tinyauth("<div class='custom-node'><img src='../../../../icons/tinyauth.png' /><p>Tinyauth</p></div>")
         decryptor("<div class='custom-node'><img src='../../../../icons/placeholder.png' /><p>Decryptor</p></div>")
         app("<div class='custom-node'><img src='../../../../icons/dawarich.png' /><p>Dawarich</p></div>")
         class app strong_border;
@@ -36,6 +37,7 @@ flowchart LR
         sidekiq("<div class='custom-node'><img src='../../../../icons/dawarich.png' /><p>Sidekiq</p></div>")
 
         inbound_interface -->|":80,443"| nginx_proxy -->|"/*"| app
+        nginx_proxy -.->|"(conditional) auth request"| tinyauth
         nginx_prometheus_exporter -->|"status socket"| nginx_proxy -->|"/.nginx/metrics"| nginx_prometheus_exporter
         nginx_proxy -->|"/postgres/metrics"| postgres_prometheus_exporter -.->|"collect metrics"| postgis
         nginx_proxy -->|"/sql/metrics"| sql_prometheus_exporter -.->|"collect metrics"| postgis

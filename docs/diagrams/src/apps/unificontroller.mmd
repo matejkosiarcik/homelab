@@ -23,6 +23,7 @@ flowchart LR
         nginx_prometheus_exporter("<div class='custom-node'><img src='../../../../icons/prometheus.png' /><p>Nginx<br/>prometheus<br/>exporter</p></div>")
         certificator("<div class='custom-node'><img src='../../../../icons/certificator.png' /><p>Certificator</p></div>")
         favicons("<div class='custom-node'><img src='../../../../icons/picture.png' /><p>Favicons</p></div>")
+        tinyauth("<div class='custom-node'><img src='../../../../icons/tinyauth.png' /><p>Tinyauth</p></div>")
         app("<div class='custom-node'><img src='../../../../icons/unifi.png' /><p>UniFi<br/>Network<br/>Application</p></div>")
         class app strong_border;
         mongodb("<div class='custom-node'><img src='../../../../icons/mongodb.png' /><p>MongoDB</p></div>")
@@ -30,6 +31,7 @@ flowchart LR
         class script_backup dashed_border
 
         inbound_interface -->|":80,443"| nginx_proxy -->|"/*"| app
+        nginx_proxy -.->|"(conditional) auth request"| tinyauth
         inbound_interface -->|":8080,8443"| app
         inbound_interface -->|":1900,3478,5514,6789,10001"| app
         nginx_certificate_watcher -.-|"fs"| certificator

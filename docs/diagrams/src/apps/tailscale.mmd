@@ -22,11 +22,13 @@ flowchart LR
         nginx_prometheus_exporter("<div class='custom-node'><img src='../../../../icons/prometheus.png' /><p>Nginx<br/>prometheus<br/>exporter</p></div>")
         certificator("<div class='custom-node'><img src='../../../../icons/certificator.png' /><p>Certificator</p></div>")
         favicons("<div class='custom-node'><img src='../../../../icons/picture.png' /><p>Favicons</p></div>")
+        tinyauth("<div class='custom-node'><img src='../../../../icons/tinyauth.png' /><p>Tinyauth</p></div>")
         app("<div class='custom-node'><img src='../../../../icons/tailscale.png' /><p>Tailscale<br/>tailnet</p></div>")
         web("<div class='custom-node'><img src='../../../../icons/tailscale.png' /><p>Tailscale<br/>web</p></div>")
         class app strong_border;
 
         inbound_interface -->|":80,443"| nginx_proxy -->|"/healthz, /metrics"| app
+        nginx_proxy -.->|"(conditional) auth request"| tinyauth
         nginx_proxy -->|"web UI"| web
         web -->|"local API socket"| app
         nginx_certificate_watcher -.-|"fs"| certificator

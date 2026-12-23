@@ -23,6 +23,7 @@ flowchart LR
         nginx_prometheus_exporter("<div class='custom-node'><img src='../../../../icons/prometheus.png' /><p>Nginx<br/>prometheus<br/>exporter</p></div>")
         certificator("<div class='custom-node'><img src='../../../../icons/certificator.png' /><p>Certificator</p></div>")
         favicons("<div class='custom-node'><img src='../../../../icons/picture.png' /><p>Favicons</p></div>")
+        tinyauth("<div class='custom-node'><img src='../../../../icons/tinyauth.png' /><p>Tinyauth</p></div>")
         app("<div class='custom-node'><img src='../../../../icons/dozzleagent.png' /><p>Dozzle<br/>agent</p></div>")
         class app strong_border;
         docker_sockguard("<div class='custom-node'><img src='../../../../icons/docker-sockguard.png' /><p>Docker<br/>Sockguard</p></div>")
@@ -36,6 +37,7 @@ flowchart LR
         docker("<div class='custom-node'><img src='../../../../icons/docker.png' /><p>Docker<br/>host</p></div>")
 
         inbound_interface -->|":80,443"| nginx_proxy
+        nginx_proxy -.->|"(conditional) auth request"| tinyauth
         inbound_interface -->|":7007"| app
         nginx_proxy -->|"/*"| file_server
         nginx_prometheus_exporter -->|"status socket"| nginx_proxy -->|"/.nginx/metrics"| nginx_prometheus_exporter
