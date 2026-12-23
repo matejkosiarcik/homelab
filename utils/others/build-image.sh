@@ -21,6 +21,7 @@ case "${image_context}" in
     image_dockerfile="${image_context##*/}/Dockerfile"
     image_context="${image_context%/*}"
     ;;
+*) ;;
 esac
 set -- docker buildx bake \
     --file "${HOMELAB_REPO_ROOT}/docker-images/.components/docker-bake.hcl" \

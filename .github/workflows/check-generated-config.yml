@@ -105,10 +105,10 @@ jobs:
           printf 'Uptime Kuma: %s\n' "${{ needs.check-uptimekuma-entries.result }}"
 
           if [ "${{ needs.check-gatus-entries.result }}" != 'success' ] ||
-             [ "${{ needs.check-healthcheck-entries.result }}" != 'success' ] ||
-             [ "${{ needs.check-pihole-domains.result }}" != 'success' ] ||
-             [ "${{ needs.check-prometheus-entries.result }}" != 'success' ] ||
-             [ "${{ needs.check-uptimekuma-entries.result }}" != 'success' ]; then
+            [ "${{ needs.check-healthcheck-entries.result }}" != 'success' ] ||
+            [ "${{ needs.check-pihole-domains.result }}" != 'success' ] ||
+            [ "${{ needs.check-prometheus-entries.result }}" != 'success' ] ||
+            [ "${{ needs.check-uptimekuma-entries.result }}" != 'success' ]; then
             printf '%s\n' 'One or more generated list checks failed, were skipped, or were cancelled' >&2
             exit 1
           fi
