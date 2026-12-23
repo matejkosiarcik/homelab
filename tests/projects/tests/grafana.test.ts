@@ -3,7 +3,7 @@ import { lazy } from '#/utils/lazy.ts';
 import { expect, test } from '#/playwright/test.ts';
 import { apps } from '#/utils/apps.ts';
 import { axios } from '#/utils/axios.ts';
-import { createApiRootTest, createFaviconTests, createHttpToHttpsRedirectTests, createProxyTests, createTcpTests } from '#/utils/tests.ts';
+import { createApiRootTest, createFaviconTests, createGenericPrometheusTests, createHttpToHttpsRedirectTests, createProxyTests, createTcpTests } from '#/utils/tests.ts';
 import { getEnv } from '#/utils/utils.ts';
 
 const app = apps.grafana;
@@ -18,7 +18,12 @@ test.describe(app.title, () => {
         test.describe(instance.title, () => {
             createHttpToHttpsRedirectTests(instance.url);
             createProxyTests(instance.url, { type: 'nginx' });
-            // TODO: add Prometheus metrics coverage with createGenericPrometheusTests
+            createGenericPrometheusTests(
+                `${instance.url}/metrics`,
+                'App',
+                { type: 'basic', users: [{ username: 'prometheus', passwordEnv: 'APP_PROMETHEUS_PASSWORD' }] },
+                ['grafana_build_info'],
+            );
             createApiRootTest(instance.url);
             createTcpTests(instance.url, [80, 443]);
             createFaviconTests(instance.url);
