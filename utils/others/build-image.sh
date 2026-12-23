@@ -12,8 +12,8 @@ image_directory="${1}"
 image_tag="${2}"
 image_platform="${3:-}"
 case "${image_directory}" in
-    /*) image_context="${image_directory}" ;;
-    *) image_context="${HOMELAB_REPO_ROOT}/${image_directory}" ;;
+/*) image_context="${image_directory}" ;;
+*) image_context="${HOMELAB_REPO_ROOT}/${image_directory}" ;;
 esac
 set -- docker buildx bake \
     --file "${HOMELAB_REPO_ROOT}/docker-images/.components/docker-bake.hcl" \
