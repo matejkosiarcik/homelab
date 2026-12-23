@@ -7,7 +7,9 @@ to consume the component output without publishing a separate image.
 
 The repository's application and image build helpers load the component Bake
 file automatically. The shared Compose template and image build helper supply
-the component contexts to all images.
+the common component contexts to all images. Compose services declare
+fixed-amd64 components only when needed. The standalone image builder supplies
+both fixed-amd64 component contexts to every image.
 To inspect a component from the repository root, run:
 
 ```sh

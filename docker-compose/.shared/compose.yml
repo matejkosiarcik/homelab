@@ -7,7 +7,6 @@ services:
       x-bake:
         contexts:
           component_busybox: target:component_busybox
-          component_busybox_amd64: target:component_busybox_amd64
           component_ca_certificates: target:component_ca_certificates
           component_curl: target:component_curl
           component_envsubst: target:component_envsubst
@@ -16,7 +15,6 @@ services:
           component_gitconfig: target:component_gitconfig
           component_gitman: target:component_gitman
           component_healthcheck: target:component_healthcheck
-          component_healthcheck_amd64: target:component_healthcheck_amd64
           component_jinja: target:component_jinja
           component_nginxfmt: target:component_nginxfmt
           component_npmconfig: target:component_npmconfig
@@ -357,6 +355,9 @@ services:
     # Override:
     build:
       dockerfile: ./docker-images/postgis/app/Dockerfile
+      x-bake:
+        contexts:
+          component_healthcheck_amd64: target:component_healthcheck_amd64
     container_name: ${DOCKER_COMPOSE_APP_SHORTNAME}-postgis
     env_file:
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/postgis.env
