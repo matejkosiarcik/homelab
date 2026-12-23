@@ -61,6 +61,9 @@ target "component_gitconfig" {
 target "component_gitman" {
   context    = "${HOMELAB_REPO_ROOT}/docker-images/.components/gitman"
   dockerfile = "Dockerfile"
+  contexts = {
+    component_python = "target:component_python"
+  }
 }
 
 target "component_healthcheck" {
@@ -82,6 +85,9 @@ target "component_healthcheck_amd64" {
 target "component_jinja" {
   context    = "${HOMELAB_REPO_ROOT}/docker-images/.components/jinja"
   dockerfile = "Dockerfile"
+  contexts = {
+    component_python = "target:component_python"
+  }
 }
 
 target "component_nginxfmt" {
@@ -91,6 +97,11 @@ target "component_nginxfmt" {
 
 target "component_npmconfig" {
   context    = "${HOMELAB_REPO_ROOT}/docker-images/.components/npmconfig"
+  dockerfile = "Dockerfile"
+}
+
+target "component_python" {
+  context    = "${HOMELAB_REPO_ROOT}/docker-images/.components/python"
   dockerfile = "Dockerfile"
 }
 
@@ -117,4 +128,7 @@ target "component_user_setup" {
 target "component_yq" {
   context    = "${HOMELAB_REPO_ROOT}/docker-images/.components/yq"
   dockerfile = "Dockerfile"
+  contexts = {
+    component_python = "target:component_python"
+  }
 }

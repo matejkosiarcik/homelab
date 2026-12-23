@@ -43,8 +43,11 @@ additional accounts can extend those files in their own user setup stages.
 The component also provides `/output/shadow-original` for stages that
 must add accounts before converting and locking passwords.
 
-The Gitman component provides build-platform dependencies under
-`/output/python-vendor/` and is also used by the cURL component, which provides
+The Python component provides the build-platform interpreter under `/runtime/python/<version>/`, with a `current` symlink to the pinned version.
+Its Python version is pinned in `python/.python-version`.
+
+The Gitman component provides the interpreter and build-platform dependencies under
+`/runtime/python/` and `/output/python-vendor/` and is also used by the cURL component, which provides
 `/output/curl`.
 
 The nginxfmt component provides build-platform Python dependencies under
