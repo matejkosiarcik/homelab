@@ -9,7 +9,7 @@ services:
       service: template
     # Override:
     build:
-      context: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-images/smokeping/app-backend
+      context: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-images/smokeping/app/backend
       dockerfile: Dockerfile
     container_name: ${DOCKER_COMPOSE_APP_SHORTNAME}-app-backend
     dns: # Use internal DNS to resolve local domains
@@ -34,7 +34,7 @@ services:
       service: template
     # Override:
     build:
-      context: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-images/smokeping/app-frontend
+      context: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-images/smokeping/app/frontend
       dockerfile: Dockerfile
     container_name: ${DOCKER_COMPOSE_APP_SHORTNAME}-app-frontend
     image: ${DOCKER_COMPOSE_APP_SHORTNAME}-app-frontend:latest
