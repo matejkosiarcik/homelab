@@ -17,7 +17,7 @@ case "${image_directory}" in
 esac
 image_dockerfile='Dockerfile'
 case "${image_context}" in
-"${HOMELAB_REPO_ROOT}/docker-images/smokeping/app/backend"|"${HOMELAB_REPO_ROOT}/docker-images/smokeping/app/frontend")
+"${HOMELAB_REPO_ROOT}/docker-images/smokeping/app/backend" | "${HOMELAB_REPO_ROOT}/docker-images/smokeping/app/frontend")
     image_dockerfile="${image_context##*/}/Dockerfile"
     image_context="${image_context%/*}"
     ;;
