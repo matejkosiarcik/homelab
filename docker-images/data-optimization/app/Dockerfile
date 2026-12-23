@@ -3,20 +3,20 @@
 ### Dependencies ###
 
 FROM component_entrypoint_rust_builder AS entrypoint_rust_build
-COPY --from=shared_utils ./cron-utils/entrypoint/Cargo.toml ./cron-utils/entrypoint/Cargo.lock ./
+COPY --from=shared_utils ./cron-utils/entrypoint/Cargo.toml ./cron-utils/entrypoint/Cargo.lock /workdir/build/service/entrypoint/
 RUN sh '/workdir/fetch-dependencies.sh'
 COPY --from=shared_utils ./entrypoint-rust-utils/src/*.rs /workdir/.shared/entrypoint-rust-utils/src/
 COPY --from=shared_utils ./entrypoint-rust-utils/macros/src/*.rs /workdir/.shared/entrypoint-rust-utils/macros/src/
-COPY --from=shared_utils ./cron-utils/entrypoint/main.rs ./cron-utils/entrypoint/utils.rs ./
+COPY --from=shared_utils ./cron-utils/entrypoint/main.rs ./cron-utils/entrypoint/utils.rs /workdir/build/service/entrypoint/
 RUN --network=none \
     sh '/workdir/compile.sh'
 
 FROM component_entrypoint_go_builder AS entrypoint_go_build
-COPY --from=shared_utils ./cron-utils/entrypoint/go.mod ./cron-utils/entrypoint/go.sum ./
+COPY --from=shared_utils ./cron-utils/entrypoint/go.mod ./cron-utils/entrypoint/go.sum /workdir/build/service/entrypoint/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     sh '/workdir/fetch-dependencies.sh'
 COPY --parents --from=shared_utils ./entrypoint-go-utils/./**/*.go /workdir/.shared/entrypoint-go-utils/
-COPY --from=shared_utils ./cron-utils/entrypoint/main.go ./
+COPY --from=shared_utils ./cron-utils/entrypoint/main.go /workdir/build/service/entrypoint/
 RUN --network=none \
     --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
