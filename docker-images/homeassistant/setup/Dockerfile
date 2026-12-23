@@ -14,13 +14,15 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_entrypoin
     rustup target add "$(uname -m)-unknown-linux-musl"
 COPY --from=shared_utils ./entrypoint-rust-utils/Cargo.toml /workdir/.shared/entrypoint-rust-utils/
 COPY --from=shared_utils ./entrypoint-rust-utils/macros/Cargo.toml /workdir/.shared/entrypoint-rust-utils/macros/
-COPY ./docker-images/homeassistant/setup/entrypoint/Cargo.toml ./docker-images/homeassistant/setup/entrypoint/Cargo.lock /workdir/homeassistant/setup/entrypoint/
-WORKDIR /workdir/homeassistant/setup/entrypoint
-RUN mkdir -p '/workdir/.shared/entrypoint-rust-utils/src' '/workdir/.shared/entrypoint-rust-utils/macros/src' && \
+COPY ./entrypoint/Cargo.toml ./entrypoint/Cargo.lock /workdir/build/service/entrypoint/
+WORKDIR /workdir/build/service/entrypoint
+RUN sed -i 's~path = "[^"]*entrypoint-rust-utils"~path = "/workdir/.shared/entrypoint-rust-utils"~' './Cargo.toml' && \
+    grep --quiet --fixed-strings 'path = "/workdir/.shared/entrypoint-rust-utils"' './Cargo.toml' && \
+    mkdir -p '/workdir/.shared/entrypoint-rust-utils/src' '/workdir/.shared/entrypoint-rust-utils/macros/src' && \
     touch '/workdir/.shared/entrypoint-rust-utils/src/lib.rs' '/workdir/.shared/entrypoint-rust-utils/macros/src/lib.rs' && \
     cargo fetch --locked --target "$(uname -m)-unknown-linux-musl"
 COPY --from=shared_utils ./entrypoint-rust-utils/ /workdir/.shared/entrypoint-rust-utils/
-COPY ./docker-images/homeassistant/setup/entrypoint/main.rs ./docker-images/homeassistant/setup/entrypoint/utils.rs /workdir/homeassistant/setup/entrypoint/
+COPY ./entrypoint/*.rs /workdir/build/service/entrypoint/
 ENV CARGO_PROFILE_RELEASE_CODEGEN_UNITS="1" \
     CARGO_PROFILE_RELEASE_LTO="fat" \
     CARGO_PROFILE_RELEASE_OPT_LEVEL="3" \
@@ -37,12 +39,13 @@ RUN sh '/workdir/validate-executable.sh' '/output/entrypoint'
 
 FROM golang:1.27.5-alpine@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa AS entrypoint_go_build
 USER root
-WORKDIR /workdir/placeholder.d/placeholder.d/entrypoint
+WORKDIR /workdir/build/service/entrypoint
 RUN apk add --no-cache grep binutils file
 COPY --from=shared_utils ./entrypoint-go-utils/ /workdir/.shared/entrypoint-go-utils/
-COPY ./docker-images/homeassistant/setup/entrypoint/main.go ./docker-images/homeassistant/setup/entrypoint/go.mod ./docker-images/homeassistant/setup/entrypoint/go.sum /workdir/placeholder.d/placeholder.d/entrypoint/
+COPY ./entrypoint/*.go ./entrypoint/go.mod ./entrypoint/go.sum /workdir/build/service/entrypoint/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
+    go mod edit -replace=homelab/entrypointutils=/workdir/.shared/entrypoint-go-utils && \
     mkdir -p '/output' && \
     CGO_ENABLED='0' GOOS='linux' go build -ldflags='-s -w -buildid=' -installsuffix cgo -o '/output/entrypoint' -buildvcs=false -trimpath '.' && \
     strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/output/entrypoint' && \
@@ -56,11 +59,11 @@ FROM node:26.15.1-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c
 USER root
 WORKDIR /workdir
 COPY --from=component_npmconfig /output/.npmrc /root/
-COPY ./docker-images/homeassistant/setup/package-lock.json ./docker-images/homeassistant/setup/package.json /workdir/
+COPY ./package-lock.json ./package.json /workdir/
 RUN --mount=type=cache,target=/root/.npm,sharing=shared,id=homelab_nodejs_npmcache \
     NODE_OPTIONS=--dns-result-order=ipv4first npm ci --no-audit --no-fund --no-progress --no-save --loglevel=error --prefer-offline
-COPY ./docker-images/homeassistant/setup/tsconfig.json /workdir/
-COPY ./docker-images/homeassistant/setup/src/ /workdir/src/
+COPY ./tsconfig.json /workdir/
+COPY ./src/*.ts /workdir/src/
 RUN npm run build && \
     npx modclean --patterns default:safe --run --error-halt && \
     npx node-prune && \

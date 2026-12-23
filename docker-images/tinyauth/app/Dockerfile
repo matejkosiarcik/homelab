@@ -14,13 +14,15 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_entrypoin
     rustup target add "$(uname -m)-unknown-linux-musl"
 COPY --from=shared_utils ./entrypoint-rust-utils/Cargo.toml /workdir/.shared/entrypoint-rust-utils/
 COPY --from=shared_utils ./entrypoint-rust-utils/macros/Cargo.toml /workdir/.shared/entrypoint-rust-utils/macros/
-COPY ./docker-images/tinyauth/app/entrypoint/Cargo.toml ./docker-images/tinyauth/app/entrypoint/Cargo.lock /workdir/tinyauth/app/entrypoint/
-WORKDIR /workdir/tinyauth/app/entrypoint
-RUN mkdir -p '/workdir/.shared/entrypoint-rust-utils/src' '/workdir/.shared/entrypoint-rust-utils/macros/src' && \
+COPY ./entrypoint/Cargo.toml ./entrypoint/Cargo.lock /workdir/build/service/entrypoint/
+WORKDIR /workdir/build/service/entrypoint
+RUN sed -i 's~path = "[^"]*entrypoint-rust-utils"~path = "/workdir/.shared/entrypoint-rust-utils"~' './Cargo.toml' && \
+    grep --quiet --fixed-strings 'path = "/workdir/.shared/entrypoint-rust-utils"' './Cargo.toml' && \
+    mkdir -p '/workdir/.shared/entrypoint-rust-utils/src' '/workdir/.shared/entrypoint-rust-utils/macros/src' && \
     touch '/workdir/.shared/entrypoint-rust-utils/src/lib.rs' '/workdir/.shared/entrypoint-rust-utils/macros/src/lib.rs' && \
     cargo fetch --locked --target "$(uname -m)-unknown-linux-musl"
 COPY --from=shared_utils ./entrypoint-rust-utils/ /workdir/.shared/entrypoint-rust-utils/
-COPY ./docker-images/tinyauth/app/entrypoint/main.rs ./docker-images/tinyauth/app/entrypoint/utils.rs /workdir/tinyauth/app/entrypoint/
+COPY ./entrypoint/*.rs /workdir/build/service/entrypoint/
 ENV CARGO_PROFILE_RELEASE_CODEGEN_UNITS="1" \
     CARGO_PROFILE_RELEASE_LTO="fat" \
     CARGO_PROFILE_RELEASE_OPT_LEVEL="3" \
@@ -37,13 +39,13 @@ RUN sh '/workdir/validate-executable.sh' '/output/entrypoint'
 
 FROM golang:1.27.5-alpine@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa AS entrypoint_go_build
 USER root
-WORKDIR /workdir/placeholder.d/placeholder.d/entrypoint
+WORKDIR /workdir/build/service/entrypoint
 RUN apk add --no-cache grep binutils file
 COPY --from=shared_utils ./entrypoint-go-utils/ /workdir/.shared/entrypoint-go-utils/
-COPY ./docker-images/tinyauth/app/entrypoint/main.go ./docker-images/tinyauth/app/entrypoint/go.mod ./docker-images/tinyauth/app/entrypoint/go.sum /workdir/placeholder.d/placeholder.d/entrypoint/
+COPY ./entrypoint/*.go ./entrypoint/go.mod ./entrypoint/go.sum /workdir/build/service/entrypoint/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
-    go mod edit -replace=homelab/entrypointutils=../../../.shared/entrypoint-go-utils && \
+    go mod edit -replace=homelab/entrypointutils=/workdir/.shared/entrypoint-go-utils && \
     mkdir -p '/output' && \
     CGO_ENABLED='0' GOOS='linux' go build -ldflags='-s -w -buildid=' -installsuffix cgo -o '/output/entrypoint' -buildvcs=false -trimpath '.' && \
     strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/output/entrypoint' && \
@@ -66,7 +68,7 @@ COPY --from=component_gitman /output/python-vendor/ /workdir/python-vendor/
 ENV GITMAN_CACHE="/root/.gitcache" \
     PATH="/workdir/python-vendor/bin:${PATH}" \
     PYTHONPATH="/workdir/python-vendor"
-COPY ./docker-images/tinyauth/app/gitman.yml /workdir/
+COPY ./gitman.yml /workdir/
 COPY --from=component_gitconfig /output/.gitconfig /root/
 RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_gitcache \
     retry --times=3 -- gitman install --quiet --fetch
@@ -95,7 +97,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_tinyauth_
         moreutils perl >'/dev/null' && \
     rm --recursive --force /var/lib/apt/lists/*
 COPY --from=tinyauth_gitman /output/tinyauth/ /workdir/tinyauth/
-COPY ./docker-images/tinyauth/app/tweak-paths.sh /workdir/
+COPY ./tweak-paths.sh /workdir/
 WORKDIR /workdir/tinyauth
 RUN sh '/workdir/tweak-paths.sh' && \
     mkdir --parents '/output' && \
@@ -119,7 +121,7 @@ RUN retry --times=3 -- corepack install
 COPY --from=tinyauth_build_tweak_paths /output/tinyauth/frontend/pnpm-lock.yaml /output/tinyauth/frontend/pnpm-workspace.yaml /workdir/frontend/
 RUN retry --times=3 -- corepack pnpm fetch
 COPY --from=tinyauth_build_tweak_paths /output/tinyauth/frontend/ /workdir/frontend/
-COPY ./docker-images/tinyauth/app/background-grey.svg /workdir/frontend/public/
+COPY ./background-grey.svg /workdir/frontend/public/
 RUN --network=none corepack pnpm install --offline --frozen-lockfile
 RUN corepack pnpm run build --base=/tinyauth/ && \
     mkdir --parents '/output' && \

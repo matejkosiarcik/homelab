@@ -36,8 +36,8 @@ services:
         HOMELAB_ENV: ${DOCKER_COMPOSE_ENV}
         LABEL_REVISION: ${DOCKER_COMPOSE_GIT_REVISION}
         UID: ${DOCKER_COMPOSE_UID}
-      context: ${DOCKER_COMPOSE_REPOROOT_PATH}/
-      dockerfile: ./docker-images/PLACEHOLDER/Dockerfile
+      context: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-images/PLACEHOLDER
+      dockerfile: Dockerfile
     cap_drop:
       - ALL
     container_name: ${DOCKER_COMPOSE_APP_SHORTNAME}-PLACEHOLDER
@@ -83,7 +83,8 @@ services:
       service: template
     # Override:
     build:
-      dockerfile: ./docker-images/certificator/app/Dockerfile
+      context: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-images/certificator/app
+      dockerfile: Dockerfile
     container_name: ${DOCKER_COMPOSE_APP_SHORTNAME}-certificator
     dns: # Use internal DNS
       - 10.1.12.6
@@ -106,7 +107,8 @@ services:
       service: template
     # Override:
     build:
-      dockerfile: ./docker-images/apache/app/Dockerfile
+      context: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-images/apache/app
+      dockerfile: Dockerfile
     container_name: ${DOCKER_COMPOSE_APP_SHORTNAME}-apache
     dns: # Use blackhole DNS
       - 10.1.12.7
@@ -135,7 +137,8 @@ services:
       service: template
     # Override:
     build:
-      dockerfile: ./docker-images/apache/prometheus-exporter/Dockerfile
+      context: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-images/apache/prometheus-exporter
+      dockerfile: Dockerfile
     container_name: ${DOCKER_COMPOSE_APP_SHORTNAME}-apache-prometheus-exporter
     env_file:
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/apache-prometheus-exporter.env
@@ -148,7 +151,8 @@ services:
       service: template
     # Override:
     build:
-      dockerfile: ./docker-images/docker-sockguard/app/Dockerfile
+      context: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-images/docker-sockguard/app
+      dockerfile: Dockerfile
     container_name: ${DOCKER_COMPOSE_APP_SHORTNAME}-docker-sockguard
     image: ${DOCKER_COMPOSE_APP_SHORTNAME}-docker-sockguard:latest
     tmpfs:
@@ -167,7 +171,8 @@ services:
       service: template
     # Override:
     build:
-      dockerfile: ./docker-images/docker-socket-proxy/app/Dockerfile
+      context: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-images/docker-socket-proxy/app
+      dockerfile: Dockerfile
     container_name: ${DOCKER_COMPOSE_APP_SHORTNAME}-docker-socket-proxy
     group_add:
       - "${DOCKER_COMPOSE_DOCKER_GID}"
@@ -187,7 +192,8 @@ services:
       service: template
     # Override:
     build:
-      dockerfile: ./docker-images/docker-setup/app/Dockerfile
+      context: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-images/docker-setup/app
+      dockerfile: Dockerfile
     container_name: ${DOCKER_COMPOSE_APP_SHORTNAME}-app-setup
     environment:
       HOMELAB_SETUP_TARGET_CONTAINER: ${DOCKER_COMPOSE_APP_SHORTNAME}-app
@@ -205,7 +211,8 @@ services:
       service: template
     # Override:
     build:
-      dockerfile: ./docker-images/favicons/app/Dockerfile
+      context: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-images/favicons/app
+      dockerfile: Dockerfile
     container_name: ${DOCKER_COMPOSE_APP_SHORTNAME}-favicons
     env_file:
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/favicons.env
@@ -219,7 +226,8 @@ services:
       service: template
     # Override:
     build:
-      dockerfile: ./docker-images/file-server/app/Dockerfile
+      context: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-images/file-server/app
+      dockerfile: Dockerfile
     container_name: ${DOCKER_COMPOSE_APP_SHORTNAME}-file-server
     image: ${DOCKER_COMPOSE_APP_SHORTNAME}-file-server:latest
     volumes:
@@ -231,7 +239,8 @@ services:
       service: template
     # Override:
     build:
-      dockerfile: ./docker-images/nginx/app/Dockerfile
+      context: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-images/nginx/app
+      dockerfile: Dockerfile
     container_name: ${DOCKER_COMPOSE_APP_SHORTNAME}-nginx
     dns: # Use blackhole DNS
       - 10.1.12.7
@@ -258,7 +267,8 @@ services:
       service: template
     # Override:
     build:
-      dockerfile: ./docker-images/nginx/prometheus-exporter/Dockerfile
+      context: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-images/nginx/prometheus-exporter
+      dockerfile: Dockerfile
     container_name: ${DOCKER_COMPOSE_APP_SHORTNAME}-nginx-prometheus-exporter
     image: ${DOCKER_COMPOSE_APP_SHORTNAME}-nginx-prometheus-exporter:latest
     volumes:
@@ -270,7 +280,8 @@ services:
       service: template
     # Override:
     build:
-      dockerfile: ./docker-images/script-setup/app/Dockerfile
+      context: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-images/script-setup/app
+      dockerfile: Dockerfile
     container_name: ${DOCKER_COMPOSE_APP_SHORTNAME}-app-setup
     image: ${DOCKER_COMPOSE_APP_SHORTNAME}-app-setup:latest
     tmpfs:
@@ -283,7 +294,8 @@ services:
       service: template
     # Override:
     build:
-      dockerfile: ./docker-images/tinyauth/app/Dockerfile
+      context: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-images/tinyauth/app
+      dockerfile: Dockerfile
     container_name: ${DOCKER_COMPOSE_APP_SHORTNAME}-tinyauth
     environment:
       TINYAUTH_APPURL: ${DOCKER_COMPOSE_NETWORK_URL}
@@ -298,7 +310,8 @@ services:
       service: template
     # Override:
     build:
-      dockerfile: ./docker-images/redis/app/Dockerfile
+      context: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-images/redis/app
+      dockerfile: Dockerfile
     container_name: ${DOCKER_COMPOSE_APP_SHORTNAME}-redis
     env_file:
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/redis.env
@@ -320,7 +333,8 @@ services:
       service: template
     # Override:
     build:
-      dockerfile: ./docker-images/redis/prometheus-exporter/Dockerfile
+      context: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-images/redis/prometheus-exporter
+      dockerfile: Dockerfile
     container_name: ${DOCKER_COMPOSE_APP_SHORTNAME}-redis-prometheus-exporter
     env_file:
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/redis-prometheus-exporter.env
@@ -336,7 +350,8 @@ services:
       service: template
     # Override:
     build:
-      dockerfile: ./docker-images/postgres/app/Dockerfile
+      context: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-images/postgres/app
+      dockerfile: Dockerfile
     container_name: ${DOCKER_COMPOSE_APP_SHORTNAME}-postgres
     env_file:
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/postgres.env
@@ -356,7 +371,8 @@ services:
       service: template
     # Override:
     build:
-      dockerfile: ./docker-images/postgis/app/Dockerfile
+      context: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-images/postgis/app
+      dockerfile: Dockerfile
       x-bake:
         contexts:
           component_healthcheck_amd64: target:component_healthcheck_amd64

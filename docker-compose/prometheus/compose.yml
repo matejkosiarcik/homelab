@@ -9,7 +9,8 @@ services:
       service: app
     # Override:
     build:
-      dockerfile: ./docker-images/prometheus/app/Dockerfile
+      context: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-images/prometheus/app
+      dockerfile: Dockerfile
     dns: # Use internal DNS
       - 10.1.12.6
       - 10.1.10.6

@@ -9,7 +9,8 @@ services:
       service: app
     # Override:
     build:
-      dockerfile: ./docker-images/homepage/app/Dockerfile
+      context: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-images/homepage/app
+      dockerfile: Dockerfile
     dns: # Use internal DNS
       - 10.1.12.6
       - 10.1.10.6
@@ -54,7 +55,8 @@ services:
       service: template
     # Override:
     build:
-      dockerfile: ./docker-images/homepage/widgets/Dockerfile
+      context: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-images/homepage/widgets
+      dockerfile: Dockerfile
     container_name: ${DOCKER_COMPOSE_APP_SHORTNAME}-widgets
     dns: # Use internal DNS
       - 10.1.12.6

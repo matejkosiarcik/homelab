@@ -9,7 +9,8 @@ services:
       service: app
     # Override:
     build:
-      dockerfile: ./docker-images/tailscale/app-tailnet/Dockerfile
+      context: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-images/tailscale/app-tailnet
+      dockerfile: Dockerfile
     container_name: ${DOCKER_COMPOSE_APP_SHORTNAME}-app-tailnet
     image: ${DOCKER_COMPOSE_APP_SHORTNAME}-app-tailnet:latest
     networks:
@@ -33,7 +34,8 @@ services:
       file: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-compose/.shared/compose.yml
       service: template
     build:
-      dockerfile: ./docker-images/tailscale/app-web/Dockerfile
+      context: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-images/tailscale/app-web
+      dockerfile: Dockerfile
     container_name: ${DOCKER_COMPOSE_APP_SHORTNAME}-app-web
     image: ${DOCKER_COMPOSE_APP_SHORTNAME}-app-web:latest
     tmpfs:

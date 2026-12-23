@@ -14,13 +14,15 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_entrypoin
     rustup target add "$(uname -m)-unknown-linux-musl"
 COPY --from=shared_utils ./entrypoint-rust-utils/Cargo.toml /workdir/.shared/entrypoint-rust-utils/
 COPY --from=shared_utils ./entrypoint-rust-utils/macros/Cargo.toml /workdir/.shared/entrypoint-rust-utils/macros/
-COPY ./docker-images/gatus/app/entrypoint/Cargo.toml ./docker-images/gatus/app/entrypoint/Cargo.lock /workdir/gatus/app/entrypoint/
-WORKDIR /workdir/gatus/app/entrypoint
-RUN mkdir -p '/workdir/.shared/entrypoint-rust-utils/src' '/workdir/.shared/entrypoint-rust-utils/macros/src' && \
+COPY ./entrypoint/Cargo.toml ./entrypoint/Cargo.lock /workdir/build/service/entrypoint/
+WORKDIR /workdir/build/service/entrypoint
+RUN sed -i 's~path = "[^"]*entrypoint-rust-utils"~path = "/workdir/.shared/entrypoint-rust-utils"~' './Cargo.toml' && \
+    grep --quiet --fixed-strings 'path = "/workdir/.shared/entrypoint-rust-utils"' './Cargo.toml' && \
+    mkdir -p '/workdir/.shared/entrypoint-rust-utils/src' '/workdir/.shared/entrypoint-rust-utils/macros/src' && \
     touch '/workdir/.shared/entrypoint-rust-utils/src/lib.rs' '/workdir/.shared/entrypoint-rust-utils/macros/src/lib.rs' && \
     cargo fetch --locked --target "$(uname -m)-unknown-linux-musl"
 COPY --from=shared_utils ./entrypoint-rust-utils/ /workdir/.shared/entrypoint-rust-utils/
-COPY ./docker-images/gatus/app/entrypoint/main.rs ./docker-images/gatus/app/entrypoint/utils.rs /workdir/gatus/app/entrypoint/
+COPY ./entrypoint/*.rs /workdir/build/service/entrypoint/
 ENV CARGO_PROFILE_RELEASE_CODEGEN_UNITS="1" \
     CARGO_PROFILE_RELEASE_LTO="fat" \
     CARGO_PROFILE_RELEASE_OPT_LEVEL="3" \
@@ -37,12 +39,13 @@ RUN sh '/workdir/validate-executable.sh' '/output/entrypoint'
 
 FROM golang:1.27.5-alpine@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa AS entrypoint_go_build
 USER root
-WORKDIR /workdir/placeholder.d/placeholder.d/entrypoint
+WORKDIR /workdir/build/service/entrypoint
 RUN apk add --no-cache grep binutils file
 COPY --from=shared_utils ./entrypoint-go-utils/ /workdir/.shared/entrypoint-go-utils/
-COPY ./docker-images/gatus/app/entrypoint/main.go ./docker-images/gatus/app/entrypoint/go.mod ./docker-images/gatus/app/entrypoint/go.sum /workdir/placeholder.d/placeholder.d/entrypoint/
+COPY ./entrypoint/*.go ./entrypoint/go.mod ./entrypoint/go.sum /workdir/build/service/entrypoint/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
+    go mod edit -replace=homelab/entrypointutils=/workdir/.shared/entrypoint-go-utils && \
     mkdir -p '/output' && \
     CGO_ENABLED='0' GOOS='linux' go build -ldflags='-s -w -buildid=' -installsuffix cgo -o '/output/entrypoint' -buildvcs=false -trimpath '.' && \
     strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/output/entrypoint' && \
@@ -64,7 +67,7 @@ FROM --platform=$BUILDPLATFORM component_yq AS monitoring_entries
 USER root
 WORKDIR /workdir
 COPY --from=shared_utils ./build-utils/parse-app-entry-utils.sh /workdir/
-COPY ./docker-images/gatus/app/extra-entries.yml ./docker-images/gatus/app/parse-app-entry.sh ./docker-images/gatus/app/parse-server-entry.sh /workdir/
+COPY ./extra-entries.yml ./parse-app-entry.sh ./parse-server-entry.sh /workdir/
 COPY --from=homelab_repository_current_config /output/sites/home/servers/ /workdir/sites/home/servers/
 COPY --from=homelab_repository_current_config /output/docker-compose/ /workdir/docker-compose/
 RUN printf 'servers:\n' >'/workdir/server-entries.yml' && \
@@ -82,7 +85,7 @@ FROM --platform=$BUILDPLATFORM component_jinja AS config_2
 USER root
 WORKDIR /workdir
 COPY --from=monitoring_entries /output/apps.json /workdir/
-COPY ./docker-images/gatus/app/config.yml.j2 /workdir/
+COPY ./config.yml.j2 /workdir/
 RUN jinja2 --strict --filter custom_filters './config.yml.j2' './apps.json' --format json -o './config.yml' && \
     if grep --quiet --fixed-strings 'ERROR:' './config.yml' >'/dev/null' 2>&1; then \
         printf 'Gatus config is not valid:\n' >&2 && \

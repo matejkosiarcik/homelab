@@ -9,7 +9,8 @@ services:
       service: app
     # Override:
     build:
-      dockerfile: ./docker-images/libretranslate/app/Dockerfile
+      context: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-images/libretranslate/app
+      dockerfile: Dockerfile
       x-bake:
         contexts:
           component_busybox_amd64: target:component_busybox_amd64

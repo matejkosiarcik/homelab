@@ -9,7 +9,8 @@ services:
       service: app
     # Override:
     build:
-      dockerfile: ./docker-images/openspeedtest/app/Dockerfile
+      context: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-images/openspeedtest/app
+      dockerfile: Dockerfile
     environment:
       DOMAIN_NAME: ${DOCKER_COMPOSE_NETWORK_DOMAIN}
       USER_EMAIL: openspeedtest@${DOCKER_COMPOSE_NETWORK_DOMAIN}

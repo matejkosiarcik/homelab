@@ -9,7 +9,8 @@ services:
       service: app
     # Override:
     build:
-      dockerfile: ./docker-images/samba/app/Dockerfile
+      context: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-images/samba/app
+      dockerfile: Dockerfile
       args:
         HOMELAB_SAMBA_CONFIG: ${DOCKER_COMPOSE_SAMBA_CONFIG}
     cap_add:

@@ -9,7 +9,8 @@ services:
       service: template
     # Override:
     build:
-      dockerfile: ./docker-images/reportportal/migrations/Dockerfile
+      context: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-images/reportportal/migrations
+      dockerfile: Dockerfile
     container_name: ${DOCKER_COMPOSE_APP_SHORTNAME}-app-migrations
     env_file:
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/app-migrations.env
@@ -28,7 +29,8 @@ services:
       service: template
     # Override:
     build:
-      dockerfile: ./docker-images/reportportal/ui/Dockerfile
+      context: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-images/reportportal/ui
+      dockerfile: Dockerfile
     container_name: ${DOCKER_COMPOSE_APP_SHORTNAME}-app-ui
     image: ${DOCKER_COMPOSE_APP_SHORTNAME}-app-ui:latest
     tmpfs:
@@ -43,7 +45,8 @@ services:
       service: template
     # Override:
     build:
-      dockerfile: ./docker-images/reportportal/api/Dockerfile
+      context: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-images/reportportal/api
+      dockerfile: Dockerfile
     container_name: ${DOCKER_COMPOSE_APP_SHORTNAME}-app-api
     depends_on:
       app-jobs:
@@ -72,7 +75,8 @@ services:
       service: template
     # Override:
     build:
-      dockerfile: ./docker-images/reportportal/jobs/Dockerfile
+      context: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-images/reportportal/jobs
+      dockerfile: Dockerfile
     container_name: ${DOCKER_COMPOSE_APP_SHORTNAME}-app-jobs
     depends_on:
       app-migrations:
@@ -98,7 +102,8 @@ services:
       service: template
     # Override:
     build:
-      dockerfile: ./docker-images/reportportal/analyzer/Dockerfile
+      context: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-images/reportportal/analyzer
+      dockerfile: Dockerfile
     container_name: ${DOCKER_COMPOSE_APP_SHORTNAME}-app-analyzer
     depends_on:
       opensearch:
@@ -123,7 +128,8 @@ services:
       service: template
     # Override:
     build:
-      dockerfile: ./docker-images/reportportal/rabbitmq/Dockerfile
+      context: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-images/reportportal/rabbitmq
+      dockerfile: Dockerfile
     container_name: ${DOCKER_COMPOSE_APP_SHORTNAME}-rabbitmq
     env_file:
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/rabbitmq.env
@@ -142,7 +148,8 @@ services:
       service: template
     # Override:
     build:
-      dockerfile: ./docker-images/reportportal/opensearch/Dockerfile
+      context: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-images/reportportal/opensearch
+      dockerfile: Dockerfile
     container_name: ${DOCKER_COMPOSE_APP_SHORTNAME}-opensearch
     image: ${DOCKER_COMPOSE_APP_SHORTNAME}-opensearch:latest
     tmpfs:

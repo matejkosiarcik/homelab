@@ -9,7 +9,8 @@ services:
       service: app
     # Override:
     build:
-      dockerfile: ./docker-images/minio/server/Dockerfile
+      context: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-images/minio/server
+      dockerfile: Dockerfile
     env_file:
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/app.env
     environment:
@@ -24,7 +25,8 @@ services:
       service: template
     # Override:
     build:
-      dockerfile: ./docker-images/minio/client/Dockerfile
+      context: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-images/minio/client
+      dockerfile: Dockerfile
     container_name: ${DOCKER_COMPOSE_APP_SHORTNAME}-app-setup
     env_file:
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/app-setup.env

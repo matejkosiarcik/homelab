@@ -14,13 +14,15 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_entrypoin
     rustup target add "$(uname -m)-unknown-linux-musl"
 COPY --from=shared_utils ./entrypoint-rust-utils/Cargo.toml /workdir/.shared/entrypoint-rust-utils/
 COPY --from=shared_utils ./entrypoint-rust-utils/macros/Cargo.toml /workdir/.shared/entrypoint-rust-utils/macros/
-COPY ./docker-images/prometheus/app/entrypoint/Cargo.toml ./docker-images/prometheus/app/entrypoint/Cargo.lock /workdir/prometheus/app/entrypoint/
-WORKDIR /workdir/prometheus/app/entrypoint
-RUN mkdir -p '/workdir/.shared/entrypoint-rust-utils/src' '/workdir/.shared/entrypoint-rust-utils/macros/src' && \
+COPY ./entrypoint/Cargo.toml ./entrypoint/Cargo.lock /workdir/build/service/entrypoint/
+WORKDIR /workdir/build/service/entrypoint
+RUN sed -i 's~path = "[^"]*entrypoint-rust-utils"~path = "/workdir/.shared/entrypoint-rust-utils"~' './Cargo.toml' && \
+    grep --quiet --fixed-strings 'path = "/workdir/.shared/entrypoint-rust-utils"' './Cargo.toml' && \
+    mkdir -p '/workdir/.shared/entrypoint-rust-utils/src' '/workdir/.shared/entrypoint-rust-utils/macros/src' && \
     touch '/workdir/.shared/entrypoint-rust-utils/src/lib.rs' '/workdir/.shared/entrypoint-rust-utils/macros/src/lib.rs' && \
     cargo fetch --locked --target "$(uname -m)-unknown-linux-musl"
 COPY --from=shared_utils ./entrypoint-rust-utils/ /workdir/.shared/entrypoint-rust-utils/
-COPY ./docker-images/prometheus/app/entrypoint/main.rs ./docker-images/prometheus/app/entrypoint/utils.rs /workdir/prometheus/app/entrypoint/
+COPY ./entrypoint/*.rs /workdir/build/service/entrypoint/
 ENV CARGO_PROFILE_RELEASE_CODEGEN_UNITS="1" \
     CARGO_PROFILE_RELEASE_LTO="fat" \
     CARGO_PROFILE_RELEASE_OPT_LEVEL="3" \
@@ -37,7 +39,7 @@ RUN sh '/workdir/validate-executable.sh' '/output/entrypoint'
 
 FROM golang:1.27.5-trixie@sha256:9e90ede802d84ae4c908cea5ebd9751386bd5c925d94e51c45b38844341e4e50 AS entrypoint_go_build
 USER root
-WORKDIR /workdir/placeholder.d/placeholder.d/entrypoint
+WORKDIR /workdir/build/service/entrypoint
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_entrypoint_build_aptcache \
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_entrypoint_build_aptlibcache \
     apt-get update --quiet=2 && \
@@ -46,11 +48,12 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_entrypoin
     rm --recursive --force /var/lib/apt/lists/*
 ENV CC="musl-gcc"
 COPY --from=shared_utils ./entrypoint-go-utils/ /workdir/.shared/entrypoint-go-utils/
-COPY ./docker-images/prometheus/app/entrypoint/main.go ./docker-images/prometheus/app/entrypoint/go.mod ./docker-images/prometheus/app/entrypoint/go.sum /workdir/placeholder.d/placeholder.d/entrypoint/
+COPY ./entrypoint/*.go ./entrypoint/go.mod ./entrypoint/go.sum /workdir/build/service/entrypoint/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     retry --times=3 -- go mod download
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
+    go mod edit -replace=homelab/entrypointutils=/workdir/.shared/entrypoint-go-utils && \
     mkdir -p '/output' && \
     CGO_ENABLED='0' GOOS='linux' go build -ldflags='-s -w -buildid=' -installsuffix cgo -o '/output/entrypoint' -buildvcs=false -trimpath '.' && \
     strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/output/entrypoint' && \
@@ -72,7 +75,7 @@ FROM --platform=$BUILDPLATFORM component_yq AS monitoring_entries
 USER root
 WORKDIR /workdir
 COPY --from=shared_utils ./build-utils/parse-app-entry-utils.sh /workdir/
-COPY ./docker-images/prometheus/app/parse-app-entry.sh /workdir/
+COPY ./parse-app-entry.sh /workdir/
 COPY --from=homelab_repository_current_config /output/sites/home/servers/ /workdir/sites/home/servers/
 COPY --from=homelab_repository_current_config /output/docker-compose/ /workdir/docker-compose/
 RUN printf 'apps:\n' >'/workdir/app-entries.yml' && \
@@ -86,7 +89,7 @@ FROM --platform=$BUILDPLATFORM component_jinja AS prometheus_config
 USER root
 WORKDIR /workdir
 COPY --from=monitoring_entries /output/apps.json /workdir/
-COPY ./docker-images/prometheus/app/prometheus.yml.j2 /workdir/
+COPY ./prometheus.yml.j2 /workdir/
 RUN jinja2 --strict --filter custom_filters './prometheus.yml.j2' './apps.json' --format json -o './prometheus.yml' && \
     if grep --quiet --fixed-strings 'ERROR:' './prometheus.yml' >'/dev/null' 2>&1; then \
         printf 'Prometheus config is not valid:\n' >&2 && \
@@ -106,7 +109,7 @@ COPY --from=component_user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd
 COPY --from=component_user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
 COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/
 COPY --from=prometheus_config --chown=homelab:homelab --chmod=0444 /output/prometheus.yml /homelab/
-COPY --chown=homelab:homelab --chmod=0444 ./docker-images/prometheus/app/web.yml /homelab/
+COPY --chown=homelab:homelab --chmod=0444 ./web.yml /homelab/
 COPY --from=entrypoint_rust_build --chown=homelab:homelab --chmod=0100 /output/entrypoint /homelab/
 
 FROM scratch AS prefinal

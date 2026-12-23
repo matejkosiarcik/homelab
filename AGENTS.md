@@ -39,6 +39,16 @@ Each app has multiple types of directories it uses, namely:
   Dockerfile to extract the latest available version.
 - Prefix Docker Bake component targets and the named build contexts that reference them with `component_`.
 - Keep component-specific build inputs in their component directory and reuse shared utilities through named contexts.
+- Use the directory containing each Dockerfile as its default build context. Use the `shared_utils` named context for
+  `docker-images/.shared/` and `repository_root` for other inputs outside the image directory.
+- Prefer copying individual files or matching file types with wildcards over copying whole directories. For recursive
+  matches, use `COPY --parents` with `**` and a `/./` pivot when needed to preserve paths relative to the source
+  directory. Verify that the Dockerfile frontend supports the syntax and that patterns select the intended files.
+- Add a `.dockerignore` only when the build context needs exclusions, and keep its rules relevant to that context.
+- Use `BUILDPLATFORM` for stages that only prepare architecture-independent files or run build-only tools, including
+  stages based on `yq`, `jinja`, or `gitman` and stages that modify `user_setup`. Keep stages that produce or use
+  target-specific executables on the appropriate platform unless they explicitly cross-compile or select target
+  artifacts. Do not apply `BUILDPLATFORM` to an `xuz_final` stage.
 - Use separate artifact preparation and final stages in component Dockerfiles, copying only the required artifacts into
   the final stage.
 - Name component stages for their role, using suffixes such as `_source`, `_version`, `_git`, `_package`, and `_final`.
@@ -90,8 +100,7 @@ configuration, integrations, or generated assets.
   their values into the image.
 - Define a container `HEALTHCHECK`, normally by reusing the helper in `docker-images/.components/healthcheck/`.
   Check for and preserve a useful upstream health check when one already exists.
-- Dockerfiles are built with the repository root as their build context and must build for both `linux/amd64` and
-  `linux/arm64/v8`.
+- Dockerfiles must build for both `linux/amd64` and `linux/arm64/v8`. Except where the upstream image does not provide a version for other architectures, eg. `postgis` and `libretranslate`.
 - Join multiple commands in Dockerfile `RUN` instructions with `&& \`.
 - Use `component_user_setup` for the `homelab` account and extend its account files in a local `user_setup` stage when
   additional users are required. Use `component_fs_placeholders` for empty filesystem entries.

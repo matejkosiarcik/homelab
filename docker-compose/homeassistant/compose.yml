@@ -9,7 +9,8 @@ services:
       service: app
     # Override:
     build:
-      dockerfile: ./docker-images/homeassistant/app/Dockerfile
+      context: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-images/homeassistant/app
+      dockerfile: Dockerfile
     cap_add:
       - NET_ADMIN
       - NET_RAW
@@ -33,7 +34,8 @@ services:
       service: script-app-setup
     # Override:
     build:
-      dockerfile: ./docker-images/homeassistant/setup/Dockerfile
+      context: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-images/homeassistant/setup
+      dockerfile: Dockerfile
     env_file:
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/app-setup.env
     volumes:
