@@ -1,5 +1,6 @@
 ignored:
   - DL3002 # "root" as last user
+  - DL3006 # TODO: Remove this line after using better python runtime passing around in jinja, yq and gitman components
   - DL3008 # apt-get exact versions
   - DL3013 # pip exact versions
   - DL3016 # npm exact versions
