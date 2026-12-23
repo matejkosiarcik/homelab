@@ -55,7 +55,7 @@ RUN sh '/workdir/validate-executable.sh' '/output/entrypoint'
 FROM amir20/dozzle:v11.6.5@sha256:bfde342a8916fcba51c8cd78b6c695c93f6dc467155563c7b46c0b334caa1d4a AS dozzle_app
 USER 0
 WORKDIR /workdir
-RUN --mount=type=bind,from=user_setup,source=/etc/passwd,target=/etc/passwd,readonly \
+RUN --mount=type=bind,from=component_user_setup,source=/etc/passwd,target=/etc/passwd,readonly \
     --mount=type=bind,from=component_busybox,source=/output/bin/busybox,target=/workdir/busybox,readonly \
     ["/workdir/busybox", "sh", "-c", "/workdir/busybox mkdir -p '/output/data' && /workdir/busybox cp -a '/dozzle' '/output/dozzle' && /workdir/busybox cp -a '/data/.' '/output/data/'"]
 
