@@ -44,7 +44,7 @@ The component also provides `/output/shadow-original` for stages that
 must add accounts before converting and locking passwords.
 
 The Gitman component provides build-platform dependencies under
-`/output/python-vendor/` and is also used by the curl component, which provides
+`/output/python-vendor/` and is also used by the cURL component, which provides
 `/output/curl`.
 
 The nginxfmt component provides build-platform Python dependencies under
