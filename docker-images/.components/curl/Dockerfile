@@ -26,9 +26,10 @@ RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_g
     mkdir --parents '/output' && \
     printf '%s\n' "${version}" >'/output/curl-tag.txt'
 
-FROM debian:13.8-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS curl_download
+FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS curl_download
 USER root
 WORKDIR /workdir
+ARG TARGETARCH
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_script_setup_package_curl_final_aptcache \
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_script_setup_package_curl_final_aptlibcache \
     apt-get update --quiet=2 && \
@@ -37,7 +38,12 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_script_se
     rm --recursive --force /var/lib/apt/lists/*
 COPY --from=curl_version /output/curl-tag.txt /workdir/
 RUN tag="$(cat '/workdir/curl-tag.txt')" && \
-    asset="curl-linux-$(uname --machine)-glibc-${tag}.tar.xz" && \
+    case "${TARGETARCH}" in \
+        amd64) arch='x86_64' ;; \
+        arm64) arch='aarch64' ;; \
+        *) printf 'Unsupported target architecture: %s\n' "${TARGETARCH}" >&2; exit 1 ;; \
+    esac && \
+    asset="curl-linux-${arch}-glibc-${tag}.tar.xz" && \
     tmpdir="$(mktemp --directory)" && \
     curl --fail --silent --show-error --location --retry 5 --retry-connrefused --retry-max-time 60 \
         --output "${tmpdir}/release.html" \
