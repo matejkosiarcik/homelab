@@ -3,9 +3,10 @@ variable "HOMELAB_REPO_ROOT" {
 }
 
 target "image" {
-  context = HOMELAB_REPO_ROOT
+  # Intentionally invalid: callers must override this with the image directory
+  context = "/intentionally-invalid-image-context"
   contexts = {
-    repository_root             = HOMELAB_REPO_ROOT
+    repository_root             = "${HOMELAB_REPO_ROOT}"
     shared_utils                = "${HOMELAB_REPO_ROOT}/docker-images/.shared"
     component_busybox           = "target:component_busybox"
     component_busybox_amd64     = "target:component_busybox_amd64"
