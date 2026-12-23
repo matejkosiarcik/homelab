@@ -9,7 +9,8 @@ services:
       service: app
     # Override:
     build:
-      dockerfile: ./docker-images/pihole/app/Dockerfile
+      context: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-images/pihole/app
+      dockerfile: Dockerfile
     cap_add:
       - CHOWN # Allows running setup script under root
       - DAC_OVERRIDE # Allows running setup script under root
@@ -54,7 +55,8 @@ services:
       service: template
     # Override:
     build:
-      dockerfile: ./docker-images/pihole/prometheus-exporter/Dockerfile
+      context: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-images/pihole/prometheus-exporter
+      dockerfile: Dockerfile
     container_name: ${DOCKER_COMPOSE_APP_SHORTNAME}-app-prometheus-exporter
     env_file:
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/app-prometheus-exporter.env

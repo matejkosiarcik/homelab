@@ -14,13 +14,13 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_entrypoin
     rustup target add "$(uname -m)-unknown-linux-musl"
 COPY --from=shared_utils ./entrypoint-rust-utils/Cargo.toml /workdir/.shared/entrypoint-rust-utils/
 COPY --from=shared_utils ./entrypoint-rust-utils/macros/Cargo.toml /workdir/.shared/entrypoint-rust-utils/macros/
-COPY ./docker-images/homepage/app/entrypoint/Cargo.toml ./docker-images/homepage/app/entrypoint/Cargo.lock /workdir/homepage/app/entrypoint/
+COPY ./entrypoint/Cargo.toml ./entrypoint/Cargo.lock /workdir/homepage/app/entrypoint/
 WORKDIR /workdir/homepage/app/entrypoint
 RUN mkdir -p '/workdir/.shared/entrypoint-rust-utils/src' '/workdir/.shared/entrypoint-rust-utils/macros/src' && \
     touch '/workdir/.shared/entrypoint-rust-utils/src/lib.rs' '/workdir/.shared/entrypoint-rust-utils/macros/src/lib.rs' && \
     cargo fetch --locked --target "$(uname -m)-unknown-linux-musl"
 COPY --from=shared_utils ./entrypoint-rust-utils/ /workdir/.shared/entrypoint-rust-utils/
-COPY ./docker-images/homepage/app/entrypoint/main.rs ./docker-images/homepage/app/entrypoint/utils.rs /workdir/homepage/app/entrypoint/
+COPY ./entrypoint/main.rs ./entrypoint/utils.rs /workdir/homepage/app/entrypoint/
 ENV CARGO_PROFILE_RELEASE_CODEGEN_UNITS="1" \
     CARGO_PROFILE_RELEASE_LTO="fat" \
     CARGO_PROFILE_RELEASE_OPT_LEVEL="3" \
@@ -40,7 +40,7 @@ USER root
 WORKDIR /workdir/placeholder.d/placeholder.d/entrypoint
 RUN apk add --no-cache grep binutils file
 COPY --from=shared_utils ./entrypoint-go-utils/ /workdir/.shared/entrypoint-go-utils/
-COPY ./docker-images/homepage/app/entrypoint/main.go ./docker-images/homepage/app/entrypoint/go.mod ./docker-images/homepage/app/entrypoint/go.sum /workdir/placeholder.d/placeholder.d/entrypoint/
+COPY ./entrypoint/main.go ./entrypoint/go.mod ./entrypoint/go.sum /workdir/placeholder.d/placeholder.d/entrypoint/
 RUN --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     mkdir -p '/output' && \
     CGO_ENABLED='0' GOOS='linux' go build -ldflags='-s -w -buildid=' -installsuffix cgo -o '/output/entrypoint' -buildvcs=false -trimpath '.' && \
@@ -86,7 +86,7 @@ COPY --from=entrypoint_rust_build --chown=homelab:homelab --chmod=0100 /output/e
 COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/original/
 COPY --from=app --chown=homelab:homelab /output/original/ /homelab/original/
 COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/config/
-COPY --chown=homelab:homelab ./docker-images/homepage/app/config/ /homelab/config/
+COPY --chown=homelab:homelab ./config/*.yaml /homelab/config/
 COPY --from=nodejs_build --chown=homelab:homelab --chmod=0444 /output/dist/main.js /homelab/config/custom.js
 COPY --from=nodejs_build --chown=homelab:homelab --chmod=0444 /output/dist/main.css /homelab/config/custom.css
 
@@ -109,7 +109,7 @@ COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1700 /outp
 COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/app/public/icons/
-COPY --chown=homelab:homelab ./docker-images/homepage/app/icons/ /output/app/public/icons/
+COPY --chown=homelab:homelab ./icons/*.png /output/app/public/icons/
 COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/app/config/logs/
 
 ### Final ###

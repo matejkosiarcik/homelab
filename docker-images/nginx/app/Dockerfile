@@ -14,13 +14,13 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_entrypoin
     rustup target add "$(uname -m)-unknown-linux-musl"
 COPY --from=shared_utils ./entrypoint-rust-utils/Cargo.toml /workdir/.shared/entrypoint-rust-utils/
 COPY --from=shared_utils ./entrypoint-rust-utils/macros/Cargo.toml /workdir/.shared/entrypoint-rust-utils/macros/
-COPY ./docker-images/nginx/app/entrypoint/Cargo.toml ./docker-images/nginx/app/entrypoint/Cargo.lock /workdir/nginx/app/entrypoint/
+COPY ./entrypoint/Cargo.toml ./entrypoint/Cargo.lock /workdir/nginx/app/entrypoint/
 WORKDIR /workdir/nginx/app/entrypoint
 RUN mkdir -p '/workdir/.shared/entrypoint-rust-utils/src' '/workdir/.shared/entrypoint-rust-utils/macros/src' && \
     touch '/workdir/.shared/entrypoint-rust-utils/src/lib.rs' '/workdir/.shared/entrypoint-rust-utils/macros/src/lib.rs' && \
     cargo fetch --locked --target "$(uname -m)-unknown-linux-musl"
 COPY --from=shared_utils ./entrypoint-rust-utils/ /workdir/.shared/entrypoint-rust-utils/
-COPY ./docker-images/nginx/app/entrypoint/main.rs ./docker-images/nginx/app/entrypoint/utils.rs /workdir/nginx/app/entrypoint/
+COPY ./entrypoint/main.rs ./entrypoint/utils.rs /workdir/nginx/app/entrypoint/
 ENV CARGO_PROFILE_RELEASE_CODEGEN_UNITS="1" \
     CARGO_PROFILE_RELEASE_LTO="fat" \
     CARGO_PROFILE_RELEASE_OPT_LEVEL="3" \
@@ -46,7 +46,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_entrypoin
     rm --recursive --force /var/lib/apt/lists/*
 ENV CC="musl-gcc"
 COPY --from=shared_utils ./entrypoint-go-utils/ /workdir/.shared/entrypoint-go-utils/
-COPY ./docker-images/nginx/app/entrypoint/main.go ./docker-images/nginx/app/entrypoint/go.mod ./docker-images/nginx/app/entrypoint/go.sum /workdir/placeholder.d/placeholder.d/entrypoint/
+COPY ./entrypoint/main.go ./entrypoint/go.mod ./entrypoint/go.sum /workdir/placeholder.d/placeholder.d/entrypoint/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     go mod edit -replace=homelab/entrypointutils=../../../.shared/entrypoint-go-utils && \
     retry --times=3 -- go mod download
@@ -74,7 +74,7 @@ COPY --from=component_gitman /output/python-vendor/ /workdir/python-vendor/
 ENV GITMAN_CACHE="/root/.gitcache" \
     PATH="/workdir/python-vendor/bin:${PATH}" \
     PYTHONPATH="/workdir/python-vendor"
-COPY ./docker-images/nginx/app/gitman.yml /workdir/
+COPY ./gitman.yml /workdir/
 COPY --from=component_gitconfig /output/.gitconfig /root/
 RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_gitcache \
     retry --times=3 -- gitman install --quiet --fetch
@@ -151,7 +151,7 @@ FROM --platform=$BUILDPLATFORM component_jinja AS nginx_config_jinja
 USER root
 WORKDIR /workdir
 COPY --from=nginx_config_data /output/config.json /workdir/
-COPY ./docker-images/nginx/app/nginx.conf.j2 /workdir/
+COPY ./nginx.conf.j2 /workdir/
 RUN jinja2 --strict --filter custom_filters './nginx.conf.j2' './config.json' --format json -o './nginx.conf' && \
     if grep --quiet --fixed-strings 'ERROR:' './nginx.conf' >'/dev/null' 2>&1; then \
         printf 'Nginx config is not valid:\n' >&2 && \
@@ -203,7 +203,7 @@ COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1700 /outp
 COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/logs/healthcheck/
 COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/www/.nginx/errors/
 COPY --from=component_error_pages --chown=homelab:homelab /output/dist/out/ /homelab/www/.nginx/errors/
-COPY --chown=homelab:homelab --chmod=0400 ./docker-images/nginx/app/index.html /homelab/www/.nginx/
+COPY --chown=homelab:homelab --chmod=0400 ./index.html /homelab/www/.nginx/
 COPY --from=entrypoint_rust_build --chown=homelab:homelab --chmod=0100 /output/entrypoint /homelab/
 
 FROM scratch AS prefinal

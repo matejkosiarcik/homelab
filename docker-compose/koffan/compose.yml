@@ -9,7 +9,8 @@ services:
       service: app
     # Override:
     build:
-      dockerfile: ./docker-images/koffan/app/Dockerfile
+      context: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-images/koffan/app
+      dockerfile: Dockerfile
     env_file:
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/app.env
     volumes:

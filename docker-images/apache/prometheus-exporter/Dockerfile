@@ -14,13 +14,13 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_entrypoin
     rustup target add "$(uname -m)-unknown-linux-musl"
 COPY --from=shared_utils ./entrypoint-rust-utils/Cargo.toml /workdir/.shared/entrypoint-rust-utils/
 COPY --from=shared_utils ./entrypoint-rust-utils/macros/Cargo.toml /workdir/.shared/entrypoint-rust-utils/macros/
-COPY ./docker-images/apache/prometheus-exporter/entrypoint/Cargo.toml ./docker-images/apache/prometheus-exporter/entrypoint/Cargo.lock /workdir/apache/prometheus-exporter/entrypoint/
+COPY ./entrypoint/Cargo.toml ./entrypoint/Cargo.lock /workdir/apache/prometheus-exporter/entrypoint/
 WORKDIR /workdir/apache/prometheus-exporter/entrypoint
 RUN mkdir -p '/workdir/.shared/entrypoint-rust-utils/src' '/workdir/.shared/entrypoint-rust-utils/macros/src' && \
     touch '/workdir/.shared/entrypoint-rust-utils/src/lib.rs' '/workdir/.shared/entrypoint-rust-utils/macros/src/lib.rs' && \
     cargo fetch --locked --target "$(uname -m)-unknown-linux-musl"
 COPY --from=shared_utils ./entrypoint-rust-utils/ /workdir/.shared/entrypoint-rust-utils/
-COPY ./docker-images/apache/prometheus-exporter/entrypoint/main.rs ./docker-images/apache/prometheus-exporter/entrypoint/utils.rs /workdir/apache/prometheus-exporter/entrypoint/
+COPY ./entrypoint/main.rs ./entrypoint/utils.rs /workdir/apache/prometheus-exporter/entrypoint/
 ENV CARGO_PROFILE_RELEASE_CODEGEN_UNITS="1" \
     CARGO_PROFILE_RELEASE_LTO="fat" \
     CARGO_PROFILE_RELEASE_OPT_LEVEL="3" \
@@ -40,7 +40,7 @@ USER root
 WORKDIR /workdir/placeholder.d/placeholder.d/entrypoint
 RUN apk add --no-cache grep binutils file
 COPY --from=shared_utils ./entrypoint-go-utils/ /workdir/.shared/entrypoint-go-utils/
-COPY ./docker-images/apache/prometheus-exporter/entrypoint/main.go ./docker-images/apache/prometheus-exporter/entrypoint/go.mod ./docker-images/apache/prometheus-exporter/entrypoint/go.sum /workdir/placeholder.d/placeholder.d/entrypoint/
+COPY ./entrypoint/main.go ./entrypoint/go.mod ./entrypoint/go.sum /workdir/placeholder.d/placeholder.d/entrypoint/
 RUN --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     mkdir -p '/output' && \
     CGO_ENABLED='0' GOOS='linux' go build -ldflags='-s -w -buildid=' -installsuffix cgo -o '/output/entrypoint' -buildvcs=false -trimpath '.' && \
@@ -64,7 +64,7 @@ COPY --from=component_gitman /output/python-vendor/ /workdir/python-vendor/
 ENV GITMAN_CACHE="/root/.gitcache" \
     PATH="/workdir/python-vendor/bin:${PATH}" \
     PYTHONPATH="/workdir/python-vendor"
-COPY ./docker-images/apache/prometheus-exporter/gitman.yml /workdir/
+COPY ./gitman.yml /workdir/
 COPY --from=component_gitconfig /output/.gitconfig /root/
 RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_gitcache \
     retry --times=3 -- gitman install --quiet --fetch && \

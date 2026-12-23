@@ -56,12 +56,12 @@ RUN sh '/workdir/validate-executable.sh' '/output/entrypoint'
 FROM node:26.15.1-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS nodejs_main_build
 USER root
 WORKDIR /workdir
-COPY ./docker-images/data-optimization/app/package-lock.json ./docker-images/data-optimization/app/package.json /workdir/
+COPY ./package-lock.json ./package.json /workdir/
 COPY --from=component_npmconfig /output/.npmrc /root/
 RUN --mount=type=cache,target=/root/.npm,sharing=shared,id=homelab_nodejs_npmcache \
     NODE_OPTIONS=--dns-result-order=ipv4first npm ci --no-audit --no-fund --no-progress --no-save --loglevel=error --prefer-offline
-COPY ./docker-images/data-optimization/app/tsconfig.json /workdir/
-COPY ./docker-images/data-optimization/app/src/ /workdir/src/
+COPY ./tsconfig.json /workdir/
+COPY ./src/*.ts /workdir/src/
 RUN npm run build && \
     npx modclean --patterns default:safe --run --error-halt && \
     npx node-prune && \
@@ -86,8 +86,8 @@ COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1700 /outp
 COPY --from=nodejs_main_build --chown=homelab:homelab /output/dist/ /homelab/dist/
 COPY --from=shared_utils --chown=homelab:homelab --chmod=0555 ./cron-utils/cron-wrapper.sh /homelab/
 COPY --from=entrypoint_rust_build --chown=homelab:homelab --chmod=0100 /output/entrypoint /homelab/
-COPY --chown=homelab:homelab --chmod=0444 ./docker-images/data-optimization/app/crontab.cron /homelab/
-COPY --chown=homelab:homelab --chmod=0555 ./docker-images/data-optimization/app/main.sh /homelab/
+COPY --chown=homelab:homelab --chmod=0444 ./crontab.cron /homelab/
+COPY --chown=homelab:homelab --chmod=0555 ./main.sh /homelab/
 
 FROM scratch AS prefinal
 USER root

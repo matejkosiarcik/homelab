@@ -33,13 +33,13 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_entrypoin
     rustup target add "$(uname -m)-unknown-linux-musl"
 COPY --from=shared_utils ./entrypoint-rust-utils/Cargo.toml /workdir/.shared/entrypoint-rust-utils/
 COPY --from=shared_utils ./entrypoint-rust-utils/macros/Cargo.toml /workdir/.shared/entrypoint-rust-utils/macros/
-COPY ./docker-images/apache/app/entrypoint/Cargo.toml ./docker-images/apache/app/entrypoint/Cargo.lock /workdir/apache/app/entrypoint/
+COPY ./entrypoint/Cargo.toml ./entrypoint/Cargo.lock /workdir/apache/app/entrypoint/
 WORKDIR /workdir/apache/app/entrypoint
 RUN mkdir -p '/workdir/.shared/entrypoint-rust-utils/src' '/workdir/.shared/entrypoint-rust-utils/macros/src' && \
     touch '/workdir/.shared/entrypoint-rust-utils/src/lib.rs' '/workdir/.shared/entrypoint-rust-utils/macros/src/lib.rs' && \
     cargo fetch --locked --target "$(uname -m)-unknown-linux-musl"
 COPY --from=shared_utils ./entrypoint-rust-utils/ /workdir/.shared/entrypoint-rust-utils/
-COPY ./docker-images/apache/app/entrypoint/main.rs ./docker-images/apache/app/entrypoint/utils.rs /workdir/apache/app/entrypoint/
+COPY ./entrypoint/main.rs ./entrypoint/utils.rs /workdir/apache/app/entrypoint/
 ENV CARGO_PROFILE_RELEASE_CODEGEN_UNITS="1" \
     CARGO_PROFILE_RELEASE_LTO="fat" \
     CARGO_PROFILE_RELEASE_OPT_LEVEL="3" \
@@ -59,7 +59,7 @@ USER root
 WORKDIR /workdir/placeholder.d/placeholder.d/entrypoint
 RUN apk add --no-cache grep binutils file
 COPY --from=shared_utils ./entrypoint-go-utils/ /workdir/.shared/entrypoint-go-utils/
-COPY ./docker-images/apache/app/entrypoint/main.go ./docker-images/apache/app/entrypoint/go.mod ./docker-images/apache/app/entrypoint/go.sum /workdir/placeholder.d/placeholder.d/entrypoint/
+COPY ./entrypoint/main.go ./entrypoint/go.mod ./entrypoint/go.sum /workdir/placeholder.d/placeholder.d/entrypoint/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     mkdir -p '/output' && \
@@ -86,7 +86,7 @@ FROM --platform=$BUILDPLATFORM component_jinja AS htaccess_config_2
 USER root
 WORKDIR /workdir
 COPY --from=apache_htaccess_config_1 /output/config.json /workdir/
-COPY ./docker-images/apache/app/htaccess/.htaccess-extra.j2 /workdir/
+COPY ./htaccess/.htaccess-extra.j2 /workdir/
 RUN jinja2 --strict --filter custom_filters './.htaccess-extra.j2' './config.json' --format json -o './.htaccess-extra' && \
     if grep --quiet --fixed-strings 'ERROR:' './.htaccess-extra' >'/dev/null' 2>&1; then \
         printf 'Apache htaccess is not valid:\n' >&2 && \
@@ -100,7 +100,7 @@ FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:faa19aad47c2bab02ff384bef
 USER root
 WORKDIR /workdir
 COPY --from=htaccess_config_2 /output/.htaccess-extra /workdir/
-COPY ./docker-images/apache/app/htaccess/.htaccess /workdir/
+COPY ./htaccess/.htaccess /workdir/
 RUN sed --expression '/## INSERT_EXTRA_REDIRECTS ##/{' --expression 'r /workdir/.htaccess-extra' --expression 'd'  --expression '}' <'/workdir/.htaccess' >'/workdir/.htaccess-final' && \
     mv '/workdir/.htaccess-final' '/workdir/.htaccess' && \
     mkdir --parents '/output' && \
@@ -110,7 +110,7 @@ FROM --platform=$BUILDPLATFORM component_jinja AS apache_config_2
 USER root
 WORKDIR /workdir
 COPY --from=apache_htaccess_config_1 /output/config.json /workdir/
-COPY ./docker-images/apache/app/apache.conf-extra.j2 /workdir/
+COPY ./apache.conf-extra.j2 /workdir/
 RUN jinja2 --strict --filter custom_filters './apache.conf-extra.j2' './config.json' --format json -o './apache.conf-extra' && \
     if grep --quiet --fixed-strings 'ERROR:' './apache.conf-extra' >'/dev/null' 2>&1; then \
         printf 'Apache config is not valid:\n' >&2 && \
@@ -134,7 +134,7 @@ USER root
 WORKDIR /workdir
 COPY --from=apache_config_2 /output/apache.conf-extra /workdir/
 COPY --from=apache_error_documents /output/apache-error-documents.conf /workdir/
-COPY ./docker-images/apache/app/apache.conf /workdir/
+COPY ./apache.conf /workdir/
 RUN sed --expression '/# <<INSERT_EXTRA_REVERSE_PROXY>>/{' --expression 'r /workdir/apache.conf-extra' --expression 'd' --expression '}' \
         --expression '/# <<INSERT_CUSTOM_ERROR_DOCUMENTS>>/{' --expression 'r /workdir/apache-error-documents.conf' --expression 'd' --expression '}' \
         <'/workdir/apache.conf' >'/workdir/apache.conf-final' && \
@@ -158,7 +158,7 @@ COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1700 /outp
 COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/users/
 COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=0444 /output/empty.txt /homelab/users/empty.htpasswd
 COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/www/
-COPY --chown=homelab:homelab ./docker-images/apache/app/www/ /homelab/www/
+COPY --chown=homelab:homelab ./www/.apache/index.html /homelab/www/.apache/
 COPY --from=htaccess_config_3 --chown=homelab:homelab --chmod=0444 /output/.htaccess /homelab/www/
 COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/www/.apache/errors/
 COPY --from=component_error_pages --chown=homelab:homelab /output/dist/out/ /homelab/www/.apache/errors/

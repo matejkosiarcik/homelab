@@ -14,13 +14,13 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_entrypoin
     rustup target add "$(uname -m)-unknown-linux-musl"
 COPY --from=shared_utils ./entrypoint-rust-utils/Cargo.toml /workdir/.shared/entrypoint-rust-utils/
 COPY --from=shared_utils ./entrypoint-rust-utils/macros/Cargo.toml /workdir/.shared/entrypoint-rust-utils/macros/
-COPY ./docker-images/owntracks-decryptor/app/entrypoint/Cargo.toml ./docker-images/owntracks-decryptor/app/entrypoint/Cargo.lock /workdir/owntracks-decryptor/app/entrypoint/
+COPY ./entrypoint/Cargo.toml ./entrypoint/Cargo.lock /workdir/owntracks-decryptor/app/entrypoint/
 WORKDIR /workdir/owntracks-decryptor/app/entrypoint
 RUN mkdir -p '/workdir/.shared/entrypoint-rust-utils/src' '/workdir/.shared/entrypoint-rust-utils/macros/src' && \
     touch '/workdir/.shared/entrypoint-rust-utils/src/lib.rs' '/workdir/.shared/entrypoint-rust-utils/macros/src/lib.rs' && \
     cargo fetch --locked --target "$(uname -m)-unknown-linux-musl"
 COPY --from=shared_utils ./entrypoint-rust-utils/ /workdir/.shared/entrypoint-rust-utils/
-COPY ./docker-images/owntracks-decryptor/app/entrypoint/main.rs ./docker-images/owntracks-decryptor/app/entrypoint/utils.rs /workdir/owntracks-decryptor/app/entrypoint/
+COPY ./entrypoint/main.rs ./entrypoint/utils.rs /workdir/owntracks-decryptor/app/entrypoint/
 ENV CARGO_PROFILE_RELEASE_CODEGEN_UNITS="1" \
     CARGO_PROFILE_RELEASE_LTO="fat" \
     CARGO_PROFILE_RELEASE_OPT_LEVEL="3" \
@@ -40,7 +40,7 @@ USER root
 WORKDIR /workdir/placeholder.d/placeholder.d/entrypoint
 RUN apk add --no-cache grep binutils file
 COPY --from=shared_utils ./entrypoint-go-utils/ /workdir/.shared/entrypoint-go-utils/
-COPY ./docker-images/owntracks-decryptor/app/entrypoint/main.go ./docker-images/owntracks-decryptor/app/entrypoint/go.mod ./docker-images/owntracks-decryptor/app/entrypoint/go.sum /workdir/placeholder.d/placeholder.d/entrypoint/
+COPY ./entrypoint/main.go ./entrypoint/go.mod ./entrypoint/go.sum /workdir/placeholder.d/placeholder.d/entrypoint/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     go mod edit -replace=homelab/entrypointutils=../../../.shared/entrypoint-go-utils && \
@@ -56,12 +56,12 @@ RUN sh '/workdir/validate-executable.sh' '/output/entrypoint'
 FROM node:26.15.1-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS nodejs_build
 USER root
 WORKDIR /workdir
-COPY ./docker-images/owntracks-decryptor/app/package-lock.json ./docker-images/owntracks-decryptor/app/package.json /workdir/
+COPY ./package-lock.json ./package.json /workdir/
 COPY --from=component_npmconfig /output/.npmrc /root/
 RUN --mount=type=cache,target=/root/.npm,sharing=shared,id=homelab_nodejs_npmcache \
     NODE_OPTIONS=--dns-result-order=ipv4first npm ci --no-audit --no-fund --no-progress --no-save --loglevel=error --prefer-offline
-COPY ./docker-images/owntracks-decryptor/app/tsconfig.json /workdir/
-COPY ./docker-images/owntracks-decryptor/app/src/ /workdir/src/
+COPY ./tsconfig.json /workdir/
+COPY ./src/*.ts /workdir/src/
 RUN npm run build && \
     npx modclean --patterns default:safe --run --error-halt && \
     npx node-prune && \

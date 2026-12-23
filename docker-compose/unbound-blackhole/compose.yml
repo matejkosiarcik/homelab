@@ -9,7 +9,8 @@ services:
       service: app
     # Override:
     build:
-      dockerfile: ./docker-images/unbound/app/Dockerfile
+      context: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-images/unbound/app
+      dockerfile: Dockerfile
       args:
         CONFIG: blackhole
     dns: # Use blackhole DNS
@@ -31,7 +32,8 @@ services:
       service: template
     # Override:
     build:
-      dockerfile: ./docker-images/unbound/prometheus-exporter/Dockerfile
+      context: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-images/unbound/prometheus-exporter
+      dockerfile: Dockerfile
     container_name: ${DOCKER_COMPOSE_APP_SHORTNAME}-app-prometheus-exporter
     image: ${DOCKER_COMPOSE_APP_SHORTNAME}-app-prometheus-exporter:latest
     volumes:

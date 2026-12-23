@@ -14,13 +14,13 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_entrypoin
     rustup target add "$(uname -m)-unknown-linux-musl"
 COPY --from=shared_utils ./entrypoint-rust-utils/Cargo.toml /workdir/.shared/entrypoint-rust-utils/
 COPY --from=shared_utils ./entrypoint-rust-utils/macros/Cargo.toml /workdir/.shared/entrypoint-rust-utils/macros/
-COPY ./docker-images/crossroad/app/entrypoint/Cargo.toml ./docker-images/crossroad/app/entrypoint/Cargo.lock /workdir/crossroad/app/entrypoint/
+COPY ./entrypoint/Cargo.toml ./entrypoint/Cargo.lock /workdir/crossroad/app/entrypoint/
 WORKDIR /workdir/crossroad/app/entrypoint
 RUN mkdir -p '/workdir/.shared/entrypoint-rust-utils/src' '/workdir/.shared/entrypoint-rust-utils/macros/src' && \
     touch '/workdir/.shared/entrypoint-rust-utils/src/lib.rs' '/workdir/.shared/entrypoint-rust-utils/macros/src/lib.rs' && \
     cargo fetch --locked --target "$(uname -m)-unknown-linux-musl"
 COPY --from=shared_utils ./entrypoint-rust-utils/ /workdir/.shared/entrypoint-rust-utils/
-COPY ./docker-images/crossroad/app/entrypoint/main.rs ./docker-images/crossroad/app/entrypoint/utils.rs /workdir/crossroad/app/entrypoint/
+COPY ./entrypoint/main.rs ./entrypoint/utils.rs /workdir/crossroad/app/entrypoint/
 ENV CARGO_PROFILE_RELEASE_CODEGEN_UNITS="1" \
     CARGO_PROFILE_RELEASE_LTO="fat" \
     CARGO_PROFILE_RELEASE_OPT_LEVEL="3" \
@@ -40,7 +40,7 @@ USER root
 WORKDIR /workdir/placeholder.d/placeholder.d/entrypoint
 RUN apk add --no-cache grep binutils file
 COPY --from=shared_utils ./entrypoint-go-utils/ /workdir/.shared/entrypoint-go-utils/
-COPY ./docker-images/crossroad/app/entrypoint/main.go ./docker-images/crossroad/app/entrypoint/go.mod ./docker-images/crossroad/app/entrypoint/go.sum /workdir/placeholder.d/placeholder.d/entrypoint/
+COPY ./entrypoint/main.go ./entrypoint/go.mod ./entrypoint/go.sum /workdir/placeholder.d/placeholder.d/entrypoint/
 RUN --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     mkdir -p '/output' && \
     CGO_ENABLED='0' GOOS='linux' go build -ldflags='-s -w -buildid=' -installsuffix cgo -o '/output/entrypoint' -buildvcs=false -trimpath '.' && \
@@ -63,7 +63,7 @@ FROM --platform=$BUILDPLATFORM component_yq AS monitoring_entries
 USER root
 WORKDIR /workdir
 COPY --from=shared_utils ./build-utils/parse-app-entry-utils.sh /workdir/
-COPY ./docker-images/crossroad/app/parse-app-entry.sh /workdir/
+COPY ./parse-app-entry.sh /workdir/
 COPY --from=homelab_repository_current_config /output/sites/home/servers/ /workdir/sites/home/servers/
 COPY --from=homelab_repository_current_config /output/docker-compose/ /workdir/docker-compose/
 RUN printf 'apps:\n' >'/workdir/app-entries.yml' && \
@@ -81,7 +81,7 @@ FROM --platform=$BUILDPLATFORM component_jinja AS homepage_config
 USER root
 WORKDIR /workdir
 COPY --from=monitoring_entries /output/apps.json /workdir/
-COPY ./docker-images/crossroad/app/config/app/services.yaml.j2 /workdir/
+COPY ./config/app/services.yaml.j2 /workdir/
 RUN jinja2 --strict --filter custom_filters './services.yaml.j2' './apps.json' --format json -o './services.yaml' && \
     if grep --quiet --fixed-strings 'ERROR:' './services.yaml' >'/dev/null' 2>&1; then \
         printf 'Homepage services config is not valid:\n' >&2 && \
@@ -128,7 +128,7 @@ COPY --from=entrypoint_rust_build --chown=homelab:homelab --chmod=0100 /output/e
 COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/original/
 COPY --from=app --chown=homelab:homelab /output/original/ /homelab/original/
 COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/config/
-COPY --chown=homelab:homelab ./docker-images/crossroad/app/config/general/ /homelab/config/
+COPY --chown=homelab:homelab ./config/general/*.yaml /homelab/config/
 COPY --from=homepage_config --chown=homelab:homelab --chmod=0444 /output/services.yaml /homelab/config/
 COPY --from=nodejs_build --chown=homelab:homelab --chmod=0444 /output/dist/main.js /homelab/config/custom.js
 COPY --from=nodejs_build --chown=homelab:homelab --chmod=0444 /output/dist/main.css /homelab/config/custom.css
@@ -153,9 +153,9 @@ COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1700 /outp
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 ARG CROSSROAD_TYPE="placeholder"
 COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/app/public/icons/
-COPY --chown=homelab:homelab ./docker-images/crossroad/app/icons/${CROSSROAD_TYPE}/ /output/app/public/icons/
+COPY --chown=homelab:homelab ./icons/${CROSSROAD_TYPE}/*.png /output/app/public/icons/
 COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/app/public/icons/favicon/
-COPY --chown=homelab:homelab ./docker-images/crossroad/app/favicon/ /output/app/public/icons/favicon/
+COPY --chown=homelab:homelab ./favicon/favicon.ico ./favicon/favicon.png /output/app/public/icons/favicon/
 COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/app/config/logs/
 
 ### Final ###

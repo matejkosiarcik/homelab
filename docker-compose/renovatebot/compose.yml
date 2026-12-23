@@ -9,7 +9,8 @@ services:
       service: app
     # Override:
     build:
-      dockerfile: ./docker-images/renovatebot/app/Dockerfile
+      context: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-images/renovatebot/app
+      dockerfile: Dockerfile
     env_file:
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/app.env
     networks: # Internet access required for accessing github/gitlab and package registries
@@ -29,7 +30,8 @@ services:
       service: template
     # Override:
     build:
-      dockerfile: ./docker-images/runwisp/app/Dockerfile
+      context: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-images/runwisp/app
+      dockerfile: Dockerfile
     container_name: ${DOCKER_COMPOSE_APP_SHORTNAME}-runwisp
     env_file:
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/runwisp.env

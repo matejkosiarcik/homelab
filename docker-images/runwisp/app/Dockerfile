@@ -37,13 +37,13 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_entrypoin
     rustup target add "$(uname -m)-unknown-linux-musl"
 COPY --from=shared_utils ./entrypoint-rust-utils/Cargo.toml /workdir/.shared/entrypoint-rust-utils/
 COPY --from=shared_utils ./entrypoint-rust-utils/macros/Cargo.toml /workdir/.shared/entrypoint-rust-utils/macros/
-COPY ./docker-images/runwisp/app/entrypoint/Cargo.toml ./docker-images/runwisp/app/entrypoint/Cargo.lock /workdir/runwisp/app/entrypoint/
+COPY ./entrypoint/Cargo.toml ./entrypoint/Cargo.lock /workdir/runwisp/app/entrypoint/
 WORKDIR /workdir/runwisp/app/entrypoint
 RUN mkdir -p '/workdir/.shared/entrypoint-rust-utils/src' '/workdir/.shared/entrypoint-rust-utils/macros/src' && \
     touch '/workdir/.shared/entrypoint-rust-utils/src/lib.rs' '/workdir/.shared/entrypoint-rust-utils/macros/src/lib.rs' && \
     cargo fetch --locked --target "$(uname -m)-unknown-linux-musl"
 COPY --from=shared_utils ./entrypoint-rust-utils/ /workdir/.shared/entrypoint-rust-utils/
-COPY ./docker-images/runwisp/app/entrypoint/main.rs ./docker-images/runwisp/app/entrypoint/utils.rs /workdir/runwisp/app/entrypoint/
+COPY ./entrypoint/main.rs ./entrypoint/utils.rs /workdir/runwisp/app/entrypoint/
 ENV CARGO_PROFILE_RELEASE_CODEGEN_UNITS="1" \
     CARGO_PROFILE_RELEASE_LTO="fat" \
     CARGO_PROFILE_RELEASE_OPT_LEVEL="3" \
@@ -69,7 +69,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_entrypoin
     rm --recursive --force /var/lib/apt/lists/*
 ENV CC="musl-gcc"
 COPY --from=shared_utils ./entrypoint-go-utils/ /workdir/.shared/entrypoint-go-utils/
-COPY ./docker-images/runwisp/app/entrypoint/main.go ./docker-images/runwisp/app/entrypoint/go.mod ./docker-images/runwisp/app/entrypoint/go.sum /workdir/placeholder.d/placeholder.d/entrypoint/
+COPY ./entrypoint/main.go ./entrypoint/go.mod ./entrypoint/go.sum /workdir/placeholder.d/placeholder.d/entrypoint/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     go mod edit -replace=homelab/entrypointutils=../../../.shared/entrypoint-go-utils && \
     retry --times=3 -- go mod download
@@ -105,7 +105,7 @@ COPY --from=component_envsubst --chmod=0111 /output/envsubst /usr/bin/
 ARG HOMELAB_APP_EXTERNAL_URL="https://placeholder.matejhome.com" \
     HOMELAB_APP_SHORTNAME="placeholder" \
     HOMELAB_APP_TYPE="placeholder"
-COPY ./docker-images/runwisp/app/config/${HOMELAB_APP_TYPE}.toml /workdir/input/runwisp.toml
+COPY ./config/${HOMELAB_APP_TYPE}.toml /workdir/input/runwisp.toml
 # hadolint ignore=SC2016
 RUN mkdir --parents '/workdir/config' && \
     RUNWISP_API_TOKEN='${RUNWISP_API_TOKEN}' \
@@ -129,7 +129,7 @@ COPY --from=component_gitman /output/python-vendor/ /workdir/python-vendor/
 ENV GITMAN_CACHE="/root/.gitcache" \
     PATH="/workdir/python-vendor/bin:${PATH}" \
     PYTHONPATH="/workdir/python-vendor"
-COPY ./docker-images/runwisp/app/gitman.yml /workdir/
+COPY ./gitman.yml /workdir/
 RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_gitcache \
     retry --times=3 -- gitman install --quiet && \
     find '.' -type d -name '.git' -prune -exec rm --recursive --force {} \; && \
@@ -146,7 +146,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_runwisp_b
         file libdigest-sha-perl moreutils >'/dev/null' && \
     rm --recursive --force /var/lib/apt/lists/*
 COPY --from=runwisp_gitman /output/gitman-repositories/runwisp/ ./runwisp/
-COPY ./docker-images/runwisp/app/tweak-paths.sh /workdir/
+COPY ./tweak-paths.sh /workdir/
 WORKDIR /workdir/runwisp
 RUN sh '/workdir/tweak-paths.sh' && \
     mkdir --parents '/output' && \
@@ -217,7 +217,7 @@ COPY --from=component_user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
 COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/
 COPY --from=config --chown=homelab:homelab --chmod=0444 /output/config/runwisp.toml /homelab/
 COPY --from=entrypoint_rust_build --chown=homelab:homelab --chmod=0100 /output/entrypoint /homelab/
-COPY --chown=homelab:homelab --chmod=0500 ./docker-images/runwisp/app/run-renovate.sh /homelab/
+COPY --chown=homelab:homelab --chmod=0500 ./run-renovate.sh /homelab/
 
 FROM scratch AS prefinal
 USER root

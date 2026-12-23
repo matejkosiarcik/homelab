@@ -14,13 +14,13 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_entrypoin
     rustup target add "$(uname -m)-unknown-linux-musl"
 COPY --from=shared_utils ./entrypoint-rust-utils/Cargo.toml /workdir/.shared/entrypoint-rust-utils/
 COPY --from=shared_utils ./entrypoint-rust-utils/macros/Cargo.toml /workdir/.shared/entrypoint-rust-utils/macros/
-COPY ./docker-images/renovatebot/app/entrypoint/Cargo.toml ./docker-images/renovatebot/app/entrypoint/Cargo.lock /workdir/renovatebot/app/entrypoint/
+COPY ./entrypoint/Cargo.toml ./entrypoint/Cargo.lock /workdir/renovatebot/app/entrypoint/
 WORKDIR /workdir/renovatebot/app/entrypoint
 RUN mkdir -p '/workdir/.shared/entrypoint-rust-utils/src' '/workdir/.shared/entrypoint-rust-utils/macros/src' && \
     touch '/workdir/.shared/entrypoint-rust-utils/src/lib.rs' '/workdir/.shared/entrypoint-rust-utils/macros/src/lib.rs' && \
     cargo fetch --locked --target "$(uname -m)-unknown-linux-musl"
 COPY --from=shared_utils ./entrypoint-rust-utils/ /workdir/.shared/entrypoint-rust-utils/
-COPY ./docker-images/renovatebot/app/entrypoint/main.rs ./docker-images/renovatebot/app/entrypoint/utils.rs /workdir/renovatebot/app/entrypoint/
+COPY ./entrypoint/main.rs ./entrypoint/utils.rs /workdir/renovatebot/app/entrypoint/
 ENV CARGO_PROFILE_RELEASE_CODEGEN_UNITS="1" \
     CARGO_PROFILE_RELEASE_LTO="fat" \
     CARGO_PROFILE_RELEASE_OPT_LEVEL="3" \
@@ -40,7 +40,7 @@ USER root
 WORKDIR /workdir/placeholder.d/placeholder.d/entrypoint
 RUN apk add --no-cache grep binutils file
 COPY --from=shared_utils ./entrypoint-go-utils/ /workdir/.shared/entrypoint-go-utils/
-COPY ./docker-images/renovatebot/app/entrypoint/main.go ./docker-images/renovatebot/app/entrypoint/go.mod ./docker-images/renovatebot/app/entrypoint/go.sum /workdir/placeholder.d/placeholder.d/entrypoint/
+COPY ./entrypoint/main.go ./entrypoint/go.mod ./entrypoint/go.sum /workdir/placeholder.d/placeholder.d/entrypoint/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     mkdir -p '/output' && \
@@ -62,7 +62,7 @@ COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1700 /outp
 COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/logs/
 COPY --from=shared_utils --chown=homelab:homelab --chmod=0555 ./cron-utils/cron-wrapper.sh /homelab/
 COPY --from=entrypoint_rust_build --chown=homelab:homelab --chmod=0100 /output/entrypoint /homelab/
-COPY --chown=homelab:homelab --chmod=0555 ./docker-images/renovatebot/app/main.sh /homelab/
+COPY --chown=homelab:homelab --chmod=0555 ./main.sh /homelab/
 
 FROM scratch AS prefinal
 USER root
@@ -86,7 +86,7 @@ COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1700 /outp
 COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/usr/src/app/
-COPY --chown=homelab:homelab --chmod=0444 ./docker-images/renovatebot/app/config.js ./docker-images/renovatebot/app/test-config.js /output/usr/src/app/
+COPY --chown=homelab:homelab --chmod=0444 ./config.js ./test-config.js /output/usr/src/app/
 
 ### Final ###
 

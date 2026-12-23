@@ -14,13 +14,13 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_entrypoin
     rustup target add "$(uname -m)-unknown-linux-musl"
 COPY --from=shared_utils ./entrypoint-rust-utils/Cargo.toml /workdir/.shared/entrypoint-rust-utils/
 COPY --from=shared_utils ./entrypoint-rust-utils/macros/Cargo.toml /workdir/.shared/entrypoint-rust-utils/macros/
-COPY ./docker-images/smokeping/app-frontend/entrypoint/Cargo.toml ./docker-images/smokeping/app-frontend/entrypoint/Cargo.lock /workdir/smokeping/app-frontend/entrypoint/
+COPY ./entrypoint/Cargo.toml ./entrypoint/Cargo.lock /workdir/smokeping/app-frontend/entrypoint/
 WORKDIR /workdir/smokeping/app-frontend/entrypoint
 RUN mkdir -p '/workdir/.shared/entrypoint-rust-utils/src' '/workdir/.shared/entrypoint-rust-utils/macros/src' && \
     touch '/workdir/.shared/entrypoint-rust-utils/src/lib.rs' '/workdir/.shared/entrypoint-rust-utils/macros/src/lib.rs' && \
     cargo fetch --locked --target "$(uname -m)-unknown-linux-musl"
 COPY --from=shared_utils ./entrypoint-rust-utils/ /workdir/.shared/entrypoint-rust-utils/
-COPY ./docker-images/smokeping/app-frontend/entrypoint/main.rs ./docker-images/smokeping/app-frontend/entrypoint/utils.rs /workdir/smokeping/app-frontend/entrypoint/
+COPY ./entrypoint/main.rs ./entrypoint/utils.rs /workdir/smokeping/app-frontend/entrypoint/
 ENV CARGO_PROFILE_RELEASE_CODEGEN_UNITS="1" \
     CARGO_PROFILE_RELEASE_LTO="fat" \
     CARGO_PROFILE_RELEASE_OPT_LEVEL="3" \
@@ -40,7 +40,7 @@ USER root
 WORKDIR /workdir/placeholder.d/placeholder.d/entrypoint
 RUN apk add --no-cache grep binutils file
 COPY --from=shared_utils ./entrypoint-go-utils/ /workdir/.shared/entrypoint-go-utils/
-COPY ./docker-images/smokeping/app-frontend/entrypoint/main.go ./docker-images/smokeping/app-frontend/entrypoint/go.mod /workdir/placeholder.d/placeholder.d/entrypoint/
+COPY ./entrypoint/main.go ./entrypoint/go.mod /workdir/placeholder.d/placeholder.d/entrypoint/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     mkdir -p '/output' && \
@@ -208,7 +208,7 @@ COPY --from=rrdtool_build --chown=0:0 /output/ /output/
 COPY --from=runtime --chown=0:0 /output/ /output/
 COPY --from=component_busybox --chown=0:0 --chmod=0111 /output/bin/busybox /output/bin/sh
 COPY --from=component_fs_placeholders --chown=0:0 --chmod=1755 /output/empty.d/ /output/etc/lighttpd/
-COPY --chown=0:0 --chmod=0444 ./docker-images/smokeping/app-frontend/lighttpd.conf /output/etc/lighttpd/
+COPY --chown=0:0 --chmod=0444 ./lighttpd.conf /output/etc/lighttpd/
 COPY --from=component_fs_placeholders --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/bin/
 COPY --from=component_healthcheck --chown=0:0 --chmod=0111 /output/healthcheck /output/usr/bin/
 COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/home/homelab/

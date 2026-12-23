@@ -9,7 +9,8 @@ services:
       service: app
     # Override:
     build:
-      dockerfile: ./docker-images/dawarich/app/Dockerfile
+      context: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-images/dawarich/app
+      dockerfile: Dockerfile
     container_name: ${DOCKER_COMPOSE_APP_SHORTNAME}-app-main
     env_file:
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/app.env
@@ -41,7 +42,8 @@ services:
       service: template
     # Override:
     build:
-      dockerfile: ./docker-images/dawarich/app/Dockerfile
+      context: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-images/dawarich/app
+      dockerfile: Dockerfile
     container_name: ${DOCKER_COMPOSE_APP_SHORTNAME}-app-sidekiq
     env_file:
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/app.env
@@ -91,7 +93,8 @@ services:
       service: template
     # Override:
     build:
-      dockerfile: ./docker-images/owntracks-decryptor/app/Dockerfile
+      context: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-images/owntracks-decryptor/app
+      dockerfile: Dockerfile
     container_name: ${DOCKER_COMPOSE_APP_SHORTNAME}-decryptor
     env_file:
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/decryptor.env

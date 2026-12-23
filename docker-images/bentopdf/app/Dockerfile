@@ -15,7 +15,7 @@ COPY --from=component_gitman /output/python-vendor/ /workdir/python-vendor/
 ENV GITMAN_CACHE="/root/.gitcache" \
     PATH="/workdir/python-vendor/bin:${PATH}" \
     PYTHONPATH="/workdir/python-vendor"
-COPY ./docker-images/bentopdf/app/gitman.yml /workdir/
+COPY ./gitman.yml /workdir/
 COPY --from=component_gitconfig /output/.gitconfig /root/
 RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_gitcache \
     retry --times=3 -- gitman install --quiet --fetch
@@ -136,7 +136,7 @@ RUN --mount=type=cache,target=/root/.npm,sharing=shared,id=homelab_nodejs_npmcac
 COPY --from=bentopdf_gitman /output/bentopdf/ /workdir/bentopdf/
 ARG HOMELAB_APP_EXTERNAL_URL="https://bentopdf.localhost:8443"
 ENV SITE_URL="${HOMELAB_APP_EXTERNAL_URL}"
-COPY ./docker-images/bentopdf/app/compress-zstd.mjs /workdir/compress-zstd.mjs
+COPY ./compress-zstd.mjs /workdir/compress-zstd.mjs
 RUN npm run build:all && \
     node '/workdir/compress-zstd.mjs' '/workdir/bentopdf/dist' && \
     for file in '/workdir/bentopdf/dist/CHANGELOG.md' '/workdir/bentopdf/dist/.well-known/funding-manifest-urls' '/workdir/bentopdf/dist/_headers' '/workdir/bentopdf/dist/funding.json'; do \
@@ -161,13 +161,13 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_entrypoin
     rustup target add "$(uname -m)-unknown-linux-musl"
 COPY --from=shared_utils ./entrypoint-rust-utils/Cargo.toml /workdir/.shared/entrypoint-rust-utils/
 COPY --from=shared_utils ./entrypoint-rust-utils/macros/Cargo.toml /workdir/.shared/entrypoint-rust-utils/macros/
-COPY ./docker-images/bentopdf/app/entrypoint/Cargo.toml ./docker-images/bentopdf/app/entrypoint/Cargo.lock /workdir/bentopdf/app/entrypoint/
+COPY ./entrypoint/Cargo.toml ./entrypoint/Cargo.lock /workdir/bentopdf/app/entrypoint/
 WORKDIR /workdir/bentopdf/app/entrypoint
 RUN mkdir -p '/workdir/.shared/entrypoint-rust-utils/src' '/workdir/.shared/entrypoint-rust-utils/macros/src' && \
     touch '/workdir/.shared/entrypoint-rust-utils/src/lib.rs' '/workdir/.shared/entrypoint-rust-utils/macros/src/lib.rs' && \
     cargo fetch --locked --target "$(uname -m)-unknown-linux-musl"
 COPY --from=shared_utils ./entrypoint-rust-utils/ /workdir/.shared/entrypoint-rust-utils/
-COPY ./docker-images/bentopdf/app/entrypoint/main.rs ./docker-images/bentopdf/app/entrypoint/utils.rs /workdir/bentopdf/app/entrypoint/
+COPY ./entrypoint/main.rs ./entrypoint/utils.rs /workdir/bentopdf/app/entrypoint/
 ENV CARGO_PROFILE_RELEASE_CODEGEN_UNITS="1" \
     CARGO_PROFILE_RELEASE_LTO="fat" \
     CARGO_PROFILE_RELEASE_OPT_LEVEL="3" \
@@ -187,7 +187,7 @@ USER root
 WORKDIR /workdir/placeholder.d/placeholder.d/entrypoint
 RUN apk add --no-cache grep binutils file
 COPY --from=shared_utils ./entrypoint-go-utils/ /workdir/.shared/entrypoint-go-utils/
-COPY ./docker-images/bentopdf/app/entrypoint/main.go ./docker-images/bentopdf/app/entrypoint/go.mod ./docker-images/bentopdf/app/entrypoint/go.sum /workdir/placeholder.d/placeholder.d/entrypoint/
+COPY ./entrypoint/main.go ./entrypoint/go.mod ./entrypoint/go.sum /workdir/placeholder.d/placeholder.d/entrypoint/
 RUN --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     mkdir -p '/output' && \
     CGO_ENABLED='0' GOOS='linux' go build -ldflags='-s -w -buildid=' -installsuffix cgo -o '/output/entrypoint' -buildvcs=false -trimpath '.' && \
@@ -205,7 +205,7 @@ USER root
 WORKDIR /workdir
 COPY --from=bentopdf_gitman /output/bentopdf/nginx.conf /workdir/
 COPY --from=app_build /output/bentopdf/security-headers.conf /output/bentopdf/security-headers-docs.conf /output/
-COPY ./docker-images/bentopdf/app/nginx/nginx-homelab.conf /output/
+COPY ./nginx/nginx-homelab.conf /output/
 RUN test "$(grep --count '^http {$' './nginx.conf')" = '1' && \
     sed '\~^http {$~a\    include /etc/nginx/nginx-homelab.conf;' './nginx.conf' >'/output/nginx.conf'
 

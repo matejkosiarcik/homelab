@@ -14,13 +14,13 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_entrypoin
     rustup target add "$(uname -m)-unknown-linux-musl"
 COPY --from=shared_utils ./entrypoint-rust-utils/Cargo.toml /workdir/.shared/entrypoint-rust-utils/
 COPY --from=shared_utils ./entrypoint-rust-utils/macros/Cargo.toml /workdir/.shared/entrypoint-rust-utils/macros/
-COPY ./docker-images/couchdb/app/entrypoint/Cargo.toml ./docker-images/couchdb/app/entrypoint/Cargo.lock /workdir/couchdb/app/entrypoint/
+COPY ./entrypoint/Cargo.toml ./entrypoint/Cargo.lock /workdir/couchdb/app/entrypoint/
 WORKDIR /workdir/couchdb/app/entrypoint
 RUN mkdir -p '/workdir/.shared/entrypoint-rust-utils/src' '/workdir/.shared/entrypoint-rust-utils/macros/src' && \
     touch '/workdir/.shared/entrypoint-rust-utils/src/lib.rs' '/workdir/.shared/entrypoint-rust-utils/macros/src/lib.rs' && \
     cargo fetch --locked --target "$(uname -m)-unknown-linux-musl"
 COPY --from=shared_utils ./entrypoint-rust-utils/ /workdir/.shared/entrypoint-rust-utils/
-COPY ./docker-images/couchdb/app/entrypoint/main.rs ./docker-images/couchdb/app/entrypoint/utils.rs /workdir/couchdb/app/entrypoint/
+COPY ./entrypoint/main.rs ./entrypoint/utils.rs /workdir/couchdb/app/entrypoint/
 ENV CARGO_PROFILE_RELEASE_CODEGEN_UNITS="1" \
     CARGO_PROFILE_RELEASE_LTO="fat" \
     CARGO_PROFILE_RELEASE_OPT_LEVEL="3" \
@@ -46,7 +46,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_entrypoin
     rm --recursive --force /var/lib/apt/lists/*
 ENV CC="musl-gcc"
 COPY --from=shared_utils ./entrypoint-go-utils/ /workdir/.shared/entrypoint-go-utils/
-COPY ./docker-images/couchdb/app/entrypoint/main.go ./docker-images/couchdb/app/entrypoint/go.mod ./docker-images/couchdb/app/entrypoint/go.sum /workdir/placeholder.d/placeholder.d/entrypoint/
+COPY ./entrypoint/main.go ./entrypoint/go.mod ./entrypoint/go.sum /workdir/placeholder.d/placeholder.d/entrypoint/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     go mod edit -replace=homelab/entrypointutils=../../../.shared/entrypoint-go-utils && \
     retry --times=3 -- go mod download
@@ -80,7 +80,7 @@ COPY --from=entrypoint_rust_build --chown=homelab:homelab --chmod=0100 /output/e
 COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/original/
 COPY --from=app --chown=homelab:homelab /output/original/ /homelab/original/
 COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/original/opt/couchdb/etc/local.d/
-COPY --chown=homelab:homelab --chmod=0444 ./docker-images/couchdb/app/jwt.ini /homelab/original/opt/couchdb/etc/local.d/
+COPY --chown=homelab:homelab --chmod=0444 ./jwt.ini /homelab/original/opt/couchdb/etc/local.d/
 
 FROM scratch AS prefinal
 USER root

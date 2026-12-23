@@ -9,7 +9,8 @@ services:
       service: template
     # Override:
     build:
-      dockerfile: ./docker-images/adventurelog/app/frontend/Dockerfile
+      context: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-images/adventurelog/app/frontend
+      dockerfile: Dockerfile
     container_name: ${DOCKER_COMPOSE_APP_SHORTNAME}-app-frontend
     environment:
       ORIGIN: ${DOCKER_COMPOSE_NETWORK_URL}
@@ -23,7 +24,8 @@ services:
       service: template
     # Override:
     build:
-      dockerfile: ./docker-images/adventurelog/app/backend/Dockerfile
+      context: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-images/adventurelog/app/backend
+      dockerfile: Dockerfile
     container_name: ${DOCKER_COMPOSE_APP_SHORTNAME}-app-backend
     env_file:
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/app-backend.env

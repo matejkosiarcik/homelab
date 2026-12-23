@@ -9,7 +9,8 @@ services:
       service: app
     # Override:
     build:
-      dockerfile: ./docker-images/unifi-network-application/app/Dockerfile
+      context: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-images/unifi-network-application/app
+      dockerfile: Dockerfile
     cap_add:
       - DAC_OVERRIDE # Allows running setup script under root
       - SETGID # Necessary to switch to the configured group
@@ -40,7 +41,8 @@ services:
       service: template
     # Override:
     build:
-      dockerfile: ./docker-images/mongodb/app/Dockerfile
+      context: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-images/mongodb/app
+      dockerfile: Dockerfile
     container_name: ${DOCKER_COMPOSE_APP_SHORTNAME}-mongodb
     env_file:
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/mongodb.env

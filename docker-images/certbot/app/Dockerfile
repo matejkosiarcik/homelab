@@ -74,8 +74,8 @@ COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1700 /outp
 COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/logs/
 COPY --from=shared_utils --chown=homelab:homelab --chmod=0555 ./cron-utils/cron-wrapper.sh /homelab/
 COPY --from=entrypoint_rust_build --chown=homelab:homelab --chmod=0100 /output/entrypoint /homelab/
-COPY --chown=homelab:homelab --chmod=0444 ./docker-images/certbot/app/crontab.cron /homelab/
-COPY --chown=homelab:homelab --chmod=0555 ./docker-images/certbot/app/main.sh ./docker-images/certbot/app/certbot-hook-after.sh ./docker-images/certbot/app/certbot-hook-before.sh /homelab/
+COPY --chown=homelab:homelab --chmod=0444 ./crontab.cron /homelab/
+COPY --chown=homelab:homelab --chmod=0555 ./main.sh ./certbot-hook-after.sh ./certbot-hook-before.sh /homelab/
 
 FROM scratch AS prefinal
 USER root

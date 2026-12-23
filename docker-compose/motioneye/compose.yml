@@ -9,7 +9,8 @@ services:
       service: app
     # Override:
     build:
-      dockerfile: ./docker-images/motioneye/app/Dockerfile
+      context: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-images/motioneye/app
+      dockerfile: Dockerfile
     hostname: ${DOCKER_COMPOSE_NETWORK_DOMAIN}
     tmpfs:
       - /run:rw,async,noatime,nodiratime,nodev,noexec,nosuid,mode=1777,uid=${DOCKER_COMPOSE_UID},gid=${DOCKER_COMPOSE_GID} # TODO: Restrict the mode further

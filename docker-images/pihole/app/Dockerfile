@@ -33,13 +33,13 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_entrypoin
     rustup target add "$(uname -m)-unknown-linux-musl"
 COPY --from=shared_utils ./entrypoint-rust-utils/Cargo.toml /workdir/.shared/entrypoint-rust-utils/
 COPY --from=shared_utils ./entrypoint-rust-utils/macros/Cargo.toml /workdir/.shared/entrypoint-rust-utils/macros/
-COPY ./docker-images/pihole/app/entrypoint/Cargo.toml ./docker-images/pihole/app/entrypoint/Cargo.lock /workdir/pihole/app/entrypoint/
+COPY ./entrypoint/Cargo.toml ./entrypoint/Cargo.lock /workdir/pihole/app/entrypoint/
 WORKDIR /workdir/pihole/app/entrypoint
 RUN mkdir -p '/workdir/.shared/entrypoint-rust-utils/src' '/workdir/.shared/entrypoint-rust-utils/macros/src' && \
     touch '/workdir/.shared/entrypoint-rust-utils/src/lib.rs' '/workdir/.shared/entrypoint-rust-utils/macros/src/lib.rs' && \
     cargo fetch --locked --target "$(uname -m)-unknown-linux-musl"
 COPY --from=shared_utils ./entrypoint-rust-utils/ /workdir/.shared/entrypoint-rust-utils/
-COPY ./docker-images/pihole/app/entrypoint/main.rs ./docker-images/pihole/app/entrypoint/utils.rs /workdir/pihole/app/entrypoint/
+COPY ./entrypoint/main.rs ./entrypoint/utils.rs /workdir/pihole/app/entrypoint/
 ENV CARGO_PROFILE_RELEASE_CODEGEN_UNITS="1" \
     CARGO_PROFILE_RELEASE_LTO="fat" \
     CARGO_PROFILE_RELEASE_OPT_LEVEL="3" \
@@ -59,7 +59,7 @@ USER root
 WORKDIR /workdir/placeholder.d/placeholder.d/entrypoint
 RUN apk add --no-cache grep binutils file
 COPY --from=shared_utils ./entrypoint-go-utils/ /workdir/.shared/entrypoint-go-utils/
-COPY ./docker-images/pihole/app/entrypoint/main.go ./docker-images/pihole/app/entrypoint/go.mod ./docker-images/pihole/app/entrypoint/go.sum /workdir/placeholder.d/placeholder.d/entrypoint/
+COPY ./entrypoint/main.go ./entrypoint/go.mod ./entrypoint/go.sum /workdir/placeholder.d/placeholder.d/entrypoint/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     mkdir -p '/output' && \
@@ -83,7 +83,7 @@ FROM --platform=$BUILDPLATFORM component_yq AS pihole_config_domains
 USER root
 WORKDIR /workdir
 COPY --from=shared_utils ./build-utils/parse-app-entry-utils.sh /workdir/
-COPY ./docker-images/pihole/app/parse-app-entry.sh ./docker-images/pihole/app/extra-domains.txt /workdir/
+COPY ./parse-app-entry.sh ./extra-domains.txt /workdir/
 COPY --from=homelab_repository_current_config /output/sites/home/servers/ /workdir/sites/home/servers/
 COPY --from=homelab_repository_current_config /output/docker-compose/ /workdir/docker-compose/
 RUN mkdir --parents '/workdir/config' '/workdir/config/FTL' && \
@@ -103,7 +103,7 @@ RUN mkdir --parents '/workdir/config' '/workdir/config/FTL' && \
 FROM --platform=$BUILDPLATFORM python:3.15.3-slim@sha256:614f36057c9e5cc2d5e0f537d9e6986170e27bc010d05aefe969ab3e11da9f5f AS pihole_config_devices
 USER root
 WORKDIR /workdir
-COPY ./docker-images/pihole/app/clients-groups.csv ./docker-images/pihole/app/unfurl-clients-groups.py /workdir/
+COPY ./clients-groups.csv ./unfurl-clients-groups.py /workdir/
 COPY --from=pihole_config_domains /output/config/custom-domains-apps.txt /workdir/
 COPY --from=pihole_config_domains /output/config/custom-domains-all.txt /workdir/config/
 RUN mkdir --parents '/output' && \
@@ -126,7 +126,7 @@ COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
 COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1755 /output/empty.d/ /homelab/
 COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1755 /output/empty.d/ /homelab/config/
 COPY --from=pihole_config_final --chown=homelab:homelab /output/config/ /homelab/config/
-COPY --chown=homelab:homelab --chmod=0555 ./docker-images/pihole/app/setup.sh /homelab/
+COPY --chown=homelab:homelab --chmod=0555 ./setup.sh /homelab/
 COPY --from=entrypoint_rust_build --chown=homelab:homelab --chmod=0100 /output/entrypoint /homelab/
 
 FROM scratch AS prefinal
@@ -142,8 +142,8 @@ COPY --from=component_fs_placeholders --chown=0:0 --chmod=1755 /output/empty.d/ 
 COPY --from=component_fs_placeholders --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/sbin/
 COPY --from=component_fs_placeholders --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/share/zoneinfo/
 COPY --from=component_tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr/share/zoneinfo/
-COPY --chown=0:0 --chmod=0555 ./docker-images/pihole/app/capsh.sh /output/usr/sbin/capsh
-COPY --chown=0:0 --chmod=0555 ./docker-images/pihole/app/setcap.sh /output/usr/sbin/setcap
+COPY --chown=0:0 --chmod=0555 ./capsh.sh /output/usr/sbin/capsh
+COPY --chown=0:0 --chmod=0555 ./setcap.sh /output/usr/sbin/setcap
 COPY --from=component_fs_placeholders --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/bin/
 COPY --from=component_healthcheck --chown=0:0 --chmod=0111 /output/healthcheck /output/usr/bin/
 COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1755 /output/empty.d/ /output/home/homelab/

@@ -9,7 +9,8 @@ services:
       service: app
     # Override:
     build:
-      dockerfile: ./docker-images/changedetection/app/Dockerfile
+      context: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-images/changedetection/app
+      dockerfile: Dockerfile
     networks: # Internet access required for monitoring public websites
       - external-network
       - internal-network
@@ -23,7 +24,8 @@ services:
       service: template
     # Override:
     build:
-      dockerfile: ./docker-images/sockpuppetbrowser/app/Dockerfile
+      context: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-images/sockpuppetbrowser/app
+      dockerfile: Dockerfile
     container_name: ${DOCKER_COMPOSE_APP_SHORTNAME}-sockpuppetbrowser
     image: ${DOCKER_COMPOSE_APP_SHORTNAME}-sockpuppetbrowser:latest
     init: false
