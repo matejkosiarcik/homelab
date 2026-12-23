@@ -2,7 +2,7 @@
 
 ### Dependencies ###
 
-FROM rust:1.95-slim AS entrypoint_rust_build
+FROM rust:1.100-slim@sha256:bdf548b9314415469f081d13981d641e7720fb716ca288af2006993cdf8fd819 AS entrypoint_rust_build
 USER root
 WORKDIR /workdir
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_entrypoint_rust_build_aptcache \
@@ -52,7 +52,7 @@ RUN sh '/workdir/validate-executable.sh' '/output/entrypoint'
 
 ### App ###
 
-FROM amir20/dozzle:v11.6.4@sha256:0e06cdeceaeae483ef5cbd373f1350a129fc4e69d32b6e4c3248017694ca7d52 AS dozzle_app
+FROM amir20/dozzle:v11.6.5@sha256:bfde342a8916fcba51c8cd78b6c695c93f6dc467155563c7b46c0b334caa1d4a AS dozzle_app
 USER 0
 WORKDIR /workdir
 RUN --mount=type=bind,from=user_setup,source=/etc/passwd,target=/etc/passwd,readonly \

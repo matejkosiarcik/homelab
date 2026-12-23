@@ -25,7 +25,7 @@ RUN grep --extended-regexp '^homelab:' <'/etc/group' | sed 's~^homelab~omada~' |
 
 ### Dependencies ###
 
-FROM rust:1.95-slim AS entrypoint_rust_build
+FROM rust:1.95-slim@sha256:e14e87345b4d5964ddcc3491d27ee046a0f23820f340c3c1e24da6880141f7c0 AS entrypoint_rust_build
 USER root
 WORKDIR /workdir
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_entrypoint_rust_build_aptcache \
@@ -104,7 +104,7 @@ COPY --from=homelab_dir /homelab/ /output/homelab/
 
 ### Final ###
 
-FROM mbentley/omada-controller:6.4.0.53@sha256:6225b6dc49c674ad004dd844aed1ed3087288805c16a121dd0e24bf017849550 AS final
+FROM mbentley/omada-controller:6.4.0.53@sha256:05f2421288c2733834cdaefb31751624bf4c2d1b50f379c21159a84c4bd7f236 AS final
 USER root
 RUN rm -rf '/usr/share/zoneinfo'
 ARG GID=1000 \
