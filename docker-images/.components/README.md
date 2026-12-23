@@ -50,8 +50,8 @@ The Gitman component provides the interpreter and build-platform dependencies un
 `/runtime/python/` and `/output/python-vendor/` and is also used by the cURL component, which provides
 `/output/curl`.
 
-The nginxfmt component provides build-platform Python dependencies under
-`/output/python-vendor/` for formatting image-specific nginx configurations.
+The nginxfmt component provides a runnable build-platform formatting environment
+for image-specific nginx configurations, using the shared Python runtime.
 
 The Git and npm config components provide `/output/.gitconfig` and
 `/output/.npmrc`. The Supercronic component uses Gitman and Git config and

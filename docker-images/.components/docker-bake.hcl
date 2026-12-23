@@ -93,6 +93,9 @@ target "component_jinja" {
 target "component_nginxfmt" {
   context    = "${HOMELAB_REPO_ROOT}/docker-images/.components/nginxfmt"
   dockerfile = "Dockerfile"
+  contexts = {
+    component_python = "target:component_python"
+  }
 }
 
 target "component_npmconfig" {

@@ -164,12 +164,7 @@ RUN jinja2 --strict --filter custom_filters './nginx.conf.j2' './config.json' --
     mkdir --parents '/output' && \
     cp --archive '/workdir/nginx.conf' '/output/nginx.conf'
 
-FROM --platform=$BUILDPLATFORM python:3.15.3-slim@sha256:614f36057c9e5cc2d5e0f537d9e6986170e27bc010d05aefe969ab3e11da9f5f AS nginxfmt
-USER root
-WORKDIR /workdir
-COPY --from=component_nginxfmt /output/python-vendor/ /workdir/python-vendor/
-ENV PATH="/workdir/python-vendor/bin:${PATH}" \
-    PYTHONPATH="/workdir/python-vendor"
+FROM --platform=$BUILDPLATFORM component_nginxfmt AS nginxfmt
 COPY --from=nginx_config_jinja /output/nginx.conf /output/
 RUN nginxfmt '/output/nginx.conf'
 
