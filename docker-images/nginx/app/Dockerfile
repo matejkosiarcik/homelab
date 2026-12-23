@@ -10,29 +10,15 @@ COPY --from=shared_utils ./entrypoint-rust-utils/macros/src/*.rs /workdir/.share
 COPY ./entrypoint/*.rs ./
 RUN --network=none sh '/workdir/compile.sh'
 
-FROM golang:1.27.5-trixie@sha256:9e90ede802d84ae4c908cea5ebd9751386bd5c925d94e51c45b38844341e4e50 AS entrypoint_go_build
-USER root
-WORKDIR /workdir/build/service/entrypoint
-RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_entrypoint_build_aptcache \
-    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_entrypoint_build_aptlibcache \
-    apt-get update --quiet=2 && \
-    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
-        binutils file musl-tools retry >'/dev/null' && \
-    rm --recursive --force /var/lib/apt/lists/*
-ENV CC="musl-gcc"
-COPY --from=shared_utils ./entrypoint-go-utils/ /workdir/.shared/entrypoint-go-utils/
-COPY ./entrypoint/*.go ./entrypoint/go.mod ./entrypoint/go.sum /workdir/build/service/entrypoint/
+FROM component_entrypoint_go_builder AS entrypoint_go_build
+COPY ./entrypoint/go.mod ./entrypoint/go.sum ./
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
-    go mod edit -replace=homelab/entrypointutils=/workdir/.shared/entrypoint-go-utils && \
-    retry --times=3 -- go mod download
-RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
+    sh '/workdir/fetch-dependencies.sh'
+COPY --parents --from=shared_utils ./entrypoint-go-utils/./**/*.go /workdir/.shared/entrypoint-go-utils/
+COPY ./entrypoint/*.go ./
+RUN --network=none --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
-    mkdir -p '/output' && \
-    CGO_ENABLED='0' GOOS='linux' go build -ldflags='-s -w -buildid=' -installsuffix cgo -o '/output/entrypoint' -buildvcs=false -trimpath '.' && \
-    strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/output/entrypoint' && \
-    chmod 0100 '/output/entrypoint'
-COPY --from=shared_utils ./build-utils/validate-executable.sh '/workdir/'
-RUN sh '/workdir/validate-executable.sh' '/output/entrypoint'
+    sh '/workdir/compile.sh'
 
 ### Nginx ###
 

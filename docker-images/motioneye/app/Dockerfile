@@ -30,20 +30,15 @@ COPY --from=shared_utils ./entrypoint-rust-utils/macros/src/*.rs /workdir/.share
 COPY ./entrypoint/*.rs ./
 RUN --network=none sh '/workdir/compile.sh'
 
-FROM golang:1.27.5-alpine@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa AS entrypoint_go_build
-USER root
-WORKDIR /workdir/build/service/entrypoint
-RUN apk add --no-cache grep binutils file
-COPY --from=shared_utils ./entrypoint-go-utils/ /workdir/.shared/entrypoint-go-utils/
-COPY ./entrypoint/*.go ./entrypoint/go.mod ./entrypoint/go.sum /workdir/build/service/entrypoint/
-RUN --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
-    go mod edit -replace=homelab/entrypointutils=/workdir/.shared/entrypoint-go-utils && \
-    mkdir -p '/output' && \
-    CGO_ENABLED='0' GOOS='linux' go build -ldflags='-s -w -buildid=' -installsuffix cgo -o '/output/entrypoint' -buildvcs=false -trimpath '.' && \
-    strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/output/entrypoint' && \
-    chmod 0100 '/output/entrypoint'
-COPY --from=shared_utils ./build-utils/validate-executable.sh '/workdir/'
-RUN sh '/workdir/validate-executable.sh' '/output/entrypoint'
+FROM component_entrypoint_go_builder AS entrypoint_go_build
+COPY ./entrypoint/go.mod ./entrypoint/go.sum ./
+RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
+    sh '/workdir/fetch-dependencies.sh'
+COPY --parents --from=shared_utils ./entrypoint-go-utils/./**/*.go /workdir/.shared/entrypoint-go-utils/
+COPY ./entrypoint/*.go ./
+RUN --network=none --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
+    --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
+    sh '/workdir/compile.sh'
 
 ### Prefinal ###
 
