@@ -52,7 +52,7 @@ RUN sh '/workdir/validate-executable.sh' '/output/entrypoint'
 
 ### App config ###
 
-FROM component_yq AS config_1
+FROM --platform=$BUILDPLATFORM component_yq AS config_1
 USER root
 WORKDIR /workdir
 COPY ./docker-images/gotify/setup/apps.yml ./docker-images/gotify/setup/users.yml /workdir/

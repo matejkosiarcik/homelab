@@ -52,7 +52,7 @@ RUN sh '/workdir/validate-executable.sh' '/output/entrypoint'
 
 ### App config ###
 
-FROM debian:13.8-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS config_1
+FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS config_1
 USER root
 WORKDIR /workdir
 ARG HOMELAB_APP_EXTERNAL_DOMAIN=placeholder.example.com \
@@ -73,7 +73,7 @@ RUN printf 'env:\n' >>'./config-data.yml' && \
     mkdir --parents '/output' && \
     cp --archive '/workdir/config-data.yml' '/output/config-data.yml'
 
-FROM component_yq AS config_2
+FROM --platform=$BUILDPLATFORM component_yq AS config_2
 USER root
 WORKDIR /workdir
 COPY --from=config_1 /output/config-data.yml /workdir/
@@ -81,7 +81,7 @@ RUN yq . './config-data.yml' >'./config-data.json' && \
     mkdir --parents '/output' && \
     cp --archive '/workdir/config-data.json' '/output/config-data.json'
 
-FROM component_jinja AS config_3
+FROM --platform=$BUILDPLATFORM component_jinja AS config_3
 USER root
 WORKDIR /workdir
 COPY --from=config_2 /output/config-data.json /workdir/
@@ -96,7 +96,7 @@ RUN jinja2 --strict --filter custom_filters './unbound.conf.j2' './config-data.j
     mkdir --parents '/output' && \
     cp --archive '/workdir/unbound.conf' '/output/unbound.conf'
 
-FROM debian:13.8-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS config_4
+FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS config_4
 USER root
 WORKDIR /workdir
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_unbound_config_aptcache \

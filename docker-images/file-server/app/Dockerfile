@@ -67,7 +67,7 @@ RUN sh '/workdir/validate-executable.sh' '/output/usr/sbin/nginx' --pie
 
 ### Error page ###
 
-FROM node:26.15.1-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS errors_build
+FROM --platform=$BUILDPLATFORM node:26.15.1-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS errors_build
 USER root
 WORKDIR /workdir
 COPY --from=component_npmconfig /output/.npmrc /root/
@@ -174,7 +174,7 @@ RUN sh '/workdir/validate-executable.sh' '/output/entrypoint'
 
 ### App ###
 
-FROM debian:13.8-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS copy_paths
+FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS copy_paths
 USER root
 WORKDIR /workdir
 ARG HOMELAB_COPY_PATH_1_SRC="./docker-images/file-server/app/placeholder.txt" \

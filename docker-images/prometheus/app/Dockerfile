@@ -60,7 +60,7 @@ RUN sh '/workdir/validate-executable.sh' '/output/entrypoint'
 
 ### App config ###
 
-FROM python:3.15.3-slim@sha256:614f36057c9e5cc2d5e0f537d9e6986170e27bc010d05aefe969ab3e11da9f5f AS homelab_repository_current_config
+FROM --platform=$BUILDPLATFORM python:3.15.3-slim@sha256:614f36057c9e5cc2d5e0f537d9e6986170e27bc010d05aefe969ab3e11da9f5f AS homelab_repository_current_config
 USER root
 WORKDIR /workdir
 COPY ./docker-images/.shared/build-utils/prepare-monitoring-inputs.py /workdir/
@@ -68,7 +68,7 @@ RUN --mount=type=bind,source=./sites/home/servers/,target=/workdir/input/sites/h
     --mount=type=bind,source=./docker-compose/,target=/workdir/input/docker-compose,readonly \
     python3 '/workdir/prepare-monitoring-inputs.py' --input '/workdir/input' --output '/output'
 
-FROM component_yq AS monitoring_entries
+FROM --platform=$BUILDPLATFORM component_yq AS monitoring_entries
 USER root
 WORKDIR /workdir
 COPY ./docker-images/.shared/build-utils/parse-app-entry-utils.sh ./docker-images/prometheus/app/parse-app-entry.sh /workdir/
@@ -81,7 +81,7 @@ RUN printf 'apps:\n' >'/workdir/app-entries.yml' && \
     mkdir --parents '/output' && \
     cp --archive '/workdir/apps.json' '/output/apps.json'
 
-FROM component_jinja AS prometheus_config
+FROM --platform=$BUILDPLATFORM component_jinja AS prometheus_config
 USER root
 WORKDIR /workdir
 COPY --from=monitoring_entries /output/apps.json /workdir/

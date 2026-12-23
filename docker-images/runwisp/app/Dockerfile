@@ -136,7 +136,7 @@ RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_g
     mkdir --parents '/output' && \
     mv '/workdir/gitman-repositories' '/output/gitman-repositories'
 
-FROM golang:1.27.5-trixie@sha256:9e90ede802d84ae4c908cea5ebd9751386bd5c925d94e51c45b38844341e4e50 AS runwisp_build_tweak_paths
+FROM --platform=$BUILDPLATFORM golang:1.27.5-trixie@sha256:9e90ede802d84ae4c908cea5ebd9751386bd5c925d94e51c45b38844341e4e50 AS runwisp_build_tweak_paths
 USER root
 WORKDIR /workdir
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_runwisp_build_aptcache \
@@ -152,7 +152,7 @@ RUN sh '/workdir/tweak-paths.sh' && \
     mkdir --parents '/output' && \
     cp --archive '/workdir/runwisp' '/output/'
 
-FROM debian:13.8-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS runwisp_frontend_install_inputs
+FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS runwisp_frontend_install_inputs
 USER root
 WORKDIR /workdir
 SHELL [ "/bin/bash", "-eufo", "pipefail", "-c" ]

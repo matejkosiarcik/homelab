@@ -71,7 +71,7 @@ RUN sh '/workdir/validate-executable.sh' '/output/entrypoint'
 
 ### App config ###
 
-FROM python:3.15.3-slim@sha256:614f36057c9e5cc2d5e0f537d9e6986170e27bc010d05aefe969ab3e11da9f5f AS homelab_repository_current_config
+FROM --platform=$BUILDPLATFORM python:3.15.3-slim@sha256:614f36057c9e5cc2d5e0f537d9e6986170e27bc010d05aefe969ab3e11da9f5f AS homelab_repository_current_config
 USER root
 WORKDIR /workdir
 COPY ./docker-images/.shared/build-utils/prepare-monitoring-inputs.py /workdir/
@@ -79,7 +79,7 @@ RUN --mount=type=bind,source=./sites/home/servers/,target=/workdir/input/sites/h
     --mount=type=bind,source=./docker-compose/,target=/workdir/input/docker-compose,readonly \
     python3 '/workdir/prepare-monitoring-inputs.py' --input '/workdir/input' --output '/output'
 
-FROM component_yq AS pihole_config_domains
+FROM --platform=$BUILDPLATFORM component_yq AS pihole_config_domains
 USER root
 WORKDIR /workdir
 COPY ./docker-images/.shared/build-utils/parse-app-entry-utils.sh ./docker-images/pihole/app/parse-app-entry.sh ./docker-images/pihole/app/extra-domains.txt /workdir/
@@ -99,7 +99,7 @@ RUN mkdir --parents '/workdir/config' '/workdir/config/FTL' && \
     mkdir --parents '/output/config/' && \
     cp --archive '/workdir/config/.' '/output/config/'
 
-FROM python:3.15.3-slim@sha256:614f36057c9e5cc2d5e0f537d9e6986170e27bc010d05aefe969ab3e11da9f5f AS pihole_config_devices
+FROM --platform=$BUILDPLATFORM python:3.15.3-slim@sha256:614f36057c9e5cc2d5e0f537d9e6986170e27bc010d05aefe969ab3e11da9f5f AS pihole_config_devices
 USER root
 WORKDIR /workdir
 COPY ./docker-images/pihole/app/clients-groups.csv ./docker-images/pihole/app/unfurl-clients-groups.py /workdir/

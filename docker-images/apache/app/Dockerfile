@@ -71,7 +71,7 @@ RUN sh '/workdir/validate-executable.sh' '/output/entrypoint'
 
 ### App config ###
 
-FROM component_yq AS apache_htaccess_config_1
+FROM --platform=$BUILDPLATFORM component_yq AS apache_htaccess_config_1
 USER root
 WORKDIR /workdir
 ARG HOMELAB_APP_TYPE=".template" \
@@ -82,7 +82,7 @@ RUN yq --arg homelab_env "${HOMELAB_ENV}" 'if .apache.routes == null then . else
     mkdir --parents '/output' && \
     cp --archive '/workdir/config.json' '/output/config.json'
 
-FROM component_jinja AS htaccess_config_2
+FROM --platform=$BUILDPLATFORM component_jinja AS htaccess_config_2
 USER root
 WORKDIR /workdir
 COPY --from=apache_htaccess_config_1 /output/config.json /workdir/
@@ -96,7 +96,7 @@ RUN jinja2 --strict --filter custom_filters './.htaccess-extra.j2' './config.jso
     mkdir --parents '/output' && \
     cp --archive '/workdir/.htaccess-extra' '/output/.htaccess-extra'
 
-FROM debian:13.8-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS htaccess_config_3
+FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS htaccess_config_3
 USER root
 WORKDIR /workdir
 COPY --from=htaccess_config_2 /output/.htaccess-extra /workdir/
@@ -106,7 +106,7 @@ RUN sed --expression '/## INSERT_EXTRA_REDIRECTS ##/{' --expression 'r /workdir/
     mkdir --parents '/output' && \
     cp --archive '/workdir/.htaccess' '/output/.htaccess'
 
-FROM component_jinja AS apache_config_2
+FROM --platform=$BUILDPLATFORM component_jinja AS apache_config_2
 USER root
 WORKDIR /workdir
 COPY --from=apache_htaccess_config_1 /output/config.json /workdir/
@@ -120,7 +120,7 @@ RUN jinja2 --strict --filter custom_filters './apache.conf-extra.j2' './config.j
     mkdir --parents '/output' && \
     cp --archive '/workdir/apache.conf-extra' '/output/apache.conf-extra'
 
-FROM component_yq AS apache_error_documents
+FROM --platform=$BUILDPLATFORM component_yq AS apache_error_documents
 USER root
 WORKDIR /workdir
 COPY ./docker-images/.components/error-pages/src/_data/errors.yml /workdir/
@@ -129,7 +129,7 @@ RUN yq -r '[.[] | select(.enabled != false) | "ErrorDocument " + (.code | tostri
     mkdir --parents '/output' && \
     cp --archive '/workdir/apache-error-documents.conf' '/output/apache-error-documents.conf'
 
-FROM debian:13.8-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS apache_config_3
+FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS apache_config_3
 USER root
 WORKDIR /workdir
 COPY --from=apache_config_2 /output/apache.conf-extra /workdir/

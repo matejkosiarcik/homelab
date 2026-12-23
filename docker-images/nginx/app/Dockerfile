@@ -130,7 +130,7 @@ RUN sh '/workdir/validate-executable.sh' '/output/usr/sbin/nginx' --pie
 
 ### Nginx config ###
 
-FROM component_yq AS nginx_config_data
+FROM --platform=$BUILDPLATFORM component_yq AS nginx_config_data
 USER root
 WORKDIR /workdir
 ARG HOMELAB_APP_TYPE=".template" \
@@ -147,7 +147,7 @@ RUN yq --arg homelab_env "${HOMELAB_ENV}" \
     mkdir --parents '/output' && \
     cp --archive '/workdir/config-with-errors.json' '/output/config.json'
 
-FROM component_jinja AS nginx_config_jinja
+FROM --platform=$BUILDPLATFORM component_jinja AS nginx_config_jinja
 USER root
 WORKDIR /workdir
 COPY --from=nginx_config_data /output/config.json /workdir/

@@ -177,7 +177,7 @@ RUN tmpdir="$(mktemp --directory)" && \
 
 ### App config ###
 
-FROM component_yq AS urls_config_1
+FROM --platform=$BUILDPLATFORM component_yq AS urls_config_1
 USER root
 WORKDIR /workdir
 ARG HOMELAB_APP_TYPE=".template" \
@@ -199,7 +199,7 @@ RUN yq --arg app_type "${HOMELAB_APP_TYPE}" --arg homelab_env "${HOMELAB_ENV}" '
     mkdir --parents '/output' && \
     cp --archive '/workdir/app.json' '/output/app.json'
 
-FROM component_jinja AS urls_config_2
+FROM --platform=$BUILDPLATFORM component_jinja AS urls_config_2
 USER root
 WORKDIR /workdir
 COPY --from=urls_config_1 /output/app.json /workdir/
@@ -213,7 +213,7 @@ RUN jinja2 --strict --filter custom_filters './urls.yml.j2' './app.json' --forma
     mkdir --parents '/output' && \
     cp --archive '/workdir/urls.yml' '/output/urls.yml'
 
-FROM component_yq AS urls_config_3
+FROM --platform=$BUILDPLATFORM component_yq AS urls_config_3
 USER root
 WORKDIR /workdir
 COPY --from=urls_config_2 /output/urls.yml /workdir/
