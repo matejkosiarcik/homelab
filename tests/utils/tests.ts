@@ -23,6 +23,7 @@ function restrictedPrometheusUsers(url: string): PrometheusBasicAuthUser[] {
 }
 
 export function createDockerSockguardTests(url: string, invalidUsers: PrometheusBasicAuthUser[] = []) {
+    createMetricsComponentDeniedTests(url, 'docker-sockguard', 'Docker Sockguard');
     return createGenericPrometheusTests(
         `${url}/docker-sockguard/metrics`,
         'Docker Sockguard',
@@ -553,6 +554,7 @@ export function createNginxStatusTests(url: string, options?: { title?: string |
 }
 
 export function createRedisPrometheusTests(url: string) {
+    createMetricsComponentDeniedTests(url, 'redis', 'Redis');
     return createGenericPrometheusTests(
         `${url}/redis/metrics`,
         'Redis',
@@ -600,6 +602,20 @@ export function createRedisPrometheusTests(url: string) {
         ],
         { validatePathCaseVariants: true },
     );
+}
+
+function createMetricsComponentDeniedTests(url: string, component: string, title: string) {
+    return test(`API: ${title} non-metrics paths are denied`, async () => {
+        for (const path of [`/${component}`, `/${component}/`, `/${component}/other`, `/${component.toUpperCase()}/other`]) {
+            await test.step.soft(`GET ${path}`, async () => {
+                const response = await axios.get(`${url}${path}`, {
+                    auth: { username: 'matej', password: getEnv(url, 'matej_PASSWORD') },
+                    maxRedirects: 0,
+                });
+                expect(response.status, 'Response status should be forbidden').toStrictEqual(403);
+            });
+        }
+    });
 }
 
 export function createGenericPrometheusTests(

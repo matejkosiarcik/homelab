@@ -7,6 +7,10 @@ apache:
   routes:
     - path: /redis/metrics
       target: http://redis-prometheus-exporter:9121/metrics
+    - path: /redis
+      target: http://denied
+    - path: /redis/
+      target: http://denied
     - path: /
       target: http://app:80
 
@@ -16,6 +20,10 @@ nginx:
   routes:
     - path: /redis/metrics
       target: http://redis-prometheus-exporter:9121/metrics
+    - path: /redis
+      target: http://denied
+    - path: /redis/
+      target: http://denied
     - path: /
       target: http://app:80
 

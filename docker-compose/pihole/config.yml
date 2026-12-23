@@ -10,6 +10,10 @@ apache:
       target: http://app-prometheus-exporter:9617/metrics
     - path: /docker-sockguard/metrics
       target: http://docker-sockguard:8080/metrics
+    - path: /docker-sockguard
+      target: http://denied
+    - path: /docker-sockguard/
+      target: http://denied
     - path: /
       target: http://app:80
 
@@ -22,6 +26,10 @@ nginx:
       target: http://app-prometheus-exporter:9617/metrics
     - path: /docker-sockguard/metrics
       target: http://docker-sockguard:8080/metrics
+    - path: /docker-sockguard
+      target: http://denied
+    - path: /docker-sockguard/
+      target: http://denied
     - path: /
       target: http://app:80
 

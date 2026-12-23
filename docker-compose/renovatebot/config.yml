@@ -7,6 +7,10 @@ apache:
   routes:
     - path: /docker-sockguard/metrics
       target: http://docker-sockguard:8080/metrics
+    - path: /docker-sockguard
+      target: http://denied
+    - path: /docker-sockguard/
+      target: http://denied
     - path: /runwisp/
       target: http://runwisp:8080/runwisp
     - path: /
@@ -18,6 +22,10 @@ nginx:
   routes:
     - path: /docker-sockguard/metrics
       target: http://docker-sockguard:8080/metrics
+    - path: /docker-sockguard
+      target: http://denied
+    - path: /docker-sockguard/
+      target: http://denied
     - path: /runwisp/
       target: http://runwisp:8080/runwisp
     - path: /metrics
