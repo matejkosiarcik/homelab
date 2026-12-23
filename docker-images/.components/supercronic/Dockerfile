@@ -45,3 +45,4 @@ RUN sh './validate-executable.sh' '/output/supercronic'
 
 FROM scratch AS supercronic_final
 COPY --from=supercronic_build /output/supercronic /output/supercronic
+USER 0

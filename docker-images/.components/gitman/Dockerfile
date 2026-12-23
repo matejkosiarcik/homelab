@@ -13,3 +13,4 @@ RUN --mount=type=cache,target=/root/.cache/pip,sharing=shared,id=homelab_python_
 FROM scratch AS gitman_final
 COPY --from=gitman_package /runtime/python/ /runtime/python/
 COPY --from=gitman_package /output/python-vendor/ /output/python-vendor/
+USER 0

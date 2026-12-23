@@ -18,3 +18,4 @@ RUN mkdir --parents '/output' && \
 
 FROM scratch AS npmconfig_final
 COPY --from=npmconfig_package /output/.npmrc /output/.npmrc
+USER 0

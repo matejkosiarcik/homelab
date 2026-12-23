@@ -15,3 +15,4 @@ RUN --mount=type=cache,target=/root/.cache/uv,sharing=locked,id=homelab_uv_cache
 
 FROM scratch AS python_final
 COPY --from=python_package /runtime/python/ /runtime/python/
+USER 0

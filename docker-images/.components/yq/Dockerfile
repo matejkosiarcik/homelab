@@ -22,3 +22,4 @@ FROM yq_runtime AS yq_final
 COPY --from=yq_package /output/python-vendor/ /output/python-vendor/
 ENV PATH="/output/python-vendor/bin:${PATH}" \
     PYTHONPATH="/output/python-vendor"
+USER 0

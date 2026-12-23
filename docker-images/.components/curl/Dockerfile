@@ -65,3 +65,4 @@ RUN tag="$(cat '/workdir/curl-tag.txt')" && \
 
 FROM scratch AS curl_final
 COPY --from=curl_download /output/curl /output/curl
+USER 0

@@ -17,3 +17,4 @@ RUN sh '/workdir/create-user.sh' && \
 FROM scratch AS user_setup_final
 COPY --from=user_setup_config /etc/group /etc/passwd /etc/shadow /etc/
 COPY --from=user_setup_config /output/shadow-original /output/shadow-original
+USER 0

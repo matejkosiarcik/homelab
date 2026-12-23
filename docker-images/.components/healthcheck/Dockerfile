@@ -24,3 +24,4 @@ RUN sh './validate-executable.sh' '/output/healthcheck'
 
 FROM scratch AS healthcheck_final
 COPY --from=healthcheck_build /output/healthcheck /output/healthcheck
+USER 0

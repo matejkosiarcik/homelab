@@ -26,3 +26,4 @@ RUN sh '/workdir/validate-executable.sh' '/output/envsubst'
 
 FROM scratch AS envsubst_final
 COPY --from=envsubst_build /output/envsubst /output/envsubst
+USER 0

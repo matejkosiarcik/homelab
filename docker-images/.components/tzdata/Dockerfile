@@ -9,3 +9,4 @@ RUN apk add --no-cache tzdata && \
 
 FROM scratch AS tzdata_final
 COPY --from=tzdata_package /output/ /output/
+USER 0

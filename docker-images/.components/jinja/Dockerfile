@@ -23,3 +23,4 @@ FROM jinja_runtime AS jinja_final
 COPY --from=jinja_package /output/python-vendor/ /output/python-vendor/
 ENV PATH="/output/python-vendor/bin:${PATH}" \
     PYTHONPATH="/output/python-vendor"
+USER 0

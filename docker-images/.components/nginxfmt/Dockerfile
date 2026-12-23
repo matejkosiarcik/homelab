@@ -16,3 +16,4 @@ FROM nginxfmt_runtime AS nginxfmt_final
 COPY --from=nginxfmt_package /output/python-vendor/ /output/python-vendor/
 ENV PATH="/output/python-vendor/bin:${PATH}" \
     PYTHONPATH="/output/python-vendor"
+USER 0

@@ -51,3 +51,4 @@ RUN if [ "$(uname --machine)" = 'x86_64' ] && ! grep --quiet --word-regexp 'avx2
 
 FROM scratch AS error_pages_final
 COPY --from=error_pages_build /output/dist/out/ /output/dist/out/
+USER 0
