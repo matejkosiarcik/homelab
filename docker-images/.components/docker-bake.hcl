@@ -45,7 +45,6 @@ target "component_error_pages" {
   dockerfile = "Dockerfile"
   contexts = {
     component_npmconfig = "target:component_npmconfig"
-    html_errors         = "${HOMELAB_REPO_ROOT}/docker-images/.shared/html-errors"
   }
 }
 

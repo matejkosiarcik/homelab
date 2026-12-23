@@ -38,11 +38,10 @@ RUN --mount=type=cache,target=/root/.npm,sharing=shared,id=homelab_nodejs_npmcac
     true; fi
 COPY ./eleventy.config.js ./postcss.config.js ./terser.json ./vite.config.ts ./tsconfig.json /workdir/
 COPY ./src/ /workdir/src/
-COPY --from=html_errors /_includes/ /workdir/src/_includes/
 RUN if [ "$(uname --machine)" = 'x86_64' ] && ! grep --quiet --word-regexp 'avx2' '/proc/cpuinfo'; then \
-        NAPI_RS_FORCE_WASI=error npm run build:docker && \
+        NAPI_RS_FORCE_WASI=error npm run build && \
     true; else \
-        npm run build:docker && \
+        npm run build && \
     true; fi && \
     npx modclean --patterns default:safe --run --error-halt && \
     npx node-prune && \
