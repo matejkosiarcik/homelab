@@ -134,40 +134,9 @@ RUN sh '/workdir/validate-executable.sh' '/output/entrypoint'
 
 ### App ###
 
-FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS copy_paths
-USER root
-WORKDIR /workdir
-ARG HOMELAB_COPY_PATH_1_SRC="./docker-images/file-server/app/placeholder.txt" \
-    HOMELAB_COPY_PATH_1_DEST="" \
-    HOMELAB_COPY_PATH_2_SRC="./docker-images/file-server/app/placeholder.txt" \
-    HOMELAB_COPY_PATH_2_DEST="" \
-    HOMELAB_COPY_PATH_3_SRC="./docker-images/file-server/app/placeholder.txt" \
-    HOMELAB_COPY_PATH_3_DEST="" \
-    HOMELAB_COPY_PATH_4_SRC="./docker-images/file-server/app/placeholder.txt" \
-    HOMELAB_COPY_PATH_4_DEST="" \
-    HOMELAB_COPY_PATH_5_SRC="./docker-images/file-server/app/placeholder.txt" \
-    HOMELAB_COPY_PATH_5_DEST="" \
-    HOMELAB_COPY_PATH_6_SRC="./docker-images/file-server/app/placeholder.txt" \
-    HOMELAB_COPY_PATH_6_DEST="" \
-    HOMELAB_COPY_PATH_7_SRC="./docker-images/file-server/app/placeholder.txt" \
-    HOMELAB_COPY_PATH_7_DEST="" \
-    HOMELAB_COPY_PATH_8_SRC="./docker-images/file-server/app/placeholder.txt" \
-    HOMELAB_COPY_PATH_8_DEST="" \
-    HOMELAB_COPY_PATH_9_SRC="./docker-images/file-server/app/placeholder.txt" \
-    HOMELAB_COPY_PATH_9_DEST=""
-RUN mkdir --parents '/workdir/www'
-COPY --from=repository_root "${HOMELAB_COPY_PATH_1_SRC}" "/workdir/www/${HOMELAB_COPY_PATH_1_DEST}"
-COPY --from=repository_root "${HOMELAB_COPY_PATH_2_SRC}" "/workdir/www/${HOMELAB_COPY_PATH_2_DEST}"
-COPY --from=repository_root "${HOMELAB_COPY_PATH_3_SRC}" "/workdir/www/${HOMELAB_COPY_PATH_3_DEST}"
-COPY --from=repository_root "${HOMELAB_COPY_PATH_4_SRC}" "/workdir/www/${HOMELAB_COPY_PATH_4_DEST}"
-COPY --from=repository_root "${HOMELAB_COPY_PATH_5_SRC}" "/workdir/www/${HOMELAB_COPY_PATH_5_DEST}"
-COPY --from=repository_root "${HOMELAB_COPY_PATH_6_SRC}" "/workdir/www/${HOMELAB_COPY_PATH_6_DEST}"
-COPY --from=repository_root "${HOMELAB_COPY_PATH_7_SRC}" "/workdir/www/${HOMELAB_COPY_PATH_7_DEST}"
-COPY --from=repository_root "${HOMELAB_COPY_PATH_8_SRC}" "/workdir/www/${HOMELAB_COPY_PATH_8_DEST}"
-COPY --from=repository_root "${HOMELAB_COPY_PATH_9_SRC}" "/workdir/www/${HOMELAB_COPY_PATH_9_DEST}"
-RUN rm --force '/workdir/www/placeholder.txt' && \
-    mkdir --parents '/output/www' && \
-    cp --archive '/workdir/www' '/output/'
+FROM scratch AS copy_paths
+ARG HOMELAB_APP_TYPE
+COPY ./files/${HOMELAB_APP_TYPE}/ /output/www/
 
 ### Nginx config ###
 
