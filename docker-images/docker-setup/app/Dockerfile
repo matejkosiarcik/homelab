@@ -57,7 +57,7 @@ COPY --from=shared_utils ./entrypoint-go-utils/ /workdir/.shared/entrypoint-go-u
 COPY ./entrypoint/*.go ./entrypoint/go.mod ./entrypoint/go.sum /workdir/build/service/entrypoint/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
-    go mod edit -replace=homelab/entrypointutils=../../../.shared/entrypoint-go-utils && \
+    go mod edit -replace=homelab/entrypointutils=/workdir/.shared/entrypoint-go-utils && \
     mkdir -p '/output' && \
     CGO_ENABLED='0' GOOS='linux' go build -ldflags='-s -w -buildid=' -installsuffix cgo -o '/output/entrypoint' -buildvcs=false -trimpath '.' && \
     strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/output/entrypoint' && \
