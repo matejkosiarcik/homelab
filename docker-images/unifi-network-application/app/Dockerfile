@@ -127,7 +127,7 @@ RUN apk add --no-cache tzdata && \
 
 ### App ###
 
-FROM linuxserver/unifi-network-application:10.6.109@sha256:6894641535ce0f052802fa9090789601148f1854fc9a147d88fd7018960f1fc2 AS app
+FROM linuxserver/unifi-network-application:10.6.109@sha256:21db65868209269be91392b8a7267a4d868c8dbfac7e46cb64f1a02afdddb385 AS app
 USER root
 WORKDIR /workdir
 RUN mkdir -p '/output/original/defaults' && \
@@ -166,7 +166,7 @@ COPY --from=homelab_dir /homelab/ /output/homelab/
 
 ### Final ###
 
-FROM linuxserver/unifi-network-application:10.6.109@sha256:6894641535ce0f052802fa9090789601148f1854fc9a147d88fd7018960f1fc2 AS final
+FROM linuxserver/unifi-network-application:10.6.109@sha256:21db65868209269be91392b8a7267a4d868c8dbfac7e46cb64f1a02afdddb385 AS final
 USER root
 RUN --mount=type=bind,from=prefinal,source=/etc/passwd,target=/etc/passwd,readonly \
     --mount=type=bind,from=prefinal,source=/etc/group,target=/etc/group,readonly \
