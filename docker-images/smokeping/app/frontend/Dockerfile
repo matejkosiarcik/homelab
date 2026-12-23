@@ -3,12 +3,12 @@
 ### Dependencies ###
 
 FROM component_entrypoint_rust_builder AS entrypoint_rust_build
-COPY ./frontend/entrypoint/Cargo.toml ./frontend/entrypoint/Cargo.lock /workdir/build/service/entrypoint/
+COPY ./frontend/entrypoint/Cargo.toml ./frontend/entrypoint/Cargo.lock ./
 RUN sh '/workdir/fetch-dependencies.sh'
 COPY --from=shared_utils ./entrypoint-rust-utils/src/*.rs /workdir/.shared/entrypoint-rust-utils/src/
 COPY --from=shared_utils ./entrypoint-rust-utils/macros/src/*.rs /workdir/.shared/entrypoint-rust-utils/macros/src/
-COPY ./frontend/entrypoint/*.rs /workdir/build/service/entrypoint/
-RUN sh '/workdir/compile.sh'
+COPY ./frontend/entrypoint/*.rs ./
+RUN --network=none sh '/workdir/compile.sh'
 
 FROM golang:1.27.5-alpine@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa AS entrypoint_go_build
 USER root
