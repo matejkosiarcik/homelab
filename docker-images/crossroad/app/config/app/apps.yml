@@ -1,0 +1,186 @@
+apps:
+  - app_type: dockerstats
+    domain: dockerstats-odroid-h3.matejhome.com
+    full_name_env: DOCKERSTATS_ODROID_H3
+    full_name_machine: dockerstats-odroid-h3
+    full_name_pretty: DockerStats - Odroid H3
+  - app_type: dockerstats
+    domain: dockerstats-odroid-h4-ultra.matejhome.com
+    full_name_env: DOCKERSTATS_ODROID_H4_ULTRA
+    full_name_machine: dockerstats-odroid-h4-ultra
+    full_name_pretty: DockerStats - Odroid H4 Ultra
+  - app_type: dockerstats
+    domain: dockerstats-raspberry-pi-4b-2g.matejhome.com
+    full_name_env: DOCKERSTATS_RASPBERRY_PI_4B_2G
+    full_name_machine: dockerstats-raspberry-pi-4b-2g
+    full_name_pretty: DockerStats - Raspberry Pi 4B 2G
+  - app_type: dockerstats
+    domain: dockerstats-raspberry-pi-4b-4g.matejhome.com
+    full_name_env: DOCKERSTATS_RASPBERRY_PI_4B_4G
+    full_name_machine: dockerstats-raspberry-pi-4b-4g
+    full_name_pretty: DockerStats - Raspberry Pi 4B 4G
+  - app_type: dozzleagent
+    domain: dozzleagent-odroid-h3.matejhome.com
+    full_name_env: DOZZLEAGENT_ODROID_H3
+    full_name_machine: dozzleagent-odroid-h3
+    full_name_pretty: DozzleAgent - Odroid H3
+  - app_type: dozzleagent
+    domain: dozzleagent-odroid-h4-ultra.matejhome.com
+    full_name_env: DOZZLEAGENT_ODROID_H4_ULTRA
+    full_name_machine: dozzleagent-odroid-h4-ultra
+    full_name_pretty: DozzleAgent - Odroid H4 Ultra
+  - app_type: dozzleagent
+    domain: dozzleagent-raspberry-pi-4b-2g.matejhome.com
+    full_name_env: DOZZLEAGENT_RASPBERRY_PI_4B_2G
+    full_name_machine: dozzleagent-raspberry-pi-4b-2g
+    full_name_pretty: DozzleAgent - Raspberry Pi 4B 2G
+  - app_type: dozzleagent
+    domain: dozzleagent-raspberry-pi-4b-4g.matejhome.com
+    full_name_env: DOZZLEAGENT_RASPBERRY_PI_4B_4G
+    full_name_machine: dozzleagent-raspberry-pi-4b-4g
+    full_name_pretty: DozzleAgent - Raspberry Pi 4B 4G
+  - app_type: gatus
+    domain: gatus-1.matejhome.com
+    full_name_env: GATUS_1
+    full_name_machine: gatus-1
+    full_name_pretty: Gatus - 1
+  - app_type: gatus
+    domain: gatus-2.matejhome.com
+    full_name_env: GATUS_2
+    full_name_machine: gatus-2
+    full_name_pretty: Gatus - 2
+  - app_type: nodeexporter
+    domain: nodeexporter-odroid-h3.matejhome.com
+    full_name_env: NODEEXPORTER_ODROID_H3
+    full_name_machine: nodeexporter-odroid-h3
+    full_name_pretty: NodeExporter - Odroid H3
+  - app_type: nodeexporter
+    domain: nodeexporter-odroid-h4-ultra.matejhome.com
+    full_name_env: NODEEXPORTER_ODROID_H4_ULTRA
+    full_name_machine: nodeexporter-odroid-h4-ultra
+    full_name_pretty: NodeExporter - Odroid H4 Ultra
+  - app_type: nodeexporter
+    domain: nodeexporter-raspberry-pi-4b-2g.matejhome.com
+    full_name_env: NODEEXPORTER_RASPBERRY_PI_4B_2G
+    full_name_machine: nodeexporter-raspberry-pi-4b-2g
+    full_name_pretty: NodeExporter - Raspberry Pi 4B 2G
+  - app_type: nodeexporter
+    domain: nodeexporter-raspberry-pi-4b-4g.matejhome.com
+    full_name_env: NODEEXPORTER_RASPBERRY_PI_4B_4G
+    full_name_machine: nodeexporter-raspberry-pi-4b-4g
+    full_name_pretty: NodeExporter - Raspberry Pi 4B 4G
+  - app_type: pihole
+    domain: pihole-1.matejhome.com
+    full_name_env: PIHOLE_1
+    full_name_machine: pihole-1
+    full_name_pretty: PiHole - 1
+  - app_type: pihole
+    domain: pihole-2.matejhome.com
+    full_name_env: PIHOLE_2
+    full_name_machine: pihole-2
+    full_name_pretty: PiHole - 2
+  - app_type: pihole
+    domain: pihole-3.matejhome.com
+    full_name_env: PIHOLE_3
+    full_name_machine: pihole-3
+    full_name_pretty: PiHole - 3
+  - app_type: pihole
+    domain: pihole-4.matejhome.com
+    full_name_env: PIHOLE_4
+    full_name_machine: pihole-4
+    full_name_pretty: PiHole - 4
+  - app_type: unbound-blackhole
+    domain: unbound-blackhole-1.matejhome.com
+    full_name_env: UNBOUND_BLACKHOLE_1
+    full_name_machine: unbound-blackhole-1
+    full_name_pretty: Unbound blackhole - 1
+  - app_type: unbound-blackhole
+    domain: unbound-blackhole-2.matejhome.com
+    full_name_env: UNBOUND_BLACKHOLE_2
+    full_name_machine: unbound-blackhole-2
+    full_name_pretty: Unbound blackhole - 2
+  - app_type: unbound
+    domain: unbound-default-1.matejhome.com
+    full_name_env: UNBOUND_DEFAULT_1
+    full_name_machine: unbound-default-1
+    full_name_pretty: Unbound - default 1
+  - app_type: unbound
+    domain: unbound-default-2.matejhome.com
+    full_name_env: UNBOUND_DEFAULT_2
+    full_name_machine: unbound-default-2
+    full_name_pretty: Unbound - default 2
+  - app_type: unbound
+    domain: unbound-guests-1.matejhome.com
+    full_name_env: UNBOUND_GUESTS_1
+    full_name_machine: unbound-guests-1
+    full_name_pretty: Unbound - guests 1
+  - app_type: unbound
+    domain: unbound-guests-2.matejhome.com
+    full_name_env: UNBOUND_GUESTS_2
+    full_name_machine: unbound-guests-2
+    full_name_pretty: Unbound - guests 2
+  - app_type: unbound
+    domain: unbound-internal-1.matejhome.com
+    full_name_env: UNBOUND_INTERNAL_1
+    full_name_machine: unbound-internal-1
+    full_name_pretty: Unbound - internal 1
+  - app_type: unbound
+    domain: unbound-internal-2.matejhome.com
+    full_name_env: UNBOUND_INTERNAL_2
+    full_name_machine: unbound-internal-2
+    full_name_pretty: Unbound - internal 2
+  - app_type: unbound
+    domain: unbound-iot-1.matejhome.com
+    full_name_env: UNBOUND_IOT_1
+    full_name_machine: unbound-iot-1
+    full_name_pretty: Unbound - iot 1
+  - app_type: unbound
+    domain: unbound-iot-2.matejhome.com
+    full_name_env: UNBOUND_IOT_2
+    full_name_machine: unbound-iot-2
+    full_name_pretty: Unbound - iot 2
+  - app_type: unbound
+    domain: unbound-matej-1.matejhome.com
+    full_name_env: UNBOUND_MATEJ_1
+    full_name_machine: unbound-matej-1
+    full_name_pretty: Unbound - matej 1
+  - app_type: unbound
+    domain: unbound-matej-2.matejhome.com
+    full_name_env: UNBOUND_MATEJ_2
+    full_name_machine: unbound-matej-2
+    full_name_pretty: Unbound - matej 2
+  - app_type: unbound
+    domain: unbound-monika-1.matejhome.com
+    full_name_env: UNBOUND_MONIKA_1
+    full_name_machine: unbound-monika-1
+    full_name_pretty: Unbound - monika 1
+  - app_type: unbound
+    domain: unbound-monika-2.matejhome.com
+    full_name_env: UNBOUND_MONIKA_2
+    full_name_machine: unbound-monika-2
+    full_name_pretty: Unbound - monika 2
+  - app_type: uptimekuma
+    domain: uptimekuma-1.matejhome.com
+    full_name_env: UPTIMEKUMA_1
+    full_name_machine: uptimekuma-1
+    full_name_pretty: UptimeKuma - 1
+  - app_type: uptimekuma
+    domain: uptimekuma-2.matejhome.com
+    full_name_env: UPTIMEKUMA_2
+    full_name_machine: uptimekuma-2
+    full_name_pretty: UptimeKuma - 2
+  - app_type: vnc
+    domain: vnc-raspberry-pi-4b-4g.matejhome.com
+    full_name_env: VNC_RASPBERRY_PI_4B_4G
+    full_name_machine: vnc-raspberry-pi-4b-4g
+    full_name_pretty: VNC - Raspberry Pi 4B 4G
+  - app_type: kiwix
+    domain: wikipedia.matejhome.com
+    full_name_env: KIWIX_WIKIPEDIA
+    full_name_machine: kiwix-wikipedia
+    full_name_pretty: Kiwix - wikipedia
+  - app_type: kiwix
+    domain: wiktionary.matejhome.com
+    full_name_env: KIWIX_WIKTIONARY
+    full_name_machine: kiwix-wiktionary
+    full_name_pretty: Kiwix - wiktionary

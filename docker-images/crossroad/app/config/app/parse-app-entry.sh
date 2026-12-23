@@ -4,8 +4,18 @@ set -euf
 app_dir_path="$(realpath "${1}")"
 output_filepath="$(realpath "${2}")"
 
+script_dir="$(CDPATH='' cd -- "$(dirname -- "${0}")" && pwd)"
+repository_root="$(git -C "${script_dir}" rev-parse --show-toplevel)"
+
+# Prefer GNU sed when it is installed with a separate executable name
+if command -v gsed >'/dev/null' 2>&1; then
+    sed() {
+        command gsed "$@"
+    }
+fi
+
 # shellcheck source=/dev/null
-. "${PWD}/parse-app-entry-utils.sh"
+. "${repository_root}/docker-images/.shared/build-utils/parse-app-entry-utils.sh"
 
 ## Get config values for this specific app ##
 
