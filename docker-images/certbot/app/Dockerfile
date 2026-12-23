@@ -12,14 +12,16 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_entrypoin
         build-essential cmake file musl-tools perl >'/dev/null' && \
     rm --recursive --force /var/lib/apt/lists/* && \
     rustup target add "$(uname -m)-unknown-linux-musl"
-COPY --from=shared_utils ./entrypoint-rust-utils/Cargo.toml /workdir/build/entrypoint-rust-utils/
-COPY --from=shared_utils ./entrypoint-rust-utils/macros/Cargo.toml /workdir/build/entrypoint-rust-utils/macros/
+COPY --from=shared_utils ./entrypoint-rust-utils/Cargo.toml /workdir/.shared/entrypoint-rust-utils/
+COPY --from=shared_utils ./entrypoint-rust-utils/macros/Cargo.toml /workdir/.shared/entrypoint-rust-utils/macros/
 COPY --from=shared_utils ./cron-utils/entrypoint/Cargo.toml ./cron-utils/entrypoint/Cargo.lock /workdir/build/service/entrypoint/
 WORKDIR /workdir/build/service/entrypoint
-RUN mkdir -p '/workdir/build/entrypoint-rust-utils/src' '/workdir/build/entrypoint-rust-utils/macros/src' && \
-    touch '/workdir/build/entrypoint-rust-utils/src/lib.rs' '/workdir/build/entrypoint-rust-utils/macros/src/lib.rs' && \
+RUN sed -i 's~path = "[^"]*entrypoint-rust-utils"~path = "/workdir/.shared/entrypoint-rust-utils"~' './Cargo.toml' && \
+    grep --quiet --fixed-strings 'path = "/workdir/.shared/entrypoint-rust-utils"' './Cargo.toml' && \
+    mkdir -p '/workdir/.shared/entrypoint-rust-utils/src' '/workdir/.shared/entrypoint-rust-utils/macros/src' && \
+    touch '/workdir/.shared/entrypoint-rust-utils/src/lib.rs' '/workdir/.shared/entrypoint-rust-utils/macros/src/lib.rs' && \
     cargo fetch --locked --target "$(uname -m)-unknown-linux-musl"
-COPY --from=shared_utils ./entrypoint-rust-utils/ /workdir/build/entrypoint-rust-utils/
+COPY --from=shared_utils ./entrypoint-rust-utils/ /workdir/.shared/entrypoint-rust-utils/
 COPY --from=shared_utils ./cron-utils/entrypoint/main.rs ./cron-utils/entrypoint/utils.rs /workdir/build/service/entrypoint/
 ENV CARGO_PROFILE_RELEASE_CODEGEN_UNITS="1" \
     CARGO_PROFILE_RELEASE_LTO="fat" \
