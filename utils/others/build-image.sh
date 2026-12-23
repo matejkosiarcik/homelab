@@ -15,11 +15,18 @@ case "${image_directory}" in
 /*) image_context="${image_directory}" ;;
 *) image_context="${HOMELAB_REPO_ROOT}/${image_directory}" ;;
 esac
+image_dockerfile='Dockerfile'
+case "${image_context}" in
+"${HOMELAB_REPO_ROOT}/docker-images/smokeping/app/backend"|"${HOMELAB_REPO_ROOT}/docker-images/smokeping/app/frontend")
+    image_dockerfile="${image_context##*/}/Dockerfile"
+    image_context="${image_context%/*}"
+    ;;
+esac
 set -- docker buildx bake \
     --file "${HOMELAB_REPO_ROOT}/docker-images/.components/docker-bake.hcl" \
     --file "${HOMELAB_REPO_ROOT}/utils/others/docker-bake.hcl" \
     --set "image.context=${image_context}" \
-    --set 'image.dockerfile=Dockerfile' \
+    --set "image.dockerfile=${image_dockerfile}" \
     --set "image.tags=${image_tag}" \
     --set 'image.output=type=docker' \
     --allow "fs.read=${HOMELAB_REPO_ROOT}" \

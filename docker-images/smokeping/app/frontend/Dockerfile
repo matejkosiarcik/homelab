@@ -14,7 +14,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_entrypoin
     rustup target add "$(uname -m)-unknown-linux-musl"
 COPY --from=shared_utils ./entrypoint-rust-utils/Cargo.toml /workdir/.shared/entrypoint-rust-utils/
 COPY --from=shared_utils ./entrypoint-rust-utils/macros/Cargo.toml /workdir/.shared/entrypoint-rust-utils/macros/
-COPY ./entrypoint/Cargo.toml ./entrypoint/Cargo.lock /workdir/build/service/entrypoint/
+COPY ./frontend/entrypoint/Cargo.toml ./frontend/entrypoint/Cargo.lock /workdir/build/service/entrypoint/
 WORKDIR /workdir/build/service/entrypoint
 RUN sed -i 's~path = "[^"]*entrypoint-rust-utils"~path = "/workdir/.shared/entrypoint-rust-utils"~' './Cargo.toml' && \
     grep --quiet --fixed-strings 'path = "/workdir/.shared/entrypoint-rust-utils"' './Cargo.toml' && \
@@ -22,7 +22,7 @@ RUN sed -i 's~path = "[^"]*entrypoint-rust-utils"~path = "/workdir/.shared/entry
     touch '/workdir/.shared/entrypoint-rust-utils/src/lib.rs' '/workdir/.shared/entrypoint-rust-utils/macros/src/lib.rs' && \
     cargo fetch --locked --target "$(uname -m)-unknown-linux-musl"
 COPY --from=shared_utils ./entrypoint-rust-utils/ /workdir/.shared/entrypoint-rust-utils/
-COPY ./entrypoint/*.rs /workdir/build/service/entrypoint/
+COPY ./frontend/entrypoint/*.rs /workdir/build/service/entrypoint/
 ENV CARGO_PROFILE_RELEASE_CODEGEN_UNITS="1" \
     CARGO_PROFILE_RELEASE_LTO="fat" \
     CARGO_PROFILE_RELEASE_OPT_LEVEL="3" \
@@ -42,7 +42,7 @@ USER root
 WORKDIR /workdir/build/service/entrypoint
 RUN apk add --no-cache grep binutils file
 COPY --from=shared_utils ./entrypoint-go-utils/ /workdir/.shared/entrypoint-go-utils/
-COPY ./entrypoint/*.go ./entrypoint/go.mod /workdir/build/service/entrypoint/
+COPY ./frontend/entrypoint/*.go ./frontend/entrypoint/go.mod /workdir/build/service/entrypoint/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     go mod edit -replace=homelab/entrypointutils=/workdir/.shared/entrypoint-go-utils && \
@@ -57,8 +57,8 @@ FROM --platform=$BUILDPLATFORM alpine:3.25@sha256:deacde40308b959536d03736c06b3d
 USER root
 WORKDIR /workdir
 RUN apk add --no-cache sed
-COPY --from=repository_root ./docker-images/smokeping/app/config/config.conf /output/etc/smokeping/config
-COPY --from=repository_root ./docker-images/smokeping/app/config/config.d/ /output/etc/smokeping/config.d/
+COPY ./config/config.conf /output/etc/smokeping/config
+COPY ./config/config.d/ /output/etc/smokeping/config.d/
 ARG HOMELAB_APP_EXTERNAL_URL="http://localhost:8080"
 RUN sed --in-place "s~^cgiurl =.*~cgiurl = ${HOMELAB_APP_EXTERNAL_URL}/smokeping/smokeping.cgi~" '/output/etc/smokeping/config.d/General'
 
@@ -78,7 +78,7 @@ COPY --from=component_gitman /output/python-vendor/ /workdir/python-vendor/
 ENV GITMAN_CACHE="/root/.gitcache" \
     PATH="/workdir/python-vendor/bin:/runtime/python/current/bin:${PATH}" \
     PYTHONPATH="/workdir/python-vendor"
-COPY --from=repository_root ./docker-images/smokeping/app/gitman.yml /workdir/
+COPY ./gitman.yml /workdir/
 RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_gitcache \
     retry --times=3 -- gitman install --quiet --fetch && \
     mkdir --parents '/output' && \
@@ -167,7 +167,7 @@ WORKDIR /workdir
 RUN apk add --no-cache cairo coreutils font-dejavu libpng lighttpd pango lddtree \
         perl perl-cgi-fast perl-config-grammar perl-digest-hmac perl-libwww
 COPY --from=rrdtool_build /output/ /
-COPY --from=repository_root ./docker-images/smokeping/app/copy-runtime.sh /workdir/
+COPY ./copy-runtime.sh /workdir/
 RUN sh '/workdir/copy-runtime.sh' '/usr/bin/perl' '/usr/sbin/lighttpd' && \
     mkdir -p '/output/etc/fonts' '/output/usr/share/fonts/dejavu' && \
     cp -a '/etc/fonts/.' '/output/etc/fonts/' && \
@@ -212,7 +212,7 @@ COPY --from=rrdtool_build --chown=0:0 /output/ /output/
 COPY --from=runtime --chown=0:0 /output/ /output/
 COPY --from=component_busybox --chown=0:0 --chmod=0111 /output/bin/busybox /output/bin/sh
 COPY --from=component_fs_placeholders --chown=0:0 --chmod=1755 /output/empty.d/ /output/etc/lighttpd/
-COPY --chown=0:0 --chmod=0444 ./lighttpd.conf /output/etc/lighttpd/
+COPY --chown=0:0 --chmod=0444 ./frontend/lighttpd.conf /output/etc/lighttpd/
 COPY --from=component_fs_placeholders --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/bin/
 COPY --from=component_healthcheck --chown=0:0 --chmod=0111 /output/healthcheck /output/usr/bin/
 COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/home/homelab/
