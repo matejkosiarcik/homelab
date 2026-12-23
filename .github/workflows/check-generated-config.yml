@@ -13,6 +13,13 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  check-crossroad-entries:
+    name: Check Crossroad Entries
+    runs-on: ubuntu-latest
+    steps:
+      - name: Placeholder
+        run: printf '%s\n' 'Crossroad entries check is not implemented yet'
+
   check-gatus-entries:
     name: Check Gatus Entries
     runs-on: ubuntu-latest
@@ -88,6 +95,7 @@ jobs:
     runs-on: ubuntu-latest
     if: ${{ always() }}
     needs:
+      - check-crossroad-entries
       - check-gatus-entries
       - check-healthcheck-entries
       - check-pihole-domains
@@ -98,13 +106,15 @@ jobs:
         run: |
           set -euf
 
+          printf 'Crossroad: %s\n' "${{ needs.check-crossroad-entries.result }}"
           printf 'Gatus: %s\n' "${{ needs.check-gatus-entries.result }}"
           printf 'Healthcheck: %s\n' "${{ needs.check-healthcheck-entries.result }}"
           printf 'Pi-hole: %s\n' "${{ needs.check-pihole-domains.result }}"
           printf 'Prometheus: %s\n' "${{ needs.check-prometheus-entries.result }}"
           printf 'Uptime Kuma: %s\n' "${{ needs.check-uptimekuma-entries.result }}"
 
-          if [ "${{ needs.check-gatus-entries.result }}" != 'success' ] ||
+          if [ "${{ needs.check-crossroad-entries.result }}" != 'success' ] ||
+            [ "${{ needs.check-gatus-entries.result }}" != 'success' ] ||
             [ "${{ needs.check-healthcheck-entries.result }}" != 'success' ] ||
             [ "${{ needs.check-pihole-domains.result }}" != 'success' ] ||
             [ "${{ needs.check-prometheus-entries.result }}" != 'success' ] ||
