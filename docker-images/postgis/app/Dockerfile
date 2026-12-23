@@ -63,8 +63,8 @@ COPY --from=component_fs_placeholders --chown=0:0 --chmod=1755 /output/empty.d/ 
 COPY --from=component_user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /etc/
 COPY --from=component_user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
 COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/
-COPY --from=repository_root --chown=homelab:homelab --chmod=0444 ./docker-images/postgres/app/postgres.conf /homelab/postgresql.conf
-COPY --from=repository_root --chown=homelab:homelab --chmod=0444 ./docker-images/postgres/app/pg_hba.conf /homelab/
+COPY --from=shared_utils --chown=homelab:homelab --chmod=0444 ./postgres/postgres.conf /homelab/postgresql.conf
+COPY --from=shared_utils --chown=homelab:homelab --chmod=0444 ./postgres/pg_hba.conf /homelab/
 COPY --from=entrypoint_rust_build --chown=homelab:homelab --chmod=0100 /output/entrypoint /homelab/
 
 FROM scratch AS prefinal
