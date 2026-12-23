@@ -126,7 +126,7 @@ RUN jinja2 --strict --filter custom_filters './apache.conf-extra.j2' './config.j
 FROM --platform=$BUILDPLATFORM component_yq AS apache_error_documents
 USER root
 WORKDIR /workdir
-COPY --from=repository_root ./docker-images/.components/error-pages/src/_data/errors.yml /workdir/
+COPY --from=component_error_pages /output/errors.yml /workdir/
 RUN yq -r '[.[] | select(.enabled != false) | "ErrorDocument " + (.code | tostring) + " /.apache/errors/" + (.code | tostring) + "/index.html"] | .[]' './errors.yml' >'./apache-error-documents.conf' && \
     test -s './apache-error-documents.conf' && \
     mkdir --parents '/output' && \

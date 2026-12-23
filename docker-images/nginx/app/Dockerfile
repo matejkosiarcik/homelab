@@ -139,7 +139,7 @@ WORKDIR /workdir
 ARG HOMELAB_APP_TYPE=".template" \
     HOMELAB_ENV="dev"
 COPY --from=repository_root ./docker-compose/${HOMELAB_APP_TYPE}/config.yml /workdir/
-COPY --from=repository_root ./docker-images/.components/error-pages/src/_data/errors.yml /workdir/
+COPY --from=component_error_pages /output/errors.yml /workdir/
 # hadolint ignore=SC2016
 RUN yq --arg homelab_env "${HOMELAB_ENV}" \
         '.nginx.routes |= map(select(.env == null or .env == $homelab_env) | del(.env))' \
