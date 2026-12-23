@@ -1,52 +1,5 @@
 # syntax=docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
 
-### User setup ###
-
-FROM gcr.io/distroless/static-debian13:latest@sha256:4c2cd1dee442c9a99924a378c7c126fac8fef14771579ef567c3f2bdd7a5122a AS user_setup_base
-USER root
-WORKDIR /workdir
-
-FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS user_setup
-USER root
-WORKDIR /workdir
-COPY --from=user_setup_base /etc/group /etc/passwd /etc/
-COPY ./docker-images/.shared/build-utils/create-user.sh /workdir/
-ARG GID=1000 \
-    UID=1000
-RUN sh '/workdir/create-user.sh' && \
-    pwconv && \
-    passwd --lock homelab
-
-### BusyBox, empty directory and empty file ###
-
-# hadolint ignore=DL3029
-FROM --platform=linux/amd64 busybox:1.38.0-uclibc@sha256:b2e35951f72501f6a99f1bf45bcfe6d4795be08c518c2f97d0ed2fe776958a3b AS busybox_source
-USER root
-WORKDIR /workdir
-RUN mkdir -p '/output/bin' && \
-    cp -a '/bin/busybox' '/output/bin/' && \
-    find '/output/bin' -type f -exec chmod 0111 {} \;
-
-# hadolint ignore=DL3029
-FROM --platform=linux/amd64 alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e AS busybox
-USER root
-WORKDIR /workdir
-RUN apk add --no-cache --no-progress grep file binutils
-COPY --from=busybox_source /output/bin/ /output/bin/
-COPY ./docker-images/.shared/build-utils/validate-executable.sh /workdir/
-RUN find '/output/bin' -type f \( -exec sh '/workdir/validate-executable.sh' {} \; -o -exec false {} + \)
-
-FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS empty_dir
-USER root
-WORKDIR /workdir
-RUN mkdir --parents '/output/empty.d'
-
-FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS empty_file
-USER root
-WORKDIR /workdir
-RUN mkdir --parents '/output' && \
-    touch '/output/empty.txt'
-
 ### Dependencies ###
 
 FROM rust:1.95-slim AS entrypoint_rust_build
@@ -98,37 +51,6 @@ COPY ./docker-images/.shared/build-utils/validate-executable.sh '/workdir/'
 RUN sh '/workdir/validate-executable.sh' '/output/entrypoint'
 
 # hadolint ignore=DL3029
-FROM --platform=linux/amd64 golang:1.27.5-trixie@sha256:9e90ede802d84ae4c908cea5ebd9751386bd5c925d94e51c45b38844341e4e50 AS healthcheck_build
-USER root
-WORKDIR /workdir
-RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_healthcheck_build_aptcache \
-    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_healthcheck_build_aptlibcache \
-    apt-get update --quiet=2 && \
-    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
-        binutils file musl-tools retry >'/dev/null' && \
-    rm --recursive --force /var/lib/apt/lists/*
-ENV CC="musl-gcc"
-COPY ./docker-images/.shared/healthcheck/main.go ./docker-images/.shared/healthcheck/go.mod ./docker-images/.shared/healthcheck/go.sum /workdir/
-RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
-    retry --times=3 -- go mod download
-RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
-    --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
-    mkdir -p '/output' && \
-    CGO_ENABLED='0' GOOS='linux' go build -ldflags='-s -w -buildid=' -installsuffix cgo -o '/output/healthcheck' -buildvcs=false -trimpath '.' && \
-    strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/output/healthcheck' && \
-    chmod 0111 '/output/healthcheck'
-COPY ./docker-images/.shared/build-utils/validate-executable.sh '/workdir/'
-RUN sh './validate-executable.sh' '/output/healthcheck'
-
-FROM --platform=$BUILDPLATFORM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e AS package_tzdata
-USER root
-WORKDIR /workdir
-RUN apk add --no-cache tzdata && \
-    mkdir -p '/output/usr/share/zoneinfo/Etc' '/output/usr/share/zoneinfo/Europe' && \
-    cp -L '/usr/share/zoneinfo/UTC' '/usr/share/zoneinfo/GMT' '/usr/share/zoneinfo/CET' '/output/usr/share/zoneinfo/' && \
-    cp -L '/usr/share/zoneinfo/Etc/UTC' '/usr/share/zoneinfo/Etc/GMT' '/output/usr/share/zoneinfo/Etc/' && \
-    cp -L '/usr/share/zoneinfo/Europe/Bratislava' '/usr/share/zoneinfo/Europe/Prague' '/output/usr/share/zoneinfo/Europe/'
-
 ### App ###
 
 # hadolint ignore=DL3029
@@ -172,32 +94,32 @@ RUN --mount=type=cache,target=/root/.local,sharing=locked,id=homelab_libretransl
 FROM scratch AS homelab_dir
 USER root
 WORKDIR /workdir
-COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /etc/
-COPY --from=user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /etc/
-COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
-COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/
-COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/python-vendor/
+COPY --from=component_fs_placeholders --chown=0:0 --chmod=1755 /output/empty.d/ /etc/
+COPY --from=component_user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /etc/
+COPY --from=component_user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
+COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/
+COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/python-vendor/
 COPY --from=libretranslate_build --chown=homelab:homelab /output/python-vendor/ /homelab/python-vendor/
 COPY --from=entrypoint_rust_build --chown=homelab:homelab --chmod=0100 /output/entrypoint /homelab/
 
 FROM scratch AS prefinal
 USER root
 WORKDIR /workdir
-COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /etc/
-COPY --from=user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /etc/
-COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
-COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/etc/
-COPY --from=user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /output/etc/
-COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /output/etc/
-COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/home/
-COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/share/zoneinfo/
-COPY --from=package_tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr/share/zoneinfo/
-COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/bin/
-COPY --from=healthcheck_build --chown=0:0 --chmod=0111 /output/healthcheck /output/usr/bin/
-COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/home/homelab/
-COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/homelab/
+COPY --from=component_fs_placeholders --chown=0:0 --chmod=1755 /output/empty.d/ /etc/
+COPY --from=component_user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /etc/
+COPY --from=component_user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
+COPY --from=component_fs_placeholders --chown=0:0 --chmod=1755 /output/empty.d/ /output/etc/
+COPY --from=component_user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /output/etc/
+COPY --from=component_user_setup --chown=0:0 --chmod=0400 /etc/shadow /output/etc/
+COPY --from=component_fs_placeholders --chown=0:0 --chmod=1755 /output/empty.d/ /output/home/
+COPY --from=component_fs_placeholders --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/share/zoneinfo/
+COPY --from=component_tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr/share/zoneinfo/
+COPY --from=component_fs_placeholders --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/bin/
+COPY --from=component_healthcheck_amd64 --chown=0:0 --chmod=0111 /output/healthcheck /output/usr/bin/
+COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/home/homelab/
+COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
-COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/home/homelab/.local/
+COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/home/homelab/.local/
 COPY --from=libretranslate_build --chown=homelab:homelab /output/.local/ /output/home/homelab/.local/
 
 ### Final ###
@@ -205,7 +127,7 @@ COPY --from=libretranslate_build --chown=homelab:homelab /output/.local/ /output
 # hadolint ignore=DL3029
 FROM --platform=linux/amd64 gcr.io/distroless/python3-debian13:latest@sha256:d8a7b1a5a8bacc87574b8e37fafaa834f87acfca20ee2cbeddda6f4c8fa4764d AS final
 USER root
-RUN --mount=type=bind,from=busybox,source=/output/bin/busybox,target=/tmp/busybox,readonly \
+RUN --mount=type=bind,from=component_busybox_amd64,source=/output/bin/busybox,target=/tmp/busybox,readonly \
     ["/tmp/busybox", "rm", "-rf", "/usr/share/zoneinfo"]
 COPY --from=prefinal /output/ /
 WORKDIR /homelab

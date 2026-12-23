@@ -2,7 +2,7 @@
 
 Shared filters to help with rendering templates with `jinja2-cli`.
 
-Copy `custom_filters.py` to `/output/python-vendor/custom_filters.py` in the `jinja` stage, where the existing `PYTHONPATH` makes it importable.
+The Jinja component provides `custom_filters.py` through its `PYTHONPATH`.
 Enable it on each rendering command with `--filter custom_filters`.
 
 ## Filters

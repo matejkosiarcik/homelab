@@ -37,6 +37,12 @@ Each app has multiple types of directories it uses, namely:
   obtain project dependencies.
 - If a project is not available through a package manager, add a gitman dependency and use the cloned repository in the
   Dockerfile to extract the latest available version.
+- Prefix Docker Bake component targets and the named build contexts that reference them with `component_`.
+- Keep component-specific build inputs in their component directory and reuse shared utilities through named contexts.
+- Use separate artifact preparation and final stages in component Dockerfiles, copying only the required artifacts into
+  the final stage.
+- Name component stages for their role, using suffixes such as `_source`, `_version`, `_git`, `_package`, and `_final`.
+  Use `_build` only for compiling or transpiling an executable or script, or for writing a configuration file.
 
 ## Entrypoints
 
@@ -82,15 +88,16 @@ configuration, integrations, or generated assets.
 - Configure as much as possible at build time through configuration copied into the image or `ENV` values in the
   Dockerfile. For secrets and passwords, use empty placeholders that runtime environment files populate; never bake
   their values into the image.
-- Define a container `HEALTHCHECK`, normally by reusing the matching helper in `docker-images/.shared/healthchecks/`.
+- Define a container `HEALTHCHECK`, normally by reusing the helper in `docker-images/.components/healthcheck/`.
   Check for and preserve a useful upstream health check when one already exists.
 - Dockerfiles are built with the repository root as their build context and must build for both `linux/amd64` and
   `linux/arm64/v8`.
 - Join multiple commands in Dockerfile `RUN` instructions with `&& \`.
-- Follow established multi-stage Dockerfile conventions: create users in a Debian `user_setup` stage using a
-  `user_setup_base` stage, and use `empty_dir` and `empty_file` stages for empty filesystem entries.
-- Prepare CA certificates and timezone data in dedicated `package_ca_certificates` and `package_tzdata` stages,
-  respectively, then copy only the required certificate bundle and timezone files into the `prefinal` filesystem.
+- Use `component_user_setup` for the `homelab` account and extend its account files in a local `user_setup` stage when
+  additional users are required. Use `component_fs_placeholders` for empty filesystem entries.
+- Prepare CA certificates using the appropriate `component_ca_certificates` component and timezone data using the
+  `component_tzdata` component or a dedicated stage when different data is required, then copy only the required
+  certificate bundle and timezone files into the `prefinal` filesystem.
   Remove the base image's `/usr/share/zoneinfo` in the final stage before copying the prepared `/output/` tree.
 - Use a scratch `homelab_dir` stage for `/homelab` directories and the entrypoint, and a scratch `prefinal` stage to
   assemble the container's users, home directory, runtime dependencies, configuration, healthcheck, certificates,

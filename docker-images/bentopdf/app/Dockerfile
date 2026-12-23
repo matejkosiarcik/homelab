@@ -1,58 +1,6 @@
 # syntax=docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
 
-### User setup ###
-
-FROM gcr.io/distroless/static-debian13:latest@sha256:4c2cd1dee442c9a99924a378c7c126fac8fef14771579ef567c3f2bdd7a5122a AS user_setup_base
-
-FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS user_setup
-USER root
-WORKDIR /workdir
-COPY --from=user_setup_base /etc/group /etc/passwd /etc/
-COPY ./docker-images/.shared/build-utils/create-user.sh /workdir/
-ARG GID=1000 \
-    UID=1000
-RUN sh '/workdir/create-user.sh' && \
-    pwconv && \
-    passwd --lock homelab
-
-### Empty directory ###
-
-FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS empty_dir
-USER root
-WORKDIR /workdir
-RUN mkdir --parents '/output/empty.d'
-
-### Build config ###
-
-FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS gitconfig
-USER root
-WORKDIR /workdir
-RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_gitconfig_aptcache \
-    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_gitconfig_aptlibcache \
-    apt-get update --quiet=2 && \
-    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
-        ca-certificates curl >'/dev/null' && \
-    rm --recursive --force /var/lib/apt/lists/* && \
-    printf '' >'/root/.gitconfig'
-# TODO: Re-enable cache below
-# COPY ./docker-images/.shared/anticache.txt /workdir/
-# RUN printf '' >/root/.gitconfig && \
-#     { curl --fail --silent 'https://gitcache-github.matejhome.com' || exit 0; } && \
-#     git config --global 'url.https://gitcache-github.matejhome.com/.insteadOf' 'https://github.com/'
-RUN mkdir --parents '/output' && \
-    cp --archive '/root/.gitconfig' '/output/.gitconfig'
-
 ### Source ###
-
-FROM --platform=$BUILDPLATFORM python:3.15.3-slim@sha256:614f36057c9e5cc2d5e0f537d9e6986170e27bc010d05aefe969ab3e11da9f5f AS gitman
-USER root
-WORKDIR /workdir
-COPY ./docker-images/.shared/dependencies/gitman/requirements.txt /workdir/
-ENV PIP_DISABLE_PIP_VERSION_CHECK="1" \
-    PIP_ROOT_USER_ACTION="ignore" \
-    PYTHONDONTWRITEBYTECODE="1"
-RUN --mount=type=cache,target=/root/.cache/pip,sharing=shared,id=homelab_python_pipcache \
-    python3 -m pip install --quiet --no-compile --require-hashes --requirement './requirements.txt' --target '/output/python-vendor'
 
 FROM --platform=$BUILDPLATFORM python:3.15.3-slim@sha256:614f36057c9e5cc2d5e0f537d9e6986170e27bc010d05aefe969ab3e11da9f5f AS bentopdf_gitman
 USER root
@@ -63,12 +11,12 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_bentopdf_
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
         git retry >'/dev/null' && \
     rm --recursive --force /var/lib/apt/lists/*
-COPY --from=gitman /output/python-vendor/ /workdir/python-vendor/
+COPY --from=component_gitman /output/python-vendor/ /workdir/python-vendor/
 ENV GITMAN_CACHE="/root/.gitcache" \
     PATH="/workdir/python-vendor/bin:${PATH}" \
     PYTHONPATH="/workdir/python-vendor"
 COPY ./docker-images/bentopdf/app/gitman.yml /workdir/
-COPY --from=gitconfig /output/.gitconfig /root/
+COPY --from=component_gitconfig /output/.gitconfig /root/
 RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_gitcache \
     retry --times=3 -- gitman install --quiet --fetch
 WORKDIR /workdir/gitman-repositories/bentopdf
@@ -96,12 +44,12 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_nginx_git
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
         git retry >'/dev/null' && \
     rm --recursive --force /var/lib/apt/lists/*
-COPY --from=gitman /output/python-vendor/ /workdir/python-vendor/
+COPY --from=component_gitman /output/python-vendor/ /workdir/python-vendor/
 ENV GITMAN_CACHE="/root/.gitcache" \
     PATH="/workdir/python-vendor/bin:${PATH}" \
     PYTHONPATH="/workdir/python-vendor"
 COPY ./docker-images/nginx/app/gitman.yml /workdir/
-COPY --from=gitconfig /output/.gitconfig /root/
+COPY --from=component_gitconfig /output/.gitconfig /root/
 RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_gitcache \
     retry --times=3 -- gitman install --quiet --fetch
 WORKDIR /workdir/gitman-repositories/nginx
@@ -175,7 +123,7 @@ RUN sh '/workdir/validate-executable.sh' '/output/usr/sbin/nginx' --pie
 FROM --platform=$BUILDPLATFORM node:26.15.1-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS app_build
 USER root
 WORKDIR /workdir/bentopdf
-COPY ./docker-images/.shared/npmrc /root/.npmrc
+COPY --from=component_npmconfig /output/.npmrc /root/.npmrc
 COPY --from=bentopdf_gitman /output/bentopdf/package.json /output/bentopdf/package-lock.json /workdir/bentopdf/
 COPY --from=bentopdf_gitman /output/bentopdf/vendor/ /workdir/bentopdf/vendor/
 ENV HUSKY="0" \
@@ -250,28 +198,6 @@ RUN sh '/workdir/validate-executable.sh' '/output/entrypoint'
 
 ### Healthcheck ###
 
-FROM golang:1.27.5-trixie@sha256:9e90ede802d84ae4c908cea5ebd9751386bd5c925d94e51c45b38844341e4e50 AS healthcheck_build
-USER root
-WORKDIR /workdir
-RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_healthcheck_build_aptcache \
-    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_healthcheck_build_aptlibcache \
-    apt-get update --quiet=2 && \
-    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
-        binutils file musl-tools retry >'/dev/null' && \
-    rm --recursive --force /var/lib/apt/lists/*
-ENV CC="musl-gcc"
-COPY ./docker-images/.shared/healthcheck/main.go ./docker-images/.shared/healthcheck/go.mod ./docker-images/.shared/healthcheck/go.sum /workdir/
-RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
-    retry --times=3 -- go mod download
-RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
-    --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
-    mkdir -p '/output' && \
-    CGO_ENABLED='0' GOOS='linux' go build -ldflags='-s -w -buildid=' -installsuffix cgo -o '/output/healthcheck' -buildvcs=false -trimpath '.' && \
-    strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/output/healthcheck' && \
-    chmod 0111 '/output/healthcheck'
-COPY ./docker-images/.shared/build-utils/validate-executable.sh /workdir/
-RUN sh './validate-executable.sh' '/output/healthcheck'
-
 ### Nginx config ###
 
 FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS nginx_config
@@ -286,12 +212,7 @@ RUN test "$(grep --count '^http {$' './nginx.conf')" = '1' && \
 FROM --platform=$BUILDPLATFORM python:3.15.3-slim@sha256:614f36057c9e5cc2d5e0f537d9e6986170e27bc010d05aefe969ab3e11da9f5f AS nginxfmt
 USER root
 WORKDIR /workdir
-COPY ./docker-images/nginx/app/nginxfmt/requirements.txt /workdir/
-ENV PIP_DISABLE_PIP_VERSION_CHECK="1" \
-    PIP_ROOT_USER_ACTION="ignore" \
-    PYTHONDONTWRITEBYTECODE="1"
-RUN --mount=type=cache,target=/root/.cache/pip,sharing=shared,id=homelab_python_pipcache \
-    python3 -m pip install --quiet --no-compile --require-hashes --requirement './requirements.txt' --target '/workdir/python-vendor'
+COPY --from=component_nginxfmt /output/python-vendor/ /workdir/python-vendor/
 ENV PATH="/workdir/python-vendor/bin:${PATH}" \
     PYTHONPATH="/workdir/python-vendor"
 COPY --from=nginx_config /output/ /output/
@@ -311,33 +232,33 @@ RUN --network=none mkdir -p '/etc/nginx/tmp' && \
 FROM scratch AS homelab_dir
 USER root
 WORKDIR /workdir
-COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /etc/
-COPY --from=user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /etc/
-COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
-COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/
+COPY --from=component_fs_placeholders --chown=0:0 --chmod=1755 /output/empty.d/ /etc/
+COPY --from=component_user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /etc/
+COPY --from=component_user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
+COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/
 COPY --from=entrypoint_rust_build --chown=homelab:homelab --chmod=0100 /output/entrypoint /homelab/
 
 FROM scratch AS prefinal
 USER root
 WORKDIR /workdir
-COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /etc/
-COPY --from=user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /etc/
-COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
-COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/etc/
-COPY --from=user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /output/etc/
-COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /output/etc/
-COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/etc/nginx/
-COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/etc/nginx/tmp/
+COPY --from=component_fs_placeholders --chown=0:0 --chmod=1755 /output/empty.d/ /etc/
+COPY --from=component_user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /etc/
+COPY --from=component_user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
+COPY --from=component_fs_placeholders --chown=0:0 --chmod=1755 /output/empty.d/ /output/etc/
+COPY --from=component_user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /output/etc/
+COPY --from=component_user_setup --chown=0:0 --chmod=0400 /etc/shadow /output/etc/
+COPY --from=component_fs_placeholders --chown=0:0 --chmod=1755 /output/empty.d/ /output/etc/nginx/
+COPY --from=component_fs_placeholders --chown=0:0 --chmod=1755 /output/empty.d/ /output/etc/nginx/tmp/
 COPY --from=nginx_build --chown=0:0 --chmod=0444 /output/etc/nginx/mime.types /output/etc/nginx/
 COPY --from=nginx_build --chown=0:0 --chmod=0444 /output/etc/ssl/certs/ca-certificates.crt /output/etc/ssl/certs/
-COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/sbin/
+COPY --from=component_fs_placeholders --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/sbin/
 COPY --from=nginx_build --chown=0:0 --chmod=0111 /output/usr/sbin/nginx /output/usr/sbin/
 COPY --from=nginx_config_final --chown=0:0 --chmod=0444 /output/*.conf /output/etc/nginx/
-COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/home/
-COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/bin/
-COPY --from=healthcheck_build --chown=0:0 --chmod=0111 /output/healthcheck /output/usr/bin/
-COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/home/homelab/
-COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/homelab/
+COPY --from=component_fs_placeholders --chown=0:0 --chmod=1755 /output/empty.d/ /output/home/
+COPY --from=component_fs_placeholders --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/bin/
+COPY --from=component_healthcheck --chown=0:0 --chmod=0111 /output/healthcheck /output/usr/bin/
+COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/home/homelab/
+COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 COPY --from=app_build --chown=homelab:homelab /output/bentopdf/dist/ /output/usr/share/nginx/html/
 

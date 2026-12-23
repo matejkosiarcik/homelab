@@ -461,6 +461,7 @@ def run_with_spinner(
 
 def docker_build(main_config: MainConfig):
     os.environ["SOURCE_DATE_EPOCH"] = "0"
+    os.environ["HOMELAB_REPO_ROOT"] = str(git_dir)
     commands = ["docker", "buildx", "bake", *main_config.docker_buildx_bake_args]
     docker_log_file = log_dir / "docker-build.log"
     run_with_spinner(commands, *DEPLOY_STEP_LABELS["build"], docker_log_file, False)
@@ -559,10 +560,10 @@ def run_main_command(command: str, main_config: MainConfig):
         "compose.yml",
         "--file",
         f"compose.{'prod' if main_config.env_mode == 'prod' else 'override'}.yml",
+        "--file",
+        str(git_dir / "docker-images" / ".components" / "docker-bake.hcl"),
         "--progress",
         "plain",
-        "--jobs",
-        str(max(cpu_count // 2, 1)),
         "--set=*.output=type=docker",
         # NOTE: Do not use "rewrite-timestamp=true", because the ballons the build time, especially on repeated (cached) builds
         "--provenance=false",

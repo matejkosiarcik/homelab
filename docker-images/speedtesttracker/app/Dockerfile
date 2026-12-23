@@ -3,10 +3,6 @@
 
 ### User setup ###
 
-FROM gcr.io/distroless/static-debian13:latest@sha256:4c2cd1dee442c9a99924a378c7c126fac8fef14771579ef567c3f2bdd7a5122a AS user_setup_base
-USER root
-WORKDIR /workdir
-
 FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS user_setup
 USER root
 WORKDIR /workdir
@@ -16,49 +12,13 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_speedtest
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
         moreutils && \
     rm --recursive --force /var/lib/apt/lists/*
-COPY --from=user_setup_base /etc/group /etc/passwd /etc/
-COPY ./docker-images/.shared/build-utils/create-user.sh /workdir/
-ARG GID=1000 \
-    UID=1000
-RUN sh '/workdir/create-user.sh' && \
-    grep --extended-regexp '^homelab:' <'/etc/group' | sed 's~^homelab~abc~' | sponge --append '/etc/group' && \
-    grep --extended-regexp '^homelab:' <'/etc/passwd' | sed 's~^homelab~abc~' | sponge --append '/etc/passwd' && \
+COPY --from=component_user_setup /etc/group /etc/passwd /etc/
+COPY --from=component_user_setup /output/shadow-original /etc/shadow
+RUN grep --extended-regexp '^homelab:' <'/etc/group' | sed 's~^homelab~abc~' | sponge -a '/etc/group' && \
+    grep --extended-regexp '^homelab:' <'/etc/passwd' | sed 's~^homelab~abc~' | sponge -a '/etc/passwd' && \
     pwconv && \
     passwd --lock homelab && \
     passwd --lock abc
-
-### Empty directory and empty file ###
-
-FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS empty_dir
-USER root
-WORKDIR /workdir
-RUN mkdir --parents '/output/empty.d'
-
-FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS empty_file
-USER root
-WORKDIR /workdir
-RUN mkdir --parents '/output' && \
-    touch '/output/empty.txt'
-
-### Build config ###
-
-FROM debian:13.8-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS gitconfig
-USER root
-WORKDIR /workdir
-RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_gitconfig_aptcache \
-    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_gitconfig_aptlibcache \
-    apt-get update --quiet=2 && \
-    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
-        ca-certificates curl >'/dev/null' && \
-    rm --recursive --force /var/lib/apt/lists/* && \
-    printf '' >'/root/.gitconfig'
-# TODO: Re-enable cache below:
-# COPY ./docker-images/.shared/anticache.txt /workdir/
-# RUN printf '' >/root/.gitconfig && \
-#     { curl --fail --silent 'https://gitcache-github.matejhome.com' || exit 0; } && \
-#     git config --global 'url.https://gitcache-github.matejhome.com/.insteadOf' 'https://github.com/'
-RUN mkdir --parents '/output' && \
-    cp --archive '/root/.gitconfig' '/output/.gitconfig'
 
 ### Dependencies ###
 
@@ -110,92 +70,7 @@ RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcach
 COPY ./docker-images/.shared/build-utils/validate-executable.sh '/workdir/'
 RUN sh '/workdir/validate-executable.sh' '/output/entrypoint'
 
-FROM python:3.15.3-slim@sha256:614f36057c9e5cc2d5e0f537d9e6986170e27bc010d05aefe969ab3e11da9f5f AS gitman
-USER root
-WORKDIR /workdir
-COPY ./docker-images/.shared/dependencies/gitman/requirements.txt /workdir/
-ENV PIP_DISABLE_PIP_VERSION_CHECK="1" \
-    PIP_ROOT_USER_ACTION="ignore" \
-    PYTHONDONTWRITEBYTECODE="1"
-RUN --mount=type=cache,target=/root/.cache/pip,sharing=shared,id=homelab_python_pipcache \
-    python3 -m pip install --quiet --no-compile --require-hashes --requirement './requirements.txt' --target '/output/python-vendor'
-
-FROM python:3.15.3-slim@sha256:614f36057c9e5cc2d5e0f537d9e6986170e27bc010d05aefe969ab3e11da9f5f AS supercronic_gitman
-USER root
-WORKDIR /workdir
-RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_supercronic_gitman_aptcache \
-    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_supercronic_gitman_aptlibcache \
-    apt-get update --quiet=2 && \
-    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
-        git retry >'/dev/null' && \
-    rm --recursive --force /var/lib/apt/lists/*
-COPY --from=gitman /output/python-vendor/ /workdir/python-vendor/
-ENV GITMAN_CACHE="/root/.gitcache" \
-    PATH="/workdir/python-vendor/bin:${PATH}" \
-    PYTHONPATH="/workdir/python-vendor"
-COPY ./docker-images/.shared/dependencies/supercronic/gitman.yml /workdir/
-COPY --from=gitconfig /output/.gitconfig /root/
-RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_gitcache \
-    retry --times=3 -- gitman install --quiet && \
-    find '.' -type d -name '.git' -prune -exec rm --recursive --force {} \; && \
-    mkdir --parents '/output' && \
-    mv '/workdir/gitman-repositories' '/output/gitman-repositories'
-
-FROM golang:1.27.5-trixie@sha256:9e90ede802d84ae4c908cea5ebd9751386bd5c925d94e51c45b38844341e4e50 AS supercronic_build
-USER root
-WORKDIR /workdir
-RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_supercronic_build_aptcache \
-    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_supercronic_build_aptlibcache \
-    apt-get update --quiet=2 && \
-    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
-        binutils file >'/dev/null' && \
-    rm --recursive --force /var/lib/apt/lists/*
-COPY --from=supercronic_gitman /output/gitman-repositories/supercronic/ ./supercronic/
-WORKDIR /workdir/supercronic
-RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
-    go mod download
-RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
-    --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
-    mkdir --parents '/output' && \
-    CGO_ENABLED='0' GOOS='linux' go build -installsuffix cgo -o '/output/supercronic' -ldflags='-s -w -buildid=' -buildvcs=false -trimpath && \
-    strip --strip-all --remove-section='.comment' '/output/supercronic' && \
-    chmod 0111 '/output/supercronic'
-WORKDIR /workdir
-COPY ./docker-images/.shared/build-utils/validate-executable.sh /workdir/
-RUN sh './validate-executable.sh' '/output/supercronic'
-
 ### App config ####
-
-FROM golang:1.27.5-trixie@sha256:9e90ede802d84ae4c908cea5ebd9751386bd5c925d94e51c45b38844341e4e50 AS healthcheck_build
-USER root
-WORKDIR /workdir
-RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_healthcheck_build_aptcache \
-    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_healthcheck_build_aptlibcache \
-    apt-get update --quiet=2 && \
-    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
-        binutils file musl-tools retry >'/dev/null' && \
-    rm --recursive --force /var/lib/apt/lists/*
-ENV CC="musl-gcc"
-COPY ./docker-images/.shared/healthcheck/main.go ./docker-images/.shared/healthcheck/go.mod ./docker-images/.shared/healthcheck/go.sum /workdir/
-RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
-    retry --times=3 -- go mod download
-RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
-    --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
-    mkdir -p '/output' && \
-    CGO_ENABLED='0' GOOS='linux' go build -ldflags='-s -w -buildid=' -installsuffix cgo -o '/output/healthcheck' -buildvcs=false -trimpath '.' && \
-    strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/output/healthcheck' && \
-    chmod 0111 '/output/healthcheck'
-COPY ./docker-images/.shared/build-utils/validate-executable.sh '/workdir/'
-RUN sh './validate-executable.sh' '/output/healthcheck'
-
-FROM --platform=$BUILDPLATFORM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e AS package_tzdata
-USER root
-WORKDIR /workdir
-RUN apk add --no-cache tzdata && \
-    mkdir -p '/output/usr/share/zoneinfo/Etc' '/output/usr/share/zoneinfo/Europe' && \
-    cp -L '/usr/share/zoneinfo/UTC' '/usr/share/zoneinfo/GMT' '/usr/share/zoneinfo/CET' '/output/usr/share/zoneinfo/' && \
-    cp -L '/usr/share/zoneinfo/Etc/UTC' '/usr/share/zoneinfo/Etc/GMT' '/output/usr/share/zoneinfo/Etc/' && \
-    cp -L '/usr/share/zoneinfo/Europe/Bratislava' '/usr/share/zoneinfo/Europe/Prague' '/output/usr/share/zoneinfo/Europe/'
 
 ### App config ###
 
@@ -210,12 +85,7 @@ RUN mkdir -p '/output/crontabs' && \
 FROM --platform=$BUILDPLATFORM python:3.15.3-slim@sha256:614f36057c9e5cc2d5e0f537d9e6986170e27bc010d05aefe969ab3e11da9f5f AS nginxfmt
 USER root
 WORKDIR /workdir
-COPY ./docker-images/nginx/app/nginxfmt/requirements.txt /workdir/
-ENV PIP_DISABLE_PIP_VERSION_CHECK="1" \
-    PIP_ROOT_USER_ACTION="ignore" \
-    PYTHONDONTWRITEBYTECODE="1"
-RUN --mount=type=cache,target=/root/.cache/pip,sharing=shared,id=homelab_python_pipcache \
-    python3 -m pip install --quiet --no-compile --require-hashes --requirement './requirements.txt' --target '/workdir/python-vendor'
+COPY --from=component_nginxfmt /output/python-vendor/ /workdir/python-vendor/
 ENV PATH="/workdir/python-vendor/bin:${PATH}" \
     PYTHONPATH="/workdir/python-vendor"
 COPY --from=speedtesttracker_config /defaults/nginx/ /output/
@@ -241,35 +111,35 @@ RUN --network=none mkdir -p '/config/keys' '/config/log/nginx' && \
 FROM scratch AS homelab_dir
 USER root
 WORKDIR /workdir
-COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /etc/
+COPY --from=component_fs_placeholders --chown=0:0 --chmod=1755 /output/empty.d/ /etc/
 COPY --from=user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /etc/
 COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
-COPY --from=empty_dir --chown=homelab:homelab --chmod=1755 /output/empty.d/ /homelab/
-COPY --from=empty_dir --chown=homelab:homelab --chmod=1755 /output/empty.d/ /homelab/crontabs/
+COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1755 /output/empty.d/ /homelab/
+COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1755 /output/empty.d/ /homelab/crontabs/
 COPY --from=speedtesttracker_config --chown=homelab:homelab --chmod=0444 /output/crontabs/abc /homelab/crontabs/
 COPY --from=entrypoint_rust_build --chown=0:0 --chmod=0100 /output/entrypoint /homelab/
 
 FROM scratch AS prefinal
 USER root
 WORKDIR /workdir
-COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /etc/
+COPY --from=component_fs_placeholders --chown=0:0 --chmod=1755 /output/empty.d/ /etc/
 COPY --from=user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /etc/
 COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
-COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/etc/
+COPY --from=component_fs_placeholders --chown=0:0 --chmod=1755 /output/empty.d/ /output/etc/
 COPY --from=user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /output/etc/
 COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /output/etc/
 COPY --from=nginx_config_final --chown=0:0 /output/nginx.conf /output/defaults/nginx/nginx.conf.sample
 COPY --from=nginxfmt --chown=0:0 /output/ssl.conf.sample /output/defaults/nginx/
 COPY --from=nginxfmt --chown=0:0 /output/site-confs/default.conf.sample /output/defaults/nginx/site-confs/
-COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/home/
-COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/etc/s6-overlay/s6-rc.d/svc-cron/
-COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/share/zoneinfo/
-COPY --from=package_tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr/share/zoneinfo/
-COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/bin/
-COPY --from=supercronic_build --chown=0:0 --chmod=0111 /output/supercronic /output/usr/bin/
-COPY --from=healthcheck_build --chown=0:0 --chmod=0111 /output/healthcheck /output/usr/bin/
-COPY --from=empty_dir --chown=homelab:homelab --chmod=1755 /output/empty.d/ /output/home/homelab/
-COPY --from=empty_dir --chown=homelab:homelab --chmod=1755 /output/empty.d/ /output/homelab/
+COPY --from=component_fs_placeholders --chown=0:0 --chmod=1755 /output/empty.d/ /output/home/
+COPY --from=component_fs_placeholders --chown=0:0 --chmod=1755 /output/empty.d/ /output/etc/s6-overlay/s6-rc.d/svc-cron/
+COPY --from=component_fs_placeholders --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/share/zoneinfo/
+COPY --from=component_tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr/share/zoneinfo/
+COPY --from=component_fs_placeholders --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/bin/
+COPY --from=component_supercronic --chown=0:0 --chmod=0111 /output/supercronic /output/usr/bin/
+COPY --from=component_healthcheck --chown=0:0 --chmod=0111 /output/healthcheck /output/usr/bin/
+COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1755 /output/empty.d/ /output/home/homelab/
+COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1755 /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir /homelab/ /output/homelab/
 COPY --chown=homelab:homelab --chmod=0555 ./docker-images/speedtesttracker/app/cron-run.sh /output/etc/s6-overlay/s6-rc.d/svc-cron/run
 

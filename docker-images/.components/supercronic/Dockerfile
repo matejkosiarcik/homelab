@@ -1,0 +1,46 @@
+FROM --platform=$BUILDPLATFORM python:3.15.3-slim@sha256:614f36057c9e5cc2d5e0f537d9e6986170e27bc010d05aefe969ab3e11da9f5f AS supercronic_source
+USER root
+WORKDIR /workdir
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_supercronic_gitman_aptcache \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_supercronic_gitman_aptlibcache \
+    apt-get update --quiet=2 && \
+    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
+        git retry >'/dev/null' && \
+    rm --recursive --force /var/lib/apt/lists/*
+COPY --from=component_gitman /output/python-vendor/ /workdir/python-vendor/
+ENV GITMAN_CACHE="/root/.gitcache" \
+    PATH="/workdir/python-vendor/bin:${PATH}" \
+    PYTHONPATH="/workdir/python-vendor"
+COPY ./gitman.yml /workdir/
+COPY --from=component_gitconfig /output/.gitconfig /root/
+RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_gitcache \
+    retry --times=3 -- gitman install --quiet && \
+    find '.' -type d -name '.git' -prune -exec rm --recursive --force {} \; && \
+    mkdir --parents '/output' && \
+    mv '/workdir/gitman-repositories' '/output/gitman-repositories'
+
+FROM golang:1.27.5-trixie@sha256:9e90ede802d84ae4c908cea5ebd9751386bd5c925d94e51c45b38844341e4e50 AS supercronic_build
+USER root
+WORKDIR /workdir
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_supercronic_build_aptcache \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_supercronic_build_aptlibcache \
+    apt-get update --quiet=2 && \
+    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
+        binutils file >'/dev/null' && \
+    rm --recursive --force /var/lib/apt/lists/*
+COPY --from=supercronic_source /output/gitman-repositories/supercronic/ ./supercronic/
+WORKDIR /workdir/supercronic
+RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
+    go mod download
+RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
+    --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
+    mkdir --parents '/output' && \
+    CGO_ENABLED='0' GOOS='linux' go build -installsuffix cgo -o '/output/supercronic' -ldflags='-s -w -buildid=' -buildvcs=false -trimpath && \
+    strip --strip-all --remove-section='.comment' '/output/supercronic' && \
+    chmod 0111 '/output/supercronic'
+WORKDIR /workdir
+COPY --from=build_utils /validate-executable.sh /workdir/
+RUN sh './validate-executable.sh' '/output/supercronic'
+
+FROM scratch AS supercronic_final
+COPY --from=supercronic_build /output/supercronic /output/supercronic

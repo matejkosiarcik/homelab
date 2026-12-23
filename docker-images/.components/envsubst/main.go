@@ -8,7 +8,7 @@ import (
 )
 
 func main() {
-	// Placeholder while the executable is being implemented.
+	// Placeholder while the executable is being implemented
 	if _, err := envsubst.String(""); err != nil {
 		fmt.Fprintf(os.Stderr, "Failed to expand environment variables: %v\n", err)
 		os.Exit(1)
