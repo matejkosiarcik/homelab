@@ -74,23 +74,11 @@ RUN sh '/workdir/validate-executable.sh' '/output/entrypoint'
 
 ### App config ###
 
-FROM --platform=$BUILDPLATFORM python:3.15.3-slim@sha256:614f36057c9e5cc2d5e0f537d9e6986170e27bc010d05aefe969ab3e11da9f5f AS homelab_repository_current_config
-USER root
-WORKDIR /workdir
-COPY --from=shared_utils ./build-utils/prepare-monitoring-inputs.py /workdir/
-RUN --mount=type=bind,from=repository_root,source=./sites/home/servers/,target=/workdir/input/sites/home/servers,readonly \
-    --mount=type=bind,from=repository_root,source=./docker-compose/,target=/workdir/input/docker-compose,readonly \
-    python3 '/workdir/prepare-monitoring-inputs.py' --input '/workdir/input' --output '/output'
-
 FROM --platform=$BUILDPLATFORM component_yq AS pihole_config_domains
 USER root
 WORKDIR /workdir
-COPY --from=shared_utils ./build-utils/parse-app-entry-utils.sh /workdir/
-COPY ./parse-app-entry.sh ./extra-domains.txt /workdir/
-COPY --from=homelab_repository_current_config /output/sites/home/servers/ /workdir/sites/home/servers/
-COPY --from=homelab_repository_current_config /output/docker-compose/ /workdir/docker-compose/
+COPY ./domains/app-domains.txt ./domains/extra-domains.txt /workdir/
 RUN mkdir --parents '/workdir/config' '/workdir/config/FTL' && \
-    find '/workdir/sites/home/servers' -path '/workdir/sites/home/servers/*/docker-apps/*' -mindepth 3 -maxdepth 3 -type d -not -name '.*' -print0 | xargs -0 -I% sh '/workdir/parse-app-entry.sh' % '/workdir/app-domains.txt' && \
     cat '/workdir/app-domains.txt' | sed --regexp-extended 's~ *#.*$~~' | grep --extended-regexp --invert-match '^$' | sed --regexp-extended 's~#.*$~~;s~  ~ ~g;s~^ +~~;s~ +$~~' | grep --invert-match --extended-regexp '^ *$' | sort --version-sort >'/workdir/config/custom-domains-apps.txt' && \
     cat '/workdir/extra-domains.txt' | sed --regexp-extended 's~ *#.*$~~' | grep --extended-regexp --invert-match '^$' | sed --regexp-extended 's~#.*$~~;s~  ~ ~g;s~^ +~~;s~ +$~~' | grep --invert-match --extended-regexp '^ *$' | sort --version-sort >'/workdir/config/custom-domains-extra.txt' && \
     cat '/workdir/config/custom-domains-apps.txt' '/workdir/config/custom-domains-extra.txt' | sort --version-sort >'/workdir/config/custom-domains-all.txt' && \

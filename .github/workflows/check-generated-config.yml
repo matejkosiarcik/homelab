@@ -1,0 +1,116 @@
+name: Check generated config
+
+permissions: {}
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check-gatus-entries:
+    name: Check Gatus Entries
+    runs-on: ubuntu-latest
+    steps:
+      - name: Placeholder
+        run: printf '%s\n' 'Gatus entries check is not implemented yet'
+
+  check-healthcheck-entries:
+    name: Check Healthcheck Entries
+    runs-on: ubuntu-latest
+    steps:
+      - name: Placeholder
+        run: printf '%s\n' 'Healthcheck entries check is not implemented yet'
+
+  check-pihole-domains:
+    name: Check Pi-hole App Domains
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Python
+        uses: Wandalen/wretry.action@v3.8.0
+        with:
+          action: actions/setup-python@v7.1.0
+          attempt_limit: 3
+          attempt_delay: 2500
+          with: |
+            python-version: 3.x
+
+      - name: Install jq
+        uses: Wandalen/wretry.action@v3.8.0
+        with:
+          command: |
+            set -euf
+            sudo apt-get update
+            sudo apt-get install --yes --no-install-recommends --no-install-suggests jq
+          attempt_limit: 3
+          attempt_delay: 10000
+
+      - name: Install yq
+        run: |
+          set -euf
+          python3 -m pip install --quiet --no-compile --require-hashes --requirement docker-images/.components/yq/requirements.txt
+
+      - name: Check generated domains
+        run: |
+          set -euf
+          sh ./docker-images/pihole/app/domains/build.sh
+          if ! git diff --exit-code -- docker-images/pihole/app/domains/app-domains.txt; then
+            printf 'Pi-hole app-domains.txt is out of date; run "sh ./docker-images/pihole/app/domains/build.sh" and commit the result.\n' >&2
+            exit 1
+          fi
+
+  check-prometheus-entries:
+    name: Check Prometheus Entries
+    runs-on: ubuntu-latest
+    steps:
+      - name: Placeholder
+        run: printf '%s\n' 'Prometheus entries check is not implemented yet'
+
+  check-uptimekuma-entries:
+    name: Check Uptime Kuma Entries
+    runs-on: ubuntu-latest
+    steps:
+      - name: Placeholder
+        run: printf '%s\n' 'Uptime Kuma entries check is not implemented yet'
+
+  status:
+    name: Generated Lists Status
+    runs-on: ubuntu-latest
+    if: ${{ always() }}
+    needs:
+      - check-gatus-entries
+      - check-healthcheck-entries
+      - check-pihole-domains
+      - check-prometheus-entries
+      - check-uptimekuma-entries
+    steps:
+      - name: Aggregate check status
+        run: |
+          set -euf
+
+          printf 'Gatus: %s\n' "${{ needs.check-gatus-entries.result }}"
+          printf 'Healthcheck: %s\n' "${{ needs.check-healthcheck-entries.result }}"
+          printf 'Pi-hole: %s\n' "${{ needs.check-pihole-domains.result }}"
+          printf 'Prometheus: %s\n' "${{ needs.check-prometheus-entries.result }}"
+          printf 'Uptime Kuma: %s\n' "${{ needs.check-uptimekuma-entries.result }}"
+
+          if [ "${{ needs.check-gatus-entries.result }}" != 'success' ] ||
+             [ "${{ needs.check-healthcheck-entries.result }}" != 'success' ] ||
+             [ "${{ needs.check-pihole-domains.result }}" != 'success' ] ||
+             [ "${{ needs.check-prometheus-entries.result }}" != 'success' ] ||
+             [ "${{ needs.check-uptimekuma-entries.result }}" != 'success' ]; then
+            printf '%s\n' 'One or more generated list checks failed, were skipped, or were cancelled' >&2
+            exit 1
+          fi
+
+          printf '%s\n' 'All generated list checks completed successfully'

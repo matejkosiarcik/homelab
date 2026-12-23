@@ -12,7 +12,7 @@
 ## Network monitoring
 
 Network equipment ICMP checks use the custom domains in
-[Pi-hole's extra domains](../../docker-images/pihole/app/extra-domains.txt).
+[Pi-hole's extra domains](../../docker-images/pihole/app/domains/extra-domains.txt).
 Keep [Gatus's network entries](../../docker-images/gatus/app/extra-entries.yml) aligned when these domains change.
 
 ## Before initial installation
