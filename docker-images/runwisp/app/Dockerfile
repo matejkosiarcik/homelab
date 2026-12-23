@@ -15,7 +15,7 @@ USER root
 WORKDIR /workdir
 RUN apk add --no-cache --no-progress grep file binutils
 COPY --from=busybox_source /output/bin/ /output/bin/
-COPY ./docker-images/.shared/build-utils/validate-executable.sh /workdir/
+COPY --from=shared_utils ./build-utils/validate-executable.sh /workdir/
 RUN for executable in /output/bin/*; do \
         if [ -f "${executable}" ] && [ ! -L "${executable}" ]; then \
             strip --strip-all --remove-section='.comment' --remove-section='.note.gnu.build-id' "${executable}" && \
@@ -35,14 +35,14 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_entrypoin
         build-essential cmake file musl-tools perl >'/dev/null' && \
     rm --recursive --force /var/lib/apt/lists/* && \
     rustup target add "$(uname -m)-unknown-linux-musl"
-COPY ./docker-images/.shared/entrypoint-rust-utils/Cargo.toml /workdir/.shared/entrypoint-rust-utils/
-COPY ./docker-images/.shared/entrypoint-rust-utils/macros/Cargo.toml /workdir/.shared/entrypoint-rust-utils/macros/
+COPY --from=shared_utils ./entrypoint-rust-utils/Cargo.toml /workdir/.shared/entrypoint-rust-utils/
+COPY --from=shared_utils ./entrypoint-rust-utils/macros/Cargo.toml /workdir/.shared/entrypoint-rust-utils/macros/
 COPY ./docker-images/runwisp/app/entrypoint/Cargo.toml ./docker-images/runwisp/app/entrypoint/Cargo.lock /workdir/runwisp/app/entrypoint/
 WORKDIR /workdir/runwisp/app/entrypoint
 RUN mkdir -p '/workdir/.shared/entrypoint-rust-utils/src' '/workdir/.shared/entrypoint-rust-utils/macros/src' && \
     touch '/workdir/.shared/entrypoint-rust-utils/src/lib.rs' '/workdir/.shared/entrypoint-rust-utils/macros/src/lib.rs' && \
     cargo fetch --locked --target "$(uname -m)-unknown-linux-musl"
-COPY ./docker-images/.shared/entrypoint-rust-utils/ /workdir/.shared/entrypoint-rust-utils/
+COPY --from=shared_utils ./entrypoint-rust-utils/ /workdir/.shared/entrypoint-rust-utils/
 COPY ./docker-images/runwisp/app/entrypoint/main.rs ./docker-images/runwisp/app/entrypoint/utils.rs /workdir/runwisp/app/entrypoint/
 ENV CARGO_PROFILE_RELEASE_CODEGEN_UNITS="1" \
     CARGO_PROFILE_RELEASE_LTO="fat" \
@@ -55,7 +55,7 @@ RUN target="$(uname -m)-unknown-linux-musl" && \
     cp "./target/${target}/release/entrypoint" '/output/entrypoint' && \
     strip --strip-all --remove-section='.comment' --remove-section='.note.gnu.build-id' '/output/entrypoint' && \
     chmod 0100 '/output/entrypoint'
-COPY ./docker-images/.shared/build-utils/validate-executable.sh /workdir/
+COPY --from=shared_utils ./build-utils/validate-executable.sh /workdir/
 RUN sh '/workdir/validate-executable.sh' '/output/entrypoint'
 
 FROM golang:1.27.5-trixie@sha256:9e90ede802d84ae4c908cea5ebd9751386bd5c925d94e51c45b38844341e4e50 AS entrypoint_go_build
@@ -68,7 +68,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_entrypoin
         binutils file musl-tools retry >'/dev/null' && \
     rm --recursive --force /var/lib/apt/lists/*
 ENV CC="musl-gcc"
-COPY ./docker-images/.shared/entrypoint-go-utils/ /workdir/.shared/entrypoint-go-utils/
+COPY --from=shared_utils ./entrypoint-go-utils/ /workdir/.shared/entrypoint-go-utils/
 COPY ./docker-images/runwisp/app/entrypoint/main.go ./docker-images/runwisp/app/entrypoint/go.mod ./docker-images/runwisp/app/entrypoint/go.sum /workdir/placeholder.d/placeholder.d/entrypoint/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     go mod edit -replace=homelab/entrypointutils=../../../.shared/entrypoint-go-utils && \
@@ -79,7 +79,7 @@ RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcach
     CGO_ENABLED='0' GOOS='linux' go build -ldflags='-s -w -buildid=' -installsuffix cgo -o '/output/entrypoint' -buildvcs=false -trimpath '.' && \
     strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/output/entrypoint' && \
     chmod 0100 '/output/entrypoint'
-COPY ./docker-images/.shared/build-utils/validate-executable.sh '/workdir/'
+COPY --from=shared_utils ./build-utils/validate-executable.sh '/workdir/'
 RUN sh '/workdir/validate-executable.sh' '/output/entrypoint'
 
 FROM docker:29.10.2@sha256:2e5afaf0dca61bfd7da2939d4d446772b9fdcd2f9da0d18a4613d4a454dfb30c AS docker_cli_source
@@ -93,7 +93,7 @@ RUN apk add --no-cache grep binutils file
 COPY --from=docker_cli_source /usr/local/bin/docker /output/docker
 RUN strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/output/docker' && \
     chmod 0111 '/output/docker'
-COPY ./docker-images/.shared/build-utils/validate-executable.sh /workdir/
+COPY --from=shared_utils ./build-utils/validate-executable.sh /workdir/
 RUN sh './validate-executable.sh' '/output/docker'
 
 ### App config ###
@@ -203,7 +203,7 @@ RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcach
     strip --strip-all --remove-section='.comment' '/output/runwisp' && \
     chmod 0111 '/output/runwisp'
 WORKDIR /workdir
-COPY ./docker-images/.shared/build-utils/validate-executable.sh /workdir/
+COPY --from=shared_utils ./build-utils/validate-executable.sh /workdir/
 RUN sh './validate-executable.sh' '/output/runwisp'
 
 ### Prefinal ###

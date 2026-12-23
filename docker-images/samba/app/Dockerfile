@@ -15,14 +15,14 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_entrypoin
         build-essential cmake file musl-tools perl >'/dev/null' && \
     rm --recursive --force /var/lib/apt/lists/* && \
     rustup target add "$(uname -m)-unknown-linux-musl"
-COPY ./docker-images/.shared/entrypoint-rust-utils/Cargo.toml /workdir/.shared/entrypoint-rust-utils/
-COPY ./docker-images/.shared/entrypoint-rust-utils/macros/Cargo.toml /workdir/.shared/entrypoint-rust-utils/macros/
+COPY --from=shared_utils ./entrypoint-rust-utils/Cargo.toml /workdir/.shared/entrypoint-rust-utils/
+COPY --from=shared_utils ./entrypoint-rust-utils/macros/Cargo.toml /workdir/.shared/entrypoint-rust-utils/macros/
 COPY ./docker-images/samba/app/entrypoint/Cargo.toml ./docker-images/samba/app/entrypoint/Cargo.lock /workdir/samba/app/entrypoint/
 WORKDIR /workdir/samba/app/entrypoint
 RUN mkdir -p '/workdir/.shared/entrypoint-rust-utils/src' '/workdir/.shared/entrypoint-rust-utils/macros/src' && \
     touch '/workdir/.shared/entrypoint-rust-utils/src/lib.rs' '/workdir/.shared/entrypoint-rust-utils/macros/src/lib.rs' && \
     cargo fetch --locked --target "$(uname -m)-unknown-linux-musl"
-COPY ./docker-images/.shared/entrypoint-rust-utils/ /workdir/.shared/entrypoint-rust-utils/
+COPY --from=shared_utils ./entrypoint-rust-utils/ /workdir/.shared/entrypoint-rust-utils/
 COPY ./docker-images/samba/app/entrypoint/main.rs ./docker-images/samba/app/entrypoint/utils.rs /workdir/samba/app/entrypoint/
 ENV CARGO_PROFILE_RELEASE_CODEGEN_UNITS="1" \
     CARGO_PROFILE_RELEASE_LTO="fat" \
@@ -35,7 +35,7 @@ RUN target="$(uname -m)-unknown-linux-musl" && \
     cp "./target/${target}/release/entrypoint" '/output/entrypoint' && \
     strip --strip-all --remove-section='.comment' --remove-section='.note.gnu.build-id' '/output/entrypoint' && \
     chmod 0100 '/output/entrypoint'
-COPY ./docker-images/.shared/build-utils/validate-executable.sh /workdir/
+COPY --from=shared_utils ./build-utils/validate-executable.sh /workdir/
 RUN sh '/workdir/validate-executable.sh' '/output/entrypoint'
 
 FROM golang:1.27.5-trixie@sha256:9e90ede802d84ae4c908cea5ebd9751386bd5c925d94e51c45b38844341e4e50 AS entrypoint_go_build
@@ -48,7 +48,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_entrypoin
         binutils file musl-tools retry >'/dev/null' && \
     rm --recursive --force /var/lib/apt/lists/*
 ENV CC="musl-gcc"
-COPY ./docker-images/.shared/entrypoint-go-utils/ /workdir/.shared/entrypoint-go-utils/
+COPY --from=shared_utils ./entrypoint-go-utils/ /workdir/.shared/entrypoint-go-utils/
 COPY ./docker-images/samba/app/entrypoint/main.go ./docker-images/samba/app/entrypoint/go.mod ./docker-images/samba/app/entrypoint/go.sum /workdir/placeholder.d/placeholder.d/entrypoint/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     go mod edit -replace=homelab/entrypointutils=../../../.shared/entrypoint-go-utils && \
@@ -59,7 +59,7 @@ RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcach
     CGO_ENABLED='0' GOOS='linux' go build -ldflags='-s -w -buildid=' -installsuffix cgo -o '/output/entrypoint' -buildvcs=false -trimpath '.' && \
     strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/output/entrypoint' && \
     chmod 0100 '/output/entrypoint'
-COPY ./docker-images/.shared/build-utils/validate-executable.sh '/workdir/'
+COPY --from=shared_utils ./build-utils/validate-executable.sh '/workdir/'
 RUN sh '/workdir/validate-executable.sh' '/output/entrypoint'
 
 FROM --platform=$BUILDPLATFORM python:3.15.3-slim@sha256:614f36057c9e5cc2d5e0f537d9e6986170e27bc010d05aefe969ab3e11da9f5f AS samba_exporter_gitman
@@ -75,7 +75,7 @@ COPY --from=component_gitman /output/python-vendor/ /workdir/python-vendor/
 ENV GITMAN_CACHE="/root/.gitcache" \
     PATH="/workdir/python-vendor/bin:${PATH}" \
     PYTHONPATH="/workdir/python-vendor"
-COPY ./docker-images/samba/prometheus-exporter/gitman.yml /workdir/
+COPY --from=repository_root ./docker-images/samba/prometheus-exporter/gitman.yml /workdir/
 COPY --from=component_gitconfig /output/.gitconfig /root/
 RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_gitcache \
     retry --times=3 -- gitman install --quiet && \
@@ -108,7 +108,7 @@ RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcach
     strip --strip-all --remove-section='.comment' --remove-section=.note.go.buildid --remove-section=.note.gnu.build-id '/output/samba_statusd' && \
     chmod 0111 '/output/samba_exporter' '/output/samba_statusd'
 WORKDIR /workdir
-COPY ./docker-images/.shared/build-utils/validate-executable.sh /workdir/
+COPY --from=shared_utils ./build-utils/validate-executable.sh /workdir/
 RUN sh './validate-executable.sh' '/output/samba_exporter' && \
     sh './validate-executable.sh' '/output/samba_statusd'
 

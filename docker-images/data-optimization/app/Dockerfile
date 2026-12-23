@@ -12,15 +12,15 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_entrypoin
         build-essential cmake file musl-tools perl >'/dev/null' && \
     rm --recursive --force /var/lib/apt/lists/* && \
     rustup target add "$(uname -m)-unknown-linux-musl"
-COPY ./docker-images/.shared/entrypoint-rust-utils/Cargo.toml /workdir/.shared/entrypoint-rust-utils/
-COPY ./docker-images/.shared/entrypoint-rust-utils/macros/Cargo.toml /workdir/.shared/entrypoint-rust-utils/macros/
-COPY ./docker-images/.shared/cron-utils/entrypoint/Cargo.toml ./docker-images/.shared/cron-utils/entrypoint/Cargo.lock /workdir/.shared/cron-utils/entrypoint/
+COPY --from=shared_utils ./entrypoint-rust-utils/Cargo.toml /workdir/.shared/entrypoint-rust-utils/
+COPY --from=shared_utils ./entrypoint-rust-utils/macros/Cargo.toml /workdir/.shared/entrypoint-rust-utils/macros/
+COPY --from=shared_utils ./cron-utils/entrypoint/Cargo.toml ./cron-utils/entrypoint/Cargo.lock /workdir/.shared/cron-utils/entrypoint/
 WORKDIR /workdir/.shared/cron-utils/entrypoint
 RUN mkdir -p '/workdir/.shared/entrypoint-rust-utils/src' '/workdir/.shared/entrypoint-rust-utils/macros/src' && \
     touch '/workdir/.shared/entrypoint-rust-utils/src/lib.rs' '/workdir/.shared/entrypoint-rust-utils/macros/src/lib.rs' && \
     cargo fetch --locked --target "$(uname -m)-unknown-linux-musl"
-COPY ./docker-images/.shared/entrypoint-rust-utils/ /workdir/.shared/entrypoint-rust-utils/
-COPY ./docker-images/.shared/cron-utils/entrypoint/main.rs ./docker-images/.shared/cron-utils/entrypoint/utils.rs /workdir/.shared/cron-utils/entrypoint/
+COPY --from=shared_utils ./entrypoint-rust-utils/ /workdir/.shared/entrypoint-rust-utils/
+COPY --from=shared_utils ./cron-utils/entrypoint/main.rs ./cron-utils/entrypoint/utils.rs /workdir/.shared/cron-utils/entrypoint/
 ENV CARGO_PROFILE_RELEASE_CODEGEN_UNITS="1" \
     CARGO_PROFILE_RELEASE_LTO="fat" \
     CARGO_PROFILE_RELEASE_OPT_LEVEL="3" \
@@ -32,15 +32,15 @@ RUN target="$(uname -m)-unknown-linux-musl" && \
     cp "./target/${target}/release/entrypoint" '/output/entrypoint' && \
     strip --strip-all --remove-section='.comment' --remove-section='.note.gnu.build-id' '/output/entrypoint' && \
     chmod 0100 '/output/entrypoint'
-COPY ./docker-images/.shared/build-utils/validate-executable.sh /workdir/
+COPY --from=shared_utils ./build-utils/validate-executable.sh /workdir/
 RUN sh '/workdir/validate-executable.sh' '/output/entrypoint'
 
 FROM golang:1.27.5-alpine@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa AS entrypoint_go_build
 USER root
 WORKDIR /workdir/placeholder.d/placeholder.d/entrypoint
 RUN apk add --no-cache grep binutils file
-COPY ./docker-images/.shared/entrypoint-go-utils/ /workdir/.shared/entrypoint-go-utils/
-COPY ./docker-images/.shared/cron-utils/entrypoint/main.go ./docker-images/.shared/cron-utils/entrypoint/go.mod ./docker-images/.shared/cron-utils/entrypoint/go.sum /workdir/placeholder.d/placeholder.d/entrypoint/
+COPY --from=shared_utils ./entrypoint-go-utils/ /workdir/.shared/entrypoint-go-utils/
+COPY --from=shared_utils ./cron-utils/entrypoint/main.go ./cron-utils/entrypoint/go.mod ./cron-utils/entrypoint/go.sum /workdir/placeholder.d/placeholder.d/entrypoint/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     go mod edit -replace=homelab/entrypointutils=../../../.shared/entrypoint-go-utils && \
@@ -48,7 +48,7 @@ RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcach
     CGO_ENABLED='0' GOOS='linux' go build -ldflags='-s -w -buildid=' -installsuffix cgo -o '/output/entrypoint' -buildvcs=false -trimpath '.' && \
     strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/output/entrypoint' && \
     chmod 0100 '/output/entrypoint'
-COPY ./docker-images/.shared/build-utils/validate-executable.sh '/workdir/'
+COPY --from=shared_utils ./build-utils/validate-executable.sh '/workdir/'
 RUN sh '/workdir/validate-executable.sh' '/output/entrypoint'
 
 ### App ###
@@ -84,7 +84,7 @@ COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1700 /outp
 COPY --from=nodejs_main_build --chown=homelab:homelab /output/node_modules/ /homelab/node_modules/
 COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/dist/
 COPY --from=nodejs_main_build --chown=homelab:homelab /output/dist/ /homelab/dist/
-COPY --chown=homelab:homelab --chmod=0555 ./docker-images/.shared/cron-utils/cron-wrapper.sh /homelab/
+COPY --from=shared_utils --chown=homelab:homelab --chmod=0555 ./cron-utils/cron-wrapper.sh /homelab/
 COPY --from=entrypoint_rust_build --chown=homelab:homelab --chmod=0100 /output/entrypoint /homelab/
 COPY --chown=homelab:homelab --chmod=0444 ./docker-images/data-optimization/app/crontab.cron /homelab/
 COPY --chown=homelab:homelab --chmod=0555 ./docker-images/data-optimization/app/main.sh /homelab/
