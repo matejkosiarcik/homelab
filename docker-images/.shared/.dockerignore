@@ -1,0 +1,23 @@
+# Generated dependencies, caches, and build outputs
+**/.mypy_cache/
+**/__pycache__/
+**/build/
+**/dist/
+**/gitman-repositories/
+**/node_modules/
+**/python-vendor/
+**/target/
+**/venv/
+
+# OS and editor files
+**/*~
+**/._*
+**/.DS_Store
+**/[Dd]esktop.ini
+**/Thumbs.db
+**/.idea/
+**/.vscode/
+**/*.vim
+**/*.sublime-*
+**/Package Control.*
+**/*.bkp

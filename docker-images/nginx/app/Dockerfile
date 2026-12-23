@@ -12,14 +12,14 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_entrypoin
         build-essential cmake file musl-tools perl >'/dev/null' && \
     rm --recursive --force /var/lib/apt/lists/* && \
     rustup target add "$(uname -m)-unknown-linux-musl"
-COPY ./docker-images/.shared/entrypoint-rust-utils/Cargo.toml /workdir/.shared/entrypoint-rust-utils/
-COPY ./docker-images/.shared/entrypoint-rust-utils/macros/Cargo.toml /workdir/.shared/entrypoint-rust-utils/macros/
+COPY --from=shared_utils ./entrypoint-rust-utils/Cargo.toml /workdir/.shared/entrypoint-rust-utils/
+COPY --from=shared_utils ./entrypoint-rust-utils/macros/Cargo.toml /workdir/.shared/entrypoint-rust-utils/macros/
 COPY ./docker-images/nginx/app/entrypoint/Cargo.toml ./docker-images/nginx/app/entrypoint/Cargo.lock /workdir/nginx/app/entrypoint/
 WORKDIR /workdir/nginx/app/entrypoint
 RUN mkdir -p '/workdir/.shared/entrypoint-rust-utils/src' '/workdir/.shared/entrypoint-rust-utils/macros/src' && \
     touch '/workdir/.shared/entrypoint-rust-utils/src/lib.rs' '/workdir/.shared/entrypoint-rust-utils/macros/src/lib.rs' && \
     cargo fetch --locked --target "$(uname -m)-unknown-linux-musl"
-COPY ./docker-images/.shared/entrypoint-rust-utils/ /workdir/.shared/entrypoint-rust-utils/
+COPY --from=shared_utils ./entrypoint-rust-utils/ /workdir/.shared/entrypoint-rust-utils/
 COPY ./docker-images/nginx/app/entrypoint/main.rs ./docker-images/nginx/app/entrypoint/utils.rs /workdir/nginx/app/entrypoint/
 ENV CARGO_PROFILE_RELEASE_CODEGEN_UNITS="1" \
     CARGO_PROFILE_RELEASE_LTO="fat" \
@@ -32,7 +32,7 @@ RUN target="$(uname -m)-unknown-linux-musl" && \
     cp "./target/${target}/release/entrypoint" '/output/entrypoint' && \
     strip --strip-all --remove-section='.comment' --remove-section='.note.gnu.build-id' '/output/entrypoint' && \
     chmod 0100 '/output/entrypoint'
-COPY ./docker-images/.shared/build-utils/validate-executable.sh /workdir/
+COPY --from=shared_utils ./build-utils/validate-executable.sh /workdir/
 RUN sh '/workdir/validate-executable.sh' '/output/entrypoint'
 
 FROM golang:1.27.5-trixie@sha256:9e90ede802d84ae4c908cea5ebd9751386bd5c925d94e51c45b38844341e4e50 AS entrypoint_go_build
@@ -45,7 +45,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_entrypoin
         binutils file musl-tools retry >'/dev/null' && \
     rm --recursive --force /var/lib/apt/lists/*
 ENV CC="musl-gcc"
-COPY ./docker-images/.shared/entrypoint-go-utils/ /workdir/.shared/entrypoint-go-utils/
+COPY --from=shared_utils ./entrypoint-go-utils/ /workdir/.shared/entrypoint-go-utils/
 COPY ./docker-images/nginx/app/entrypoint/main.go ./docker-images/nginx/app/entrypoint/go.mod ./docker-images/nginx/app/entrypoint/go.sum /workdir/placeholder.d/placeholder.d/entrypoint/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     go mod edit -replace=homelab/entrypointutils=../../../.shared/entrypoint-go-utils && \
@@ -56,7 +56,7 @@ RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcach
     CGO_ENABLED='0' GOOS='linux' go build -ldflags='-s -w -buildid=' -installsuffix cgo -o '/output/entrypoint' -buildvcs=false -trimpath '.' && \
     strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/output/entrypoint' && \
     chmod 0100 '/output/entrypoint'
-COPY ./docker-images/.shared/build-utils/validate-executable.sh '/workdir/'
+COPY --from=shared_utils ./build-utils/validate-executable.sh '/workdir/'
 RUN sh '/workdir/validate-executable.sh' '/output/entrypoint'
 
 ### Nginx ###
@@ -125,18 +125,18 @@ RUN sh './auto/configure' \
     cp 'objs/nginx' '/output/usr/sbin/nginx' && \
     strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/output/usr/sbin/nginx' && \
     chmod 0111 '/output/usr/sbin/nginx'
-COPY ./docker-images/.shared/build-utils/validate-executable.sh '/workdir/'
+COPY --from=shared_utils ./build-utils/validate-executable.sh '/workdir/'
 RUN sh '/workdir/validate-executable.sh' '/output/usr/sbin/nginx' --pie
 
 ### Nginx config ###
 
-FROM component_yq AS nginx_config_data
+FROM --platform=$BUILDPLATFORM component_yq AS nginx_config_data
 USER root
 WORKDIR /workdir
 ARG HOMELAB_APP_TYPE=".template" \
     HOMELAB_ENV="dev"
-COPY ./docker-compose/${HOMELAB_APP_TYPE}/config.yml /workdir/
-COPY ./docker-images/.components/error-pages/src/_data/errors.yml /workdir/
+COPY --from=repository_root ./docker-compose/${HOMELAB_APP_TYPE}/config.yml /workdir/
+COPY --from=repository_root ./docker-images/.components/error-pages/src/_data/errors.yml /workdir/
 # hadolint ignore=SC2016
 RUN yq --arg homelab_env "${HOMELAB_ENV}" \
         '.nginx.routes |= map(select(.env == null or .env == $homelab_env) | del(.env))' \
@@ -147,7 +147,7 @@ RUN yq --arg homelab_env "${HOMELAB_ENV}" \
     mkdir --parents '/output' && \
     cp --archive '/workdir/config-with-errors.json' '/output/config.json'
 
-FROM component_jinja AS nginx_config_jinja
+FROM --platform=$BUILDPLATFORM component_jinja AS nginx_config_jinja
 USER root
 WORKDIR /workdir
 COPY --from=nginx_config_data /output/config.json /workdir/

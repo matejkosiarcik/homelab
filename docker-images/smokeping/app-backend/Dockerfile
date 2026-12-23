@@ -12,14 +12,14 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_entrypoin
         build-essential cmake file musl-tools perl >'/dev/null' && \
     rm --recursive --force /var/lib/apt/lists/* && \
     rustup target add "$(uname -m)-unknown-linux-musl"
-COPY ./docker-images/.shared/entrypoint-rust-utils/Cargo.toml /workdir/.shared/entrypoint-rust-utils/
-COPY ./docker-images/.shared/entrypoint-rust-utils/macros/Cargo.toml /workdir/.shared/entrypoint-rust-utils/macros/
+COPY --from=shared_utils ./entrypoint-rust-utils/Cargo.toml /workdir/.shared/entrypoint-rust-utils/
+COPY --from=shared_utils ./entrypoint-rust-utils/macros/Cargo.toml /workdir/.shared/entrypoint-rust-utils/macros/
 COPY ./docker-images/smokeping/app-backend/entrypoint/Cargo.toml ./docker-images/smokeping/app-backend/entrypoint/Cargo.lock /workdir/smokeping/app-backend/entrypoint/
 WORKDIR /workdir/smokeping/app-backend/entrypoint
 RUN mkdir -p '/workdir/.shared/entrypoint-rust-utils/src' '/workdir/.shared/entrypoint-rust-utils/macros/src' && \
     touch '/workdir/.shared/entrypoint-rust-utils/src/lib.rs' '/workdir/.shared/entrypoint-rust-utils/macros/src/lib.rs' && \
     cargo fetch --locked --target "$(uname -m)-unknown-linux-musl"
-COPY ./docker-images/.shared/entrypoint-rust-utils/ /workdir/.shared/entrypoint-rust-utils/
+COPY --from=shared_utils ./entrypoint-rust-utils/ /workdir/.shared/entrypoint-rust-utils/
 COPY ./docker-images/smokeping/app-backend/entrypoint/main.rs ./docker-images/smokeping/app-backend/entrypoint/utils.rs /workdir/smokeping/app-backend/entrypoint/
 ENV CARGO_PROFILE_RELEASE_CODEGEN_UNITS="1" \
     CARGO_PROFILE_RELEASE_LTO="fat" \
@@ -32,14 +32,14 @@ RUN target="$(uname -m)-unknown-linux-musl" && \
     cp "./target/${target}/release/entrypoint" '/output/entrypoint' && \
     strip --strip-all --remove-section='.comment' --remove-section='.note.gnu.build-id' '/output/entrypoint' && \
     chmod 0100 '/output/entrypoint'
-COPY ./docker-images/.shared/build-utils/validate-executable.sh /workdir/
+COPY --from=shared_utils ./build-utils/validate-executable.sh /workdir/
 RUN sh '/workdir/validate-executable.sh' '/output/entrypoint'
 
 FROM golang:1.27.5-alpine@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa AS entrypoint_go_build
 USER root
 WORKDIR /workdir/placeholder.d/placeholder.d/entrypoint
 RUN apk add --no-cache grep binutils file
-COPY ./docker-images/.shared/entrypoint-go-utils/ /workdir/.shared/entrypoint-go-utils/
+COPY --from=shared_utils ./entrypoint-go-utils/ /workdir/.shared/entrypoint-go-utils/
 COPY ./docker-images/smokeping/app-backend/entrypoint/main.go ./docker-images/smokeping/app-backend/entrypoint/go.mod /workdir/placeholder.d/placeholder.d/entrypoint/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
@@ -47,15 +47,15 @@ RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcach
     CGO_ENABLED='0' GOOS='linux' go build -ldflags='-s -w -buildid=' -installsuffix cgo -o '/output/entrypoint' -buildvcs=false -trimpath '.' && \
     strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/output/entrypoint' && \
     chmod 0100 '/output/entrypoint'
-COPY ./docker-images/.shared/build-utils/validate-executable.sh /workdir/
+COPY --from=shared_utils ./build-utils/validate-executable.sh /workdir/
 RUN sh '/workdir/validate-executable.sh' '/output/entrypoint'
 
 FROM --platform=$BUILDPLATFORM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e AS smokeping_config
 USER root
 WORKDIR /workdir
 RUN apk add --no-cache sed
-COPY ./docker-images/smokeping/config/config.conf /output/etc/smokeping/config
-COPY ./docker-images/smokeping/config/config.d/ /output/etc/smokeping/config.d/
+COPY --from=repository_root ./docker-images/smokeping/config/config.conf /output/etc/smokeping/config
+COPY --from=repository_root ./docker-images/smokeping/config/config.d/ /output/etc/smokeping/config.d/
 ARG HOMELAB_APP_EXTERNAL_URL="http://localhost:8080"
 RUN sed --in-place "s~^cgiurl =.*~cgiurl = ${HOMELAB_APP_EXTERNAL_URL}/smokeping/smokeping.cgi~" '/output/etc/smokeping/config.d/General'
 
@@ -74,7 +74,7 @@ COPY --from=component_gitman /output/python-vendor/ /workdir/python-vendor/
 ENV GITMAN_CACHE="/root/.gitcache" \
     PATH="/workdir/python-vendor/bin:${PATH}" \
     PYTHONPATH="/workdir/python-vendor"
-COPY ./docker-images/smokeping/gitman.yml /workdir/
+COPY --from=repository_root ./docker-images/smokeping/gitman.yml /workdir/
 RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_gitcache \
     retry --times=3 -- gitman install --quiet --fetch && \
     mkdir --parents '/output' && \
@@ -140,7 +140,7 @@ RUN CFLAGS='-Os -flto=auto' LDFLAGS='-static -flto=auto -Wl,-O1,--build-id=none'
     cp './src/fping' '/output/fping' && \
     strip --strip-all --remove-section='.comment' '/output/fping' && \
     chmod 0111 '/output/fping'
-COPY ./docker-images/.shared/build-utils/validate-executable.sh /workdir/
+COPY --from=shared_utils ./build-utils/validate-executable.sh /workdir/
 RUN sh '/workdir/validate-executable.sh' '/output/fping'
 
 FROM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e AS smokeping_build
@@ -178,7 +178,7 @@ USER root
 WORKDIR /workdir
 RUN apk add --no-cache coreutils lddtree perl perl-cgi perl-config-grammar perl-digest-hmac perl-libwww
 COPY --from=rrdtool_build /output/ /
-COPY ./docker-images/smokeping/copy-runtime.sh /workdir/
+COPY --from=repository_root ./docker-images/smokeping/copy-runtime.sh /workdir/
 RUN sh '/workdir/copy-runtime.sh' '/usr/bin/perl'
 
 ### Prefinal ###

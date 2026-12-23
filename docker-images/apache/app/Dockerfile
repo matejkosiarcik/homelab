@@ -31,14 +31,14 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_entrypoin
         build-essential cmake file musl-tools perl >'/dev/null' && \
     rm --recursive --force /var/lib/apt/lists/* && \
     rustup target add "$(uname -m)-unknown-linux-musl"
-COPY ./docker-images/.shared/entrypoint-rust-utils/Cargo.toml /workdir/.shared/entrypoint-rust-utils/
-COPY ./docker-images/.shared/entrypoint-rust-utils/macros/Cargo.toml /workdir/.shared/entrypoint-rust-utils/macros/
+COPY --from=shared_utils ./entrypoint-rust-utils/Cargo.toml /workdir/.shared/entrypoint-rust-utils/
+COPY --from=shared_utils ./entrypoint-rust-utils/macros/Cargo.toml /workdir/.shared/entrypoint-rust-utils/macros/
 COPY ./docker-images/apache/app/entrypoint/Cargo.toml ./docker-images/apache/app/entrypoint/Cargo.lock /workdir/apache/app/entrypoint/
 WORKDIR /workdir/apache/app/entrypoint
 RUN mkdir -p '/workdir/.shared/entrypoint-rust-utils/src' '/workdir/.shared/entrypoint-rust-utils/macros/src' && \
     touch '/workdir/.shared/entrypoint-rust-utils/src/lib.rs' '/workdir/.shared/entrypoint-rust-utils/macros/src/lib.rs' && \
     cargo fetch --locked --target "$(uname -m)-unknown-linux-musl"
-COPY ./docker-images/.shared/entrypoint-rust-utils/ /workdir/.shared/entrypoint-rust-utils/
+COPY --from=shared_utils ./entrypoint-rust-utils/ /workdir/.shared/entrypoint-rust-utils/
 COPY ./docker-images/apache/app/entrypoint/main.rs ./docker-images/apache/app/entrypoint/utils.rs /workdir/apache/app/entrypoint/
 ENV CARGO_PROFILE_RELEASE_CODEGEN_UNITS="1" \
     CARGO_PROFILE_RELEASE_LTO="fat" \
@@ -51,14 +51,14 @@ RUN target="$(uname -m)-unknown-linux-musl" && \
     cp "./target/${target}/release/entrypoint" '/output/entrypoint' && \
     strip --strip-all --remove-section='.comment' --remove-section='.note.gnu.build-id' '/output/entrypoint' && \
     chmod 0100 '/output/entrypoint'
-COPY ./docker-images/.shared/build-utils/validate-executable.sh /workdir/
+COPY --from=shared_utils ./build-utils/validate-executable.sh /workdir/
 RUN sh '/workdir/validate-executable.sh' '/output/entrypoint'
 
 FROM golang:1.27.5-alpine@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa AS entrypoint_go_build
 USER root
 WORKDIR /workdir/placeholder.d/placeholder.d/entrypoint
 RUN apk add --no-cache grep binutils file
-COPY ./docker-images/.shared/entrypoint-go-utils/ /workdir/.shared/entrypoint-go-utils/
+COPY --from=shared_utils ./entrypoint-go-utils/ /workdir/.shared/entrypoint-go-utils/
 COPY ./docker-images/apache/app/entrypoint/main.go ./docker-images/apache/app/entrypoint/go.mod ./docker-images/apache/app/entrypoint/go.sum /workdir/placeholder.d/placeholder.d/entrypoint/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
@@ -66,23 +66,23 @@ RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcach
     CGO_ENABLED='0' GOOS='linux' go build -ldflags='-s -w -buildid=' -installsuffix cgo -o '/output/entrypoint' -buildvcs=false -trimpath '.' && \
     strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/output/entrypoint' && \
     chmod 0100 '/output/entrypoint'
-COPY ./docker-images/.shared/build-utils/validate-executable.sh '/workdir/'
+COPY --from=shared_utils ./build-utils/validate-executable.sh '/workdir/'
 RUN sh '/workdir/validate-executable.sh' '/output/entrypoint'
 
 ### App config ###
 
-FROM component_yq AS apache_htaccess_config_1
+FROM --platform=$BUILDPLATFORM component_yq AS apache_htaccess_config_1
 USER root
 WORKDIR /workdir
 ARG HOMELAB_APP_TYPE=".template" \
     HOMELAB_ENV=dev
-COPY ./docker-compose/${HOMELAB_APP_TYPE}/config.yml /workdir/
+COPY --from=repository_root ./docker-compose/${HOMELAB_APP_TYPE}/config.yml /workdir/
 # hadolint ignore=SC2016
 RUN yq --arg homelab_env "${HOMELAB_ENV}" 'if .apache.routes == null then . else (.apache.routes) |= map(select(.env == null or .env == $homelab_env) | del(.env)) end' 'config.yml' >'config.json' && \
     mkdir --parents '/output' && \
     cp --archive '/workdir/config.json' '/output/config.json'
 
-FROM component_jinja AS htaccess_config_2
+FROM --platform=$BUILDPLATFORM component_jinja AS htaccess_config_2
 USER root
 WORKDIR /workdir
 COPY --from=apache_htaccess_config_1 /output/config.json /workdir/
@@ -96,7 +96,7 @@ RUN jinja2 --strict --filter custom_filters './.htaccess-extra.j2' './config.jso
     mkdir --parents '/output' && \
     cp --archive '/workdir/.htaccess-extra' '/output/.htaccess-extra'
 
-FROM debian:13.8-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS htaccess_config_3
+FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS htaccess_config_3
 USER root
 WORKDIR /workdir
 COPY --from=htaccess_config_2 /output/.htaccess-extra /workdir/
@@ -106,7 +106,7 @@ RUN sed --expression '/## INSERT_EXTRA_REDIRECTS ##/{' --expression 'r /workdir/
     mkdir --parents '/output' && \
     cp --archive '/workdir/.htaccess' '/output/.htaccess'
 
-FROM component_jinja AS apache_config_2
+FROM --platform=$BUILDPLATFORM component_jinja AS apache_config_2
 USER root
 WORKDIR /workdir
 COPY --from=apache_htaccess_config_1 /output/config.json /workdir/
@@ -120,16 +120,16 @@ RUN jinja2 --strict --filter custom_filters './apache.conf-extra.j2' './config.j
     mkdir --parents '/output' && \
     cp --archive '/workdir/apache.conf-extra' '/output/apache.conf-extra'
 
-FROM component_yq AS apache_error_documents
+FROM --platform=$BUILDPLATFORM component_yq AS apache_error_documents
 USER root
 WORKDIR /workdir
-COPY ./docker-images/.components/error-pages/src/_data/errors.yml /workdir/
+COPY --from=repository_root ./docker-images/.components/error-pages/src/_data/errors.yml /workdir/
 RUN yq -r '[.[] | select(.enabled != false) | "ErrorDocument " + (.code | tostring) + " /.apache/errors/" + (.code | tostring) + "/index.html"] | .[]' './errors.yml' >'./apache-error-documents.conf' && \
     test -s './apache-error-documents.conf' && \
     mkdir --parents '/output' && \
     cp --archive '/workdir/apache-error-documents.conf' '/output/apache-error-documents.conf'
 
-FROM debian:13.8-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS apache_config_3
+FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS apache_config_3
 USER root
 WORKDIR /workdir
 COPY --from=apache_config_2 /output/apache.conf-extra /workdir/

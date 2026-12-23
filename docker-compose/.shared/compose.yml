@@ -6,6 +6,8 @@ services:
     build:
       x-bake:
         contexts:
+          repository_root: ${DOCKER_COMPOSE_REPOROOT_PATH}/
+          shared_utils: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-images/.shared
           component_busybox: target:component_busybox
           component_ca_certificates: target:component_ca_certificates
           component_curl: target:component_curl
