@@ -16,6 +16,8 @@ nginx:
   metrics-endpoints:
     - path: /*/metrics
   routes:
+    - path: /metrics
+      target: http://denied
     - path: /
       env: prod
       target: https://app:443

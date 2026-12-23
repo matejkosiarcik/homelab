@@ -3,7 +3,7 @@ import { lazy } from '#/utils/lazy.ts';
 import { expect, test } from '#/playwright/test.ts';
 import { apps } from '#/utils/apps.ts';
 import { axios } from '#/utils/axios.ts';
-import { createApiRootTest, createFaviconTests, createHttpToHttpsRedirectTests, createProxyTests, createTcpTests } from '#/utils/tests.ts';
+import { createApiRootTest, createFaviconTests, createHttpToHttpsRedirectTests, createMetricsDeniedTest, createProxyTests, createTcpTests } from '#/utils/tests.ts';
 import { getEnv } from '#/utils/utils.ts';
 
 const app = apps.smtp4dev;
@@ -40,6 +40,7 @@ test.describe(app.title, () => {
 
         test.describe(instance.title, () => {
             createHttpToHttpsRedirectTests(instance.url);
+            createMetricsDeniedTest(instance.url);
             createProxyTests(instance.url, { type: 'nginx' });
             createApiRootTest(instance.url, { title: 'Unauthenticated', status: 401 });
             createTcpTests(instance.url, [25, 80, 443]);
@@ -73,20 +74,6 @@ test.describe(app.title, () => {
                     });
                     expect(response.status, 'Response status should be unsuccessful').toStrictEqual(401);
                 });
-            });
-
-            test('API: Proxy denies metrics requests', async () => {
-                for (const user of [
-                    { username: 'homelab-viewer', passwordEnv: 'HOMELAB_VIEWER_PASSWORD' },
-                    { username: 'prometheus', passwordEnv: 'PROXY_PROMETHEUS_PASSWORD' },
-                ]) {
-                    await test.step(`Request /metrics with ${user.username} credentials`, async () => {
-                        const response = await axios.get(`${instance.url}/metrics`, {
-                            auth: { username: user.username, password: getEnv(instance.url, user.passwordEnv) },
-                        });
-                        expect(response.status, 'Response status should be forbidden').toStrictEqual(403);
-                    });
-                }
             });
 
             test('API: Proxy restricts non-readonly requests to administrators', async () => {

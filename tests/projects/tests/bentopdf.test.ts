@@ -3,7 +3,7 @@ import { faker } from '@faker-js/faker';
 import { expect, test } from '#/playwright/test.ts';
 import { apps } from '#/utils/apps.ts';
 import { axios } from '#/utils/axios.ts';
-import { createApiRootTest, createFaviconTests, createHttpToHttpsRedirectTests, createProxyTests, createTcpTests } from '#/utils/tests.ts';
+import { createApiRootTest, createFaviconTests, createHttpToHttpsRedirectTests, createMetricsDeniedTest, createProxyTests, createTcpTests } from '#/utils/tests.ts';
 import { getEnv } from '#/utils/utils.ts';
 import { type AxiosResponse } from 'axios';
 
@@ -18,6 +18,7 @@ test.describe(app.title, () => {
 
         test.describe(instance.title, () => {
             createHttpToHttpsRedirectTests(instance.url);
+            createMetricsDeniedTest(instance.url);
             createProxyTests(instance.url, { type: 'nginx', redirect: false });
             createTcpTests(instance.url, [80, 443]);
             createFaviconTests(instance.url);
@@ -39,11 +40,6 @@ test.describe(app.title, () => {
                         expect(response.status, 'Response status should be unsuccessful').toStrictEqual(401);
                     });
                 }
-            });
-
-            test('API: Proxy denies metrics requests', async () => {
-                const response = await axios.get(`${instance.url}/metrics`);
-                expect(response.status, 'Response status should be forbidden').toStrictEqual(403);
             });
 
             test('API: Proxy restricts non-readonly requests to administrators', async () => {

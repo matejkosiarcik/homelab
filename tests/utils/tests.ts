@@ -274,6 +274,21 @@ export function createFaviconTests(url: string, _options?: { headers?: Record<st
     });
 }
 
+export function createMetricsDeniedTest(url: string) {
+    return test('API: Application metrics are denied', async () => {
+        for (const method of ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS', 'TRACE']) {
+            await test.step.soft(`${method} /metrics`, async () => {
+                const response = await axios.request({ url: `${url}/metrics`, method });
+                if (method === 'TRACE') {
+                    expect([400, 403, 405, 501], 'Response status should reject the request').toContain(response.status);
+                } else {
+                    expect(response.status, 'Response status should be forbidden').toStrictEqual(403);
+                }
+            });
+        }
+    });
+}
+
 export function createProxyTests(url: string, _options: { type: 'apache' | 'nginx'; redirect?: boolean | undefined; title?: string | undefined }) {
     const options = {
         type: _options.type,
