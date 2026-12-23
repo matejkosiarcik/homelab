@@ -98,14 +98,15 @@ build_favicons() {
 }
 
 build_favicons crossroad 'docker-images/crossroad/app/favicon' "${tmpdir}/other/crossroads.svg"
-build_favicons certbot 'docker-images/certbot/app/icons' "${input_dir}/prebuild/lets-encrypt.png"
-build_favicons dockerstats 'docker-images/docker-stats-exporter/app/icons' "${input_dir}/prebuild/dockerstats.png"
-build_favicons nodeexporter 'docker-images/nodeexporter/app/icons' "${input_dir}/gitman-repositories/dashboard-icons/svg/prometheus-node-exporter.svg"
-build_favicons samba 'docker-images/samba/app/icons' "${input_dir}/gitman-repositories/dashboard-icons/svg/samba-server.svg"
-build_favicons unbound 'docker-images/unbound/app/icons' "${input_dir}/gitman-repositories/dashboard-icons/svg/unbound.svg"
-build_favicons dozzleagent 'docker-images/dozzle/agent/icons' "${input_dir}/prebuild/dozzleagent.png"
+build_favicons certbot 'docker-images/file-server/app/files/certbot' "${input_dir}/prebuild/lets-encrypt.png"
+build_favicons dockerstats 'docker-images/file-server/app/files/dockerstats' "${input_dir}/prebuild/dockerstats.png"
+build_favicons nodeexporter 'docker-images/file-server/app/files/nodeexporter' "${input_dir}/gitman-repositories/dashboard-icons/svg/prometheus-node-exporter.svg"
+build_favicons samba 'docker-images/file-server/app/files/samba' "${input_dir}/gitman-repositories/dashboard-icons/svg/samba-server.svg"
+build_favicons unbound 'docker-images/file-server/app/files/unbound' "${input_dir}/gitman-repositories/dashboard-icons/svg/unbound.svg"
+build_favicons unbound-blackhole 'docker-images/file-server/app/files/unbound-blackhole' "${input_dir}/gitman-repositories/dashboard-icons/svg/unbound.svg"
+build_favicons dozzleagent 'docker-images/file-server/app/files/dozzleagent' "${input_dir}/prebuild/dozzleagent.png"
 build_favicons prebudget 'docker-images/prebudget/icons' "${input_dir}/prebuild/prebudget.png"
-build_favicons renovatebot 'docker-images/renovatebot/app/icons' "${tmpdir}/other/renovatebot.png"
+build_favicons renovatebot 'docker-images/file-server/app/files/renovatebot' "${tmpdir}/other/renovatebot.png"
 build_favicons smtp4dev 'docker-images/smtp4dev/app/icons' "${tmpdir}/other/smtp4dev-favicon.png"
 
 ## Test favicons ##

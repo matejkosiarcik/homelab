@@ -27,6 +27,7 @@ flowchart LR
         class sqlite dashed_border
         certificator("<div class='custom-node'><img src='../../../../icons/certificator.png' /><p>Certificator</p></div>")
         favicons("<div class='custom-node'><img src='../../../../icons/picture.png' /><p>Favicons</p></div>")
+        tinyauth("<div class='custom-node'><img src='../../../../icons/tinyauth.png' /><p>Tinyauth</p></div>")
         app("<div class='custom-node'><img src='../../../../icons/healthchecks.png' /><p>Healthchecks</p></div>")
         class app strong_border;
         db_sync("<div class='custom-node'><img src='../../../../icons/litestream.png' /><p>Litestream<br/>(planned)</p></div>")
@@ -34,6 +35,7 @@ flowchart LR
         app_setup("<div class='custom-node'><img src='../../../../icons/bash.png' /><p>Setup<br/>script</p></div>")
 
         inbound_interface -->|":80,443"| nginx_proxy -->|"/*"| app
+        nginx_proxy -.->|"(conditional) auth request"| tinyauth
         nginx_certificate_watcher -.-|"fs"| certificator
         nginx_prometheus_exporter -->|"status socket"| nginx_proxy -->|"/.nginx/metrics"| nginx_prometheus_exporter
         nginx_proxy -->|"/sql/metrics"| sql_prometheus_exporter -.->|"collect metrics"| sqlite

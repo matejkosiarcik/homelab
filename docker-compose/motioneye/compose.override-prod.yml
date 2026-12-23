@@ -8,6 +8,9 @@ services:
     devices:
       - ${DOCKER_COMPOSE_VIDEO_DEVICE}:${DOCKER_COMPOSE_VIDEO_DEVICE}
 
+  tinyauth:
+    <<: *common-service-options
+
   certificator:
     <<: *common-service-options
 

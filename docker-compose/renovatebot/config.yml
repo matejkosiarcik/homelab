@@ -20,6 +20,8 @@ nginx:
       target: http://docker-sockguard:8080/metrics
     - path: /runwisp/
       target: http://runwisp:8080/runwisp
+    - path: /metrics
+      target: http://denied
     - path: /
       target: http://file-server:8080
 

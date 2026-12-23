@@ -47,6 +47,9 @@ services:
       - 127.0.0.1:9200:9200
       - 127.0.0.1:9600:9600
 
+  tinyauth:
+    <<: *common-service-options
+
   certificator:
     <<: *common-service-options
 

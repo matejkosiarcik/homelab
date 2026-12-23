@@ -2,63 +2,32 @@
 
 ### Dependencies ###
 
-FROM rust:1.95-slim@sha256:e14e87345b4d5964ddcc3491d27ee046a0f23820f340c3c1e24da6880141f7c0 AS entrypoint_rust_build
-USER root
-WORKDIR /workdir
-RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_entrypoint_rust_build_aptcache \
-    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_entrypoint_rust_build_aptlibcache \
-    apt-get update --quiet=2 && \
-    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
-        build-essential cmake file musl-tools perl >'/dev/null' && \
-    rm --recursive --force /var/lib/apt/lists/* && \
-    rustup target add "$(uname -m)-unknown-linux-musl"
-COPY --from=shared_utils ./entrypoint-rust-utils/Cargo.toml /workdir/.shared/entrypoint-rust-utils/
-COPY --from=shared_utils ./entrypoint-rust-utils/macros/Cargo.toml /workdir/.shared/entrypoint-rust-utils/macros/
-COPY ./entrypoint/Cargo.toml ./entrypoint/Cargo.lock /workdir/build/service/entrypoint/
-WORKDIR /workdir/build/service/entrypoint
-RUN sed -i 's~path = "[^"]*entrypoint-rust-utils"~path = "/workdir/.shared/entrypoint-rust-utils"~' './Cargo.toml' && \
-    grep --quiet --fixed-strings 'path = "/workdir/.shared/entrypoint-rust-utils"' './Cargo.toml' && \
-    mkdir -p '/workdir/.shared/entrypoint-rust-utils/src' '/workdir/.shared/entrypoint-rust-utils/macros/src' && \
-    touch '/workdir/.shared/entrypoint-rust-utils/src/lib.rs' '/workdir/.shared/entrypoint-rust-utils/macros/src/lib.rs' && \
-    cargo fetch --locked --target "$(uname -m)-unknown-linux-musl"
-COPY --from=shared_utils ./entrypoint-rust-utils/ /workdir/.shared/entrypoint-rust-utils/
-COPY ./entrypoint/*.rs /workdir/build/service/entrypoint/
-ENV CARGO_PROFILE_RELEASE_CODEGEN_UNITS="1" \
-    CARGO_PROFILE_RELEASE_LTO="fat" \
-    CARGO_PROFILE_RELEASE_OPT_LEVEL="3" \
-    CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER="musl-gcc" \
-    CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER="musl-gcc"
-RUN target="$(uname -m)-unknown-linux-musl" && \
-    CC='musl-gcc' RUSTFLAGS='-C target-feature=+crt-static' cargo build --locked --offline --release --target "${target}" && \
-    mkdir -p '/output' && \
-    cp "./target/${target}/release/entrypoint" '/output/entrypoint' && \
-    strip --strip-all --remove-section='.comment' --remove-section='.note.gnu.build-id' '/output/entrypoint' && \
-    chmod 0100 '/output/entrypoint'
-COPY --from=shared_utils ./build-utils/validate-executable.sh /workdir/
-RUN sh '/workdir/validate-executable.sh' '/output/entrypoint'
+FROM component_entrypoint_rust_builder AS entrypoint_rust_build
+COPY ./frontend/entrypoint/Cargo.toml ./frontend/entrypoint/Cargo.lock /workdir/build/service/entrypoint/
+RUN sh '/workdir/fetch-dependencies.sh'
+COPY --from=shared_utils ./entrypoint-rust-utils/src/*.rs /workdir/.shared/entrypoint-rust-utils/src/
+COPY --from=shared_utils ./entrypoint-rust-utils/macros/src/*.rs /workdir/.shared/entrypoint-rust-utils/macros/src/
+COPY ./frontend/entrypoint/*.rs /workdir/build/service/entrypoint/
+RUN --network=none \
+    sh '/workdir/compile.sh'
 
-FROM golang:1.27.5-alpine@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa AS entrypoint_go_build
-USER root
-WORKDIR /workdir/build/service/entrypoint
-RUN apk add --no-cache grep binutils file
-COPY --from=shared_utils ./entrypoint-go-utils/ /workdir/.shared/entrypoint-go-utils/
-COPY ./entrypoint/*.go ./entrypoint/go.mod /workdir/build/service/entrypoint/
+FROM component_entrypoint_go_builder AS entrypoint_go_build
+COPY ./frontend/entrypoint/go.mod /workdir/build/service/entrypoint/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
+    sh '/workdir/fetch-dependencies.sh'
+COPY --parents --from=shared_utils ./entrypoint-go-utils/./**/*.go /workdir/.shared/entrypoint-go-utils/
+COPY ./frontend/entrypoint/*.go /workdir/build/service/entrypoint/
+RUN --network=none \
+    --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
-    go mod edit -replace=homelab/entrypointutils=/workdir/.shared/entrypoint-go-utils && \
-    mkdir -p '/output' && \
-    CGO_ENABLED='0' GOOS='linux' go build -ldflags='-s -w -buildid=' -installsuffix cgo -o '/output/entrypoint' -buildvcs=false -trimpath '.' && \
-    strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/output/entrypoint' && \
-    chmod 0100 '/output/entrypoint'
-COPY --from=shared_utils ./build-utils/validate-executable.sh /workdir/
-RUN sh '/workdir/validate-executable.sh' '/output/entrypoint'
+    sh '/workdir/compile.sh'
 
 FROM --platform=$BUILDPLATFORM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e AS smokeping_config
 USER root
 WORKDIR /workdir
 RUN apk add --no-cache sed
-COPY --from=repository_root ./docker-images/smokeping/config/config.conf /output/etc/smokeping/config
-COPY --from=repository_root ./docker-images/smokeping/config/config.d/ /output/etc/smokeping/config.d/
+COPY ./config/config.conf /output/etc/smokeping/config
+COPY ./config/config.d/ /output/etc/smokeping/config.d/
 ARG HOMELAB_APP_EXTERNAL_URL="http://localhost:8080"
 RUN sed --in-place "s~^cgiurl =.*~cgiurl = ${HOMELAB_APP_EXTERNAL_URL}/smokeping/smokeping.cgi~" '/output/etc/smokeping/config.d/General'
 
@@ -78,7 +47,7 @@ COPY --from=component_gitman /output/python-vendor/ /workdir/python-vendor/
 ENV GITMAN_CACHE="/root/.gitcache" \
     PATH="/workdir/python-vendor/bin:/runtime/python/current/bin:${PATH}" \
     PYTHONPATH="/workdir/python-vendor"
-COPY --from=repository_root ./docker-images/smokeping/gitman.yml /workdir/
+COPY ./gitman.yml /workdir/
 RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_gitcache \
     retry --times=3 -- gitman install --quiet --fetch && \
     mkdir --parents '/output' && \
@@ -167,7 +136,7 @@ WORKDIR /workdir
 RUN apk add --no-cache cairo coreutils font-dejavu libpng lighttpd pango lddtree \
         perl perl-cgi-fast perl-config-grammar perl-digest-hmac perl-libwww
 COPY --from=rrdtool_build /output/ /
-COPY --from=repository_root ./docker-images/smokeping/copy-runtime.sh /workdir/
+COPY ./copy-runtime.sh /workdir/
 RUN sh '/workdir/copy-runtime.sh' '/usr/bin/perl' '/usr/sbin/lighttpd' && \
     mkdir -p '/output/etc/fonts' '/output/usr/share/fonts/dejavu' && \
     cp -a '/etc/fonts/.' '/output/etc/fonts/' && \
@@ -212,7 +181,7 @@ COPY --from=rrdtool_build --chown=0:0 /output/ /output/
 COPY --from=runtime --chown=0:0 /output/ /output/
 COPY --from=component_busybox --chown=0:0 --chmod=0111 /output/bin/busybox /output/bin/sh
 COPY --from=component_fs_placeholders --chown=0:0 --chmod=1755 /output/empty.d/ /output/etc/lighttpd/
-COPY --chown=0:0 --chmod=0444 ./lighttpd.conf /output/etc/lighttpd/
+COPY --chown=0:0 --chmod=0444 ./frontend/lighttpd.conf /output/etc/lighttpd/
 COPY --from=component_fs_placeholders --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/bin/
 COPY --from=component_healthcheck --chown=0:0 --chmod=0111 /output/healthcheck /output/usr/bin/
 COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/home/homelab/

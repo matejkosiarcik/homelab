@@ -3,7 +3,7 @@ import { lazy } from '#/utils/lazy.ts';
 import { expect, test } from '#/playwright/test.ts';
 import { apps } from '#/utils/apps.ts';
 import { axios } from '#/utils/axios.ts';
-import { create404Tests, createApiRootTest, createDockerSockguardTests, createFaviconTests, createHttpToHttpsRedirectTests, createHttpsRootRedirectTest, createProxyTests, createRunWispPrometheusTests, createTcpTests } from '#/utils/tests.ts';
+import { create404Tests, createApiRootTest, createDockerSockguardTests, createFaviconTests, createHttpToHttpsRedirectTests, createHttpsRootRedirectTest, createMetricsDeniedTest, createProxyTests, createRunWispPrometheusTests, createTcpTests } from '#/utils/tests.ts';
 import { getEnv } from '#/utils/utils.ts';
 import { createRunWispSession } from '../../utils/app-helpers/runwisp';
 
@@ -20,6 +20,7 @@ test.describe(app.title, () => {
             const runWispUrl = `${instance.url}/runwisp`;
 
             createHttpToHttpsRedirectTests(instance.url);
+            createMetricsDeniedTest(instance.url);
             createProxyTests(instance.url, { type: 'nginx' });
             createApiRootTest(instance.url);
             createTcpTests(instance.url, [80, 443]);

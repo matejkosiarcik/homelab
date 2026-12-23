@@ -16,7 +16,7 @@ COPY --from=component_gitman /output/python-vendor/ /workdir/python-vendor/
 ENV GITMAN_CACHE="/root/.gitcache" \
     PATH="/workdir/python-vendor/bin:/runtime/python/current/bin:${PATH}" \
     PYTHONPATH="/workdir/python-vendor"
-COPY --from=repository_root ./docker-images/nginx/app/gitman.yml /workdir/
+COPY --from=shared_utils ./nginx/gitman.yml /workdir/
 COPY --from=component_gitconfig /output/.gitconfig /root/
 RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_gitcache \
     retry --times=3 -- gitman install --quiet --fetch
@@ -81,93 +81,31 @@ RUN mkdir --parents '/output' && \
 
 ### Dependencies ###
 
-FROM rust:1.95-slim@sha256:e14e87345b4d5964ddcc3491d27ee046a0f23820f340c3c1e24da6880141f7c0 AS entrypoint_rust_build
-USER root
-WORKDIR /workdir
-RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_entrypoint_rust_build_aptcache \
-    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_entrypoint_rust_build_aptlibcache \
-    apt-get update --quiet=2 && \
-    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
-        build-essential cmake file musl-tools perl >'/dev/null' && \
-    rm --recursive --force /var/lib/apt/lists/* && \
-    rustup target add "$(uname -m)-unknown-linux-musl"
-COPY --from=shared_utils ./entrypoint-rust-utils/Cargo.toml /workdir/.shared/entrypoint-rust-utils/
-COPY --from=shared_utils ./entrypoint-rust-utils/macros/Cargo.toml /workdir/.shared/entrypoint-rust-utils/macros/
+FROM component_entrypoint_rust_builder AS entrypoint_rust_build
 COPY ./entrypoint/Cargo.toml ./entrypoint/Cargo.lock /workdir/build/service/entrypoint/
-WORKDIR /workdir/build/service/entrypoint
-RUN sed -i 's~path = "[^"]*entrypoint-rust-utils"~path = "/workdir/.shared/entrypoint-rust-utils"~' './Cargo.toml' && \
-    grep --quiet --fixed-strings 'path = "/workdir/.shared/entrypoint-rust-utils"' './Cargo.toml' && \
-    mkdir -p '/workdir/.shared/entrypoint-rust-utils/src' '/workdir/.shared/entrypoint-rust-utils/macros/src' && \
-    touch '/workdir/.shared/entrypoint-rust-utils/src/lib.rs' '/workdir/.shared/entrypoint-rust-utils/macros/src/lib.rs' && \
-    cargo fetch --locked --target "$(uname -m)-unknown-linux-musl"
-COPY --from=shared_utils ./entrypoint-rust-utils/ /workdir/.shared/entrypoint-rust-utils/
+RUN sh '/workdir/fetch-dependencies.sh'
+COPY --from=shared_utils ./entrypoint-rust-utils/src/*.rs /workdir/.shared/entrypoint-rust-utils/src/
+COPY --from=shared_utils ./entrypoint-rust-utils/macros/src/*.rs /workdir/.shared/entrypoint-rust-utils/macros/src/
 COPY ./entrypoint/*.rs /workdir/build/service/entrypoint/
-ENV CARGO_PROFILE_RELEASE_CODEGEN_UNITS="1" \
-    CARGO_PROFILE_RELEASE_LTO="fat" \
-    CARGO_PROFILE_RELEASE_OPT_LEVEL="3" \
-    CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER="musl-gcc" \
-    CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER="musl-gcc"
-RUN target="$(uname -m)-unknown-linux-musl" && \
-    CC='musl-gcc' RUSTFLAGS='-C target-feature=+crt-static' cargo build --locked --offline --release --target "${target}" && \
-    mkdir -p '/output' && \
-    cp "./target/${target}/release/entrypoint" '/output/entrypoint' && \
-    strip --strip-all --remove-section='.comment' --remove-section='.note.gnu.build-id' '/output/entrypoint' && \
-    chmod 0100 '/output/entrypoint'
-COPY --from=shared_utils ./build-utils/validate-executable.sh /workdir/
-RUN sh '/workdir/validate-executable.sh' '/output/entrypoint'
+RUN --network=none \
+    sh '/workdir/compile.sh'
 
-FROM golang:1.27.5-alpine@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa AS entrypoint_go_build
-USER root
-WORKDIR /workdir/build/service/entrypoint
-RUN apk add --no-cache grep binutils file
-COPY --from=shared_utils ./entrypoint-go-utils/ /workdir/.shared/entrypoint-go-utils/
-COPY ./entrypoint/*.go ./entrypoint/go.mod ./entrypoint/go.sum /workdir/build/service/entrypoint/
+FROM component_entrypoint_go_builder AS entrypoint_go_build
+COPY ./entrypoint/go.mod ./entrypoint/go.sum /workdir/build/service/entrypoint/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
+    sh '/workdir/fetch-dependencies.sh'
+COPY --parents --from=shared_utils ./entrypoint-go-utils/./**/*.go /workdir/.shared/entrypoint-go-utils/
+COPY ./entrypoint/*.go /workdir/build/service/entrypoint/
+RUN --network=none \
+    --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
-    go mod edit -replace=homelab/entrypointutils=/workdir/.shared/entrypoint-go-utils && \
-    mkdir -p '/output' && \
-    CGO_ENABLED='0' GOOS='linux' go build -ldflags='-s -w -buildid=' -installsuffix cgo -o '/output/entrypoint' -buildvcs=false -trimpath '.' && \
-    strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/output/entrypoint' && \
-    chmod 0100 '/output/entrypoint'
-COPY --from=shared_utils ./build-utils/validate-executable.sh '/workdir/'
-RUN sh '/workdir/validate-executable.sh' '/output/entrypoint'
+    sh '/workdir/compile.sh'
 
 ### App ###
 
-FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS copy_paths
-USER root
-WORKDIR /workdir
-ARG HOMELAB_COPY_PATH_1_SRC="./docker-images/file-server/app/placeholder.txt" \
-    HOMELAB_COPY_PATH_1_DEST="" \
-    HOMELAB_COPY_PATH_2_SRC="./docker-images/file-server/app/placeholder.txt" \
-    HOMELAB_COPY_PATH_2_DEST="" \
-    HOMELAB_COPY_PATH_3_SRC="./docker-images/file-server/app/placeholder.txt" \
-    HOMELAB_COPY_PATH_3_DEST="" \
-    HOMELAB_COPY_PATH_4_SRC="./docker-images/file-server/app/placeholder.txt" \
-    HOMELAB_COPY_PATH_4_DEST="" \
-    HOMELAB_COPY_PATH_5_SRC="./docker-images/file-server/app/placeholder.txt" \
-    HOMELAB_COPY_PATH_5_DEST="" \
-    HOMELAB_COPY_PATH_6_SRC="./docker-images/file-server/app/placeholder.txt" \
-    HOMELAB_COPY_PATH_6_DEST="" \
-    HOMELAB_COPY_PATH_7_SRC="./docker-images/file-server/app/placeholder.txt" \
-    HOMELAB_COPY_PATH_7_DEST="" \
-    HOMELAB_COPY_PATH_8_SRC="./docker-images/file-server/app/placeholder.txt" \
-    HOMELAB_COPY_PATH_8_DEST="" \
-    HOMELAB_COPY_PATH_9_SRC="./docker-images/file-server/app/placeholder.txt" \
-    HOMELAB_COPY_PATH_9_DEST=""
-RUN mkdir --parents '/workdir/www'
-COPY --from=repository_root "${HOMELAB_COPY_PATH_1_SRC}" "/workdir/www/${HOMELAB_COPY_PATH_1_DEST}"
-COPY --from=repository_root "${HOMELAB_COPY_PATH_2_SRC}" "/workdir/www/${HOMELAB_COPY_PATH_2_DEST}"
-COPY --from=repository_root "${HOMELAB_COPY_PATH_3_SRC}" "/workdir/www/${HOMELAB_COPY_PATH_3_DEST}"
-COPY --from=repository_root "${HOMELAB_COPY_PATH_4_SRC}" "/workdir/www/${HOMELAB_COPY_PATH_4_DEST}"
-COPY --from=repository_root "${HOMELAB_COPY_PATH_5_SRC}" "/workdir/www/${HOMELAB_COPY_PATH_5_DEST}"
-COPY --from=repository_root "${HOMELAB_COPY_PATH_6_SRC}" "/workdir/www/${HOMELAB_COPY_PATH_6_DEST}"
-COPY --from=repository_root "${HOMELAB_COPY_PATH_7_SRC}" "/workdir/www/${HOMELAB_COPY_PATH_7_DEST}"
-COPY --from=repository_root "${HOMELAB_COPY_PATH_8_SRC}" "/workdir/www/${HOMELAB_COPY_PATH_8_DEST}"
-COPY --from=repository_root "${HOMELAB_COPY_PATH_9_SRC}" "/workdir/www/${HOMELAB_COPY_PATH_9_DEST}"
-RUN rm --force '/workdir/www/placeholder.txt' && \
-    mkdir --parents '/output/www' && \
-    cp --archive '/workdir/www' '/output/'
+FROM scratch AS copy_paths
+ARG HOMELAB_APP_TYPE
+COPY ./files/${HOMELAB_APP_TYPE}/ /output/www/
 
 ### Nginx config ###
 

@@ -10,6 +10,9 @@ services:
     #   DONETICK_DISABLE_SIGNUP: "false"
     #   DT_IS_USER_CREATION_DISABLED: "false"
 
+  tinyauth:
+    <<: *common-service-options
+
   certificator:
     <<: *common-service-options
 

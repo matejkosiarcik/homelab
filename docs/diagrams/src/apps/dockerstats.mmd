@@ -43,6 +43,7 @@ flowchart LR
         docker("<div class='custom-node'><img src='../../../../icons/docker.png' /><p>Docker<br/>host</p></div>")
 
         inbound_interface -->|":80,443"| nginx_proxy
+        nginx_proxy -.->|"(conditional) auth request"| tinyauth
         nginx_proxy -->|"/*"| nginx
         nginx -->|"auth check"| tinyauth
         nginx -->|"/metrics<br/>(authorized)"| docker_stats_exporter

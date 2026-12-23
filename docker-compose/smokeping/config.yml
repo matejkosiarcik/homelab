@@ -12,6 +12,8 @@ nginx:
   metrics-endpoints:
     - path: /*/metrics
   routes:
+    - path: /metrics
+      target: http://denied
     - path: /
       target: http://app-frontend:8080
 

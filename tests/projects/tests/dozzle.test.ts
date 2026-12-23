@@ -3,7 +3,7 @@ import { lazy } from '#/utils/lazy.ts';
 import { expect, test } from '#/playwright/test.ts';
 import { apps } from '#/utils/apps.ts';
 import { axios } from '#/utils/axios.ts';
-import { createApiRootTest, createDockerSockguardTests, createFaviconTests, createHttpToHttpsRedirectTests, createProxyTests, createTcpTests } from '#/utils/tests.ts';
+import { createApiRootTest, createDockerSockguardTests, createFaviconTests, createHttpToHttpsRedirectTests, createMetricsDeniedTest, createProxyTests, createTcpTests } from '#/utils/tests.ts';
 import { getEnv } from '#/utils/utils.ts';
 
 const app = apps.dozzle;
@@ -18,6 +18,7 @@ test.describe(app.title, () => {
 
         test.describe(instance.title, () => {
             createHttpToHttpsRedirectTests(instance.url);
+            createMetricsDeniedTest(instance.url);
             createProxyTests(instance.url, { type: 'nginx' });
             createApiRootTest(instance.url);
             createTcpTests(instance.url, [80, 443]);

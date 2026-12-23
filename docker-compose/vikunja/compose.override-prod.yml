@@ -8,6 +8,9 @@ services:
     environment:
       VIKUNJA_MAILER_FROMEMAIL: ${DOCKER_COMPOSE_APP_FULLNAME}@matejhome.com
 
+  tinyauth:
+    <<: *common-service-options
+
   certificator:
     <<: *common-service-options
 

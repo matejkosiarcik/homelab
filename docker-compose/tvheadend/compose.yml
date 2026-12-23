@@ -27,6 +27,11 @@ services:
       - ${DOCKER_COMPOSE_APP_PATH}/app-data/app/recordings:/recordings:rw
       - ${DOCKER_COMPOSE_APP_PATH}/config/groupadd.txt:/groupadd:ro
 
+  tinyauth:
+    extends:
+      file: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-compose/.shared/compose.yml
+      service: tinyauth
+
   certificator:
     extends:
       file: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-compose/.shared/compose.yml

@@ -22,6 +22,8 @@ nginx:
   metrics-endpoints:
     - path: /*/metrics
   routes:
+    - path: /metrics
+      target: http://denied
     - path: /accounts/
       target: http://app-backend:80/accounts
     - path: /admin/

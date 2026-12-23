@@ -42,6 +42,11 @@ services:
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/rsa_key.pem.pub:/homelab/rsa_key.pem.pub:ro
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/rsa_key.pem:/homelab/rsa_key.pem:ro
 
+  tinyauth:
+    extends:
+      file: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-compose/.shared/compose.yml
+      service: tinyauth
+
   certificator:
     extends:
       file: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-compose/.shared/compose.yml

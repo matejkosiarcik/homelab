@@ -8,6 +8,9 @@ services:
     environment:
       HOMEPAGE_ALLOWED_HOSTS: ${DOCKER_COMPOSE_NETWORK_DOMAIN}:8443,app:3000
 
+  tinyauth:
+    <<: *common-service-options
+
   certificator:
     <<: *common-service-options
 

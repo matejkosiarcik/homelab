@@ -9,6 +9,9 @@ services:
       - ${DOCKER_COMPOSE_NETWORK_IP}:25:25
       # - ${DOCKER_COMPOSE_NETWORK_IP}:143:143
 
+  tinyauth:
+    <<: *common-service-options
+
   certificator:
     <<: *common-service-options
 

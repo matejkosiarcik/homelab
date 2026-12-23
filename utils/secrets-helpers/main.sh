@@ -200,6 +200,7 @@ write_default_proxy_users() {
 
     proxy_prometheus_password="$(load_secret ".${1}.metrics.prometheus_user" dev=default)"
     write_http_auth_user prometheus "${proxy_prometheus_password}" prometheus
+    write_http_auth_user prometheus "${proxy_prometheus_password}" tinyauth-users
     printf 'PROXY_PROMETHEUS_PASSWORD="%s"\n' "${proxy_prometheus_password}" >>"${initial_output}/apache-prometheus-exporter.env"
     printf 'prometheus,%s\n' "${proxy_prometheus_password}" >>"${initial_output}/.secrets.csv"
 }
@@ -375,11 +376,14 @@ bentopdf)
     # Proxy #
     write_default_proxy_users "${app_full_name_key}"
     write_http_auth_user matej "${matej_password}" prometheus
+    write_http_auth_user matej "${matej_password}" tinyauth-users
     write_http_auth_user matej "${matej_password}" users-admins
     write_http_auth_user matej "${matej_password}" users-viewers
     write_http_auth_user homelab-viewer "${homelab_viewer_password}" prometheus
+    write_http_auth_user homelab-viewer "${homelab_viewer_password}" tinyauth-users
     write_http_auth_user homelab-viewer "${homelab_viewer_password}" users-viewers
     write_http_auth_user homelab-test "${homelab_test_password}" users-viewers
+    write_http_auth_user homelab-test "${homelab_test_password}" tinyauth-users
 
     # Certificator #
     write_certificator_users
@@ -422,12 +426,16 @@ certbot)
     # Proxy #
     write_default_proxy_users "${app_full_name_key}"
     write_http_auth_user matej "${matej_password}" prometheus
+    write_http_auth_user matej "${matej_password}" tinyauth-users
     write_http_auth_user matej "${matej_password}" users-viewers
     write_http_auth_user matej "${matej_password}" users-admins
     write_http_auth_user homelab-viewer "${certbot_homelab_viewer_password}" prometheus
+    write_http_auth_user homelab-viewer "${certbot_homelab_viewer_password}" tinyauth-users
     write_http_auth_user homelab-viewer "${certbot_homelab_viewer_password}" users-viewers
     write_http_auth_user homelab-test "${certbot_homelab_test_password}" users-viewers
+    write_http_auth_user homelab-test "${certbot_homelab_test_password}" tinyauth-users
     write_http_auth_user certificator "${certbot_certificator_password}" users-viewers
+    write_http_auth_user certificator "${certbot_certificator_password}" tinyauth-users
 
     # Favicons #
     touch "${initial_output}/favicons.env"
@@ -502,6 +510,7 @@ dawarich)
     # Proxy #
     write_default_proxy_users "${app_full_name_key}"
     write_http_auth_user matej "${matej_password}" prometheus
+    write_http_auth_user matej "${matej_password}" tinyauth-users
 
     # Certificator #
     write_certificator_users
@@ -536,6 +545,7 @@ dockercache)
     # Proxy #
     write_default_proxy_users "${app_full_name_key}"
     write_http_auth_user matej "${matej_password}" prometheus
+    write_http_auth_user matej "${matej_password}" tinyauth-users
 
     # Certificator #
     write_certificator_users
@@ -559,11 +569,14 @@ dockerstats)
     # Proxy #
     write_default_proxy_users "${app_full_name_key}"
     write_http_auth_user matej "${matej_password}" prometheus
+    write_http_auth_user matej "${matej_password}" tinyauth-users
     write_http_auth_user matej "${matej_password}" users-viewers
     write_http_auth_user matej "${matej_password}" users-admins
     write_http_auth_user homelab-viewer "${homelab_viewer_password}" prometheus
+    write_http_auth_user homelab-viewer "${homelab_viewer_password}" tinyauth-users
     write_http_auth_user homelab-viewer "${homelab_viewer_password}" users-viewers
     write_http_auth_user homelab-test "${homelab_test_password}" users-viewers
+    write_http_auth_user homelab-test "${homelab_test_password}" tinyauth-users
 
     # Certificator #
     write_certificator_users
@@ -586,6 +599,7 @@ donetick)
     # Proxy #
     write_default_proxy_users "${app_full_name_key}"
     write_http_auth_user matej "${matej_password}" prometheus
+    write_http_auth_user matej "${matej_password}" tinyauth-users
 
     # Certificator #
     write_certificator_users
@@ -628,6 +642,7 @@ dozzle)
     # Proxy #
     write_default_proxy_users "${app_full_name_key}"
     write_http_auth_user matej "${matej_password}" prometheus
+    write_http_auth_user matej "${matej_password}" tinyauth-users
 
     # Certificator #
     write_certificator_users
@@ -660,6 +675,7 @@ dozzleagent)
     # Proxy #
     write_default_proxy_users "${app_full_name_key}"
     write_http_auth_user matej "${matej_password}" prometheus
+    write_http_auth_user matej "${matej_password}" tinyauth-users
 
     # Certificator #
     write_certificator_users
@@ -886,11 +902,14 @@ gatus)
     # Proxy #
     write_default_proxy_users "${app_full_name_key}"
     write_http_auth_user matej "${matej_password}" prometheus
+    write_http_auth_user matej "${matej_password}" tinyauth-users
     write_http_auth_user matej "${matej_password}" users-viewers
     write_http_auth_user matej "${matej_password}" users-admins
     write_http_auth_user homelab-viewer "${homelab_viewer_password}" prometheus
+    write_http_auth_user homelab-viewer "${homelab_viewer_password}" tinyauth-users
     write_http_auth_user homelab-viewer "${homelab_viewer_password}" users-viewers
     write_http_auth_user homelab-test "${homelab_test_password}" users-viewers
+    write_http_auth_user homelab-test "${homelab_test_password}" tinyauth-users
 
     # Certificator #
     write_certificator_users
@@ -926,6 +945,7 @@ gitcache)
     # Proxy #
     write_default_proxy_users "${app_full_name_key}"
     write_http_auth_user matej "${matej_password}" prometheus
+    write_http_auth_user matej "${matej_password}" tinyauth-users
 
     # Certificator #
     write_certificator_users
@@ -956,7 +976,9 @@ gotify)
     # Proxy #
     write_default_proxy_users "${app_full_name_key}"
     write_http_auth_user matej "${matej_password}" prometheus
+    write_http_auth_user matej "${matej_password}" tinyauth-users
     write_http_auth_user homelab-viewer "${homelab_viewer_password}" prometheus
+    write_http_auth_user homelab-viewer "${homelab_viewer_password}" tinyauth-users
 
     # Certificator #
     write_certificator_users
@@ -981,7 +1003,9 @@ grafana)
     # Proxy #
     write_default_proxy_users "${app_full_name_key}"
     write_http_auth_user matej "${matej_password}" prometheus
+    write_http_auth_user matej "${matej_password}" tinyauth-users
     write_http_auth_user homelab-viewer "${homelab_viewer_password}" prometheus
+    write_http_auth_user homelab-viewer "${homelab_viewer_password}" tinyauth-users
 
     # Certificator #
     write_certificator_users
@@ -1017,6 +1041,7 @@ healthchecks)
     # Proxy #
     write_default_proxy_users "${app_full_name_key}"
     write_http_auth_user matej "${matej_password}" prometheus
+    write_http_auth_user matej "${matej_password}" tinyauth-users
 
     # Certificator #
     write_certificator_users
@@ -1053,8 +1078,11 @@ homeassistant)
     # Proxy #
     write_default_proxy_users "${app_full_name_key}"
     write_http_auth_user matej "${matej_password}" prometheus
+    write_http_auth_user matej "${matej_password}" tinyauth-users
     write_http_auth_user homelab-admin "${homelab_admin_password}" prometheus
+    write_http_auth_user homelab-admin "${homelab_admin_password}" tinyauth-users
     write_http_auth_user homelab-viewer "${homelab_viewer_password}" prometheus
+    write_http_auth_user homelab-viewer "${homelab_viewer_password}" tinyauth-users
 
     # Certificator #
     write_certificator_users
@@ -1129,8 +1157,11 @@ jellyfin)
     # Proxy #
     write_default_proxy_users "${app_full_name_key}"
     write_http_auth_user matej "${matej_password}" prometheus
+    write_http_auth_user matej "${matej_password}" tinyauth-users
     write_http_auth_user homelab-admin "${homelab_admin_password}" prometheus
+    write_http_auth_user homelab-admin "${homelab_admin_password}" tinyauth-users
     write_http_auth_user homelab-viewer "${homelab_viewer_password}" prometheus
+    write_http_auth_user homelab-viewer "${homelab_viewer_password}" tinyauth-users
 
     # Certificator #
     write_certificator_users
@@ -1154,12 +1185,16 @@ kiwix)
     # Proxy #
     write_default_proxy_users "${app_full_name_key}"
     write_http_auth_user matej "${matej_password}" prometheus
+    write_http_auth_user matej "${matej_password}" tinyauth-users
     write_http_auth_user matej "${matej_password}" users-viewers
     write_http_auth_user matej "${matej_password}" users-admins
     write_http_auth_user homelab-viewer "${homelab_viewer_password}" prometheus
+    write_http_auth_user homelab-viewer "${homelab_viewer_password}" tinyauth-users
     write_http_auth_user homelab-viewer "${homelab_viewer_password}" users-viewers
     write_http_auth_user homelab-test "${homelab_test_password}" users-viewers
+    write_http_auth_user homelab-test "${homelab_test_password}" tinyauth-users
     write_http_auth_user monika "${monika_password}" users-viewers
+    write_http_auth_user monika "${monika_password}" tinyauth-users
     write_http_auth_user monika "${monika_password}" users-admins
 
     # Certificator #
@@ -1203,12 +1238,16 @@ libretranslate)
     # Proxy #
     write_default_proxy_users "${app_full_name_key}"
     write_http_auth_user matej "${matej_password}" prometheus
+    write_http_auth_user matej "${matej_password}" tinyauth-users
     write_http_auth_user matej "${matej_password}" users-viewers
     write_http_auth_user matej "${matej_password}" users-admins
     write_http_auth_user homelab-viewer "${homelab_viewer_password}" prometheus
+    write_http_auth_user homelab-viewer "${homelab_viewer_password}" tinyauth-users
     write_http_auth_user homelab-viewer "${homelab_viewer_password}" users-viewers
     write_http_auth_user homelab-test "${homelab_test_password}" users-viewers
+    write_http_auth_user homelab-test "${homelab_test_password}" tinyauth-users
     write_http_auth_user monika "${monika_password}" users-viewers
+    write_http_auth_user monika "${monika_password}" tinyauth-users
     write_http_auth_user monika "${monika_password}" users-admins
 
     # Certificator #
@@ -1242,7 +1281,9 @@ minio)
     # Proxy #
     write_default_proxy_users "${app_full_name_key}"
     write_http_auth_user matej "${matej_password}" prometheus
+    write_http_auth_user matej "${matej_password}" tinyauth-users
     write_http_auth_user homelab-viewer "${homelab_viewer_password}" prometheus
+    write_http_auth_user homelab-viewer "${homelab_viewer_password}" tinyauth-users
 
     # Certificator #
     write_certificator_users
@@ -1300,11 +1341,14 @@ nodeexporter)
     # Proxy #
     write_default_proxy_users "${app_full_name_key}"
     write_http_auth_user matej "${matej_password}" prometheus
+    write_http_auth_user matej "${matej_password}" tinyauth-users
     write_http_auth_user matej "${matej_password}" users-viewers
     write_http_auth_user matej "${matej_password}" users-admins
     write_http_auth_user homelab-viewer "${homelab_viewer_password}" prometheus
+    write_http_auth_user homelab-viewer "${homelab_viewer_password}" tinyauth-users
     write_http_auth_user homelab-viewer "${homelab_viewer_password}" users-viewers
     write_http_auth_user homelab-test "${homelab_test_password}" users-viewers
+    write_http_auth_user homelab-test "${homelab_test_password}" tinyauth-users
 
     # Certificator #
     write_certificator_users
@@ -1332,6 +1376,7 @@ npmcache)
     # Proxy #
     write_default_proxy_users "${app_full_name_key}"
     write_http_auth_user matej "${matej_password}" prometheus
+    write_http_auth_user matej "${matej_password}" tinyauth-users
 
     # Certificator #
     write_certificator_users
@@ -1364,7 +1409,9 @@ ntfy)
     # Proxy #
     write_default_proxy_users "${app_full_name_key}"
     write_http_auth_user matej "${matej_password}" prometheus
+    write_http_auth_user matej "${matej_password}" tinyauth-users
     write_http_auth_user homelab-viewer "${homelab_viewer_password}" prometheus
+    write_http_auth_user homelab-viewer "${homelab_viewer_password}" tinyauth-users
 
     # Certificator #
     write_certificator_users
@@ -1390,12 +1437,16 @@ ollama)
     # Proxy #
     write_default_proxy_users "${app_full_name_key}"
     write_http_auth_user matej "${matej_password}" prometheus
+    write_http_auth_user matej "${matej_password}" tinyauth-users
     write_http_auth_user matej "${matej_password}" users-viewers
     write_http_auth_user matej "${matej_password}" users-admins
     write_http_auth_user homelab-viewer "${homelab_viewer_password}" prometheus
+    write_http_auth_user homelab-viewer "${homelab_viewer_password}" tinyauth-users
     write_http_auth_user homelab-viewer "${homelab_viewer_password}" users-viewers
     write_http_auth_user homelab-test "${homelab_test_password}" users-viewers
+    write_http_auth_user homelab-test "${homelab_test_password}" tinyauth-users
     write_http_auth_user openwebui "${openwebui_password}" users-viewers
+    write_http_auth_user openwebui "${openwebui_password}" tinyauth-users
     write_http_auth_user openwebui "${openwebui_password}" users-admins
 
     # Certificator #
@@ -1420,8 +1471,11 @@ omadacontroller)
     # Proxy #
     write_default_proxy_users "${app_full_name_key}"
     write_http_auth_user matej "${matej_password}" prometheus
+    write_http_auth_user matej "${matej_password}" tinyauth-users
     write_http_auth_user homelab-admin "${homelab_admin_password}" prometheus
+    write_http_auth_user homelab-admin "${homelab_admin_password}" tinyauth-users
     write_http_auth_user homelab-viewer "${homelab_viewer_password}" prometheus
+    write_http_auth_user homelab-viewer "${homelab_viewer_password}" tinyauth-users
 
     # Certificator #
     write_certificator_users
@@ -1439,6 +1493,7 @@ openspeedtest)
     # Proxy #
     write_default_proxy_users "${app_full_name_key}"
     write_http_auth_user matej "${matej_password}" prometheus
+    write_http_auth_user matej "${matej_password}" tinyauth-users
 
     # Certificator #
     write_certificator_users
@@ -1472,6 +1527,7 @@ openwebui)
     # Proxy #
     write_default_proxy_users "${app_full_name_key}"
     write_http_auth_user matej "${matej_password}" prometheus
+    write_http_auth_user matej "${matej_password}" tinyauth-users
 
     # Certificator #
     write_certificator_users
@@ -1495,6 +1551,7 @@ pihole)
     # Proxy #
     write_default_proxy_users "${app_full_name_key}"
     write_http_auth_user matej "${admin_password}" prometheus
+    write_http_auth_user matej "${admin_password}" tinyauth-users
 
     # Certificator #
     write_certificator_users
@@ -1529,6 +1586,7 @@ planka)
     # Proxy #
     write_default_proxy_users "${app_full_name_key}"
     write_http_auth_user matej "${matej_password}" prometheus
+    write_http_auth_user matej "${matej_password}" tinyauth-users
 
     # Certificator #
     write_certificator_users
@@ -1549,6 +1607,7 @@ prebudget)
     # Proxy #
     write_default_proxy_users "${app_full_name_key}"
     write_http_auth_user matej "${matej_password}" prometheus
+    write_http_auth_user matej "${matej_password}" tinyauth-users
 
     # Certificator #
     write_certificator_users
@@ -1736,11 +1795,14 @@ prometheus)
     # Proxy #
     write_default_proxy_users "${app_full_name_key}"
     write_http_auth_user matej "${matej_password}" users-viewers
+    write_http_auth_user matej "${matej_password}" tinyauth-users
     write_http_auth_user matej "${matej_password}" users-admins
     write_http_auth_user matej "${matej_password}" prometheus
     write_http_auth_user homelab-viewer "${homelab_viewer_password}" prometheus
+    write_http_auth_user homelab-viewer "${homelab_viewer_password}" tinyauth-users
     write_http_auth_user homelab-viewer "${homelab_viewer_password}" users-viewers
     write_http_auth_user homelab-test "${homelab_test_password}" users-viewers
+    write_http_auth_user homelab-test "${homelab_test_password}" tinyauth-users
     write_upstream_auth "${inner_admin_password}"
 
     # Certificator #
@@ -1782,6 +1844,7 @@ renovatebot)
     # Proxy #
     write_default_proxy_users "${app_full_name_key}"
     write_http_auth_user matej "${runwisp_admin_password}" prometheus
+    write_http_auth_user matej "${runwisp_admin_password}" tinyauth-users
 
     # Certificator #
     write_certificator_users
@@ -1824,6 +1887,7 @@ reportportal)
     # Proxy #
     write_default_proxy_users "${app_full_name_key}"
     write_http_auth_user matej "${matej_password}" prometheus
+    write_http_auth_user matej "${matej_password}" tinyauth-users
 
     # Certificator #
     write_certificator_users
@@ -1864,11 +1928,14 @@ smokeping)
     # Proxy #
     write_default_proxy_users "${app_full_name_key}"
     write_http_auth_user matej "${matej_password}" prometheus
+    write_http_auth_user matej "${matej_password}" tinyauth-users
     write_http_auth_user matej "${matej_password}" users-viewers
     write_http_auth_user matej "${matej_password}" users-admins
     write_http_auth_user homelab-viewer "${homelab_viewer_password}" prometheus
+    write_http_auth_user homelab-viewer "${homelab_viewer_password}" tinyauth-users
     write_http_auth_user homelab-viewer "${homelab_viewer_password}" users-viewers
     write_http_auth_user homelab-test "${homelab_test_password}" users-viewers
+    write_http_auth_user homelab-test "${homelab_test_password}" tinyauth-users
 
     # Certificator #
     write_certificator_users
@@ -1896,11 +1963,14 @@ smtp4dev)
     # Proxy #
     write_default_proxy_users "${app_full_name_key}"
     write_http_auth_user matej "${matej_password}" prometheus
+    write_http_auth_user matej "${matej_password}" tinyauth-users
     write_http_auth_user matej "${matej_password}" users-viewers
     write_http_auth_user matej "${matej_password}" users-admins
     write_http_auth_user homelab-viewer "${homelab_viewer_password}" prometheus
+    write_http_auth_user homelab-viewer "${homelab_viewer_password}" tinyauth-users
     write_http_auth_user homelab-viewer "${homelab_viewer_password}" users-viewers
     write_http_auth_user homelab-test "${homelab_test_password}" users-viewers
+    write_http_auth_user homelab-test "${homelab_test_password}" tinyauth-users
 
     # Certificator #
     write_certificator_users
@@ -1937,6 +2007,7 @@ speedtesttracker)
     # Proxy #
     write_default_proxy_users "${app_full_name_key}"
     write_http_auth_user matej "${matej_password}" prometheus
+    write_http_auth_user matej "${matej_password}" tinyauth-users
 
     # Certificator #
     write_certificator_users
@@ -1965,11 +2036,14 @@ tailscale)
     # Proxy #
     write_default_proxy_users "${app_full_name_key}"
     write_http_auth_user matej "${matej_password}" prometheus
+    write_http_auth_user matej "${matej_password}" tinyauth-users
     write_http_auth_user matej "${matej_password}" users-viewers
     write_http_auth_user matej "${matej_password}" users-admins
     write_http_auth_user homelab-viewer "${homelab_viewer_password}" prometheus
+    write_http_auth_user homelab-viewer "${homelab_viewer_password}" tinyauth-users
     write_http_auth_user homelab-viewer "${homelab_viewer_password}" users-viewers
     write_http_auth_user homelab-test "${homelab_test_password}" users-viewers
+    write_http_auth_user homelab-test "${homelab_test_password}" tinyauth-users
 
     # Certificator #
     write_certificator_users
@@ -1993,7 +2067,9 @@ tvheadend)
     # Proxy #
     write_default_proxy_users "${app_full_name_key}"
     write_http_auth_user matej "${matej_password}" prometheus
+    write_http_auth_user matej "${matej_password}" tinyauth-users
     write_http_auth_user homelab-viewer "${homelab_viewer_password}" prometheus
+    write_http_auth_user homelab-viewer "${homelab_viewer_password}" tinyauth-users
 
     # Certificator #
     write_certificator_users
@@ -2015,11 +2091,14 @@ unbound | unbound-blackhole)
     # Proxy #
     write_default_proxy_users "${app_full_name_key}"
     write_http_auth_user matej "${matej_password}" prometheus
+    write_http_auth_user matej "${matej_password}" tinyauth-users
     write_http_auth_user matej "${matej_password}" users-viewers
     write_http_auth_user matej "${matej_password}" users-admins
     write_http_auth_user homelab-viewer "${homelab_viewer_password}" prometheus
+    write_http_auth_user homelab-viewer "${homelab_viewer_password}" tinyauth-users
     write_http_auth_user homelab-viewer "${homelab_viewer_password}" users-viewers
     write_http_auth_user homelab-test "${homelab_test_password}" users-viewers
+    write_http_auth_user homelab-test "${homelab_test_password}" tinyauth-users
 
     # Certificator #
     write_certificator_users
@@ -2103,8 +2182,11 @@ unificontroller)
     # Proxy #
     write_default_proxy_users "${app_full_name_key}"
     write_http_auth_user matej "${matej_password}" prometheus
+    write_http_auth_user matej "${matej_password}" tinyauth-users
     write_http_auth_user homelab-admin "${homelab_admin_password}" prometheus
+    write_http_auth_user homelab-admin "${homelab_admin_password}" tinyauth-users
     write_http_auth_user homelab-viewer "${homelab_viewer_password}" prometheus
+    write_http_auth_user homelab-viewer "${homelab_viewer_password}" tinyauth-users
 
     # Certificator #
     write_certificator_users
@@ -2122,6 +2204,7 @@ uptimekuma)
     # Proxy #
     write_default_proxy_users "${app_full_name_key}"
     write_http_auth_user matej "${matej_password}" prometheus
+    write_http_auth_user matej "${matej_password}" tinyauth-users
 
     # Certificator #
     write_certificator_users
@@ -2150,7 +2233,9 @@ vaultwarden)
     # Proxy #
     write_default_proxy_users "${app_full_name_key}"
     write_http_auth_user matej "${matej_password}" prometheus
+    write_http_auth_user matej "${matej_password}" tinyauth-users
     write_http_auth_user homelab-viewer "${homelab_viewer_password}" prometheus
+    write_http_auth_user homelab-viewer "${homelab_viewer_password}" tinyauth-users
 
     # Certificator #
     write_certificator_users
@@ -2183,6 +2268,7 @@ vikunja)
     # Proxy #
     write_default_proxy_users "${app_full_name_key}"
     write_http_auth_user matej "${matej_password}" prometheus
+    write_http_auth_user matej "${matej_password}" tinyauth-users
 
     # Certificator #
     write_certificator_users
@@ -2197,7 +2283,7 @@ vnc)
     ssh-keygen -m pem -f "${tmpdir}/rsa_key.pem" -t rsa -N ""
 
     # Preload #
-    inner_novnc_admin_password="$(load_secret ".${app_full_name_key}.novnc.inner.admin_user" dev=default)"
+    inner_novnc_admin_password="$(load_secret ".${app_full_name_key}.novnc.admin_user" dev=default)"
     matej_password="$(load_secret ".${app_full_name_key}.app.matej_user" dev=default)"
     wayvnc_homelab_password="$(load_secret ".${app_full_name_key}.wayvnc.homelab_user" dev=default)"
     wayvnc_rsa_private_key="$(load_secret ".${app_full_name_key}.wayvnc.rsa_private_key" "dev=value=$(base64 <"${tmpdir}/rsa_key.pem" | tr -d '\n')")"
@@ -2221,6 +2307,7 @@ vnc)
     # Proxy #
     write_default_proxy_users "${app_full_name_key}"
     write_http_auth_user matej "${matej_password}" prometheus
+    write_http_auth_user matej "${matej_password}" tinyauth-users
     write_http_auth_user matej "${matej_password}" users-viewers
     write_http_auth_user matej "${matej_password}" users-admins
 

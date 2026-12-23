@@ -19,6 +19,9 @@ services:
     ports: # Only for local debugging
       - 127.0.0.1:27017:27017
 
+  tinyauth:
+    <<: *common-service-options
+
   certificator:
     <<: *common-service-options
 

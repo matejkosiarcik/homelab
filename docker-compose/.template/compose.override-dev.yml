@@ -11,6 +11,9 @@ services:
     # ports:
     # - 127.0.0.1:12345:12345 # Fill in ports as necessary
 
+  tinyauth:
+    <<: *common-service-options
+
   certificator:
     <<: *common-service-options
 

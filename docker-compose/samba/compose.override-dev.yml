@@ -11,6 +11,9 @@ services:
     volumes:
       - ${DOCKER_COMPOSE_APP_PATH}/app-data/app/data:/data:rw
 
+  tinyauth:
+    <<: *common-service-options
+
   certificator:
     <<: *common-service-options
 

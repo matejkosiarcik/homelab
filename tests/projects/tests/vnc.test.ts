@@ -4,7 +4,7 @@ import { lazy } from '#/utils/lazy.ts';
 import { expect, test } from '#/playwright/test.ts';
 import { apps } from '#/utils/apps.ts';
 import { axios } from '#/utils/axios.ts';
-import { createApiRootTest, createFaviconTests, createHttpToHttpsRedirectTests, createProxyTests, createTcpTests } from '#/utils/tests.ts';
+import { createApiRootTest, createFaviconTests, createHttpToHttpsRedirectTests, createMetricsDeniedTest, createProxyTests, createTcpTests } from '#/utils/tests.ts';
 import { randomBytesFaker, getEnv } from '../../utils/utils';
 
 const app = apps.vnc;
@@ -44,6 +44,7 @@ test.describe(app.title, () => {
 
         test.describe(instance.title, () => {
             createHttpToHttpsRedirectTests(instance.url);
+            createMetricsDeniedTest(instance.url);
             createProxyTests(instance.url, { type: 'nginx' });
             createApiRootTest(instance.url, { title: 'Unauthenticated', status: 401 });
             createTcpTests(instance.url, [80, 443]);
@@ -78,26 +79,10 @@ test.describe(app.title, () => {
             });
 
             test('API: Proxy protects noVNC endpoints', async () => {
-                for (const path of ['/vnc.html', '/vnc_lite.html', '/app/ui.js', '/metrics']) {
+                for (const path of ['/vnc.html', '/vnc_lite.html', '/app/ui.js']) {
                     await test.step(`Request ${path} without credentials`, async () => {
                         const response = await axios.get(`${instance.url}${path}`);
                         expect(response.status, 'Response status should be unsuccessful').toStrictEqual(401);
-                    });
-                }
-            });
-
-            test('API: Proxy authenticates metrics requests', async () => {
-                for (const user of [
-                    { username: 'matej', passwordEnv: 'NOVNC_MATEJ_PASSWORD' },
-                    { username: 'prometheus', passwordEnv: 'PROXY_PROMETHEUS_PASSWORD' },
-                ]) {
-                    await test.step(`Request /metrics with ${user.username} credentials`, async () => {
-                        const response = await axios.get(`${instance.url}/metrics`, {
-                            auth: { username: user.username, password: getEnv(instance.url, user.passwordEnv) },
-                        });
-                        expect(response.status, 'Response status should not be unauthorized').not.toStrictEqual(401);
-                        expect(response.status, 'Response status should not be forbidden').not.toStrictEqual(403);
-                        expect(response.status, 'Response status should not be a server error').toBeLessThan(500);
                     });
                 }
             });

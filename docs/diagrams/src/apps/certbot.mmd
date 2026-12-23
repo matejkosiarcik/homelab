@@ -23,10 +23,12 @@ flowchart LR
         nginx_prometheus_exporter("<div class='custom-node'><img src='../../../../icons/prometheus.png' /><p>Nginx<br/>prometheus<br/>exporter</p></div>")
         app("<div class='custom-node'><img src='../../../../icons/certificator.png' /><p>Certbot</p></div>")
         favicons("<div class='custom-node'><img src='../../../../icons/picture.png' /><p>Favicons</p></div>")
+        tinyauth("<div class='custom-node'><img src='../../../../icons/tinyauth.png' /><p>Tinyauth</p></div>")
         file_server("<div class='custom-node'><img src='../../../../icons/nginx.png' /><p>File<br/>server<br/>(nginx)</p></div>")
         class app strong_border;
 
         inbound_interface -->|":80,443"| nginx_proxy -->|"/*"| file_server
+        nginx_proxy -.->|"(conditional) auth request"| tinyauth
         app -.-|"fs"| file_server
         nginx_prometheus_exporter -->|"status socket"| nginx_proxy -->|"/.nginx/metrics"| nginx_prometheus_exporter
         nginx_proxy -->|"/favicon.{ico,png}"| favicons

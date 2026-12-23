@@ -40,6 +40,11 @@ services:
       - ${DOCKER_COMPOSE_APP_PATH}/app-runtime/app/sock:/homelab/sock:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app-prometheus-exporter/healthcheck:/homelab/logs/healthcheck:rw
 
+  tinyauth:
+    extends:
+      file: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-compose/.shared/compose.yml
+      service: tinyauth
+
   certificator:
     extends:
       file: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-compose/.shared/compose.yml
@@ -64,13 +69,6 @@ services:
     extends:
       file: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-compose/.shared/compose.yml
       service: file-server
-    # Override:
-    build:
-      args:
-        HOMELAB_COPY_PATH_1_SRC: "./docker-images/unbound/app/icons/favicon.png"
-        HOMELAB_COPY_PATH_1_DEST: "favicon.png"
-        HOMELAB_COPY_PATH_2_SRC: "./docker-images/unbound/app/icons/favicon.ico"
-        HOMELAB_COPY_PATH_2_DEST: "favicon.ico"
 
 networks:
   default:

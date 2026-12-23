@@ -9,6 +9,9 @@ services:
       VIKUNJA_MAILER_FROMEMAIL: vikunja@localhost
       VIKUNJA_SERVICE_ENABLEREGISTRATION: "true"
 
+  tinyauth:
+    <<: *common-service-options
+
   certificator:
     <<: *common-service-options
 

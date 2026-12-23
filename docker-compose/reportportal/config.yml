@@ -20,6 +20,8 @@ nginx:
   metrics-endpoints:
     - path: /*/metrics
   routes:
+    - path: /metrics
+      target: http://denied
     - path: /analyzer
       target: http://app-analyzer:5001
     - path: /api/

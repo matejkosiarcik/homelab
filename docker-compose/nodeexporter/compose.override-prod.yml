@@ -8,6 +8,9 @@ services:
     volumes:
       - /:/host:ro,rslave
 
+  tinyauth:
+    <<: *common-service-options
+
   certificator:
     <<: *common-service-options
 

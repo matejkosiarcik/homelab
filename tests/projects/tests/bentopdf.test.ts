@@ -3,7 +3,7 @@ import { faker } from '@faker-js/faker';
 import { expect, test } from '#/playwright/test.ts';
 import { apps } from '#/utils/apps.ts';
 import { axios } from '#/utils/axios.ts';
-import { createApiRootTest, createFaviconTests, createHttpToHttpsRedirectTests, createProxyTests, createTcpTests } from '#/utils/tests.ts';
+import { createApiRootTest, createFaviconTests, createHttpToHttpsRedirectTests, createMetricsDeniedTest, createProxyTests, createTcpTests } from '#/utils/tests.ts';
 import { getEnv } from '#/utils/utils.ts';
 import { type AxiosResponse } from 'axios';
 
@@ -18,6 +18,7 @@ test.describe(app.title, () => {
 
         test.describe(instance.title, () => {
             createHttpToHttpsRedirectTests(instance.url);
+            createMetricsDeniedTest(instance.url);
             createProxyTests(instance.url, { type: 'nginx', redirect: false });
             createTcpTests(instance.url, [80, 443]);
             createFaviconTests(instance.url);
@@ -26,7 +27,7 @@ test.describe(app.title, () => {
             const validUsers = ['matej', 'homelab-test', 'homelab-viewer'];
 
             test('API: Proxy protects application routes', async () => {
-                for (const route of ['/merge-pdf', '/images/favicon-no-bg.svg', '/metrics']) {
+                for (const route of ['/merge-pdf', '/images/favicon-no-bg.svg']) {
                     await test.step(`Request ${route} without credentials`, async () => {
                         const response = await axios.get(`${instance.url}${route}`);
                         expect(response.status, 'Response status should be unsuccessful').toStrictEqual(401);

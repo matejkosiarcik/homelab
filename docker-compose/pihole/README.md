@@ -26,6 +26,10 @@ Other notes:
 - The setup script is inspired by:
   <https://www.devwithimagination.com/2021/01/05/how-i-configure-pi-hole-without-the-ui>
 
+## Domain list
+
+Run `sh docker-images/pihole/app/domains/build.sh` after changing deployed application domains or IP addresses, and commit the updated `app-domains.txt` before building the image.
+
 ## Before initial installation
 
 - Follow general [guide](../../docs/Checklist%20for%20new%20docker-apps.md)

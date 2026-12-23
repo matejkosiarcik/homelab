@@ -229,7 +229,7 @@ async function loadAllHomelabDomains(): Promise<HomelabDomain[]> {
         appEntryParallelLimit,
     );
 
-    const extraDomains: HomelabDomain[] = (await fsx.readFile(path.join(repositoryPath, 'docker-images', 'pihole', 'app', 'extra-domains.txt'), 'utf8'))
+    const extraDomains: HomelabDomain[] = (await fsx.readFile(path.join(repositoryPath, 'docker-images', 'pihole', 'app', 'domains', 'extra-domains.txt'), 'utf8'))
         .split('\n')
         .flatMap<HomelabDomain>((line) => {
             const entries = line.replace(/#.*/, '').trim().split(/\s+/);
