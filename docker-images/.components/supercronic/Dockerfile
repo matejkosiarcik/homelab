@@ -7,9 +7,10 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_supercron
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
         git retry >'/dev/null' && \
     rm --recursive --force /var/lib/apt/lists/*
+COPY --from=component_gitman /runtime/python/ /runtime/python/
 COPY --from=component_gitman /output/python-vendor/ /workdir/python-vendor/
 ENV GITMAN_CACHE="/root/.gitcache" \
-    PATH="/workdir/python-vendor/bin:${PATH}" \
+    PATH="/workdir/python-vendor/bin:/runtime/python/current/bin:${PATH}" \
     PYTHONPATH="/workdir/python-vendor"
 COPY ./gitman.yml /workdir/
 COPY --from=component_gitconfig /output/.gitconfig /root/
@@ -44,3 +45,4 @@ RUN sh './validate-executable.sh' '/output/supercronic'
 
 FROM scratch AS supercronic_final
 COPY --from=supercronic_build /output/supercronic /output/supercronic
+USER 0

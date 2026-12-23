@@ -11,9 +11,10 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_nginx_git
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
         git retry >'/dev/null' && \
     rm --recursive --force /var/lib/apt/lists/*
+COPY --from=component_gitman /runtime/python/ /runtime/python/
 COPY --from=component_gitman /output/python-vendor/ /workdir/python-vendor/
 ENV GITMAN_CACHE="/root/.gitcache" \
-    PATH="/workdir/python-vendor/bin:${PATH}" \
+    PATH="/workdir/python-vendor/bin:/runtime/python/current/bin:${PATH}" \
     PYTHONPATH="/workdir/python-vendor"
 COPY --from=repository_root ./docker-images/nginx/app/gitman.yml /workdir/
 COPY --from=component_gitconfig /output/.gitconfig /root/
@@ -65,62 +66,18 @@ RUN sh './auto/configure' \
 COPY --from=shared_utils ./build-utils/validate-executable.sh /workdir/
 RUN sh '/workdir/validate-executable.sh' '/output/usr/sbin/nginx' --pie
 
-### Error page ###
+### MIME types ###
 
-FROM --platform=$BUILDPLATFORM node:26.15.1-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS errors_build
+FROM --platform=$BUILDPLATFORM node:26.15.1-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS mime_types_build
 USER root
 WORKDIR /workdir
 COPY --from=component_npmconfig /output/.npmrc /root/
-COPY ./errors/package-lock.json ./errors/package.json /workdir/
-# TODO: Remove the wasm workaround after decommisioning Odroid H3 server
-# hadolint ignore=DL3016 # The version is read from the locked rolldown dependency
+COPY ./mime/package-lock.json ./mime/package.json /workdir/
 RUN --mount=type=cache,target=/root/.npm,sharing=shared,id=homelab_nodejs_npmcache \
-    NODE_OPTIONS=--dns-result-order=ipv4first npm ci --no-audit --no-fund --no-progress --no-save --loglevel=error --prefer-offline && \
-    if [ "$(uname --machine)" = 'x86_64' ] && ! grep --quiet --word-regexp 'avx2' '/proc/cpuinfo'; then \
-        rolldown_version="$(node --print 'require("./node_modules/rolldown/package.json").version')" && \
-        printf '%s\n' "Detected an x86_64 CPU without AVX2; using Rolldown ${rolldown_version}'s WASM binding." && \
-        tmpdir="$(mktemp --directory)" && \
-        npm install --prefix "${tmpdir}" --no-save --package-lock=false --ignore-scripts --no-audit --no-fund --loglevel=error --force "@rolldown/binding-wasm32-wasi@${rolldown_version}" && \
-        copy_missing() { \
-            source_dir="$1"; \
-            relative_dir="${source_dir#"${tmpdir}/node_modules/"}"; \
-            target_dir="./node_modules/${relative_dir}"; \
-            if [ ! -e "${target_dir}" ]; then \
-                mkdir --parents "$(dirname "${target_dir}")" && \
-                cp --recursive "${source_dir}" "${target_dir}" && \
-            true; fi; \
-        }; \
-        for source_dir in "${tmpdir}"/node_modules/*; do \
-            if [ ! -d "${source_dir}" ]; then \
-                continue && \
-            true; fi && \
-            case "$(basename "${source_dir}")" in \
-                @*) for scoped_dir in "${source_dir}"/*; do \
-                    if [ -d "${scoped_dir}" ]; then \
-                        copy_missing "${scoped_dir}" && \
-                    true; fi && \
-                true; done ;; \
-                *) copy_missing "${source_dir}" ;; \
-            esac && \
-        true; done && \
-        rm --recursive --force "${tmpdir}" && \
-    true; fi
-COPY ./errors/*.js ./errors/*.json ./errors/*.ts /workdir/
-COPY ./errors/src/errors.md /workdir/src/
-COPY ./errors/src/_data/errors.yml /workdir/src/_data/
-COPY --from=shared_utils ./html-errors/_includes/ /workdir/src/_includes/
-RUN if [ "$(uname --machine)" = 'x86_64' ] && ! grep --quiet --word-regexp 'avx2' '/proc/cpuinfo'; then \
-        NAPI_RS_FORCE_WASI=error npm run build:docker && \
-    true; else \
-        npm run build:docker && \
-    true; fi && \
-    mkdir --parents '/output' && \
-    node './generate-mime-types.js' >'/output/mime.types' && \
-    npx modclean --patterns default:safe --run --error-halt && \
-    npx node-prune && \
-    npm prune --production && \
-    mkdir --parents '/output/dist' && \
-    cp --archive '/workdir/dist/out/.' '/output/'
+    NODE_OPTIONS=--dns-result-order=ipv4first npm ci --no-audit --no-fund --no-progress --no-save --loglevel=error --prefer-offline
+COPY ./mime/generate-mime-types.js /workdir/
+RUN mkdir --parents '/output' && \
+    node './generate-mime-types.js' >'/output/mime.types'
 
 ### Dependencies ###
 
@@ -214,19 +171,14 @@ RUN rm --force '/workdir/www/placeholder.txt' && \
 
 ### Nginx config ###
 
-FROM --platform=$BUILDPLATFORM python:3.15.3-slim@sha256:614f36057c9e5cc2d5e0f537d9e6986170e27bc010d05aefe969ab3e11da9f5f AS nginxfmt
-USER root
-WORKDIR /workdir
-COPY --from=component_nginxfmt /output/python-vendor/ /workdir/python-vendor/
-ENV PATH="/workdir/python-vendor/bin:${PATH}" \
-    PYTHONPATH="/workdir/python-vendor"
+FROM --platform=$BUILDPLATFORM component_nginxfmt AS nginxfmt
 COPY ./nginx/nginx.conf /output/
 RUN nginxfmt '/output/nginx.conf'
 
 FROM nginx_build AS nginx_config_final
 USER root
 WORKDIR /workdir
-COPY --from=errors_build /output/mime.types /etc/nginx/
+COPY --from=mime_types_build /output/mime.types /etc/nginx/
 COPY --from=nginxfmt /output/nginx.conf /output/
 RUN --network=none mkdir -p '/homelab/logs/default' && \
     '/output/usr/sbin/nginx' -t -q -c '/output/nginx.conf'
@@ -241,7 +193,7 @@ COPY --from=component_user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd
 COPY --from=component_user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
 COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/
 COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/dist/
-COPY --from=errors_build --chown=homelab:homelab --chmod=0444 /output/404/index.html /homelab/dist/404.html
+COPY --from=component_error_pages --chown=homelab:homelab --chmod=0444 /output/dist/out/404/index.html /homelab/dist/404.html
 COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/www/
 COPY --from=copy_paths --chown=homelab:homelab /output/www/ /homelab/www/
 COPY --from=entrypoint_rust_build --chown=homelab:homelab --chmod=0100 /output/entrypoint /homelab/
@@ -262,7 +214,7 @@ COPY --from=component_tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr
 COPY --from=component_fs_placeholders --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/bin/
 COPY --from=component_healthcheck --chown=0:0 --chmod=0111 /output/healthcheck /output/usr/bin/
 COPY --from=component_fs_placeholders --chown=0:0 --chmod=1755 /output/empty.d/ /output/etc/nginx/
-COPY --from=errors_build --chown=0:0 --chmod=0444 /output/mime.types /output/etc/nginx/
+COPY --from=mime_types_build --chown=0:0 --chmod=0444 /output/mime.types /output/etc/nginx/
 COPY --from=component_fs_placeholders --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/sbin/
 COPY --from=nginx_build --chown=0:0 --chmod=0111 /output/usr/sbin/nginx /output/usr/sbin/
 COPY --from=nginx_config_final --chown=0:0 --chmod=0444 /output/nginx.conf /output/etc/nginx/

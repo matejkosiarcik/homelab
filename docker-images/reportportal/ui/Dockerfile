@@ -57,12 +57,7 @@ RUN sh '/workdir/validate-executable.sh' '/output/entrypoint'
 
 FROM reportportal/service-ui:6.0.0@sha256:d7d042c4f025f613b77abf55d0443595955233f01c57e2d035f937d280ec4761 AS app
 
-FROM --platform=$BUILDPLATFORM python:3.15.3-slim@sha256:614f36057c9e5cc2d5e0f537d9e6986170e27bc010d05aefe969ab3e11da9f5f AS nginxfmt
-USER root
-WORKDIR /workdir
-COPY --from=component_nginxfmt /output/python-vendor/ /workdir/python-vendor/
-ENV PATH="/workdir/python-vendor/bin:${PATH}" \
-    PYTHONPATH="/workdir/python-vendor"
+FROM --platform=$BUILDPLATFORM component_nginxfmt AS nginxfmt
 COPY --from=app /etc/nginx/nginx.conf.template /output/
 RUN nginxfmt '/output/nginx.conf.template'
 

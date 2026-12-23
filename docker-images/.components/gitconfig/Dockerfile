@@ -18,3 +18,4 @@ RUN mkdir --parents '/output' && \
 
 FROM scratch AS gitconfig_final
 COPY --from=gitconfig_build /output/.gitconfig /output/.gitconfig
+USER 0

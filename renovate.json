@@ -59,7 +59,7 @@
       "additionalBranchPrefix": "{{{packageFileDir}}}-"
     },
     {
-      "description": "Compile LibreTranslate requirements with any Python 3.14 patch release and refresh them separately (TODO: Remove the rule when compatibility is available upstream)",
+      "description": "Compile LibreTranslate requirements with any Python 3.14.* and refresh them separately (TODO: Remove the rule when compatibility is available upstream)",
       "matchManagers": [
         "pip-compile"
       ],
@@ -73,14 +73,14 @@
       "additionalBranchPrefix": "{{#if (equals updateType 'lockFileMaintenance')}}libretranslate-{{/if}}{{{packageFileDir}}}-"
     },
     {
-      "description": "Keep LibreTranslate Python version on 3.14, because of incompatibility with 3.15+ (note: checked on 2026-12-01, TODO: Remove the rule when compatibility is available upstream)",
+      "description": "Disable LibreTranslate Python version updates (TODO: Remove the rule when compatibility is available upstream)",
       "matchManagers": [
         "pyenv"
       ],
       "matchFileNames": [
         "docker-images/libretranslate/app/.python-version"
       ],
-      "allowedVersions": "/^3\\.14\\.\\d+$/"
+      "enabled": false
     },
     {
       "description": "Keep Dockerfile image tags reproducible while Renovate tracks new manifests",

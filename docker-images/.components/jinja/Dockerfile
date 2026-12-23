@@ -5,9 +5,11 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_jinja_apt
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_jinja_aptlibcache \
     apt-get update --quiet=2 && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
-        jq python3 python3-pip >'/dev/null' && \
+        jq >'/dev/null' && \
     rm --recursive --force /var/lib/apt/lists/*
-ENV PIP_DISABLE_PIP_VERSION_CHECK="1" \
+COPY --from=component_python /runtime/python/ /runtime/python/
+ENV PATH="/runtime/python/current/bin:${PATH}" \
+    PIP_DISABLE_PIP_VERSION_CHECK="1" \
     PIP_ROOT_USER_ACTION="ignore" \
     PYTHONDONTWRITEBYTECODE="1"
 
@@ -21,3 +23,4 @@ FROM jinja_runtime AS jinja_final
 COPY --from=jinja_package /output/python-vendor/ /output/python-vendor/
 ENV PATH="/output/python-vendor/bin:${PATH}" \
     PYTHONPATH="/output/python-vendor"
+USER 0

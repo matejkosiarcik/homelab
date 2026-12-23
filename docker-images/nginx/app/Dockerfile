@@ -72,9 +72,10 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_nginx_git
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
         git retry >'/dev/null' && \
     rm --recursive --force /var/lib/apt/lists/*
+COPY --from=component_gitman /runtime/python/ /runtime/python/
 COPY --from=component_gitman /output/python-vendor/ /workdir/python-vendor/
 ENV GITMAN_CACHE="/root/.gitcache" \
-    PATH="/workdir/python-vendor/bin:${PATH}" \
+    PATH="/workdir/python-vendor/bin:/runtime/python/current/bin:${PATH}" \
     PYTHONPATH="/workdir/python-vendor"
 COPY ./gitman.yml /workdir/
 COPY --from=component_gitconfig /output/.gitconfig /root/
@@ -163,12 +164,7 @@ RUN jinja2 --strict --filter custom_filters './nginx.conf.j2' './config.json' --
     mkdir --parents '/output' && \
     cp --archive '/workdir/nginx.conf' '/output/nginx.conf'
 
-FROM --platform=$BUILDPLATFORM python:3.15.3-slim@sha256:614f36057c9e5cc2d5e0f537d9e6986170e27bc010d05aefe969ab3e11da9f5f AS nginxfmt
-USER root
-WORKDIR /workdir
-COPY --from=component_nginxfmt /output/python-vendor/ /workdir/python-vendor/
-ENV PATH="/workdir/python-vendor/bin:${PATH}" \
-    PYTHONPATH="/workdir/python-vendor"
+FROM --platform=$BUILDPLATFORM component_nginxfmt AS nginxfmt
 COPY --from=nginx_config_jinja /output/nginx.conf /output/
 RUN nginxfmt '/output/nginx.conf'
 

@@ -20,3 +20,4 @@ RUN strip --strip-all --remove-section='.comment' --remove-section='.note.gnu.bu
 
 FROM scratch AS busybox_final
 COPY --from=busybox_validate /output/bin/busybox /output/bin/busybox
+USER 0

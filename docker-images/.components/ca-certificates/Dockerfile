@@ -10,3 +10,4 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_package_c
 
 FROM scratch AS ca_certificates_final
 COPY --from=ca_certificates_package /etc/ssl/certs/ca-certificates.crt /output/etc/ssl/certs/ca-certificates.crt
+USER 0

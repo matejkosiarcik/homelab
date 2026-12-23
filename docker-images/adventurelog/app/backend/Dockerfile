@@ -67,12 +67,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_apache_us
 
 ### Nginx config ###
 
-FROM --platform=$BUILDPLATFORM python:3.15.3-slim@sha256:614f36057c9e5cc2d5e0f537d9e6986170e27bc010d05aefe969ab3e11da9f5f AS nginxfmt
-USER root
-WORKDIR /workdir
-COPY --from=component_nginxfmt /output/python-vendor/ /workdir/python-vendor/
-ENV PATH="/workdir/python-vendor/bin:${PATH}" \
-    PYTHONPATH="/workdir/python-vendor"
+FROM --platform=$BUILDPLATFORM component_nginxfmt AS nginxfmt
 COPY --from=adventurelog_backend /etc/nginx/nginx.conf /output/
 RUN nginxfmt '/output/nginx.conf'
 

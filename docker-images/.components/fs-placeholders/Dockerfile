@@ -6,3 +6,4 @@ RUN mkdir --parents '/output/empty.d' && \
 
 FROM scratch AS fs_placeholders_final
 COPY --from=fs_placeholders_prepare /output/ /output/
+USER 0
