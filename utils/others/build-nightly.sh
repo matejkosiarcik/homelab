@@ -28,13 +28,18 @@ log() {
     done >&2
 }
 
-cd "$(git rev-parse --show-toplevel 2>'/dev/null')/docker-images"
+repository_dir="$(git rev-parse --show-toplevel 2>'/dev/null')"
+cd "${repository_dir}/docker-images"
 
 find '.' -type d -mindepth 2 -maxdepth 2 | while IFS= read -r dir; do
     if [ ! -f "${dir}/Dockerfile" ]; then
         continue
     fi
+    case "${dir}" in
+    ./.components/*) continue ;;
+    *) ;;
+    esac
     docker_image_name="$(printf '%s' "${dir}" | sed --regexp-extended 's~^./~~;s~/~--~g')"
     log INFO "$(printf 'Building %s as %s' "${dir}" "${docker_image_name}")"
-    docker build '.' --file "${dir}/Dockerfile" --tag "${docker_image_name}:nightly"
+    sh "${repository_dir}/utils/others/build-image.sh" "docker-images/${dir#./}" "${docker_image_name}:nightly"
 done

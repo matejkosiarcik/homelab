@@ -10,6 +10,10 @@ services:
     # Override:
     build:
       dockerfile: ./docker-images/libretranslate/app/Dockerfile
+      x-bake:
+        contexts:
+          component_busybox_amd64: target:component_busybox_amd64
+          component_healthcheck_amd64: target:component_healthcheck_amd64
     tmpfs:
       - /home/homelab/.config:rw,async,noatime,nodiratime,nodev,noexec,nosuid,mode=1700,uid=${DOCKER_COMPOSE_UID},gid=${DOCKER_COMPOSE_GID}
       - /homelab/db:rw,async,noatime,nodiratime,nodev,noexec,nosuid,mode=1700,uid=${DOCKER_COMPOSE_UID},gid=${DOCKER_COMPOSE_GID}

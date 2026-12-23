@@ -1,64 +1,8 @@
 # syntax=docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
 
-### User setup ###
-
-FROM gcr.io/distroless/static-debian13:latest@sha256:4c2cd1dee442c9a99924a378c7c126fac8fef14771579ef567c3f2bdd7a5122a AS user_setup_base
-USER root
-WORKDIR /workdir
-
-FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS user_setup
-USER root
-WORKDIR /workdir
-COPY --from=user_setup_base /etc/group /etc/passwd /etc/
-COPY ./docker-images/.shared/build-utils/create-user.sh /workdir/
-ARG GID=1000 \
-    UID=1000
-RUN sh '/workdir/create-user.sh' && \
-    pwconv && \
-    passwd --lock homelab
-
-### Empty directory and empty file ###
-
-FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS empty_dir
-USER root
-WORKDIR /workdir
-RUN mkdir --parents '/output/empty.d'
-
-FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS empty_file
-USER root
-WORKDIR /workdir
-RUN mkdir --parents '/output' && \
-    touch '/output/empty.txt'
-
 ### Dependencies ###
 
-FROM golang:1.27.5-trixie@sha256:9e90ede802d84ae4c908cea5ebd9751386bd5c925d94e51c45b38844341e4e50 AS envsubst_build
-USER root
-WORKDIR /workdir
-RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_envsubst_build_aptcache \
-    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_envsubst_build_aptlibcache \
-    apt-get update --quiet=2 && \
-    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
-        binutils file musl-tools retry >'/dev/null' && \
-    rm --recursive --force /var/lib/apt/lists/*
-ENV CC="musl-gcc"
-COPY ./docker-images/.shared/dependencies/envsubst/go.mod /workdir/
-RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
-    retry --times=3 -- go mod download
-# hadolint ignore=DL3062 # False positive - a specific version is used
-RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
-    --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
-    envsubst_version="$(awk '/github.com\/a8m\/envsubst/ {print $NF; exit}' '/workdir/go.mod')" && \
-    test -n "${envsubst_version}" && \
-    CGO_ENABLED='0' GOOS='linux' go install -ldflags='-s -w -buildid=' -installsuffix cgo -buildvcs=false -trimpath "github.com/a8m/envsubst/cmd/envsubst@${envsubst_version}" && \
-    strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/go/bin/envsubst' && \
-    mkdir -p '/output' && \
-    mv '/go/bin/envsubst' '/output/envsubst' && \
-    chmod 0111 '/output/envsubst'
-COPY ./docker-images/.shared/build-utils/validate-executable.sh /workdir/
-RUN sh '/workdir/validate-executable.sh' '/output/envsubst'
-
-FROM rust:1.95-slim@sha256:e14e87345b4d5964ddcc3491d27ee046a0f23820f340c3c1e24da6880141f7c0 AS entrypoint_rust_build
+FROM rust:1.95-slim AS entrypoint_rust_build
 USER root
 WORKDIR /workdir
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_entrypoint_rust_build_aptcache \
@@ -106,37 +50,6 @@ RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcach
 COPY ./docker-images/.shared/build-utils/validate-executable.sh '/workdir/'
 RUN sh '/workdir/validate-executable.sh' '/output/entrypoint'
 
-FROM golang:1.27.5-trixie@sha256:9e90ede802d84ae4c908cea5ebd9751386bd5c925d94e51c45b38844341e4e50 AS healthcheck_build
-USER root
-WORKDIR /workdir
-RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_healthcheck_build_aptcache \
-    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_healthcheck_build_aptlibcache \
-    apt-get update --quiet=2 && \
-    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
-        binutils file musl-tools retry >'/dev/null' && \
-    rm --recursive --force /var/lib/apt/lists/*
-ENV CC="musl-gcc"
-COPY ./docker-images/.shared/healthcheck/main.go ./docker-images/.shared/healthcheck/go.mod ./docker-images/.shared/healthcheck/go.sum /workdir/
-RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
-    retry --times=3 -- go mod download
-RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
-    --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
-    mkdir -p '/output' && \
-    CGO_ENABLED='0' GOOS='linux' go build -ldflags='-s -w -buildid=' -installsuffix cgo -o '/output/healthcheck' -buildvcs=false -trimpath '.' && \
-    strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/output/healthcheck' && \
-    chmod 0111 '/output/healthcheck'
-COPY ./docker-images/.shared/build-utils/validate-executable.sh '/workdir/'
-RUN sh './validate-executable.sh' '/output/healthcheck'
-
-FROM --platform=$BUILDPLATFORM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e AS package_tzdata
-USER root
-WORKDIR /workdir
-RUN apk add --no-cache tzdata && \
-    mkdir -p '/output/usr/share/zoneinfo/Etc' '/output/usr/share/zoneinfo/Europe' && \
-    cp -L '/usr/share/zoneinfo/UTC' '/usr/share/zoneinfo/GMT' '/usr/share/zoneinfo/CET' '/output/usr/share/zoneinfo/' && \
-    cp -L '/usr/share/zoneinfo/Etc/UTC' '/usr/share/zoneinfo/Etc/GMT' '/output/usr/share/zoneinfo/Etc/' && \
-    cp -L '/usr/share/zoneinfo/Europe/Bratislava' '/usr/share/zoneinfo/Europe/Prague' '/output/usr/share/zoneinfo/Europe/'
-
 ### Nginx config ###
 
 FROM reportportal/service-ui:6.0.0@sha256:d7d042c4f025f613b77abf55d0443595955233f01c57e2d035f937d280ec4761 AS app
@@ -144,12 +57,7 @@ FROM reportportal/service-ui:6.0.0@sha256:d7d042c4f025f613b77abf55d0443595955233
 FROM --platform=$BUILDPLATFORM python:3.15.3-slim@sha256:614f36057c9e5cc2d5e0f537d9e6986170e27bc010d05aefe969ab3e11da9f5f AS nginxfmt
 USER root
 WORKDIR /workdir
-COPY ./docker-images/nginx/app/nginxfmt/requirements.txt /workdir/
-ENV PIP_DISABLE_PIP_VERSION_CHECK="1" \
-    PIP_ROOT_USER_ACTION="ignore" \
-    PYTHONDONTWRITEBYTECODE="1"
-RUN --mount=type=cache,target=/root/.cache/pip,sharing=shared,id=homelab_python_pipcache \
-    python3 -m pip install --quiet --no-compile --require-hashes --requirement './requirements.txt' --target '/workdir/python-vendor'
+COPY --from=component_nginxfmt /output/python-vendor/ /workdir/python-vendor/
 ENV PATH="/workdir/python-vendor/bin:${PATH}" \
     PYTHONPATH="/workdir/python-vendor"
 COPY --from=app /etc/nginx/nginx.conf.template /output/
@@ -159,7 +67,7 @@ FROM app AS nginx_config_final
 USER root
 WORKDIR /workdir
 COPY --from=nginxfmt /output/nginx.conf.template /output/nginx.conf
-COPY --from=envsubst_build --chmod=0111 /output/envsubst /usr/local/bin/envsubst
+COPY --from=component_envsubst --chmod=0111 /output/envsubst /usr/local/bin/envsubst
 # hadolint ignore=SC2016
 RUN --network=none sed 's~[$]~$$~g; s~[$][$]{STATIC_CACHE_CONTROL}~${STATIC_CACHE_CONTROL}~g; s~[$][$]{EXTRA_NGINX_CONFIG}~${EXTRA_NGINX_CONFIG}~g' '/output/nginx.conf' >'/tmp/nginx.conf.template' && \
     STATIC_CACHE_CONTROL='public, must-revalidate' EXTRA_NGINX_CONFIG='/etc/nginx/extra-conf.d/*.conf' \
@@ -171,29 +79,29 @@ RUN --network=none sed 's~[$]~$$~g; s~[$][$]{STATIC_CACHE_CONTROL}~${STATIC_CACH
 FROM scratch AS homelab_dir
 USER root
 WORKDIR /workdir
-COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /etc/
-COPY --from=user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /etc/
-COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
-COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/
+COPY --from=component_fs_placeholders --chown=0:0 --chmod=1755 /output/empty.d/ /etc/
+COPY --from=component_user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /etc/
+COPY --from=component_user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
+COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/
 COPY --from=entrypoint_rust_build --chown=homelab:homelab --chmod=0100 /output/entrypoint /homelab/
 
 FROM scratch AS prefinal
 USER root
 WORKDIR /workdir
-COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /etc/
-COPY --from=user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /etc/
-COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
-COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/etc/
-COPY --from=user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /output/etc/
-COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /output/etc/
+COPY --from=component_fs_placeholders --chown=0:0 --chmod=1755 /output/empty.d/ /etc/
+COPY --from=component_user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /etc/
+COPY --from=component_user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
+COPY --from=component_fs_placeholders --chown=0:0 --chmod=1755 /output/empty.d/ /output/etc/
+COPY --from=component_user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /output/etc/
+COPY --from=component_user_setup --chown=0:0 --chmod=0400 /etc/shadow /output/etc/
 COPY --from=nginx_config_final --chown=0:0 /output/nginx.conf /output/etc/nginx/nginx.conf.template
-COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/home/
-COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/share/zoneinfo/
-COPY --from=package_tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr/share/zoneinfo/
-COPY --from=empty_dir --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/bin/
-COPY --from=healthcheck_build --chown=0:0 --chmod=0111 /output/healthcheck /output/usr/bin/
-COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/home/homelab/
-COPY --from=empty_dir --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/homelab/
+COPY --from=component_fs_placeholders --chown=0:0 --chmod=1755 /output/empty.d/ /output/home/
+COPY --from=component_fs_placeholders --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/share/zoneinfo/
+COPY --from=component_tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr/share/zoneinfo/
+COPY --from=component_fs_placeholders --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/bin/
+COPY --from=component_healthcheck --chown=0:0 --chmod=0111 /output/healthcheck /output/usr/bin/
+COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/home/homelab/
+COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 
 ### Final ###

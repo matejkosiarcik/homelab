@@ -1,0 +1,58 @@
+---
+title: DNS - Apps
+config:
+    theme: dark
+    flowchart:
+        diagramPadding: 50
+---
+
+flowchart LR
+    classDef cluster fill:#ffffff00,stroke:#aabbccff,stroke-width:3px,rx:8px,ry:8px;
+    classDef node fill:#ffffff00,stroke:#aabbccff,stroke-width:2px,rx:5px,ry:5px;
+    classDef dashed_border stroke-dasharray:10 6;
+    classDef transparent fill:transparent,stroke:transparent,stroke-width:0px,color:transparent;
+
+    subgraph clients_group["Clients"]
+        direction TB
+        apps("<div class='custom-node'><img src='../../../../icons/apps.png' /><p>Apps</p></div>")
+    end
+    class clients_group cluster;
+
+    subgraph resolvers_group["Local DNS servers"]
+        direction TB
+        unbound_default("<div class='custom-node'><img src='../../../../icons/unbound.png' /><p>Unbound<br/>default<br/>10.1.12.1<br/>10.1.10.1</p></div>")
+        unbound_internal("<div class='custom-node'><img src='../../../../icons/unbound.png' /><p>Unbound<br/>internal<br/>10.1.12.6<br/>10.1.10.6</p></div>")
+        unbound_blackhole("<div class='custom-node'><img src='../../../../icons/unbound-blackhole.png' /><p>Unbound<br/>blackhole<br/>10.1.12.7<br/>10.1.10.7</p></div>")
+
+        pihole("<div class='custom-node'><img src='../../../../icons/pihole.png' /><p><span style='font-size:12px;line-height:1.2'>Pi-hole<br/>10.1.12.11, 10.1.12.12<br/>10.1.10.11, 10.1.10.12</span></p></div>")
+        pihole_local("<div class='custom-node'><img src='../../../../icons/database.png' /><p>Local DNS records</p></div>")
+        pihole_cache("<div class='custom-node'><img src='../../../../icons/database.png' /><p>DNS cache</p></div>")
+        class pihole_local,pihole_cache dashed_border;
+
+        unbound_blackhole_end(" ")
+        class unbound_blackhole_end transparent;
+        pihole_gravity_end(" ")
+        class pihole_gravity_end transparent;
+    end
+    class resolvers_group cluster;
+
+    subgraph results_group["Internet DNS servers"]
+        direction TB
+        public_dns("<div class='custom-node'><img src='../../../../icons/public-dns.png' /><p>Public DNS servers<br/>8.8.8.8<br/>1.1.1.1</p></div>")
+    end
+    class results_group cluster;
+
+    apps -->|"default DNS"| unbound_default
+    apps -->|"internal DNS"| unbound_internal
+    apps -->|"blackhole DNS"| unbound_blackhole
+
+    unbound_default -->|"all domains"| pihole
+    unbound_internal -->|"local domains"| pihole
+    unbound_blackhole ~~~ pihole
+    unbound_internal -->|"other domains"| unbound_blackhole
+    unbound_blackhole --x|"all domains"| unbound_blackhole_end
+
+    pihole -->|"other uncached domains"| public_dns
+    pihole -->|"local domains"| pihole_local
+    pihole -->|"cached domains"| pihole_cache
+    pihole --x|"blocked domains (gravity)"| pihole_gravity_end

@@ -15,7 +15,7 @@ define_log_function = log_timestamp() { date_supports_milliseconds="$$(date '+%3
 cached = $(eval $(1) := $(2))$(value $(1))
 
 DOCKER_APPS = $(call cached,DOCKER_APPS,$(shell find 'sites' -type f -path 'sites/*/servers/*/docker-apps/*/config/config.yml' -not -path '*/.*' -not \( -path '*/app-data/*' -or -path '*/gitman-repositories/*' -or -path '*/node_modules/*' -or -path '*/venv/*' \) -exec dirname {} \; | sed 's~/config$$~~' | LC_ALL=C sort | base64 | tr -d '\n'))
-DOCKER_IMAGES = $(call cached,DOCKER_IMAGES,$(shell find 'docker-images' -type f -name 'Dockerfile' -not \( -path '*/app-data/*' -or -path '*/gitman-repositories/*' -or -path '*/node_modules/*' -or -path '*/venv/*' \) -exec dirname {} \; | LC_ALL=C sort | base64 | tr -d '\n'))
+DOCKER_IMAGES = $(call cached,DOCKER_IMAGES,$(shell find 'docker-images' -type f -name 'Dockerfile' -not \( -path 'docker-images/.components/*' -or -path 'docker-images/.shared/*' -or -path '*/app-data/*' -or -path '*/gitman-repositories/*' -or -path '*/node_modules/*' -or -path '*/venv/*' \) -exec dirname {} \; | LC_ALL=C sort | base64 | tr -d '\n'))
 NPM_COMPONENTS_ALL = $(call cached,NPM_COMPONENTS_ALL,$(shell find '.' -type f -name 'package.json' -not \( -path '*/app-data/*' -or -path '*/gitman-repositories/*' -or -path '*/node_modules/*' -or -path '*/venv/*' \) -exec dirname {} \; | LC_ALL=C sort | base64 | tr -d '\n'))
 NPM_COMPONENTS_BUILD = $(call cached,NPM_COMPONENTS_BUILD,$(shell find 'docker-images' -type f -name 'package.json' -not -path '*/app-data/*' -not -path '*/gitman-repositories/*' -not -path '*/node_modules/*' -not -path '*/venv/*' -exec dirname {} \; | LC_ALL=C sort | base64 | tr -d '\n'))
 NPM_COMPONENTS_POSTINSTALL = $(call cached,NPM_COMPONENTS_POSTINSTALL,$(shell printf '%s\n' '/docs/diagrams/node_modules/puppeteer' '/docs/diagrams/node_modules/zopflipng-bin' '/icons/node_modules/zopflipng-bin' '/tests' | base64 | tr -d '\n'))
@@ -97,7 +97,7 @@ docker-build:
 	$(define_log_function); \
 	printf '%s' "$(DOCKER_IMAGES)" | base64 -d | while IFS= read -r component; do \
 		log INFO "Building $${component}" && \
-		docker build "$(PROJECT_DIR)" --file "$(PROJECT_DIR)/$${component}/Dockerfile" --tag "$$(printf '%s\n' "$${component}" | tr '/' '-' | tr -d '.'):homelab" <'/dev/null' && \
+		sh "$(PROJECT_DIR)/utils/others/build-image.sh" "$${component}" "$$(printf '%s\n' "$${component}" | tr '/' '-' | tr -d '.'):homelab" <'/dev/null' && \
 		printf '\n\n' && \
 	true; done
 
@@ -119,7 +119,7 @@ docker-build-multiarch:
 	printf '%s' "$(DOCKER_ARCHS)" | base64 -d | while IFS= read -r arch; do \
 		printf '%s' "$(DOCKER_IMAGES)" | base64 -d | while IFS= read -r component; do \
 			log INFO "Building $${component} for linux/$${arch}" && \
-			docker build "$(PROJECT_DIR)" --file "$(PROJECT_DIR)/$${component}/Dockerfile" --platform "linux/$${arch}" --tag "$$(printf '%s\n' "$${component}" | tr '/' '-' | tr -d '.'):homelab-$$(printf '%s\n' "$${arch}" | tr '/' '-')" <'/dev/null' && \
+			sh "$(PROJECT_DIR)/utils/others/build-image.sh" "$${component}" "$$(printf '%s\n' "$${component}" | tr '/' '-' | tr -d '.'):homelab-$$(printf '%s\n' "$${arch}" | tr '/' '-')" "linux/$${arch}" <'/dev/null' && \
 			printf '\n\n' && \
 		true; done && \
 	true; done

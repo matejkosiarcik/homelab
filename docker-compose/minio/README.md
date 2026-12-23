@@ -23,8 +23,6 @@ Client:
 ## Before initial installation
 
 - Follow general [guide](../../docs/Checklist%20for%20new%20docker-apps.md)
-- If you override `MINIO_URL` for client setup, use a hostname or IP allowed by the
-  [shared healthcheck](../../docker-images/.shared/healthcheck/README.md)
 
 ## After initial installation
 
