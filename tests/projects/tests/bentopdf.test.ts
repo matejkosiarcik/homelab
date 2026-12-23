@@ -26,7 +26,7 @@ test.describe(app.title, () => {
             const validUsers = ['matej', 'homelab-test', 'homelab-viewer'];
 
             test('API: Proxy protects application routes', async () => {
-                for (const route of ['/merge-pdf', '/images/favicon-no-bg.svg', '/metrics']) {
+                for (const route of ['/merge-pdf', '/images/favicon-no-bg.svg']) {
                     await test.step(`Request ${route} without credentials`, async () => {
                         const response = await axios.get(`${instance.url}${route}`);
                         expect(response.status, 'Response status should be unsuccessful').toStrictEqual(401);
@@ -39,6 +39,11 @@ test.describe(app.title, () => {
                         expect(response.status, 'Response status should be unsuccessful').toStrictEqual(401);
                     });
                 }
+            });
+
+            test('API: Proxy denies metrics requests', async () => {
+                const response = await axios.get(`${instance.url}/metrics`);
+                expect(response.status, 'Response status should be forbidden').toStrictEqual(403);
             });
 
             test('API: Proxy restricts non-readonly requests to administrators', async () => {

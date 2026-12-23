@@ -78,7 +78,7 @@ test.describe(app.title, () => {
             });
 
             test('API: Proxy protects noVNC endpoints', async () => {
-                for (const path of ['/vnc.html', '/vnc_lite.html', '/app/ui.js', '/metrics']) {
+                for (const path of ['/vnc.html', '/vnc_lite.html', '/app/ui.js']) {
                     await test.step(`Request ${path} without credentials`, async () => {
                         const response = await axios.get(`${instance.url}${path}`);
                         expect(response.status, 'Response status should be unsuccessful').toStrictEqual(401);
@@ -86,7 +86,7 @@ test.describe(app.title, () => {
                 }
             });
 
-            test('API: Proxy authenticates metrics requests', async () => {
+            test('API: Proxy denies metrics requests', async () => {
                 for (const user of [
                     { username: 'matej', passwordEnv: 'NOVNC_MATEJ_PASSWORD' },
                     { username: 'prometheus', passwordEnv: 'PROXY_PROMETHEUS_PASSWORD' },
@@ -95,9 +95,7 @@ test.describe(app.title, () => {
                         const response = await axios.get(`${instance.url}/metrics`, {
                             auth: { username: user.username, password: getEnv(instance.url, user.passwordEnv) },
                         });
-                        expect(response.status, 'Response status should not be unauthorized').not.toStrictEqual(401);
-                        expect(response.status, 'Response status should not be forbidden').not.toStrictEqual(403);
-                        expect(response.status, 'Response status should not be a server error').toBeLessThan(500);
+                        expect(response.status, 'Response status should be forbidden').toStrictEqual(403);
                     });
                 }
             });

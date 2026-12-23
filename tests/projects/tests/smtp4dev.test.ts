@@ -61,22 +61,21 @@ test.describe(app.title, () => {
             });
 
             test('API: Proxy protects application endpoints', async () => {
-                for (const path of ['/api/messages?page=1&pageSize=10', '/metrics']) {
-                    await test.step(`Request ${path} without credentials`, async () => {
-                        const response = await axios.get(`${instance.url}${path}`);
-                        expect(response.status, 'Response status should be unsuccessful').toStrictEqual(401);
-                    });
+                const path = '/api/messages?page=1&pageSize=10';
+                await test.step(`Request ${path} without credentials`, async () => {
+                    const response = await axios.get(`${instance.url}${path}`);
+                    expect(response.status, 'Response status should be unsuccessful').toStrictEqual(401);
+                });
 
-                    await test.step(`Request ${path} with an incorrect password`, async () => {
-                        const response = await axios.get(`${instance.url}${path}`, {
-                            auth: { username: 'homelab-viewer', password: faker.string.alphanumeric(20) },
-                        });
-                        expect(response.status, 'Response status should be unsuccessful').toStrictEqual(401);
+                await test.step(`Request ${path} with an incorrect password`, async () => {
+                    const response = await axios.get(`${instance.url}${path}`, {
+                        auth: { username: 'homelab-viewer', password: faker.string.alphanumeric(20) },
                     });
-                }
+                    expect(response.status, 'Response status should be unsuccessful').toStrictEqual(401);
+                });
             });
 
-            test('API: Proxy authenticates metrics requests', async () => {
+            test('API: Proxy denies metrics requests', async () => {
                 for (const user of [
                     { username: 'homelab-viewer', passwordEnv: 'HOMELAB_VIEWER_PASSWORD' },
                     { username: 'prometheus', passwordEnv: 'PROXY_PROMETHEUS_PASSWORD' },
@@ -85,9 +84,7 @@ test.describe(app.title, () => {
                         const response = await axios.get(`${instance.url}/metrics`, {
                             auth: { username: user.username, password: getEnv(instance.url, user.passwordEnv) },
                         });
-                        expect(response.status, 'Response status should not be unauthorized').not.toStrictEqual(401);
-                        expect(response.status, 'Response status should not be forbidden').not.toStrictEqual(403);
-                        expect(response.status, 'Response status should not be a server error').toBeLessThan(500);
+                        expect(response.status, 'Response status should be forbidden').toStrictEqual(403);
                     });
                 }
             });
