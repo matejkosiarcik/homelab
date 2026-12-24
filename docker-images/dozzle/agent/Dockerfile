@@ -24,7 +24,7 @@ RUN --network=none \
 
 ### App ###
 
-FROM amir20/dozzle:v11.6.5@sha256:bfde342a8916fcba51c8cd78b6c695c93f6dc467155563c7b46c0b334caa1d4a AS dozzle_app
+FROM amir20/dozzle:v11.6.6@sha256:c3760318c983f5766db1999e100b26bbc7772e9625afeb9ea2ee1b85b45b89a9 AS dozzle_app
 USER 0
 WORKDIR /workdir
 RUN --mount=type=bind,from=component_user_setup,source=/etc/passwd,target=/etc/passwd,readonly \
