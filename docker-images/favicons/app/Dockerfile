@@ -165,7 +165,7 @@ RUN yq --arg app_type "${HOMELAB_APP_TYPE}" --arg homelab_env "${HOMELAB_ENV}" '
         else . end | \
         {app_type: $app_type, favicons: $favicons, \
             proxy_urls: (if ($urls | type) == "array" then \
-                $urls | map(select(.env == null or .env == $homelab_env) | del(.env)) \
+                $urls | map(select(.env == null or .env == $homelab_env) | del(.env) | . as $route | (if (.path | type) == "array" then .path[] else .path end) as $path | $route | .path = $path) \
             else $urls end)} \
     ' '/workdir/config.yml' >'/workdir/app.json' && \
     mkdir --parents '/output' && \
