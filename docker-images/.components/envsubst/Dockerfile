@@ -7,8 +7,10 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_envsubst_
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
         binutils file musl-tools retry >'/dev/null' && \
     rm --recursive --force /var/lib/apt/lists/*
-ENV CC="musl-gcc"
 COPY ./go.mod /workdir/
+ENV CC="musl-gcc" \
+    CGO_ENABLED='0' \
+    GOOS='linux'
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     retry --times=3 -- go mod download
 # hadolint ignore=DL3062 # False positive - a specific version is used
@@ -16,7 +18,7 @@ RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcach
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     envsubst_version="$(awk '/github.com\/a8m\/envsubst/ {print $NF; exit}' '/workdir/go.mod')" && \
     test -n "${envsubst_version}" && \
-    CGO_ENABLED='0' GOOS='linux' go install -ldflags='-s -w -buildid=' -installsuffix cgo -buildvcs=false -trimpath "github.com/a8m/envsubst/cmd/envsubst@${envsubst_version}" && \
+    go install -ldflags='-s -w -buildid=' -installsuffix cgo -buildvcs=false -trimpath "github.com/a8m/envsubst/cmd/envsubst@${envsubst_version}" && \
     strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/go/bin/envsubst' && \
     mkdir -p '/output' && \
     mv '/go/bin/envsubst' '/output/envsubst' && \
