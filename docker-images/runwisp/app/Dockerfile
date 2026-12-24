@@ -161,7 +161,8 @@ WORKDIR /workdir/runwisp/apps/runwisp
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     go mod download
 ARG HOMELAB_BUILD_ENV=dev
-# hadolint ignore=SC2090 # Go parses the quotes in GOFLAGS to keep the compiler flags together
+# Go parses the quotes in GOFLAGS to keep the compiler flags together
+# hadolint ignore=SC2090
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     case "${HOMELAB_BUILD_ENV}" in \

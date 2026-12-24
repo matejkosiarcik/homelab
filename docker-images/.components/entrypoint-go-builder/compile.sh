@@ -3,9 +3,12 @@ set -eu
 
 # shellcheck disable=SC2089,SC2090
 case "${HOMELAB_BUILD_ENV:-dev}" in
-    dev) export GOFLAGS="'-gcflags=all=-N -l'" ;;
-    prod) export GOFLAGS='' ;;
-    *) printf 'Unsupported build environment: %s\n' "${HOMELAB_BUILD_ENV}" >&2; exit 1 ;;
+dev) export GOFLAGS="'-gcflags=all=-N -l'" ;;
+prod) export GOFLAGS='' ;;
+*)
+    printf 'Unsupported build environment: %s\n' "${HOMELAB_BUILD_ENV}" >&2
+    exit 1
+    ;;
 esac
 
 mkdir -p '/output'

@@ -12,7 +12,8 @@ COPY ./go.mod /workdir/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     retry --times=3 -- go mod download
 ARG HOMELAB_BUILD_ENV=dev
-# hadolint ignore=DL3062,SC2090 # A specific version is used and Go parses the quotes in GOFLAGS to keep the compiler flags together
+# A specific version is used and Go parses the quotes in GOFLAGS to keep the compiler flags together
+# hadolint ignore=DL3062,SC2090
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     case "${HOMELAB_BUILD_ENV}" in \
