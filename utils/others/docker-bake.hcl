@@ -4,6 +4,9 @@ variable "HOMELAB_REPO_ROOT" {
 
 target "image" {
   # Intentionally invalid: callers must override this with the image directory
+  args = {
+    HOMELAB_BUILD_ENV = "${DOCKER_COMPOSE_ENV}"
+  }
   context = "/intentionally-invalid-image-context"
   contexts = {
     repository_root                   = "${HOMELAB_REPO_ROOT}"

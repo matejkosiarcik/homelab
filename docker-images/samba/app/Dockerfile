@@ -36,11 +36,11 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_samba_pro
     rm --recursive --force /var/lib/apt/lists/*
 COPY --from=component_gitman /runtime/python/ /runtime/python/
 COPY --from=component_gitman /output/python-vendor/ /workdir/python-vendor/
+COPY ./prometheus-exporter/gitman.yml /workdir/
+COPY --from=component_gitconfig /output/.gitconfig /root/
 ENV GITMAN_CACHE="/root/.gitcache" \
     PATH="/workdir/python-vendor/bin:/runtime/python/current/bin:${PATH}" \
     PYTHONPATH="/workdir/python-vendor"
-COPY ./prometheus-exporter/gitman.yml /workdir/
-COPY --from=component_gitconfig /output/.gitconfig /root/
 RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_gitcache \
     retry --times=3 -- gitman install --quiet && \
     mkdir --parents '/output/gitcache' && \
@@ -63,9 +63,17 @@ RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcach
     go -C './build/workflow' mod download && \
     go -C './src/tobi.backfrak.de/cmd/samba_exporter' mod download && \
     go -C './src/tobi.backfrak.de/cmd/samba_statusd' mod download
+ARG HOMELAB_BUILD_ENV=dev
+# Go parses the quotes in GOFLAGS to keep the compiler flags together
+# hadolint ignore=SC2090
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
-    CGO_ENABLED='0' GOOS='linux' GOFLAGS='-buildvcs=false -installsuffix=cgo -ldflags=-buildid= -trimpath' PATH=".:${PATH}" build.sh build && \
+    case "${HOMELAB_BUILD_ENV}" in \
+        dev) export GOFLAGS="'-gcflags=all=-N -l'" ;; \
+        prod) export GOFLAGS='' ;; \
+        *) printf 'Unsupported build environment: %s\n' "${HOMELAB_BUILD_ENV}" >&2; exit 1 ;; \
+    esac && \
+    CGO_ENABLED='0' GOOS='linux' GOFLAGS="${GOFLAGS:-} -buildvcs=false -installsuffix=cgo -ldflags=-buildid= -trimpath" PATH=".:${PATH}" build.sh build && \
     mkdir --parents '/output' && \
     cp --archive './bin/samba_exporter' './bin/samba_statusd' '/output/' && \
     strip --strip-all --remove-section='.comment' --remove-section=.note.go.buildid --remove-section=.note.gnu.build-id '/output/samba_exporter' && \

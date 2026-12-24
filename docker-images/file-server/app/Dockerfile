@@ -13,11 +13,11 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_nginx_git
     rm --recursive --force /var/lib/apt/lists/*
 COPY --from=component_gitman /runtime/python/ /runtime/python/
 COPY --from=component_gitman /output/python-vendor/ /workdir/python-vendor/
+COPY --from=shared_utils ./nginx/gitman.yml /workdir/
+COPY --from=component_gitconfig /output/.gitconfig /root/
 ENV GITMAN_CACHE="/root/.gitcache" \
     PATH="/workdir/python-vendor/bin:/runtime/python/current/bin:${PATH}" \
     PYTHONPATH="/workdir/python-vendor"
-COPY --from=shared_utils ./nginx/gitman.yml /workdir/
-COPY --from=component_gitconfig /output/.gitconfig /root/
 RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_gitcache \
     retry --times=3 -- gitman install --quiet --fetch
 WORKDIR /workdir/gitman-repositories/nginx
@@ -40,7 +40,13 @@ WORKDIR /workdir/nginx
 RUN apk add --no-cache grep \
         binutils build-base file linux-headers pcre2-dev pcre2-static zlib-dev zlib-static
 COPY --from=nginx_gitman /output/nginx/ /workdir/nginx/
-RUN sh './auto/configure' \
+ARG HOMELAB_BUILD_ENV=dev
+RUN case "${HOMELAB_BUILD_ENV}" in \
+        dev) optimization='-O0' ;; \
+        prod) optimization='-Os' ;; \
+        *) printf 'Unsupported build environment: %s\n' "${HOMELAB_BUILD_ENV}" >&2; exit 1 ;; \
+    esac && \
+    sh './auto/configure' \
         --prefix=/etc/nginx \
         --conf-path=/etc/nginx/nginx.conf \
         --sbin-path=/usr/sbin/nginx \
@@ -56,7 +62,7 @@ RUN sh './auto/configure' \
         --without-http_autoindex_module \
         --without-http_ssi_module \
         --without-http_memcached_module \
-        --with-cc-opt='-Os -fPIE -fstack-protector-strong -D_FORTIFY_SOURCE=2 -ffunction-sections -fdata-sections' \
+        --with-cc-opt="${optimization} -fPIE -fstack-protector-strong -D_FORTIFY_SOURCE=2 -ffunction-sections -fdata-sections" \
         --with-ld-opt='-static-pie -Wl,-z,relro,-z,now,-z,noexecstack,--gc-sections' && \
     make -j"$(nproc)" && \
     mkdir -p '/output/usr/sbin' && \

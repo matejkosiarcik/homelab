@@ -462,6 +462,8 @@ def run_with_spinner(
 def docker_build(main_config: MainConfig):
     os.environ["SOURCE_DATE_EPOCH"] = "0"
     os.environ["HOMELAB_REPO_ROOT"] = str(git_dir)
+    if main_config.env_mode == "prod":
+        os.environ.setdefault("BUILDX_BUILDER", "docker-builder-homelab")
     commands = ["docker", "buildx", "bake", *main_config.docker_buildx_bake_args]
     docker_log_file = log_dir / "docker-build.log"
     run_with_spinner(commands, *DEPLOY_STEP_LABELS["build"], docker_log_file, False)

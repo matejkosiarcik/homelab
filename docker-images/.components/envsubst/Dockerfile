@@ -11,9 +11,16 @@ ENV CC="musl-gcc"
 COPY ./go.mod /workdir/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     retry --times=3 -- go mod download
-# hadolint ignore=DL3062 # False positive - a specific version is used
+ARG HOMELAB_BUILD_ENV=dev
+# A specific version is used and Go parses the quotes in GOFLAGS to keep the compiler flags together
+# hadolint ignore=DL3062,SC2090
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
+    case "${HOMELAB_BUILD_ENV}" in \
+        dev) export GOFLAGS="'-gcflags=all=-N -l'" ;; \
+        prod) export GOFLAGS='' ;; \
+        *) printf 'Unsupported build environment: %s\n' "${HOMELAB_BUILD_ENV}" >&2; exit 1 ;; \
+    esac && \
     envsubst_version="$(awk '/github.com\/a8m\/envsubst/ {print $NF; exit}' '/workdir/go.mod')" && \
     test -n "${envsubst_version}" && \
     CGO_ENABLED='0' GOOS='linux' go install -ldflags='-s -w -buildid=' -installsuffix cgo -buildvcs=false -trimpath "github.com/a8m/envsubst/cmd/envsubst@${envsubst_version}" && \

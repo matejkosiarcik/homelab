@@ -50,7 +50,7 @@ ARG HOMELAB_APP_TYPE=".template" \
     HOMELAB_ENV=dev
 COPY --from=repository_root ./docker-compose/${HOMELAB_APP_TYPE}/config.yml /workdir/
 # hadolint ignore=SC2016
-RUN yq --arg homelab_env "${HOMELAB_ENV}" 'if .apache.routes == null then . else (.apache.routes) |= map(select(.env == null or .env == $homelab_env) | del(.env)) end' 'config.yml' >'config.json' && \
+RUN yq --arg homelab_env "${HOMELAB_ENV}" 'if .apache.routes == null then . else (.apache.routes) |= map(select(.env == null or .env == $homelab_env) | del(.env) | . as $route | (if (.path | type) == "array" then .path[] else .path end) as $path | $route | .path = $path) end' 'config.yml' >'config.json' && \
     mkdir --parents '/output' && \
     cp --archive '/workdir/config.json' '/output/config.json'
 

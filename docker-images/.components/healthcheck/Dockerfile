@@ -9,14 +9,22 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_healthche
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
         binutils file musl-tools retry >'/dev/null' && \
     rm --recursive --force /var/lib/apt/lists/*
-ENV CC="musl-gcc"
 COPY ./go.mod ./go.sum /workdir/
+ENV CC="musl-gcc"
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     retry --times=3 -- go mod download
 COPY ./main.go /workdir/
+ARG HOMELAB_BUILD_ENV=dev
+# Go parses the quotes in GOFLAGS to keep the compiler flags together
+# hadolint ignore=SC2090
 RUN --network=none \
     --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
+    case "${HOMELAB_BUILD_ENV}" in \
+        dev) export GOFLAGS="'-gcflags=all=-N -l'" ;; \
+        prod) export GOFLAGS='' ;; \
+        *) printf 'Unsupported build environment: %s\n' "${HOMELAB_BUILD_ENV}" >&2; exit 1 ;; \
+    esac && \
     mkdir -p '/output' && \
     CGO_ENABLED='0' GOOS='linux' go build -ldflags='-s -w -buildid=' -installsuffix cgo -o '/output/healthcheck' -buildvcs=false -trimpath '.' && \
     strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/output/healthcheck' && \

@@ -35,11 +35,11 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_tinyauth_
     rm --recursive --force /var/lib/apt/lists/*
 COPY --from=component_gitman /runtime/python/ /runtime/python/
 COPY --from=component_gitman /output/python-vendor/ /workdir/python-vendor/
+COPY ./gitman.yml /workdir/
+COPY --from=component_gitconfig /output/.gitconfig /root/
 ENV GITMAN_CACHE="/root/.gitcache" \
     PATH="/workdir/python-vendor/bin:/runtime/python/current/bin:${PATH}" \
     PYTHONPATH="/workdir/python-vendor"
-COPY ./gitman.yml /workdir/
-COPY --from=component_gitconfig /output/.gitconfig /root/
 RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_gitcache \
     retry --times=3 -- gitman install --quiet --fetch
 WORKDIR /workdir/gitman-repositories/tinyauth
@@ -106,8 +106,16 @@ COPY --from=tinyauth_gitman /output/tinyauth-version.txt /workdir/
 COPY --from=tinyauth_frontend_build /output/dist/ /workdir/internal/assets/dist/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     go mod download
+ARG HOMELAB_BUILD_ENV=dev
+# Go parses the quotes in GOFLAGS to keep the compiler flags together
+# hadolint ignore=SC2090
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
+    case "${HOMELAB_BUILD_ENV}" in \
+        dev) export GOFLAGS="'-gcflags=all=-N -l'" ;; \
+        prod) export GOFLAGS='' ;; \
+        *) printf 'Unsupported build environment: %s\n' "${HOMELAB_BUILD_ENV}" >&2; exit 1 ;; \
+    esac && \
     version="$(cat '/workdir/tinyauth-version.txt')" && \
     mkdir -p '/output' && \
     CGO_ENABLED='0' GOOS='linux' go build -installsuffix cgo -ldflags="-s -w -buildid= -X github.com/tinyauthapp/tinyauth/internal/model.Version=${version}" -buildvcs=false -trimpath -o '/output/tinyauth' './cmd/tinyauth' && \

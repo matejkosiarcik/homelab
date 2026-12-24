@@ -44,10 +44,10 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_smokeping
     rm --recursive --force /var/lib/apt/lists/*
 COPY --from=component_gitman /runtime/python/ /runtime/python/
 COPY --from=component_gitman /output/python-vendor/ /workdir/python-vendor/
+COPY ./gitman.yml /workdir/
 ENV GITMAN_CACHE="/root/.gitcache" \
     PATH="/workdir/python-vendor/bin:/runtime/python/current/bin:${PATH}" \
     PYTHONPATH="/workdir/python-vendor"
-COPY ./gitman.yml /workdir/
 RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_gitcache \
     retry --times=3 -- gitman install --quiet --fetch && \
     mkdir --parents '/output' && \
@@ -73,7 +73,13 @@ RUN version="$(cat '/workdir/rrdtool-version.txt')" && \
     tar -xzf '/workdir/rrdtool.tar.gz' --strip-components=1 -C '/workdir/rrdtool' && \
     rm '/workdir/rrdtool.tar.gz'
 WORKDIR /workdir/rrdtool
-RUN CFLAGS='-Os -ffunction-sections -fdata-sections' LDFLAGS='-Wl,--gc-sections,--build-id=none' './configure' \
+ARG HOMELAB_BUILD_ENV=dev
+RUN case "${HOMELAB_BUILD_ENV}" in \
+        dev) optimization='-O0' ;; \
+        prod) optimization='-Os' ;; \
+        *) printf 'Unsupported build environment: %s\n' "${HOMELAB_BUILD_ENV}" >&2; exit 1 ;; \
+    esac && \
+    CFLAGS="${optimization} -ffunction-sections -fdata-sections" LDFLAGS='-Wl,--gc-sections,--build-id=none' './configure' \
         --disable-shared --enable-static --with-pic \
         --disable-rrd_restore --disable-rrdcached --disable-rrdcgi \
         --disable-libdbi --disable-librados --disable-libwrap \

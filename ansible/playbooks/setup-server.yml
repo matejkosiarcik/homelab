@@ -611,6 +611,40 @@
 
         sudo service docker restart
 
+    - name: Configure BuildKit parallelism
+      when: ansible_facts['system'] == 'Linux'
+      become: true
+      ansible.builtin.copy:
+        dest: /etc/buildkitd.toml
+        owner: root
+        group: root
+        mode: "0644"
+        content: |
+          [worker.oci]
+            max-parallelism = {{ 1 if 'raspberry' in ansible_facts['hostname'] else 2 }}
+
+    - name: Create homelab Docker builder
+      when: ansible_facts['system'] == 'Linux'
+      changed_when: "True"
+      args:
+        executable: "{{ bash_path.stdout }}"
+      ansible.builtin.shell: |
+        set -eufo pipefail
+
+        builder_name='docker-builder-homelab'
+        builders="$(docker buildx ls --format '{% raw %}{{.Name}}{% endraw %}')"
+        if printf '%s\n' "${builders}" | grep -Fx "${builder_name}" >'/dev/null'; then
+          docker buildx rm --keep-state "${builder_name}"
+        fi
+
+        docker buildx create \
+          --name "${builder_name}" \
+          --driver 'docker-container' \
+          --buildkitd-config '/etc/buildkitd.toml' \
+          --driver-opt 'cpu-period={{ 100000 if "raspberry" in ansible_facts["hostname"] else 200000 }}' \
+          --driver-opt 'cpu-quota={{ 200000 if "raspberry" in ansible_facts["hostname"] else 400000 }}' \
+          --bootstrap
+
     # This is necessary, otherwise sometimes the network addresses we want to bind to are not setup yet
     - name: Throtlle docker service start
       register: docker_throttle

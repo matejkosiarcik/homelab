@@ -2,8 +2,8 @@ FROM --platform=$BUILDPLATFORM python:3.15.3-slim@sha256:0f67aa500f18586fe4e9bb1
 USER root
 WORKDIR /workdir
 COPY --from=component_python /runtime/python/ /runtime/python/
-ENV PATH="/runtime/python/current/bin:${PATH}"
 COPY ./requirements.txt /workdir/
+ENV PATH="/runtime/python/current/bin:${PATH}"
 ENV PIP_DISABLE_PIP_VERSION_CHECK="1" \
     PIP_ROOT_USER_ACTION="ignore" \
     PYTHONDONTWRITEBYTECODE="1"

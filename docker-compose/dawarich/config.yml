@@ -8,9 +8,7 @@ apache:
   routes:
     - path: /redis/metrics
       target: http://redis-prometheus-exporter:9121/metrics
-    - path: /redis
-      target: http://denied
-    - path: /redis/
+    - path: [/redis, /redis/]
       target: http://denied
     - path: /metrics
       target: http://app-main:9394/metrics
@@ -28,9 +26,7 @@ nginx:
   routes:
     - path: /redis/metrics
       target: http://redis-prometheus-exporter:9121/metrics
-    - path: /redis
-      target: http://denied
-    - path: /redis/
+    - path: [/redis, /redis/]
       target: http://denied
     - path: /metrics
       target: http://app-main:9394/metrics

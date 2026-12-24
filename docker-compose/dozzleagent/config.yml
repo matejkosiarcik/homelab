@@ -7,9 +7,7 @@ apache:
   routes:
     - path: /docker-sockguard/metrics
       target: http://docker-sockguard:8080/metrics
-    - path: /docker-sockguard
-      target: http://denied
-    - path: /docker-sockguard/
+    - path: [/docker-sockguard, /docker-sockguard/]
       target: http://denied
     - path: /
       target: http://file-server:8080
@@ -20,9 +18,7 @@ nginx:
   routes:
     - path: /docker-sockguard/metrics
       target: http://docker-sockguard:8080/metrics
-    - path: /docker-sockguard
-      target: http://denied
-    - path: /docker-sockguard/
+    - path: [/docker-sockguard, /docker-sockguard/]
       target: http://denied
     - path: /
       target: http://file-server:8080

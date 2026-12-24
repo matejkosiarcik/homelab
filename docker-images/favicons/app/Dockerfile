@@ -33,11 +33,11 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_favicons_
     rm --recursive --force /var/lib/apt/lists/*
 COPY --from=component_gitman /runtime/python/ /runtime/python/
 COPY --from=component_gitman /output/python-vendor/ /workdir/python-vendor/
+COPY ./imagemagick-appimage/gitman.yml /workdir/
+COPY --from=component_gitconfig /output/.gitconfig /root/
 ENV GITMAN_CACHE="/root/.gitcache" \
     PATH="/workdir/python-vendor/bin:/runtime/python/current/bin:${PATH}" \
     PYTHONPATH="/workdir/python-vendor"
-COPY ./imagemagick-appimage/gitman.yml /workdir/
-COPY --from=component_gitconfig /output/.gitconfig /root/
 RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_gitcache \
     retry --times=3 -- gitman install --quiet --fetch
 WORKDIR /workdir/gitman-repositories/imagemagick-appimage
@@ -165,7 +165,7 @@ RUN yq --arg app_type "${HOMELAB_APP_TYPE}" --arg homelab_env "${HOMELAB_ENV}" '
         else . end | \
         {app_type: $app_type, favicons: $favicons, \
             proxy_urls: (if ($urls | type) == "array" then \
-                $urls | map(select(.env == null or .env == $homelab_env) | del(.env)) \
+                $urls | map(select(.env == null or .env == $homelab_env) | del(.env) | . as $route | (if (.path | type) == "array" then .path[] else .path end) as $path | $route | .path = $path) \
             else $urls end)} \
     ' '/workdir/config.yml' >'/workdir/app.json' && \
     mkdir --parents '/output' && \
