@@ -13,11 +13,11 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_bentopdf_
     rm --recursive --force /var/lib/apt/lists/*
 COPY --from=component_gitman /runtime/python/ /runtime/python/
 COPY --from=component_gitman /output/python-vendor/ /workdir/python-vendor/
+COPY ./gitman.yml /workdir/
+COPY --from=component_gitconfig /output/.gitconfig /root/
 ENV GITMAN_CACHE="/root/.gitcache" \
     PATH="/workdir/python-vendor/bin:/runtime/python/current/bin:${PATH}" \
     PYTHONPATH="/workdir/python-vendor"
-COPY ./gitman.yml /workdir/
-COPY --from=component_gitconfig /output/.gitconfig /root/
 RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_gitcache \
     retry --times=3 -- gitman install --quiet --fetch
 WORKDIR /workdir/gitman-repositories/bentopdf
@@ -47,11 +47,11 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_nginx_git
     rm --recursive --force /var/lib/apt/lists/*
 COPY --from=component_gitman /runtime/python/ /runtime/python/
 COPY --from=component_gitman /output/python-vendor/ /workdir/python-vendor/
+COPY --from=shared_utils ./nginx/gitman.yml /workdir/
+COPY --from=component_gitconfig /output/.gitconfig /root/
 ENV GITMAN_CACHE="/root/.gitcache" \
     PATH="/workdir/python-vendor/bin:/runtime/python/current/bin:${PATH}" \
     PYTHONPATH="/workdir/python-vendor"
-COPY --from=shared_utils ./nginx/gitman.yml /workdir/
-COPY --from=component_gitconfig /output/.gitconfig /root/
 RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_gitcache \
     retry --times=3 -- gitman install --quiet --fetch
 WORKDIR /workdir/gitman-repositories/nginx
@@ -137,8 +137,8 @@ RUN --mount=type=cache,target=/root/.npm,sharing=shared,id=homelab_nodejs_npmcac
     NODE_OPTIONS=--dns-result-order=ipv4first npm ci --no-audit --no-fund --no-progress --no-save --loglevel=error --prefer-offline
 COPY --from=bentopdf_gitman /output/bentopdf/ /workdir/bentopdf/
 ARG HOMELAB_APP_EXTERNAL_URL="https://bentopdf.localhost:8443"
-ENV SITE_URL="${HOMELAB_APP_EXTERNAL_URL}"
 COPY ./compress-zstd.mjs /workdir/compress-zstd.mjs
+ENV SITE_URL="${HOMELAB_APP_EXTERNAL_URL}"
 RUN npm run build:all && \
     node '/workdir/compress-zstd.mjs' '/workdir/bentopdf/dist' && \
     for file in '/workdir/bentopdf/dist/CHANGELOG.md' '/workdir/bentopdf/dist/.well-known/funding-manifest-urls' '/workdir/bentopdf/dist/_headers' '/workdir/bentopdf/dist/funding.json'; do \

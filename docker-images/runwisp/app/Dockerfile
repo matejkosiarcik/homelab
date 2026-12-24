@@ -90,10 +90,10 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_runwisp_g
     rm --recursive --force /var/lib/apt/lists/*
 COPY --from=component_gitman /runtime/python/ /runtime/python/
 COPY --from=component_gitman /output/python-vendor/ /workdir/python-vendor/
+COPY ./gitman.yml /workdir/
 ENV GITMAN_CACHE="/root/.gitcache" \
     PATH="/workdir/python-vendor/bin:/runtime/python/current/bin:${PATH}" \
     PYTHONPATH="/workdir/python-vendor"
-COPY ./gitman.yml /workdir/
 RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_gitcache \
     retry --times=3 -- gitman install --quiet && \
     find '.' -type d -name '.git' -prune -exec rm --recursive --force {} \; && \

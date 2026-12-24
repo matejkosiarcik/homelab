@@ -9,8 +9,8 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_healthche
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
         binutils file musl-tools retry >'/dev/null' && \
     rm --recursive --force /var/lib/apt/lists/*
-ENV CC="musl-gcc"
 COPY ./go.mod ./go.sum /workdir/
+ENV CC="musl-gcc"
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     retry --times=3 -- go mod download
 COPY ./main.go /workdir/
