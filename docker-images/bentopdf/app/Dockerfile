@@ -78,7 +78,13 @@ RUN apk add --no-cache grep \
 COPY --from=nginx_gitman /output/nginx/ /workdir/nginx/
 COPY --from=nginx_gitman /output/ngx_brotli/ /workdir/ngx_brotli/
 COPY --from=nginx_gitman /output/ngx_zstd/ /workdir/ngx_zstd/
-RUN mkdir -p '/workdir/ngx_brotli/deps/brotli/c/include' && \
+ARG HOMELAB_BUILD_ENV=dev
+RUN case "${HOMELAB_BUILD_ENV}" in \
+        dev) optimization='-O0' ;; \
+        prod) optimization='-Os' ;; \
+        *) printf 'Unsupported build environment: %s\n' "${HOMELAB_BUILD_ENV}" >&2; exit 1 ;; \
+    esac && \
+    mkdir -p '/workdir/ngx_brotli/deps/brotli/c/include' && \
     ln -s '/usr/include/brotli' '/workdir/ngx_brotli/deps/brotli/c/include/brotli' && \
     sh './auto/configure' \
         --prefix=/etc/nginx \
@@ -108,7 +114,7 @@ RUN mkdir -p '/workdir/ngx_brotli/deps/brotli/c/include' && \
         --without-http_memcached_module \
         --add-module=/workdir/ngx_brotli \
         --add-module=/workdir/ngx_zstd \
-        --with-cc-opt='-Os -fPIE -fstack-protector-strong -D_FORTIFY_SOURCE=2 -ffunction-sections -fdata-sections' \
+        --with-cc-opt="${optimization} -fPIE -fstack-protector-strong -D_FORTIFY_SOURCE=2 -ffunction-sections -fdata-sections" \
         --with-ld-opt='-static-pie -Wl,-z,relro,-z,now,-z,noexecstack,--gc-sections' && \
     make -j"$(nproc)" && \
     mkdir -p '/output/usr/sbin' '/output/etc/nginx' '/output/etc/ssl/certs' && \

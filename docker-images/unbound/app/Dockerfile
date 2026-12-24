@@ -123,8 +123,14 @@ RUN unbound_version="$(cat '/workdir/unbound-version.txt')" && \
     tar -xzf '/workdir/unbound.tar.gz' --strip-components=1 -C '/workdir/unbound' && \
     rm '/workdir/unbound.tar.gz'
 WORKDIR /workdir/unbound
-RUN mkdir -p '/output' && \
-    CFLAGS='-Os -flto=auto' LDFLAGS='-Os -flto=auto -Wl,-O1,--build-id=none' './configure' \
+ARG HOMELAB_BUILD_ENV=dev
+RUN case "${HOMELAB_BUILD_ENV}" in \
+        dev) optimization='-O0'; lto='' ;; \
+        prod) optimization='-Os'; lto='-flto=auto' ;; \
+        *) printf 'Unsupported build environment: %s\n' "${HOMELAB_BUILD_ENV}" >&2; exit 1 ;; \
+    esac && \
+    mkdir -p '/output' && \
+    CFLAGS="${optimization} ${lto}" LDFLAGS="${optimization} ${lto} -Wl,-O1,--build-id=none" './configure' \
         --prefix='/homelab' \
         --sysconfdir='/homelab' \
         --with-conf-file='/homelab/unbound.conf' \

@@ -160,8 +160,14 @@ COPY --from=runwisp_build_frontend /output/build/ ./runwisp/apps/runwisp/interna
 WORKDIR /workdir/runwisp/apps/runwisp
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     go mod download
+ARG HOMELAB_BUILD_ENV=dev
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
+    case "${HOMELAB_BUILD_ENV}" in \
+        dev) export GOFLAGS="'-gcflags=all=-N -l'" ;; \
+        prod) export GOFLAGS='' ;; \
+        *) printf 'Unsupported build environment: %s\n' "${HOMELAB_BUILD_ENV}" >&2; exit 1 ;; \
+    esac && \
     mkdir --parents '/output' && \
     RELEASE=1 bash -o pipefail -c 'source "./scripts/metadata.sh" && CGO_ENABLED="0" GOOS="linux" go build -installsuffix cgo -ldflags "$(runner_ldflags) -buildid= -s -w" -buildvcs=false -trimpath -o "/output/runwisp" "./cmd/runwisp"' && \
     strip --strip-all --remove-section='.comment' '/output/runwisp' && \

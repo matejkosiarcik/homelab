@@ -73,7 +73,13 @@ RUN version="$(cat '/workdir/rrdtool-version.txt')" && \
     tar -xzf '/workdir/rrdtool.tar.gz' --strip-components=1 -C '/workdir/rrdtool' && \
     rm '/workdir/rrdtool.tar.gz'
 WORKDIR /workdir/rrdtool
-RUN CFLAGS='-Os -ffunction-sections -fdata-sections' LDFLAGS='-Wl,--gc-sections,--build-id=none' './configure' \
+ARG HOMELAB_BUILD_ENV=dev
+RUN case "${HOMELAB_BUILD_ENV}" in \
+        dev) optimization='-O0' ;; \
+        prod) optimization='-Os' ;; \
+        *) printf 'Unsupported build environment: %s\n' "${HOMELAB_BUILD_ENV}" >&2; exit 1 ;; \
+    esac && \
+    CFLAGS="${optimization} -ffunction-sections -fdata-sections" LDFLAGS='-Wl,--gc-sections,--build-id=none' './configure' \
         --disable-shared --enable-static --with-pic \
         --disable-rrd_restore --disable-rrdcached --disable-rrdcgi \
         --disable-libdbi --disable-librados --disable-libwrap \

@@ -10,6 +10,10 @@ file automatically. The shared Compose template and image build helper supply
 the common component contexts to all images. Compose services declare
 fixed-amd64 components only when needed. The standalone image builder supplies
 both fixed-amd64 component contexts to every image.
+
+Compiled artifacts use reduced optimization in development and the existing
+optimized settings in production. Standalone Bake and image builds default to
+development; set `DOCKER_COMPOSE_ENV=prod` for production optimization.
 To inspect a component from the repository root, run:
 
 ```sh

@@ -2,6 +2,10 @@ variable "HOMELAB_REPO_ROOT" {
   default = "."
 }
 
+variable "DOCKER_COMPOSE_ENV" {
+  default = "dev"
+}
+
 target "component_busybox" {
   context    = "${HOMELAB_REPO_ROOT}/docker-images/.components/busybox"
   dockerfile = "Dockerfile"
@@ -33,6 +37,9 @@ target "component_curl" {
 }
 
 target "component_entrypoint_go_builder" {
+  args = {
+    HOMELAB_BUILD_ENV = "${DOCKER_COMPOSE_ENV}"
+  }
   context    = "${HOMELAB_REPO_ROOT}/docker-images/.components/entrypoint-go-builder"
   dockerfile = "Dockerfile"
   contexts = {
@@ -41,6 +48,9 @@ target "component_entrypoint_go_builder" {
 }
 
 target "component_entrypoint_rust_builder" {
+  args = {
+    HOMELAB_BUILD_ENV = "${DOCKER_COMPOSE_ENV}"
+  }
   context    = "${HOMELAB_REPO_ROOT}/docker-images/.components/entrypoint-rust-builder"
   dockerfile = "Dockerfile"
   contexts = {
@@ -49,6 +59,9 @@ target "component_entrypoint_rust_builder" {
 }
 
 target "component_envsubst" {
+  args = {
+    HOMELAB_BUILD_ENV = "${DOCKER_COMPOSE_ENV}"
+  }
   context    = "${HOMELAB_REPO_ROOT}/docker-images/.components/envsubst"
   dockerfile = "Dockerfile"
   contexts = {
@@ -83,6 +96,9 @@ target "component_gitman" {
 }
 
 target "component_healthcheck" {
+  args = {
+    HOMELAB_BUILD_ENV = "${DOCKER_COMPOSE_ENV}"
+  }
   context    = "${HOMELAB_REPO_ROOT}/docker-images/.components/healthcheck"
   dockerfile = "Dockerfile"
   contexts = {
@@ -125,6 +141,9 @@ target "component_python" {
 }
 
 target "component_supercronic" {
+  args = {
+    HOMELAB_BUILD_ENV = "${DOCKER_COMPOSE_ENV}"
+  }
   context    = "${HOMELAB_REPO_ROOT}/docker-images/.components/supercronic"
   dockerfile = "Dockerfile"
   contexts = {

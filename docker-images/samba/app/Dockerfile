@@ -63,9 +63,15 @@ RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcach
     go -C './build/workflow' mod download && \
     go -C './src/tobi.backfrak.de/cmd/samba_exporter' mod download && \
     go -C './src/tobi.backfrak.de/cmd/samba_statusd' mod download
+ARG HOMELAB_BUILD_ENV=dev
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
-    CGO_ENABLED='0' GOOS='linux' GOFLAGS='-buildvcs=false -installsuffix=cgo -ldflags=-buildid= -trimpath' PATH=".:${PATH}" build.sh build && \
+    case "${HOMELAB_BUILD_ENV}" in \
+        dev) export GOFLAGS="'-gcflags=all=-N -l'" ;; \
+        prod) export GOFLAGS='' ;; \
+        *) printf 'Unsupported build environment: %s\n' "${HOMELAB_BUILD_ENV}" >&2; exit 1 ;; \
+    esac && \
+    CGO_ENABLED='0' GOOS='linux' GOFLAGS="${GOFLAGS:-} -buildvcs=false -installsuffix=cgo -ldflags=-buildid= -trimpath" PATH=".:${PATH}" build.sh build && \
     mkdir --parents '/output' && \
     cp --archive './bin/samba_exporter' './bin/samba_statusd' '/output/' && \
     strip --strip-all --remove-section='.comment' --remove-section=.note.go.buildid --remove-section=.note.gnu.build-id '/output/samba_exporter' && \

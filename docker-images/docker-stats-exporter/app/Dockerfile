@@ -47,8 +47,14 @@ RUN version="$(cat '/workdir/stunnel-version.txt')" && \
     mkdir -p '/workdir/stunnel' && \
     tar -xzf "${archive}" --strip-components=1 -C '/workdir/stunnel'
 WORKDIR /workdir/stunnel
-RUN mkdir -p '/output' && \
-    CFLAGS='-O2 -fPIE' PATH=".:${PATH}" configure --prefix='/homelab' --with-ssl='/usr' --disable-shared --disable-systemd --disable-libwrap && \
+ARG HOMELAB_BUILD_ENV=dev
+RUN case "${HOMELAB_BUILD_ENV}" in \
+        dev) optimization='-O0' ;; \
+        prod) optimization='-O2' ;; \
+        *) printf 'Unsupported build environment: %s\n' "${HOMELAB_BUILD_ENV}" >&2; exit 1 ;; \
+    esac && \
+    mkdir -p '/output' && \
+    CFLAGS="${optimization} -fPIE" PATH=".:${PATH}" configure --prefix='/homelab' --with-ssl='/usr' --disable-shared --disable-systemd --disable-libwrap && \
     make -j"$(getconf _NPROCESSORS_ONLN)" && \
     gcc -static-pie -Wl,--build-id=none,-z,noexecstack -o '/output/stunnel' src/stunnel-*.o -lssl -lcrypto -lz && \
     strip --strip-all --remove-section='.comment' '/output/stunnel' && \

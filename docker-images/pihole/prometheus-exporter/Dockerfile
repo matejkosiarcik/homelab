@@ -67,8 +67,14 @@ RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcach
     go mod init 'homelab-pihole-exporter-build' && \
     go get "github.com/eko/pihole-exporter@${version}" && \
     go mod download
+ARG HOMELAB_BUILD_ENV=dev
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
+    case "${HOMELAB_BUILD_ENV}" in \
+        dev) export GOFLAGS="'-gcflags=all=-N -l'" ;; \
+        prod) export GOFLAGS='' ;; \
+        *) printf 'Unsupported build environment: %s\n' "${HOMELAB_BUILD_ENV}" >&2; exit 1 ;; \
+    esac && \
     version="$(cat '/workdir/pihole-exporter-version.txt')" && \
     mkdir --parents '/output' && \
     CGO_ENABLED='0' GOOS='linux' go build -installsuffix cgo -ldflags="-s -w -buildid= -X main.version=${version}" -buildvcs=false -trimpath -o '/output/pihole-exporter' 'github.com/eko/pihole-exporter' && \

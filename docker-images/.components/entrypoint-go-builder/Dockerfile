@@ -13,4 +13,6 @@ COPY --from=shared_utils ./entrypoint-go-utils/go.mod ./entrypoint-go-utils/go.s
 ENV CC="musl-gcc" \
     CGO_ENABLED='0' \
     GOOS='linux'
+ARG HOMELAB_BUILD_ENV=dev
+ENV HOMELAB_BUILD_ENV="${HOMELAB_BUILD_ENV}"
 WORKDIR /workdir/build/service/entrypoint

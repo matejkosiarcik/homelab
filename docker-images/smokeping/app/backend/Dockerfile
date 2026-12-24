@@ -73,7 +73,13 @@ RUN version="$(cat '/workdir/rrdtool-version.txt')" && \
     tar -xzf '/workdir/rrdtool.tar.gz' --strip-components=1 -C '/workdir/rrdtool' && \
     rm '/workdir/rrdtool.tar.gz'
 WORKDIR /workdir/rrdtool
-RUN CFLAGS='-Os -ffunction-sections -fdata-sections' LDFLAGS='-Wl,--gc-sections,--build-id=none' './configure' \
+ARG HOMELAB_BUILD_ENV=dev
+RUN case "${HOMELAB_BUILD_ENV}" in \
+        dev) optimization='-O0' ;; \
+        prod) optimization='-Os' ;; \
+        *) printf 'Unsupported build environment: %s\n' "${HOMELAB_BUILD_ENV}" >&2; exit 1 ;; \
+    esac && \
+    CFLAGS="${optimization} -ffunction-sections -fdata-sections" LDFLAGS='-Wl,--gc-sections,--build-id=none' './configure' \
         --disable-shared --enable-static --with-pic \
         --disable-rrd_graph --disable-rrd_restore --disable-rrdcached --disable-rrdcgi \
         --disable-libdbi --disable-librados --disable-libwrap \
@@ -107,7 +113,13 @@ RUN version="$(cat '/workdir/fping-version.txt')" && \
     tar -xzf '/workdir/fping.tar.gz' --strip-components=1 -C '/workdir/fping' && \
     rm '/workdir/fping.tar.gz'
 WORKDIR /workdir/fping
-RUN CFLAGS='-Os -flto=auto' LDFLAGS='-static -flto=auto -Wl,-O1,--build-id=none' './configure' && \
+ARG HOMELAB_BUILD_ENV=dev
+RUN case "${HOMELAB_BUILD_ENV}" in \
+        dev) optimization='-O0'; lto='' ;; \
+        prod) optimization='-Os'; lto='-flto=auto' ;; \
+        *) printf 'Unsupported build environment: %s\n' "${HOMELAB_BUILD_ENV}" >&2; exit 1 ;; \
+    esac && \
+    CFLAGS="${optimization} ${lto}" LDFLAGS="-static ${lto} -Wl,-O1,--build-id=none" './configure' && \
     make -j"$(nproc)" && \
     mkdir -p '/output' && \
     cp './src/fping' '/output/fping' && \

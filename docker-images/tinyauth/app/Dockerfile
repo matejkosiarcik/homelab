@@ -106,8 +106,14 @@ COPY --from=tinyauth_gitman /output/tinyauth-version.txt /workdir/
 COPY --from=tinyauth_frontend_build /output/dist/ /workdir/internal/assets/dist/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     go mod download
+ARG HOMELAB_BUILD_ENV=dev
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
+    case "${HOMELAB_BUILD_ENV}" in \
+        dev) export GOFLAGS="'-gcflags=all=-N -l'" ;; \
+        prod) export GOFLAGS='' ;; \
+        *) printf 'Unsupported build environment: %s\n' "${HOMELAB_BUILD_ENV}" >&2; exit 1 ;; \
+    esac && \
     version="$(cat '/workdir/tinyauth-version.txt')" && \
     mkdir -p '/output' && \
     CGO_ENABLED='0' GOOS='linux' go build -installsuffix cgo -ldflags="-s -w -buildid= -X github.com/tinyauthapp/tinyauth/internal/model.Version=${version}" -buildvcs=false -trimpath -o '/output/tinyauth' './cmd/tinyauth' && \

@@ -62,7 +62,13 @@ WORKDIR /workdir/nginx
 RUN apk add --no-cache grep \
         binutils build-base file linux-headers openssl openssl-dev openssl-libs-static pcre2-dev pcre2-static zlib-dev zlib-static
 COPY --from=nginx_gitman /output/nginx/ /workdir/nginx/
-RUN sh './auto/configure' \
+ARG HOMELAB_BUILD_ENV=dev
+RUN case "${HOMELAB_BUILD_ENV}" in \
+        dev) optimization='-O0' ;; \
+        prod) optimization='-Os' ;; \
+        *) printf 'Unsupported build environment: %s\n' "${HOMELAB_BUILD_ENV}" >&2; exit 1 ;; \
+    esac && \
+    sh './auto/configure' \
         --prefix=/etc/nginx \
         --conf-path=/etc/nginx/nginx.conf \
         --sbin-path=/usr/sbin/nginx \
@@ -82,7 +88,7 @@ RUN sh './auto/configure' \
         --without-http_autoindex_module \
         --without-http_ssi_module \
         --without-http_memcached_module \
-        --with-cc-opt='-Os -fPIE -fstack-protector-strong -D_FORTIFY_SOURCE=2 -ffunction-sections -fdata-sections' \
+        --with-cc-opt="${optimization} -fPIE -fstack-protector-strong -D_FORTIFY_SOURCE=2 -ffunction-sections -fdata-sections" \
         --with-ld-opt='-static-pie -Wl,-z,relro,-z,now,-z,noexecstack,--gc-sections' && \
     make -j"$(nproc)" && \
     mkdir -p '/output/usr/sbin' && \
