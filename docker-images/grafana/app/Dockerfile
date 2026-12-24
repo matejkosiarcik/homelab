@@ -50,6 +50,7 @@ COPY --from=component_healthcheck --chown=0:0 --chmod=0111 /output/healthcheck /
 COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/home/homelab/
 COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
+COPY --chown=0:0 --chmod=0444 ./grafana.ini /output/etc/grafana/grafana.ini
 
 ### Final ###
 
@@ -58,13 +59,9 @@ USER root
 RUN rm -rf '/usr/share/zoneinfo'
 COPY --from=prefinal /output/ /
 # WORKDIR /homelab
-ENV GF_LOG_LEVEL="error" \
+ENV GF_METRICS_BASIC_AUTH_PASSWORD="" \
     GF_PLUGINS_PREINSTALL="" \
     GF_SECURITY_ADMIN_PASSWORD="" \
-    GF_SECURITY_ADMIN_USER="matej" \
-    GF_SECURITY_COOKIE_SAMESITE="strict" \
-    GF_SECURITY_COOKIE_SECURE="true" \
-    GF_SECURITY_DISABLE_GRAVATAR="true" \
     HOME="/home/homelab" \
     HOMELAB_CONTAINER_NAME="grafana" \
     HOMELAB_CONTAINER_VARIANT="default" \

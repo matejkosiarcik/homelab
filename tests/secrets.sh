@@ -187,6 +187,7 @@ rm --force './.secrets.env'
     printf 'GRAFANA__MATEJ_PASSWORD=%s\n' "$(load_secret '.grafana.app.matej_user')"
     printf 'GRAFANA__HOMELAB_VIEWER_PASSWORD=%s\n' "$(load_secret '.grafana.app.homelab_viewer_user')"
     printf 'GRAFANA__HOMELAB_TEST_PASSWORD=%s\n' "$(load_secret '.grafana.app.homelab_test_user')"
+    printf 'GRAFANA__APP_PROMETHEUS_PASSWORD=%s\n' "$(load_secret '.grafana.metrics.prometheus_user')"
     printf 'GRAFANA__PROXY_PROMETHEUS_PASSWORD=%s\n' "$(load_secret '.grafana.metrics.prometheus_user')"
 
     printf 'HEALTHCHECKS__MATEJ_PASSWORD=%s\n' "$(load_secret '.healthchecks.app.matej_user')"

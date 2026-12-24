@@ -747,6 +747,7 @@ gatus)
     printf 'DOCKERSTATS_RASPBERRY_PI_4B_4G__APP_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.dockerstats_raspberry_pi_4b_4g.metrics.prometheus_user' dev=real)" >>"${initial_output}/app.env"
     printf 'GATUS_1__APP_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.gatus_1.metrics.prometheus_user' dev=real)" >>"${initial_output}/app.env"
     printf 'GATUS_2__APP_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.gatus_2.metrics.prometheus_user' dev=real)" >>"${initial_output}/app.env"
+    printf 'GRAFANA__APP_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.grafana.metrics.prometheus_user' dev=real)" >>"${initial_output}/app.env"
     printf 'HEALTHCHECKS__PROMETHEUS_PROJECT="%s"\n' "$(load_secret '.healthchecks.app.project_id' dev=real)" >>"${initial_output}/app.env"
     printf 'HEALTHCHECKS__APP_PROMETHEUS_TOKEN="%s"\n' "$(load_secret '.healthchecks.app.api_key_readonly' dev=real)" >>"${initial_output}/app.env"
     printf 'HOMEASSISTANT__APP_PROMETHEUS_TOKEN="%s"\n' "$(load_secret '.homeassistant.app.homelab_viewer_api_key' dev=real)" >>"${initial_output}/app.env"
@@ -998,6 +999,7 @@ grafana)
     printf 'homelab-test,%s\n' "${homelab_test_password}" >>"${initial_output}/.secrets.csv"
 
     # App #
+    printf 'GF_METRICS_BASIC_AUTH_PASSWORD="%s"\n' "$(load_secret ".${app_full_name_key}.metrics.prometheus_user" dev=default)" >>"${initial_output}/app.env"
     printf 'GF_SECURITY_ADMIN_PASSWORD="%s"\n' "${matej_password}" >>"${initial_output}/app.env"
 
     # Proxy #
@@ -1640,6 +1642,7 @@ prometheus)
     printf 'DOCKERSTATS_RASPBERRY_PI_4B_4G__APP_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.dockerstats_raspberry_pi_4b_4g.metrics.prometheus_user' dev=real)" >>"${initial_output}/app.env"
     printf 'GATUS_1__APP_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.gatus_1.metrics.prometheus_user' dev=real)" >>"${initial_output}/app.env"
     printf 'GATUS_2__APP_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.gatus_2.metrics.prometheus_user' dev=real)" >>"${initial_output}/app.env"
+    printf 'GRAFANA__APP_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.grafana.metrics.prometheus_user' dev=real)" >>"${initial_output}/app.env"
     printf 'HEALTHCHECKS__PROMETHEUS_PROJECT="%s"\n' "$(load_secret '.healthchecks.app.project_id' dev=real)" >>"${initial_output}/app.env"
     printf 'HEALTHCHECKS__APP_PROMETHEUS_TOKEN="%s"\n' "$(load_secret '.healthchecks.app.api_key_readonly' dev=real)" >>"${initial_output}/app.env"
     printf 'HOMEASSISTANT__APP_PROMETHEUS_TOKEN="%s"\n' "$(load_secret '.homeassistant.app.homelab_viewer_api_key' dev=real)" >>"${initial_output}/app.env"

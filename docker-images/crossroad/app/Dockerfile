@@ -24,24 +24,10 @@ RUN --network=none \
 
 ### App config ###
 
-FROM --platform=$BUILDPLATFORM python:3.15.3-slim@sha256:0f67aa500f18586fe4e9bb124c4431661e28e5254fddab76027fc8b8fc751b8a AS homelab_repository_current_config
-USER root
-WORKDIR /workdir
-COPY --from=shared_utils ./build-utils/prepare-monitoring-inputs.py /workdir/
-RUN --mount=type=bind,from=repository_root,source=./sites/home/servers/,target=/workdir/input/sites/home/servers,readonly \
-    --mount=type=bind,from=repository_root,source=./docker-compose/,target=/workdir/input/docker-compose,readonly \
-    python3 '/workdir/prepare-monitoring-inputs.py' --input '/workdir/input' --output '/output'
-
 FROM --platform=$BUILDPLATFORM component_yq AS monitoring_entries
 USER root
 WORKDIR /workdir
-COPY --from=shared_utils ./build-utils/parse-app-entry-utils.sh /workdir/
-COPY ./parse-app-entry.sh /workdir/
-COPY --from=homelab_repository_current_config /output/sites/home/servers/ /workdir/sites/home/servers/
-COPY --from=homelab_repository_current_config /output/docker-compose/ /workdir/docker-compose/
-RUN printf 'apps:\n' >'/workdir/app-entries.yml' && \
-    find '/workdir/sites/home/servers' -path '/workdir/sites/home/servers/*/docker-apps/*' -mindepth 3 -maxdepth 3 -type d -not -name '.*' -print0 | xargs -0 -I% sh '/workdir/parse-app-entry.sh' % '/workdir/app-entries.yml' && \
-    yq --in-place --yaml-output '.apps |= sort_by(.app, .short_name, .full_name, .domain)' '/workdir/app-entries.yml'
+COPY ./config/app/apps.yml /workdir/app-entries.yml
 ARG CROSSROAD_TYPE="placeholder"
 # hadolint ignore=SC2016
 RUN yq --exit-status --arg crossroad_type "${CROSSROAD_TYPE}" 'any(.apps[]; .app_type == $crossroad_type or (.app_type | startswith($crossroad_type + "-")))' '/workdir/app-entries.yml' >'/dev/null' && \
