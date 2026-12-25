@@ -27,6 +27,7 @@ pub fn entrypoint(attr: TokenStream, item: TokenStream) -> TokenStream {
         #function
 
         fn main() {
+            ::entrypoint_utils::logging::init();
             if let Err(err) = __entrypoint_run() {
                 ::entrypoint_utils::prelude::Log.error(format_args!("{err:#}"));
                 ::std::process::exit(1);

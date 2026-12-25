@@ -32,9 +32,11 @@ fn main() -> Result<()> {
 ```
 
 - `logging::trace`, `debug`, `info`, `warn`, and `error` use the `log` facade and initialize `env_logger` on first use
-  unless another logger is already installed. Output goes to stderr with UTC timestamps and one prefix per line. The
-  default level is `info`; set `RUST_LOG` to control levels and module filters. Call `logging::init` first when using
-  the `log` macros directly
+  unless another logger is already installed. Output goes to stderr and `/homelab/logs/entrypoint/log.txt` with UTC
+  timestamps and one prefix per line. The file is created or truncated at initialization; if it cannot be opened, a
+  message is written to stderr and logging continues there. The default level is `info`; set `RUST_LOG` to control
+  levels and module filters. The `#[entrypoint]` macro initializes logging before running `main`; otherwise call
+  `logging::init` first when using the `log` macros directly
 - `volume::check_directory` checks that a path resolves to a directory without probing write access
 - `volume::check_writable_directory`, `check_readonly_directory`, `check_writable_file`, and `check_readonly_file`
   probe access as the effective user. The corresponding plural functions check each path in order. A failed write probe
