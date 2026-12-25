@@ -92,6 +92,6 @@ LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.vendor="Matej Kosiarcik" \
     org.opencontainers.image.version="1.0.0"
 USER homelab:homelab
-HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{url: 'http://localhost:8096'}", "--endpoint", "{url: 'udpl://:7359'}" ]
+HEALTHCHECK --interval=10s --start-period=2m --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{url: 'http://localhost:8096'}", "--endpoint", "{url: 'udpl://:7359'}", "--endpoint", "{url: 'file:///homelab/tmpfs/status.txt', body: \"started\\n\"}" ]
 ENTRYPOINT [ "/homelab/entrypoint" ]
 CMD []

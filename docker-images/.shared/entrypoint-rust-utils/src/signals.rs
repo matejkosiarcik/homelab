@@ -1,13 +1,13 @@
 use crate::wait::Cancellation;
 use anyhow::{Context, Result};
 use signal_hook::{
-    consts::signal::{SIGHUP, SIGINT, SIGTERM},
+    consts::signal::{SIGCHLD, SIGHUP, SIGINT, SIGTERM},
     iterator::{Handle, Signals},
 };
 use std::{
     io,
     os::unix::process::CommandExt,
-    process::{Child, Command},
+    process::{Child, Command, ExitStatus},
     thread::{self, JoinHandle},
     time::Duration,
 };
@@ -65,6 +65,33 @@ impl ShutdownSignals {
 
     pub(crate) fn wait(mut self) -> Result<i32> {
         self.0.forever().next().context("shutdown signal listener closed")
+    }
+}
+
+/// Wait for a child to exit while forwarding SIGINT and SIGTERM
+pub struct ChildSignals(Signals);
+
+impl ChildSignals {
+    /// Register before spawning the child so early shutdown signals are retained
+    pub fn new() -> Result<Self> {
+        Ok(Self(Signals::new([SIGCHLD, SIGINT, SIGTERM]).context("register child signals")?))
+    }
+
+    pub fn wait(mut self, child: &mut Child) -> Result<ExitStatus> {
+        if let Some(status) = child.try_wait().context("inspect child process")? {
+            return Ok(status);
+        }
+        for signal in self.0.forever() {
+            match signal {
+                SIGINT => send_signal(child, ChildSignal::Interrupt)?,
+                SIGTERM => send_signal(child, ChildSignal::Terminate)?,
+                _ => {}
+            }
+            if let Some(status) = child.try_wait().context("inspect child process")? {
+                return Ok(status);
+            }
+        }
+        anyhow::bail!("child signal listener closed")
     }
 }
 

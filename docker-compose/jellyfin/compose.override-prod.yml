@@ -12,9 +12,6 @@ services:
     ports:
       - ${DOCKER_COMPOSE_NETWORK_IP}:7359:7359/udp
 
-  app-setup:
-    <<: *common-service-options
-
   tinyauth:
     <<: *common-service-options
 

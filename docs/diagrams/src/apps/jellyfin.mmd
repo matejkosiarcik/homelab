@@ -30,7 +30,6 @@ flowchart LR
         tinyauth("<div class='custom-node'><img src='../../../../icons/tinyauth.png' /><p>Tinyauth</p></div>")
         app("<div class='custom-node'><img src='../../../../icons/jellyfin.png' /><p>Jellyfin</p></div>")
         class app strong_border;
-        app_setup("<div class='custom-node'><img src='../../../../icons/bash.png' /><p>Jellyfin<br/>Setup</p></div>")
         gpu("<div class='custom-node'><img src='../../../../icons/graphics-card.png' /><p>iGPU</p></div>")
 
         inbound_interface -->|":80,443,8096"| nginx_proxy -->|"/*"| app
@@ -42,7 +41,6 @@ flowchart LR
         app -->|"data"| sqlite
         nginx_proxy -->|"/favicon.{ico,png}"| favicons -.->|"use"| app
         app -.->|"encode"| gpu
-        app_setup -.->|"fs"| app
     end
 
     subgraph others_1["Others"]

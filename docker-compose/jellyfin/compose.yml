@@ -21,23 +21,13 @@ services:
       - external-network
       - internal-network
     tmpfs:
+      - /homelab/tmpfs:rw,async,noatime,nodiratime,nodev,noexec,nosuid,mode=1700,uid=${DOCKER_COMPOSE_UID},gid=${DOCKER_COMPOSE_GID}
       - /cache:rw,async,noatime,nodiratime,nodev,noexec,nosuid,mode=1700,uid=${DOCKER_COMPOSE_UID},gid=${DOCKER_COMPOSE_GID}
       - /tmp/jellyfin:rw,async,noatime,nodiratime,nodev,noexec,nosuid,mode=1700,uid=${DOCKER_COMPOSE_UID},gid=${DOCKER_COMPOSE_GID},size=4G
     volumes:
       - ${DOCKER_COMPOSE_APP_PATH}/app-data/app/data:/config:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app/default:/logs:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app/healthcheck:/homelab/logs/healthcheck:rw
-
-  app-setup:
-    extends:
-      file: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-compose/.shared/compose.yml
-      service: script-app-setup
-    # Override:
-    build:
-      args:
-        SETUP_SCRIPT_DIR: jellyfin/app
-    volumes:
-      - ${DOCKER_COMPOSE_APP_PATH}/app-data/app/data:/homelab/data:rw
 
   tinyauth:
     extends:

@@ -25,5 +25,36 @@ log() {
     done >&2
 }
 
+printf 'starting\n' >'/homelab/tmpfs/status.txt'
+chmod 0644 '/homelab/tmpfs/status.txt'
+
+(
+    config_file='/config/config/system.xml'
+    if timeout 60s sh -c '
+        set -euf
+        until [ -f "${1}" ] && [ "$(wc -l <"${1}")" -ne 0 ]; do
+            printf "%s [INFO]: %s\n" "$(date -u "${2}")" "Waiting for config file content" >&2
+            sleep 1
+        done
+    ' sh "${config_file}" "${datetime_format}"; then
+        log INFO 'Config file found'
+    else
+        log ERROR 'Timeout error: Jellyfin config did not become available'
+        exit 1
+    fi
+
+    sleep 5
+    temporary_file="$(mktemp '/tmp/jellyfin-config.XXXXXX')"
+    trap 'rm -f "${temporary_file}"' EXIT HUP INT TERM
+    sed 's~<EnableMetrics>false</EnableMetrics>~<EnableMetrics>true</EnableMetrics>~g' <"${config_file}" >"${temporary_file}"
+    if ! grep '<EnableMetrics>true</EnableMetrics>' <"${temporary_file}" >'/dev/null'; then
+        log ERROR 'Failed to enable prometheus metrics'
+        exit 1
+    fi
+    cat "${temporary_file}" >"${config_file}"
+    log INFO 'Successfully enabled prometheus metrics'
+    printf 'started\n' >'/homelab/tmpfs/status.txt'
+) &
+
 log INFO 'Starting Jellyfin'
 exec '/jellyfin/jellyfin'

@@ -66,9 +66,10 @@ fn main() -> Result<()> {
   It takes a `wait::Cancellation` and kills `docker` when cancelled, so it composes with `wait::until`
 - `files::copy_directory_contents` copies directory contents, including hidden files and symlinks, and rejects other
   special files. `copy_file` follows symlinks and requires a regular source file. `write_file_with_mode` sets the
-  requested mode even for an existing file or with a restrictive umask. `set_mode` sets the exact mode of an existing
-  path, and `create_directory_with_mode` creates a single directory (like `mkdir -m`) with an exact mode. `link_file`
-  creates or replaces a symlink and accepts a directory destination
+  requested mode even for an existing file or with a restrictive umask. `replace_file_atomic` replaces an existing
+  regular file via a temporary file in the same directory, retaining its permissions; it rejects symlinks. `set_mode`
+  sets the exact mode of an existing path, and `create_directory_with_mode` creates a single directory (like `mkdir -m`)
+  with an exact mode. `link_file` creates or replaces a symlink and accepts a directory destination
 - `status::starting` and `status::started` write the healthcheck status file `/homelab/tmpfs/status.txt` with mode
   `0644`
 - `fswatch::Watcher::new` watches a Linux directory and optionally its descendants. `watch` delivers selected events
@@ -117,7 +118,8 @@ fn main() -> Result<()> {
 - `signals::Termination::new` registers a SIGTERM handler and starts a worker that cancels its shared token on signal.
   Use `TerminationRegistration::new` followed by `start` when signal registration must precede environment changes or
   other work that must finish before starting a thread. Dropping `Termination` closes and joins the worker.
-  `ShutdownSignals` polls for SIGINT and SIGTERM; `signal_child` forwards either signal to a child.
+  `ShutdownSignals` polls for SIGINT and SIGTERM; `signal_child` forwards either signal to a child. `ChildSignals`
+  waits for a child without polling while forwarding SIGINT and SIGTERM; register it before spawning the child.
   `send_signal` sends SIGHUP, SIGINT, SIGQUIT, or SIGTERM to an unreaped child, ignoring ESRCH if it has exited.
   `ignore_hangup` configures a child to ignore SIGHUP
 - `wait::until` performs an immediate check, then retries at the requested interval until success or cancellation,
