@@ -24,7 +24,7 @@ RUN --network=none \
 
 ### App ###
 
-FROM registry:3.1.5@sha256:4462e9291b968e7103f505f94c7613450e6939a5e74809470b3984353f116e8e AS docker_registry_app
+FROM registry:3.1.5@sha256:b16f50434f3fc0f545c4b340b166b0d80f229c027859729bff1407396d006586 AS docker_registry_app
 USER root
 WORKDIR /workdir
 RUN mkdir -p '/output' && \
