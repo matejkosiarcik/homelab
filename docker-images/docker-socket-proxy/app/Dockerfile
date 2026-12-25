@@ -37,12 +37,14 @@ RUN apk add --no-cache grep build-base ca-certificates curl file linux-headers o
 COPY --from=stunnel_version /output/stunnel-version.txt /workdir/
 RUN version="$(cat '/workdir/stunnel-version.txt')" && \
     archive="stunnel-${version}.tar.gz" && \
-    curl --fail --silent --show-error --location --retry 5 --retry-connrefused --retry-max-time 60 \
-        --output "${archive}" \
-        "https://www.stunnel.org/downloads/${archive}" && \
-    curl --fail --silent --show-error --location --retry 5 --retry-connrefused --retry-max-time 60 \
-        --output "${archive}.sha256" \
-        "https://www.stunnel.org/downloads/${archive}.sha256" && \
+    download() { \
+        curl --fail --silent --show-error --location --retry 5 --retry-connrefused --retry-max-time 60 \
+            --output "$1" "https://www.stunnel.org/downloads/$1" || \
+        curl --fail --silent --show-error --location --retry 5 --retry-connrefused --retry-max-time 60 \
+            --output "$1" "https://www.stunnel.org/archive/${version%%.*}.x/$1"; \
+    } && \
+    download "${archive}" && \
+    download "${archive}.sha256" && \
     sha256sum -c "${archive}.sha256" && \
     mkdir -p '/workdir/stunnel' && \
     tar -xzf "${archive}" --strip-components=1 -C '/workdir/stunnel'
