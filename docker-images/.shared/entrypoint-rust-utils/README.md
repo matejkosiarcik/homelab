@@ -124,6 +124,18 @@ fn main() -> Result<()> {
   waits for a child without polling while forwarding SIGINT and SIGTERM; register it before spawning the child.
   `send_signal` sends SIGHUP, SIGINT, SIGQUIT, or SIGTERM to an unreaped child, ignoring ESRCH if it has exited.
   `ignore_hangup` configures a child to ignore SIGHUP
+- Use `supervisor::Supervisor::default().run(&mut command, |supervisor| { ... })` to launch a main process and then
+  start its worker threads from the callback. `spawn_worker` takes a name, a `WorkerLifetime`, and a function that
+  receives the shared cancellation token. A `Finite` worker may return `Ok(())`. A `Continuous` worker returning
+  successfully while the main process is running is a failure. Either kind of worker fails the run if it panics or
+  returns an error during supervision. On Linux, `spawn_worker_as_homelab` also switches the worker's credentials.
+  Both methods can start workers before `run` when they are needed during preparation. Use `add_companion` for a
+  child command that must keep running after an optional startup delay.
+  The supervisor forwards SIGINT and SIGTERM to its children and sends SIGTERM on internal shutdown. It reaps children
+  and kills those that exceed a shared ten-second shutdown deadline. Workers should observe cancellation promptly and
+  return successfully when stopped. They are cancelled after children stop, and any still running at the deadline are
+  detached so they cannot hold up entrypoint exit. `run` returns the main child's shell-compatible exit code or a
+  supervision error. Use `process::exit_on_failure` to propagate a nonzero exit code
 - `wait::until` performs an immediate check, then retries at the requested interval until success or cancellation,
   returning the successful check's value. Use
   `wait::Cancellation::new` or `with_timeout`, and pass a clone to another thread to cancel it. A callback must observe

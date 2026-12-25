@@ -1,45 +1,27 @@
 use entrypoint_utils::prelude::*;
 use entrypoint_utils::{
-    environment, envsubst, files, log_forwarder, logging, process,
-    signals::{self, ShutdownSignal, ShutdownSignals},
-    su, volume,
-    wait::Cancellation,
+    environment, envsubst, files, log_forwarder, logging, process, signals, su,
+    supervisor::{Supervisor, WorkerLifetime},
+    volume,
 };
 use std::{
     fs,
     io::Write,
-    process::{Child, Command, Stdio},
-    thread::{self, JoinHandle},
-    time::{Duration, Instant},
+    process::{Command, Stdio},
+    time::Duration,
 };
 
 use crate::{CONFIG, EXPORTER_LOG, SMBD_LOG, STATUSD_LOG};
 
-pub(crate) struct Forwarders {
-    stop: Cancellation,
-    workers: Vec<JoinHandle<Result<()>>>,
-}
-
-impl Forwarders {
-    fn start(&mut self, source: &'static str, destination: &'static str) -> Result<()> {
-        let stop = self.stop.clone();
-        self.workers
-            .push(su::spawn_as_homelab(move || log_forwarder::forward(source, destination, &stop))?);
-        Ok(())
-    }
-}
-
-impl Drop for Forwarders {
-    fn drop(&mut self) {
-        self.stop.cancel();
-        for worker in self.workers.drain(..) {
-            match worker.join() {
-                Ok(Err(err)) => logging::error(&format!("log forwarder stopped: {err:#}")),
-                Err(_) => logging::error("log forwarder panicked"),
-                _ => {}
-            }
-        }
-    }
+fn start_log_forwarder(
+    supervisor: &mut Supervisor,
+    name: &'static str,
+    source: &'static str,
+    destination: &'static str,
+) -> Result<()> {
+    supervisor.spawn_worker_as_homelab(name, WorkerLifetime::Continuous, move |stop| {
+        log_forwarder::forward(source, destination, stop)
+    })
 }
 
 pub(crate) fn check_account(variable: &str, path: &str, kind: &str) -> Result<()> {
@@ -49,7 +31,7 @@ pub(crate) fn check_account(variable: &str, path: &str, kind: &str) -> Result<()
     Ok(())
 }
 
-pub(crate) fn prepare() -> Result<Forwarders> {
+pub(crate) fn prepare(supervisor: &mut Supervisor) -> Result<()> {
     // su --shell='/bin/sh' --command='check_volume_directory ...' 'homelab'
     su::run_as_homelab(|| {
         volume::check_writable_directories(&[
@@ -75,13 +57,19 @@ pub(crate) fn prepare() -> Result<Forwarders> {
     // start_log_forwarder "${samba_smbd_logfile_original}" "${samba_smbd_logfile_out}"
     // start_log_forwarder "${samba_statusd_logfile_original}" "${samba_statusd_logfile_out}"
     // start_log_forwarder "${samba_exporter_logfile_original}" "${samba_exporter_logfile_out}"
-    let mut forwarders = Forwarders {
-        stop: Cancellation::new(),
-        workers: Vec::new(),
-    };
-    forwarders.start(SMBD_LOG, "/homelab/logs/samba_smbd/samba_smbd.log")?;
-    forwarders.start(STATUSD_LOG, "/homelab/logs/samba_statusd/samba_statusd.log")?;
-    forwarders.start(EXPORTER_LOG, "/homelab/logs/samba_exporter/samba_exporter.log")?;
+    start_log_forwarder(supervisor, "smbd log forwarder", SMBD_LOG, "/homelab/logs/samba_smbd/samba_smbd.log")?;
+    start_log_forwarder(
+        supervisor,
+        "samba_statusd log forwarder",
+        STATUSD_LOG,
+        "/homelab/logs/samba_statusd/samba_statusd.log",
+    )?;
+    start_log_forwarder(
+        supervisor,
+        "samba_exporter log forwarder",
+        EXPORTER_LOG,
+        "/homelab/logs/samba_exporter/samba_exporter.log",
+    )?;
 
     // su --shell='/bin/sh' --command='envsubst ...' 'homelab'
     // su --shell='/bin/sh' --command='install --mode=0444 ...; rm ...' 'homelab'
@@ -106,90 +94,31 @@ pub(crate) fn prepare() -> Result<Forwarders> {
 
     // testparm -s "${samba_config_output_file}"
     process::run("testparm", ["-s", CONFIG]).context("validate Samba config")?;
-    Ok(forwarders)
+    Ok(())
 }
 
-pub(crate) fn start_companion(program: &str, logfile: &str) -> Result<Child> {
+fn companion_command(program: &str, logfile: &str) -> Command {
     let mut command = Command::new(program);
     command.args(["-log-file-path", logfile, "-log-level", "Information"]);
-    if program == "samba_exporter" {
-        command.arg("-not-expose-pid-data");
-    }
     signals::ignore_hangup(&mut command);
-    process::spawn_command(&mut command)
+    command
 }
 
-pub(crate) fn supervise(forwarders: &Forwarders) -> Result<i32> {
-    let mut termination = ShutdownSignals::new()?;
-    let start = Instant::now();
-    let mut statusd = None;
-    let mut exporter = None;
-    let mut shutdown_signal = ShutdownSignal::Terminate;
-    let mut interrupted = false;
+pub(crate) fn run(mut supervisor: Supervisor) -> Result<i32> {
+    supervisor.add_companion(Duration::from_secs(1), companion_command("samba_statusd", STATUSD_LOG));
+    let mut exporter = companion_command("samba_exporter", EXPORTER_LOG);
+    exporter.arg("-not-expose-pid-data");
+    supervisor.add_companion(Duration::from_secs(2), exporter);
+
     // smbd --foreground --no-process-group --configfile="${samba_config_output_file}" --log-basename='/var/log/samba/'
     logging::info("Starting Samba");
-    let mut smbd = process::spawn_command(Command::new("smbd").args([
-        "--foreground",
-        "--no-process-group",
-        &format!("--configfile={CONFIG}"),
-        "--log-basename=/var/log/samba/",
-    ]))?;
-    let result = (|| -> Result<i32> {
-        loop {
-            if let Some(signal) = termination.pending() {
-                shutdown_signal = signal;
-                interrupted = true;
-                break Ok(0);
-            }
-            if let Some(status) = smbd.try_wait().context("wait for smbd")? {
-                break Ok(process::status_code(status));
-            }
-            if forwarders.workers.iter().any(JoinHandle::is_finished) {
-                bail!("Samba log forwarder stopped unexpectedly");
-            }
-            if statusd.is_none() && start.elapsed() >= Duration::from_secs(1) {
-                match start_companion("samba_statusd", STATUSD_LOG) {
-                    Ok(child) => statusd = Some(child),
-                    Err(err) => break Err(err),
-                }
-            }
-            if exporter.is_none() && start.elapsed() >= Duration::from_secs(2) {
-                match start_companion("samba_exporter", EXPORTER_LOG) {
-                    Ok(child) => exporter = Some(child),
-                    Err(err) => break Err(err),
-                }
-            }
-            for child in [&mut statusd, &mut exporter].into_iter().flatten() {
-                if let Some(status) = child.try_wait().context("wait for Samba companion")? {
-                    bail!("Samba companion exited with {status}");
-                }
-            }
-            thread::sleep(Duration::from_millis(100));
-        }
-    })();
-    for child in std::iter::once(&mut smbd).chain([&mut statusd, &mut exporter].into_iter().flatten()) {
-        if let Err(err) = signals::signal_child(child, shutdown_signal) {
-            logging::error(&format!("{err:#}"));
-        }
-    }
-    let deadline = Instant::now() + Duration::from_secs(10);
-    let smbd_pid = smbd.id();
-    let mut smbd_status = None;
-    for child in std::iter::once(&mut smbd).chain([&mut statusd, &mut exporter].into_iter().flatten()) {
-        while child.try_wait().ok().flatten().is_none() && Instant::now() < deadline {
-            thread::sleep(Duration::from_millis(50));
-        }
-        if child.try_wait().ok().flatten().is_none() {
-            let _ = child.kill();
-        }
-        let status = child.wait();
-        if child.id() == smbd_pid {
-            smbd_status = Some(status);
-        }
-    }
-    if interrupted {
-        Ok(process::status_code(smbd_status.context("missing smbd status")?.context("wait for smbd")?))
-    } else {
-        result
-    }
+    supervisor.run(
+        Command::new("smbd").args([
+            "--foreground",
+            "--no-process-group",
+            &format!("--configfile={CONFIG}"),
+            "--log-basename=/var/log/samba/",
+        ]),
+        |_| Ok(()),
+    )
 }

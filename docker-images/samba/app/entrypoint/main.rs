@@ -1,5 +1,5 @@
 use entrypoint_utils::prelude::*;
-use entrypoint_utils::process;
+use entrypoint_utils::{process, supervisor::Supervisor};
 
 mod utils;
 
@@ -10,8 +10,7 @@ const EXPORTER_LOG: &str = "/var/log/samba_exporter/samba_exporter.log";
 
 #[entrypoint]
 fn main() -> Result<()> {
-    let forwarders = utils::prepare()?;
-    let result = utils::supervise(&forwarders);
-    drop(forwarders);
-    process::exit_on_failure(result?)
+    let mut supervisor = Supervisor::default();
+    utils::prepare(&mut supervisor)?;
+    process::exit_on_failure(utils::run(supervisor)?)
 }
