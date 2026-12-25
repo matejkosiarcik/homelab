@@ -250,7 +250,7 @@ def load_env_file(env_path):
 def load_full_env(main_config: MainConfig):
     app_config = main_config.app
     env_mode = main_config.env_mode
-    default_protocol = "smb" if "samba" in app_config.app_fullname else "https"
+    default_protocol = "https"
     default_port = "8443" if env_mode == "dev" else ""
     port_delimiter = ":" if default_port != "" else ""
     git_revision = subprocess.check_output(
