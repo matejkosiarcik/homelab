@@ -20,7 +20,8 @@ services:
     #   - external-network
     #   - internal-network
     # stop_grace_period: 30s
-    # volumes:
+    volumes:
+      - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app/entrypoint:/homelab/logs/entrypoint:rw
     #   - ${DOCKER_COMPOSE_APP_PATH}/app-data/app/data:/PLACEHOLDER:rw
     #   - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app/default:/PLACEHOLDER:rw
     #   - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/app:/PLACEHOLDER:ro

@@ -13,6 +13,7 @@ services:
       dockerfile: Dockerfile
     volumes:
       - ${DOCKER_COMPOSE_APP_PATH}/app-data/app/data:/home/homelab/.ollama:rw
+      - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app/entrypoint:/homelab/logs/entrypoint:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app/healthcheck:/homelab/logs/healthcheck:rw
 
   tinyauth:

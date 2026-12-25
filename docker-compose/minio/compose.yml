@@ -17,6 +17,7 @@ services:
       MINIO_BROWSER_REDIRECT_URL: ${DOCKER_COMPOSE_NETWORK_URL}/ui
     volumes:
       - ${DOCKER_COMPOSE_APP_PATH}/app-data/app/data:/data:rw
+      - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app/entrypoint:/homelab/logs/entrypoint:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app/healthcheck:/homelab/logs/healthcheck:rw
 
   app-setup:
@@ -35,6 +36,7 @@ services:
       - /home/homelab/.mc:rw,async,noatime,nodiratime,nodev,noexec,nosuid,mode=1700,uid=${DOCKER_COMPOSE_UID},gid=${DOCKER_COMPOSE_GID}
       - /homelab/tmpfs:rw,async,noatime,nodiratime,nodev,noexec,nosuid,mode=1700,uid=${DOCKER_COMPOSE_UID},gid=${DOCKER_COMPOSE_GID}
     volumes:
+      - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app-setup/entrypoint:/homelab/logs/entrypoint:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app-setup/healthcheck:/homelab/logs/healthcheck:rw
 
   tinyauth:

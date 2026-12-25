@@ -12,6 +12,7 @@ services:
       context: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-images/docker-stats-exporter/app
       dockerfile: Dockerfile
     volumes:
+      - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app/entrypoint:/homelab/logs/entrypoint:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app/healthcheck:/homelab/logs/healthcheck:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/docker-sockguard-client/app/client.crt:/homelab/tls-certs/client/docker-sockguard/cert.pem:ro
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/docker-sockguard-client/app/client.key:/homelab/tls-certs/client/docker-sockguard/key.pem:ro

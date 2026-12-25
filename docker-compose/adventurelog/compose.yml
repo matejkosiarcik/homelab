@@ -16,6 +16,7 @@ services:
       ORIGIN: ${DOCKER_COMPOSE_NETWORK_URL}
     image: ${DOCKER_COMPOSE_APP_SHORTNAME}-app-frontend:latest
     volumes:
+      - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app-frontend/entrypoint:/homelab/logs/entrypoint:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app-frontend/healthcheck:/homelab/logs/healthcheck:rw
 
   app-backend:
@@ -50,6 +51,7 @@ services:
     volumes:
       - ${DOCKER_COMPOSE_APP_PATH}/app-data/app/media:/code/media:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app-backend/cron:/homelab/logs/cron:rw
+      - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app-backend/entrypoint:/homelab/logs/entrypoint:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app-backend/healthcheck:/homelab/logs/healthcheck:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app-backend/nginx:/var/log/nginx:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/postgres-client/app-backend/client.crt:/homelab/certs/postgres-client/postgres-client.crt:ro

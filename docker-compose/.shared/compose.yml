@@ -102,6 +102,7 @@ services:
     volumes:
       - ${DOCKER_COMPOSE_APP_PATH}/app-data/certs/letsencrypt:/homelab/certs/letsencrypt:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/certificator/cron:/homelab/logs/cron:rw
+      - ${DOCKER_COMPOSE_APP_PATH}/app-logs/certificator/entrypoint:/homelab/logs/entrypoint:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/certificator/healthcheck:/homelab/logs/healthcheck:rw
 
   apache:
@@ -129,6 +130,7 @@ services:
     volumes:
       - ${DOCKER_COMPOSE_APP_PATH}/app-data/certs/letsencrypt:/homelab/certs/letsencrypt:ro
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/apache/default:/homelab/logs/apache:rw
+      - ${DOCKER_COMPOSE_APP_PATH}/app-logs/apache/entrypoint:/homelab/logs/entrypoint:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/apache/healthcheck:/homelab/logs/healthcheck:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/prometheus.htpasswd:/homelab/users/prometheus.htpasswd:ro
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/users-admins.htpasswd:/homelab/users/users-admins.htpasswd:ro
@@ -146,6 +148,7 @@ services:
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/apache-prometheus-exporter.env
     image: ${DOCKER_COMPOSE_APP_SHORTNAME}-apache-prometheus-exporter:latest
     volumes:
+      - ${DOCKER_COMPOSE_APP_PATH}/app-logs/apache-prometheus-exporter/entrypoint:/homelab/logs/entrypoint:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/apache-prometheus-exporter/healthcheck:/homelab/logs/healthcheck:rw
 
   docker-sockguard:
@@ -160,6 +163,7 @@ services:
     tmpfs:
       - /homelab/tmpfs:rw,async,noatime,nodiratime,nodev,noexec,nosuid,mode=1700,uid=${DOCKER_COMPOSE_UID},gid=${DOCKER_COMPOSE_GID}
     volumes:
+      - ${DOCKER_COMPOSE_APP_PATH}/app-logs/docker-sockguard/entrypoint:/homelab/logs/entrypoint:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/docker-sockguard/healthcheck:/homelab/logs/healthcheck:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/docker-socket-proxy-client/docker-sockguard/client.crt:/homelab/tls-certs/client/docker-socket-proxy/cert.pem:ro
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/docker-socket-proxy-client/docker-sockguard/client.key:/homelab/tls-certs/client/docker-socket-proxy/key.pem:ro
@@ -183,6 +187,7 @@ services:
       - /homelab/tmpfs:rw,async,noatime,nodiratime,nodev,noexec,nosuid,mode=1700,uid=${DOCKER_COMPOSE_UID},gid=${DOCKER_COMPOSE_GID}
       - /run:rw,async,noatime,nodiratime,nodev,noexec,nosuid,mode=1700,uid=${DOCKER_COMPOSE_UID},gid=${DOCKER_COMPOSE_GID}
     volumes:
+      - ${DOCKER_COMPOSE_APP_PATH}/app-logs/docker-socket-proxy/entrypoint:/homelab/logs/entrypoint:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/docker-socket-proxy/healthcheck:/homelab/logs/healthcheck:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/docker-socket-proxy-client/ca.crt:/homelab/tls-certs/server/client-ca.crt:ro
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/docker-socket-proxy-server/server.crt:/homelab/tls-certs/server/server.crt:ro
@@ -203,6 +208,7 @@ services:
     tmpfs:
       - /homelab/tmpfs:rw,async,noatime,nodiratime,nodev,noexec,nosuid,mode=1700,uid=${DOCKER_COMPOSE_UID},gid=${DOCKER_COMPOSE_GID}
     volumes:
+      - ${DOCKER_COMPOSE_APP_PATH}/app-logs/docker-app-setup/entrypoint:/homelab/logs/entrypoint:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/docker-app-setup/healthcheck:/homelab/logs/healthcheck:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/docker-sockguard-client/app-setup/client.crt:/homelab/tls-certs/client/docker-sockguard/cert.pem:ro
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/docker-sockguard-client/app-setup/client.key:/homelab/tls-certs/client/docker-sockguard/key.pem:ro
@@ -221,6 +227,7 @@ services:
     image: ${DOCKER_COMPOSE_APP_SHORTNAME}-favicons:latest
     volumes:
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/favicons/default:/homelab/logs/default:rw
+      - ${DOCKER_COMPOSE_APP_PATH}/app-logs/favicons/entrypoint:/homelab/logs/entrypoint:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/favicons/healthcheck:/homelab/logs/healthcheck:rw
 
   file-server:
@@ -234,6 +241,7 @@ services:
     image: ${DOCKER_COMPOSE_APP_SHORTNAME}-file-server:latest
     volumes:
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/file-server/default:/homelab/logs/default:rw
+      - ${DOCKER_COMPOSE_APP_PATH}/app-logs/file-server/entrypoint:/homelab/logs/entrypoint:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/file-server/healthcheck:/homelab/logs/healthcheck:rw
 
   nginx:
@@ -257,6 +265,7 @@ services:
     tmpfs:
       - /tmp/nginx:rw,async,noatime,nodiratime,nodev,noexec,nosuid,mode=1700,uid=${DOCKER_COMPOSE_UID},gid=${DOCKER_COMPOSE_GID}
     volumes:
+      - ${DOCKER_COMPOSE_APP_PATH}/app-logs/nginx/entrypoint:/homelab/logs/entrypoint:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/nginx/healthcheck:/homelab/logs/healthcheck:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-data/certs/letsencrypt:/homelab/certs/letsencrypt:ro
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/prometheus.htpasswd:/homelab/users/prometheus.htpasswd:ro
@@ -274,6 +283,7 @@ services:
     container_name: ${DOCKER_COMPOSE_APP_SHORTNAME}-nginx-prometheus-exporter
     image: ${DOCKER_COMPOSE_APP_SHORTNAME}-nginx-prometheus-exporter:latest
     volumes:
+      - ${DOCKER_COMPOSE_APP_PATH}/app-logs/nginx-prometheus-exporter/entrypoint:/homelab/logs/entrypoint:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/nginx-prometheus-exporter/healthcheck:/homelab/logs/healthcheck:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-runtime/nginx/status-socket:/homelab/run/nginx-status-socket:ro
 
@@ -289,6 +299,7 @@ services:
     tmpfs:
       - /homelab/tmpfs:rw,async,noatime,nodiratime,nodev,noexec,nosuid,mode=1700,uid=${DOCKER_COMPOSE_UID},gid=${DOCKER_COMPOSE_GID}
     volumes:
+      - ${DOCKER_COMPOSE_APP_PATH}/app-logs/script-app-setup/entrypoint:/homelab/logs/entrypoint:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/script-app-setup/healthcheck:/homelab/logs/healthcheck:rw
 
   tinyauth:
@@ -304,6 +315,7 @@ services:
     image: ${DOCKER_COMPOSE_APP_SHORTNAME}-tinyauth:latest
     volumes:
       - ${DOCKER_COMPOSE_APP_PATH}/app-data/tinyauth/data:/homelab/data:rw
+      - ${DOCKER_COMPOSE_APP_PATH}/app-logs/tinyauth/entrypoint:/homelab/logs/entrypoint:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/tinyauth/healthcheck:/homelab/logs/healthcheck:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/tinyauth-users.htpasswd:/homelab/users/users.htpasswd:ro
 
@@ -322,6 +334,7 @@ services:
       - /homelab/tmpfs:rw,async,noatime,nodiratime,nodev,noexec,nosuid,mode=1700,uid=${DOCKER_COMPOSE_UID},gid=${DOCKER_COMPOSE_GID}
     volumes:
       - ${DOCKER_COMPOSE_APP_PATH}/app-data/redis/data:/data:rw
+      - ${DOCKER_COMPOSE_APP_PATH}/app-logs/redis/entrypoint:/homelab/logs/entrypoint:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/redis/healthcheck:/homelab/logs/healthcheck:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/redis-client/ca.crt:/homelab/certs/redis-client/ca.crt:ro
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/redis-client/healthcheck/client.crt:/homelab/certs/redis-client/healthcheck/client.crt:ro
@@ -342,6 +355,7 @@ services:
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/redis-prometheus-exporter.env
     image: ${DOCKER_COMPOSE_APP_SHORTNAME}-redis-prometheus-exporter:latest
     volumes:
+      - ${DOCKER_COMPOSE_APP_PATH}/app-logs/redis-prometheus-exporter/entrypoint:/homelab/logs/entrypoint:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/redis-prometheus-exporter/healthcheck:/homelab/logs/healthcheck:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/redis-client/prometheus-exporter/client.crt:/homelab/certs/redis-client/prometheus-exporter/client.crt:ro
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/redis-client/prometheus-exporter/client.key:/homelab/certs/redis-client/prometheus-exporter/client.key:ro
@@ -363,6 +377,7 @@ services:
       - /var/run:rw,async,noatime,nodiratime,nodev,noexec,nosuid,mode=1700,uid=${DOCKER_COMPOSE_UID},gid=${DOCKER_COMPOSE_GID}
     volumes:
       - ${DOCKER_COMPOSE_APP_PATH}/app-data/postgres/data:/var/lib/postgresql/data:rw
+      - ${DOCKER_COMPOSE_APP_PATH}/app-logs/postgres/entrypoint:/homelab/logs/entrypoint:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/postgres/healthcheck:/homelab/logs/healthcheck:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/postgres-client/ca.crt:/homelab/certs/postgres-client/postgres-client-ca.crt:ro
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/postgres-server/postgres.crt:/homelab/certs/postgres-server/postgres.crt:ro
@@ -388,6 +403,7 @@ services:
     volumes:
       - ${DOCKER_COMPOSE_APP_PATH}/app-data/postgis/data:/var/lib/postgresql/data:rw
       # - ${DOCKER_COMPOSE_APP_PATH}/app-data/dawarich/shared:/var/shared:rw # TODO: Determine if necessary
+      - ${DOCKER_COMPOSE_APP_PATH}/app-logs/postgis/entrypoint:/homelab/logs/entrypoint:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/postgis/healthcheck:/homelab/logs/healthcheck:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/postgres-client/ca.crt:/homelab/certs/postgres-client/postgres-client-ca.crt:ro
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/postgres-server/postgres.crt:/homelab/certs/postgres-server/postgres.crt:ro

@@ -21,6 +21,7 @@ services:
       - internal-network
     volumes:
       - ${DOCKER_COMPOSE_APP_PATH}/app-data/app/data:/homelab/data:rw
+      - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app/entrypoint:/homelab/logs/entrypoint:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app/healthcheck:/homelab/logs/healthcheck:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/docker-sockguard-client/app/client.crt:/homelab/tls-certs/client/docker-sockguard/cert.pem:ro
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/docker-sockguard-client/app/client.key:/homelab/tls-certs/client/docker-sockguard/key.pem:ro

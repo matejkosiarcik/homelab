@@ -28,6 +28,7 @@ services:
       - ${DOCKER_COMPOSE_APP_PATH}/app-data/app/storage:/var/app/storage:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-data/app/watched:/var/app/tmp/imports/watched:rw
       # - ${DOCKER_COMPOSE_APP_PATH}/app-data/postgis:/dawarich_db_data:rw # TODO: Determine if necessary
+      - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app-main/entrypoint:/homelab/logs/entrypoint:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app-main/healthcheck:/homelab/logs/healthcheck:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/postgres-client/app-main/client.crt:/homelab/certs/postgres-client/postgres-client.crt:ro
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/postgres-client/app-main/client.key:/homelab/certs/postgres-client/postgres-client.key:ro
@@ -66,6 +67,7 @@ services:
       - ${DOCKER_COMPOSE_APP_PATH}/app-data/app/public:/var/app/public:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-data/app/storage:/var/app/storage:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-data/app/watched:/var/app/tmp/imports/watched:rw
+      - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app-sidekiq/entrypoint:/homelab/logs/entrypoint:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app-sidekiq/healthcheck:/homelab/logs/healthcheck:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/postgres-client/app-sidekiq/client.crt:/homelab/certs/postgres-client/postgres-client.crt:ro
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/postgres-client/app-sidekiq/client.key:/homelab/certs/postgres-client/postgres-client.key:ro
@@ -101,6 +103,7 @@ services:
     image: ${DOCKER_COMPOSE_APP_SHORTNAME}-decryptor:latest
     volumes:
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/decryptor/default:/homelab/logs/default:rw
+      - ${DOCKER_COMPOSE_APP_PATH}/app-logs/decryptor/entrypoint:/homelab/logs/entrypoint:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/decryptor/healthcheck:/homelab/logs/healthcheck:rw
 
   redis-prometheus-exporter:

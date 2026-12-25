@@ -16,6 +16,7 @@ services:
       - ${DOCKER_COMPOSE_APP_PATH}/config/app.env
     volumes:
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app/default:/homelab/logs/default:rw
+      - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app/entrypoint:/homelab/logs/entrypoint:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app/healthcheck:/homelab/logs/healthcheck:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/postgres-client/app/client.crt:/homelab/certs/postgres-client/postgres-client.crt:ro
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/postgres-client/app/client.key:/homelab/certs/postgres-client/postgres-client.key:ro

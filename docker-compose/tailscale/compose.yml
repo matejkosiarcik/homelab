@@ -27,6 +27,7 @@ services:
       - ${DOCKER_COMPOSE_APP_PATH}/app-runtime/app/socket:/homelab/socket:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/auth-key.txt:/homelab/secrets/auth-key.txt:ro
       - ${DOCKER_COMPOSE_APP_PATH}/app-data/app/data:/var/lib/tailscale:rw
+      - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app/entrypoint:/homelab/logs/entrypoint:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app/healthcheck:/homelab/logs/healthcheck:rw
 
   app-web:
@@ -41,6 +42,7 @@ services:
     tmpfs:
       - /homelab/logs/healthcheck:rw,async,noatime,nodiratime,nodev,noexec,nosuid,mode=0700,uid=${DOCKER_COMPOSE_UID},gid=${DOCKER_COMPOSE_GID}
     volumes:
+      - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app-web/entrypoint:/homelab/logs/entrypoint:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-runtime/app/socket:/homelab/socket:ro
 
   tinyauth:
