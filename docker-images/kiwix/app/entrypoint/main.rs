@@ -1,24 +1,15 @@
 use entrypoint_utils::prelude::*;
-use entrypoint_utils::{
-    fswatch, logging, process,
-    signals::{self, ShutdownSignal, ShutdownSignals},
-    volume,
-};
+use entrypoint_utils::{fswatch, logging, signals::ShutdownSignals, volume, wait::Cancellation};
 use std::{
-    process::{Child, Command, Stdio},
-    sync::{
-        Arc,
-        atomic::{AtomicBool, Ordering},
-        mpsc,
-    },
+    sync::{Arc, mpsc},
     thread,
     time::Duration,
 };
 
 mod utils;
 
-const MAIN_SCRIPT: &str = "/homelab/main.sh";
 const DATA_DIRECTORY: &str = "/homelab/data";
+const PLACEHOLDER: &str = "/homelab/default-data/empty.zim";
 
 #[entrypoint]
 fn main() -> Result<()> {
@@ -28,12 +19,8 @@ fn main() -> Result<()> {
     // check_volume_directory 'rw' '/homelab/logs/healthcheck'
     volume::check_writable_directory("/homelab/logs/healthcheck")?;
 
-    // sh '/homelab/main.sh'
-    logging::info("Starting Kiwix");
-    process::run_check_exit("sh", [MAIN_SCRIPT])?;
-
-    // inotifywait --monitor --recursive --event attrib,close_write,create,delete,modify,move --format '%w%f' '/homelab/data' | xargs -n1 sh '/homelab/main.sh' &
     let mut signals = ShutdownSignals::new()?;
+    let cancellation = Cancellation::new();
     let watcher = Arc::new(fswatch::Watcher::new(
         DATA_DIRECTORY,
         fswatch::ATTRIBUTES
@@ -44,83 +31,50 @@ fn main() -> Result<()> {
             | fswatch::MOVE,
         true,
     )?);
-    let (events_sender, events_receiver) = mpsc::sync_channel(256);
-    let (watcher_done, watcher_result) = mpsc::channel();
-    let stopping = Arc::new(AtomicBool::new(false));
-    let watch_thread = {
-        let watcher = Arc::clone(&watcher);
-        let stopping = Arc::clone(&stopping);
-        thread::spawn(move || {
-            let result = watcher.watch(|path, _| {
-                let mut path = path.to_path_buf();
-                loop {
-                    if stopping.load(Ordering::Relaxed) {
-                        return Ok(());
-                    }
-                    match events_sender.try_send(path) {
-                        Ok(()) => return Ok(()),
-                        Err(mpsc::TrySendError::Full(queued_path)) => {
-                            path = queued_path;
-                            thread::sleep(Duration::from_millis(20));
-                        }
-                        Err(mpsc::TrySendError::Disconnected(_)) => bail!("ZIM file update worker stopped"),
-                    }
-                }
-            });
-            let _ = watcher_done.send(result);
-        })
-    };
+    let (updates, receiver) = mpsc::sync_channel(1);
 
-    // exec sleep infinity
-    let mut worker: Option<Child> = None;
-    let mut worker_exit_code = None;
-    let result = (|| -> Result<()> {
-        loop {
-            if signals.pending().is_some() {
-                return Ok(());
-            }
-            match watcher_result.try_recv() {
-                Ok(result) => {
-                    result.context("watch ZIM files")?;
-                    bail!("ZIM file watcher stopped");
+    // sh '/homelab/main.sh'
+    logging::info("Starting Kiwix");
+    let server_cancellation = cancellation.clone();
+    let server = thread::Builder::new()
+        .name("Kiwix server".into())
+        .spawn(move || utils::run_server(receiver, &server_cancellation))
+        .context("start Kiwix server thread")?;
+
+    // inotifywait --monitor --recursive --event attrib,close_write,create,delete,modify,move --format '%w%f' '/homelab/data' | xargs -n1 sh '/homelab/main.sh' &
+    let watcher_cancellation = cancellation.clone();
+    let file_watcher = Arc::clone(&watcher);
+    let watcher_thread = thread::Builder::new()
+        .name("ZIM file watcher".into())
+        .spawn(move || utils::watch_files(&file_watcher, updates, &watcher_cancellation));
+
+    let result = match watcher_thread {
+        Ok(watcher_thread) => {
+            // exec sleep infinity
+            while !server.is_finished() && !watcher_thread.is_finished() {
+                if signals.pending().is_some() {
+                    break;
                 }
-                Err(mpsc::TryRecvError::Disconnected) => bail!("ZIM file watcher thread stopped"),
-                Err(mpsc::TryRecvError::Empty) => {}
+                thread::sleep(Duration::from_millis(100));
             }
-            if let Some(child) = &mut worker {
-                if let Some(status) = child.try_wait().context("inspect ZIM file update worker")? {
-                    if status.code().is_none() || status.code() == Some(255) {
-                        logging::error(&format!("ZIM file update worker stopped: {status}"));
-                        worker_exit_code = Some(if status.code().is_none() { 125 } else { 124 });
-                        return Ok(());
-                    }
-                    if !status.success() {
-                        logging::error(&format!("ZIM file update failed: {status}"));
-                    }
-                    worker = None;
-                }
-            }
-            if worker.is_none() {
-                if let Ok(path) = events_receiver.try_recv() {
-                    worker = Some(process::spawn_command(
-                        Command::new("sh").arg(MAIN_SCRIPT).arg(path).stdin(Stdio::null()),
-                    )?);
-                }
-            }
-            thread::sleep(Duration::from_millis(100));
+
+            cancellation.cancel();
+            let close = watcher.close();
+            let watch_result = watcher_thread
+                .join()
+                .map_err(|_| std::io::Error::other("ZIM file watcher thread panicked"));
+            let server_result = server
+                .join()
+                .map_err(|_| std::io::Error::other("Kiwix server thread panicked"));
+            close?;
+            watch_result??;
+            server_result?
         }
-    })();
-
-    stopping.store(true, Ordering::Relaxed);
-    let _ = watcher.close();
-    if let Some(child) = &mut worker {
-        let _ = signals::signal_child(child, ShutdownSignal::Terminate);
-        let _ = child.wait();
-    }
-    let _ = watch_thread.join();
-    result?;
-    if let Some(code) = worker_exit_code {
-        process::exit_on_failure(code)?;
-    }
-    Ok(())
+        Err(error) => {
+            cancellation.cancel();
+            let _ = server.join();
+            Err(error).context("start ZIM file watcher thread")
+        }
+    };
+    result
 }
