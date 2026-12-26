@@ -11,7 +11,8 @@ RUN sh '/workdir/fetch-dependencies.sh'
 COPY --from=shared_utils ./entrypoint-rust-utils/src/*.rs /workdir/.shared/entrypoint-rust-utils/src/
 COPY --from=shared_utils ./entrypoint-rust-utils/macros/src/*.rs /workdir/.shared/entrypoint-rust-utils/macros/src/
 COPY ./entrypoint/main.rs ./entrypoint/utils.rs /workdir/build/service/entrypoint/
-RUN sh '/workdir/compile.sh'
+RUN --mount=type=cache,target=/sccache,id=homelab_rust_sccache \
+    sh '/workdir/compile.sh'
 
 FROM --platform=$BUILDPLATFORM python:3.15.3-slim@sha256:0f67aa500f18586fe4e9bb124c4431661e28e5254fddab76027fc8b8fc751b8a AS samba_exporter_gitman
 USER root

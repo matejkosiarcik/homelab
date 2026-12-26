@@ -8,7 +8,8 @@ RUN sh '/workdir/fetch-dependencies.sh'
 COPY --from=shared_utils ./entrypoint-rust-utils/src/*.rs /workdir/.shared/entrypoint-rust-utils/src/
 COPY --from=shared_utils ./entrypoint-rust-utils/macros/src/*.rs /workdir/.shared/entrypoint-rust-utils/macros/src/
 COPY ./entrypoint/main.rs ./entrypoint/utils.rs /workdir/build/service/entrypoint/
-RUN sh '/workdir/compile.sh'
+RUN --mount=type=cache,target=/sccache,id=homelab_rust_sccache \
+    sh '/workdir/compile.sh'
 
 ### App config ###
 
