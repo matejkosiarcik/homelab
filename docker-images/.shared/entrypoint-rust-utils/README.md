@@ -124,16 +124,35 @@ fn main() -> Result<()> {
   waits for a child without polling while forwarding SIGINT and SIGTERM; register it before spawning the child.
   `send_signal` sends SIGHUP, SIGINT, SIGQUIT, or SIGTERM to an unreaped child, ignoring ESRCH if it has exited.
   `ignore_hangup` configures a child to ignore SIGHUP
+- Use `supervisor::Supervisor::new()?` for sequential startup of multiple required processes. Each
+  `start_process(&mut command)?` starts a process immediately and treats any exit, including a successful exit, as
+  a failure. `start_main(&mut command)?` starts a main process whose exit status becomes the supervisor's result.
+  `start_managed_main(&mut command, shutdown)?` also configures a `MainShutdown` action and returns a
+  `MainControl` for worker signal requests. Start finite or continuous workers individually with `spawn_worker`
+  or `spawn_worker_as_homelab`. `wait_for(callback)?` runs a cancellable check while monitoring processes,
+  workers, and signals. It returns `false` if the main process exits or shutdown is requested, in which case return
+  `supervisor.shutdown_code()` without starting more processes. `run_forever()?` monitors the processes and workers
+  until the main process exits or a signal arrives, and returns the shell-compatible status. Dropping the supervisor
+  forwards the shutdown signal, or SIGTERM on failure, and reaps its children with a shared ten-second deadline.
+  Managed workers are cancelled before the main process shutdown action runs. Readiness callbacks should observe
+  cancellation promptly. Drop the supervisor before calling `process::exit_on_failure`, which exits immediately on
+  a nonzero status
 - Use `supervisor::Supervisor::default().run(&mut command, |supervisor| { ... })` to launch a main process and then
   start its worker threads from the callback. `spawn_worker` takes a name, a `WorkerLifetime`, and a function that
   receives the shared cancellation token. A `Finite` worker may return `Ok(())`. A `Continuous` worker returning
   successfully while the main process is running is a failure. Either kind of worker fails the run if it panics or
   returns an error during supervision. On Linux, `spawn_worker_as_homelab` also switches the worker's credentials.
   Both methods can start workers before `run` when they are needed during preparation. Use `add_companion` for a
-  child command that must keep running after an optional startup delay.
+  child command that must keep running after an optional startup delay. `run_when_ready(command, callback)` starts
+  companions while a cancellable readiness callback runs, then launches the main command on success.
+  `run_workers(callback)` supervises workers without a fixed main process, returning successfully on shutdown.
+  `run_managed` accepts a `MainShutdown::Signal` or `MainShutdown::Command` and passes a `MainControl` to its
+  worker setup callback. A worker can call `control.signal(signal, cancellation)` to request a signal while the
+  supervisor owns the child. Managed workers are cancelled before the shutdown action runs. A failed shutdown action
+  is logged and falls back to SIGTERM, and the same ten-second deadline covers the shutdown command and child cleanup.
   The supervisor forwards SIGINT and SIGTERM to its children and sends SIGTERM on internal shutdown. It reaps children
   and kills those that exceed a shared ten-second shutdown deadline. Workers should observe cancellation promptly and
-  return successfully when stopped. They are cancelled after children stop, and any still running at the deadline are
+  return successfully when stopped. Other workers are cancelled after children stop, and any still running at the deadline are
   detached so they cannot hold up entrypoint exit. `run` returns the main child's shell-compatible exit code or a
   supervision error. Use `process::exit_on_failure` to propagate a nonzero exit code
 - `wait::until` performs an immediate check, then retries at the requested interval until success or cancellation,

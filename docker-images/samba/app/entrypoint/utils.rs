@@ -105,20 +105,31 @@ fn companion_command(program: &str, logfile: &str) -> Command {
 }
 
 pub(crate) fn run(mut supervisor: Supervisor) -> Result<i32> {
-    supervisor.add_companion(Duration::from_secs(1), companion_command("samba_statusd", STATUSD_LOG));
-    let mut exporter = companion_command("samba_exporter", EXPORTER_LOG);
-    exporter.arg("-not-expose-pid-data");
-    supervisor.add_companion(Duration::from_secs(2), exporter);
-
     // smbd --foreground --no-process-group --configfile="${samba_config_output_file}" --log-basename='/var/log/samba/'
     logging::info("Starting Samba");
-    supervisor.run(
-        Command::new("smbd").args([
-            "--foreground",
-            "--no-process-group",
-            &format!("--configfile={CONFIG}"),
-            "--log-basename=/var/log/samba/",
-        ]),
-        |_| Ok(()),
-    )
+    supervisor.start_main(Command::new("smbd").args([
+        "--foreground",
+        "--no-process-group",
+        &format!("--configfile={CONFIG}"),
+        "--log-basename=/var/log/samba/",
+    ]))?;
+
+    if !supervisor.wait_for(|stop| {
+        stop.wait(Duration::from_secs(1));
+        Ok(())
+    })? {
+        return Ok(supervisor.shutdown_code());
+    }
+    supervisor.start_process(&mut companion_command("samba_statusd", STATUSD_LOG))?;
+
+    if !supervisor.wait_for(|stop| {
+        stop.wait(Duration::from_secs(1));
+        Ok(())
+    })? {
+        return Ok(supervisor.shutdown_code());
+    }
+    let mut exporter = companion_command("samba_exporter", EXPORTER_LOG);
+    exporter.arg("-not-expose-pid-data");
+    supervisor.start_process(&mut exporter)?;
+    supervisor.run_forever()
 }

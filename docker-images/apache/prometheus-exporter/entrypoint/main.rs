@@ -1,5 +1,5 @@
 use entrypoint_utils::prelude::*;
-use entrypoint_utils::{environment, healthcheck, logging, process, signals::Termination, volume};
+use entrypoint_utils::{environment, healthcheck, logging, process, supervisor::Supervisor, volume};
 use std::{process::Command, time::Duration};
 
 mod utils;
@@ -37,9 +37,6 @@ fn main() -> Result<()> {
     // log INFO 'Apache status endpoint is available'
     logging::info("Apache status endpoint is available");
 
-    // trap 'exit 0' TERM
-    let termination = Termination::new()?;
-
     // log INFO 'Starting Apache Prometheus exporter'
     // prometheus-apache-exporter --insecure --scrape_uri="https://prometheus:${PROXY_PROMETHEUS_PASSWORD}@${apache_host}/.apache/status?auto" &
     // wait "${program_pid}"
@@ -49,7 +46,10 @@ fn main() -> Result<()> {
         "--insecure",
         &format!("--scrape_uri=https://prometheus:{password}@{apache_host}/.apache/status?auto"),
     ]);
-    let (_, done) = process::start_command(process::set_env(&mut exporter, environment))?;
-    let code = process::wait_or_cancel(&done, termination.cancellation()).unwrap_or(0);
+    exporter.stdin(std::process::Stdio::null());
+    let mut supervisor = Supervisor::new()?;
+    supervisor.start_main(process::set_env(&mut exporter, environment))?;
+    let code = supervisor.run_forever()?;
+    drop(supervisor);
     process::exit_on_failure(code)
 }

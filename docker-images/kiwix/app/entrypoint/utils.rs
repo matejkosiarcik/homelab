@@ -121,7 +121,7 @@ pub(crate) fn watch_files(
 
 fn stop_server(child: &mut Child) -> Result<()> {
     signals::signal_child(child, ShutdownSignal::Terminate)?;
-    let deadline = Instant::now() + Duration::from_secs(10);
+    let deadline = Instant::now() + Duration::from_secs(8);
     loop {
         if child.try_wait().context("wait for Kiwix server")?.is_some() {
             return Ok(());

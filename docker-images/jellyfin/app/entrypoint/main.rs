@@ -13,9 +13,11 @@ fn main() -> Result<()> {
     volume::check_writable_directory("/homelab/logs/healthcheck")?;
     status::starting()?;
 
+    let mut supervisor = Supervisor::new()?;
     logging::info("Starting Jellyfin");
-    let code = Supervisor::default().run(&mut Command::new("/jellyfin/jellyfin"), |supervisor| {
-        supervisor.spawn_worker("Jellyfin setup", WorkerLifetime::Finite, utils::setup)
-    })?;
+    supervisor.start_main(&mut Command::new("/jellyfin/jellyfin"))?;
+    supervisor.spawn_worker("Jellyfin setup", WorkerLifetime::Finite, utils::setup)?;
+    let code = supervisor.run_forever()?;
+    drop(supervisor);
     process::exit_on_failure(code)
 }
