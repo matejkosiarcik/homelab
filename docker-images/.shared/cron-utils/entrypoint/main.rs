@@ -2,8 +2,6 @@ use entrypoint_utils::prelude::*;
 use entrypoint_utils::{environment, logging, process, status, volume};
 use std::process::Command;
 
-mod utils;
-
 const CRONTAB_FILE: &str = "/homelab/crontab.cron";
 
 #[entrypoint]

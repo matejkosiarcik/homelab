@@ -2,8 +2,6 @@ use entrypoint_utils::prelude::*;
 use entrypoint_utils::{base64, environment, envsubst, files, logging, process};
 use std::{path::Path, process::Command};
 
-mod utils;
-
 #[entrypoint]
 fn main() -> Result<()> {
     // mkdir -p '/opt/couchdb/etc/local.d'

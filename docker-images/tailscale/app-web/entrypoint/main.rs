@@ -2,8 +2,6 @@ use entrypoint_utils::prelude::*;
 use entrypoint_utils::{environment, healthcheck, logging, process, thread, volume, wait};
 use std::time::Duration;
 
-mod utils;
-
 const TAILSCALED_SOCKET: &str = "/homelab/socket/tailscaled.sock";
 
 #[entrypoint]

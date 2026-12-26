@@ -1,8 +1,6 @@
 use entrypoint_utils::prelude::*;
 use entrypoint_utils::{envsubst, logging, process, volume};
 
-mod utils;
-
 const CONFIG: &str = "/homelab/tmpfs/redis.conf";
 
 #[entrypoint]

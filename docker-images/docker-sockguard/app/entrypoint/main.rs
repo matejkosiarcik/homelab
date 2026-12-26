@@ -2,8 +2,6 @@ use entrypoint_utils::prelude::*;
 use entrypoint_utils::{envsubst, healthcheck, logging, process, volume};
 use std::time::Duration;
 
-mod utils;
-
 const CONFIG: &str = "/homelab/tmpfs/sockguard.yaml";
 const PROXY_CA_FILE: &str = "/homelab/tls-certs/client/docker-socket-proxy/ca.pem";
 const PROXY_CERT_FILE: &str = "/homelab/tls-certs/client/docker-socket-proxy/cert.pem";

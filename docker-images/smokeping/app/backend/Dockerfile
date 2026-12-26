@@ -7,7 +7,7 @@ COPY ./backend/entrypoint/Cargo.toml ./backend/entrypoint/Cargo.lock /workdir/bu
 RUN sh '/workdir/fetch-dependencies.sh'
 COPY --from=shared_utils ./entrypoint-rust-utils/src/*.rs /workdir/.shared/entrypoint-rust-utils/src/
 COPY --from=shared_utils ./entrypoint-rust-utils/macros/src/*.rs /workdir/.shared/entrypoint-rust-utils/macros/src/
-COPY ./backend/entrypoint/*.rs /workdir/build/service/entrypoint/
+COPY ./backend/entrypoint/main.rs /workdir/build/service/entrypoint/
 RUN --network=none \
     sh '/workdir/compile.sh'
 

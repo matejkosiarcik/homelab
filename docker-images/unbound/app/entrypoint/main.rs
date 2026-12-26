@@ -2,8 +2,6 @@ use entrypoint_utils::prelude::*;
 use entrypoint_utils::{files, logging, process, volume};
 use std::{fs, path::Path};
 
-mod utils;
-
 const SOCKET_DIRECTORY: &str = "/homelab/sock";
 const LOG_FILE: &str = "/homelab/logs/default/unbound.log";
 const CONFIG_FILE: &str = "/homelab/unbound.conf";

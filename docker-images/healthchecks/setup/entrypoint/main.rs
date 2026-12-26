@@ -2,8 +2,6 @@ use entrypoint_utils::prelude::*;
 use entrypoint_utils::{healthcheck, logging, process, volume};
 use std::time::Duration;
 
-mod utils;
-
 #[entrypoint]
 fn main() -> Result<()> {
     volume::check_writable_directory("/homelab/logs/healthcheck")?;

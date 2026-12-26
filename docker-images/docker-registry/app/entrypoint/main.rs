@@ -2,8 +2,6 @@ use entrypoint_utils::prelude::*;
 use entrypoint_utils::{envsubst, healthcheck, logging, process, volume};
 use std::time::Duration;
 
-mod utils;
-
 const CONFIG: &str = "/homelab/tmpfs/config.yml";
 
 #[entrypoint]

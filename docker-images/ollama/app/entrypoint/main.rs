@@ -2,8 +2,6 @@ use entrypoint_utils::prelude::*;
 use entrypoint_utils::{logging, process, volume};
 use std::{fs, io::ErrorKind};
 
-mod utils;
-
 const HISTORY_FILE: &str = "/home/homelab/.ollama/history";
 
 #[entrypoint]

@@ -1,8 +1,6 @@
 use entrypoint_utils::prelude::*;
 use entrypoint_utils::{files, logging, process, volume};
 
-mod utils;
-
 #[entrypoint]
 fn main() -> Result<()> {
     // check_volume_directory 'rw' '/homelab/data'

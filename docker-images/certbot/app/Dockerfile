@@ -7,7 +7,7 @@ COPY --from=shared_utils ./cron-utils/entrypoint/Cargo.toml ./cron-utils/entrypo
 RUN sh '/workdir/fetch-dependencies.sh'
 COPY --from=shared_utils ./entrypoint-rust-utils/src/*.rs /workdir/.shared/entrypoint-rust-utils/src/
 COPY --from=shared_utils ./entrypoint-rust-utils/macros/src/*.rs /workdir/.shared/entrypoint-rust-utils/macros/src/
-COPY --from=shared_utils ./cron-utils/entrypoint/main.rs ./cron-utils/entrypoint/utils.rs /workdir/build/service/entrypoint/
+COPY --from=shared_utils ./cron-utils/entrypoint/main.rs /workdir/build/service/entrypoint/
 RUN --network=none \
     sh '/workdir/compile.sh'
 
