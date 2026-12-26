@@ -1,8 +1,7 @@
 use entrypoint_utils::prelude::*;
+use entrypoint_utils::supervisor::Supervisor;
 use entrypoint_utils::{base64, environment, envsubst, files, logging, process};
 use std::{path::Path, process::Command};
-
-mod utils;
 
 #[entrypoint]
 fn main() -> Result<()> {
@@ -26,9 +25,13 @@ fn main() -> Result<()> {
 
     // exec tini -- '/docker-entrypoint.sh' '/opt/couchdb/bin/couchdb'
     logging::info("Starting CouchDB");
-    process::exec_command(
+    let mut supervisor = Supervisor::new()?;
+    supervisor.start_main_forwarding(
         Command::new("tini")
             .args(["--", "/docker-entrypoint.sh", "/opt/couchdb/bin/couchdb"])
             .env("HMAC_KEY_BASE64", encoded),
-    )
+    )?;
+    let code = supervisor.run_forever()?;
+    drop(supervisor);
+    process::exit_on_failure(code)
 }

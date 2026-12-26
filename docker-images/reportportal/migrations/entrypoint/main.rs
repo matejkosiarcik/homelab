@@ -1,8 +1,6 @@
 use entrypoint_utils::prelude::*;
-use entrypoint_utils::{healthcheck, logging, process, status, volume};
+use entrypoint_utils::{healthcheck, logging, process, status, supervisor::Supervisor, volume};
 use std::time::Duration;
-
-mod utils;
 
 #[entrypoint]
 fn main() -> Result<()> {
@@ -31,5 +29,8 @@ fn main() -> Result<()> {
     status::started()?;
 
     // exec sleep infinity
-    process::sleep_forever()
+    let mut supervisor = Supervisor::new()?;
+    let code = supervisor.run_forever()?;
+    drop(supervisor);
+    process::exit_on_failure(code)
 }

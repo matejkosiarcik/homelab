@@ -1,8 +1,6 @@
 use entrypoint_utils::prelude::*;
-use entrypoint_utils::{logging, process, status, volume};
+use entrypoint_utils::{logging, process, status, supervisor::Supervisor, volume};
 use std::process::Command;
-
-mod utils;
 
 #[entrypoint]
 fn main() -> Result<()> {
@@ -33,5 +31,8 @@ fn main() -> Result<()> {
 
     // exec sleep infinity
     logging::info("Starting RenovateBot idle process");
-    process::sleep_forever()
+    let mut supervisor = Supervisor::new()?;
+    let code = supervisor.run_forever()?;
+    drop(supervisor);
+    process::exit_on_failure(code)
 }

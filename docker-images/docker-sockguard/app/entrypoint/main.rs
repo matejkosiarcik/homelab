@@ -1,8 +1,8 @@
 use entrypoint_utils::prelude::*;
+use entrypoint_utils::supervisor::Supervisor;
 use entrypoint_utils::{envsubst, healthcheck, logging, process, volume};
+use std::process::Command;
 use std::time::Duration;
-
-mod utils;
 
 const CONFIG: &str = "/homelab/tmpfs/sockguard.yaml";
 const PROXY_CA_FILE: &str = "/homelab/tls-certs/client/docker-socket-proxy/ca.pem";
@@ -57,5 +57,9 @@ fn main() -> Result<()> {
     // log INFO 'Starting Docker Sockguard'
     // exec sockguard serve -c "${config_out}"
     logging::info("Starting Docker Sockguard");
-    process::exec("sockguard", ["serve", "-c", CONFIG])
+    let mut supervisor = Supervisor::new()?;
+    supervisor.start_main_forwarding(Command::new("sockguard").args(["serve", "-c", CONFIG]))?;
+    let code = supervisor.run_forever()?;
+    drop(supervisor);
+    process::exit_on_failure(code)
 }

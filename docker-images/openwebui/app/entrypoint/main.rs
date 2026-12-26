@@ -1,7 +1,7 @@
 use entrypoint_utils::prelude::*;
+use entrypoint_utils::supervisor::Supervisor;
 use entrypoint_utils::{files, logging, process, volume};
-
-mod utils;
+use std::process::Command;
 
 #[entrypoint]
 fn main() -> Result<()> {
@@ -18,5 +18,9 @@ fn main() -> Result<()> {
 
     // exec bash '/app/backend/start.sh'
     logging::info("Starting Open WebUI");
-    process::exec("bash", ["/app/backend/start.sh"])
+    let mut supervisor = Supervisor::new()?;
+    supervisor.start_main_forwarding(Command::new("bash").args(["/app/backend/start.sh"]))?;
+    let code = supervisor.run_forever()?;
+    drop(supervisor);
+    process::exit_on_failure(code)
 }

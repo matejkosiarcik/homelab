@@ -1,7 +1,7 @@
 use entrypoint_utils::prelude::*;
+use entrypoint_utils::supervisor::Supervisor;
 use entrypoint_utils::{logging, process, volume};
-
-mod utils;
+use std::process::Command;
 
 #[entrypoint]
 fn main() -> Result<()> {
@@ -9,5 +9,9 @@ fn main() -> Result<()> {
 
     // exec '/usr/local/bin/entrypoint.sh'
     logging::info("Starting Sockpuppet Browser");
-    process::exec_no_args("/usr/local/bin/entrypoint.sh")
+    let mut supervisor = Supervisor::new()?;
+    supervisor.start_main_forwarding(&mut Command::new("/usr/local/bin/entrypoint.sh"))?;
+    let code = supervisor.run_forever()?;
+    drop(supervisor);
+    process::exit_on_failure(code)
 }

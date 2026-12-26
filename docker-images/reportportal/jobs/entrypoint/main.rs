@@ -1,8 +1,8 @@
 use entrypoint_utils::prelude::*;
+use entrypoint_utils::supervisor::Supervisor;
 use entrypoint_utils::{endpoint, environment, healthcheck, logging, process, thread, volume};
+use std::process::Command;
 use std::time::Duration;
-
-mod utils;
 
 #[entrypoint]
 fn main() -> Result<()> {
@@ -37,11 +37,12 @@ fn main() -> Result<()> {
 
     // exec '/bin/sh' -c 'exec java ${JAVA_OPTS} -jar "${APP_DIR}"/service-jobs-*exec.jar'
     logging::info("Starting ReportPortal Jobs");
-    process::exec(
-        "/bin/sh",
-        [
-            "-c",
-            r#"exec java ${JAVA_OPTS} -jar "${APP_DIR}"/service-jobs-*exec.jar"#,
-        ],
-    )
+    let mut supervisor = Supervisor::new()?;
+    supervisor.start_main_forwarding(Command::new("/bin/sh").args([
+        "-c",
+        r#"exec java ${JAVA_OPTS} -jar "${APP_DIR}"/service-jobs-*exec.jar"#,
+    ]))?;
+    let code = supervisor.run_forever()?;
+    drop(supervisor);
+    process::exit_on_failure(code)
 }

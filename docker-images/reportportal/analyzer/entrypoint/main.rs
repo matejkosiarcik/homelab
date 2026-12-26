@@ -1,8 +1,8 @@
 use entrypoint_utils::prelude::*;
+use entrypoint_utils::supervisor::Supervisor;
 use entrypoint_utils::{endpoint, environment, healthcheck, logging, process, thread, volume};
+use std::process::Command;
 use std::time::Duration;
-
-mod utils;
 
 #[entrypoint]
 fn main() -> Result<()> {
@@ -33,5 +33,9 @@ fn main() -> Result<()> {
 
     // exec '/venv/bin/python' 'app/main.py'
     logging::info("Starting ReportPortal Analyzer");
-    process::exec("/venv/bin/python", ["app/main.py"])
+    let mut supervisor = Supervisor::new()?;
+    supervisor.start_main_forwarding(Command::new("/venv/bin/python").args(["app/main.py"]))?;
+    let code = supervisor.run_forever()?;
+    drop(supervisor);
+    process::exit_on_failure(code)
 }

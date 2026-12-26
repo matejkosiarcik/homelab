@@ -1,8 +1,8 @@
 use entrypoint_utils::prelude::*;
+use entrypoint_utils::supervisor::Supervisor;
 use entrypoint_utils::{healthcheck, logging, process, thread, volume};
+use std::process::Command;
 use std::time::Duration;
-
-mod utils;
 
 #[entrypoint]
 fn main() -> Result<()> {
@@ -27,5 +27,9 @@ fn main() -> Result<()> {
 
     // exec '/nodejs/bin/node' '/homelab/dist/main.js'
     logging::info("Starting GitCache");
-    process::exec("/nodejs/bin/node", ["/homelab/dist/main.js"])
+    let mut supervisor = Supervisor::new()?;
+    supervisor.start_main_forwarding(Command::new("/nodejs/bin/node").args(["/homelab/dist/main.js"]))?;
+    let code = supervisor.run_forever()?;
+    drop(supervisor);
+    process::exit_on_failure(code)
 }

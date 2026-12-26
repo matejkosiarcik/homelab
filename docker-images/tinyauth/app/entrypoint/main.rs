@@ -1,7 +1,7 @@
 use entrypoint_utils::prelude::*;
+use entrypoint_utils::supervisor::Supervisor;
 use entrypoint_utils::{logging, process, volume};
-
-mod utils;
+use std::process::Command;
 
 #[entrypoint]
 fn main() -> Result<()> {
@@ -14,5 +14,9 @@ fn main() -> Result<()> {
 
     // exec '/usr/bin/tinyauth'
     logging::info("Starting Tinyauth");
-    process::exec_no_args("/usr/bin/tinyauth")
+    let mut supervisor = Supervisor::new()?;
+    supervisor.start_main_forwarding(&mut Command::new("/usr/bin/tinyauth"))?;
+    let code = supervisor.run_forever()?;
+    drop(supervisor);
+    process::exit_on_failure(code)
 }

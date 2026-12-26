@@ -1,6 +1,6 @@
 use crate::{
     logging, process,
-    signals::{self, ChildSignal, ShutdownSignal, ShutdownSignals},
+    signals::{self, ChildSignal, ForwardSignals, ShutdownSignal, ShutdownSignals},
     wait::Cancellation,
 };
 use anyhow::{Context, Result, anyhow, bail, ensure};
@@ -89,6 +89,7 @@ pub struct Supervisor {
     session_children: Vec<SessionChild>,
     session_shutdown: Option<ShutdownSignal>,
     session_exit_code: Option<i32>,
+    forwarded_signals: Option<ForwardSignals>,
 }
 
 impl Supervisor {
@@ -107,6 +108,14 @@ impl Supervisor {
     /// Start the main process and return its exit status when it exits
     pub fn start_main(&mut self, command: &mut Command) -> Result<()> {
         self.start_session_process(command, true, None)
+    }
+
+    /// Start a main process and forward common reload and diagnostic signals to it
+    pub fn start_main_forwarding(&mut self, command: &mut Command) -> Result<()> {
+        let signals = ForwardSignals::new()?;
+        self.start_session_process(command, true, None)?;
+        self.forwarded_signals = Some(signals);
+        Ok(())
     }
 
     /// Start a main process with a custom shutdown action and return a signal handle
@@ -243,6 +252,13 @@ impl Supervisor {
                 .with_context(|| format!("wait for {}", process.name))?
             {
                 bail!("{} exited with {status}", process.name);
+            }
+        }
+        if let (Some(process), Some(signals)) =
+            (self.session_children.iter_mut().find(|child| child.main), &mut self.forwarded_signals)
+        {
+            for signal in signals.pending() {
+                signals::send_signal(&process.child, signal)?;
             }
         }
         if let (Some(process), Some(requests)) =

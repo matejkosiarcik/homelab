@@ -1,8 +1,10 @@
 use entrypoint_utils::prelude::*;
+use entrypoint_utils::supervisor::Supervisor;
 use entrypoint_utils::{
     files, logging, process, volume,
     wait::{self, Cancellation},
 };
+use std::process::Command;
 use std::{path::Path, time::Duration};
 
 const DATA_DIRECTORY: &str = "/homelab/data";
@@ -37,5 +39,9 @@ fn main() -> Result<()> {
 
     // exec lighttpd -D -f '/etc/lighttpd/lighttpd.conf'
     logging::info("Starting Lighttpd");
-    process::exec("lighttpd", ["-D", "-f", "/etc/lighttpd/lighttpd.conf"])
+    let mut supervisor = Supervisor::new()?;
+    supervisor.start_main_forwarding(Command::new("lighttpd").args(["-D", "-f", "/etc/lighttpd/lighttpd.conf"]))?;
+    let code = supervisor.run_forever()?;
+    drop(supervisor);
+    process::exit_on_failure(code)
 }

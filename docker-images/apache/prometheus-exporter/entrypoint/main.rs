@@ -2,8 +2,6 @@ use entrypoint_utils::prelude::*;
 use entrypoint_utils::{environment, healthcheck, logging, process, supervisor::Supervisor, volume};
 use std::{process::Command, time::Duration};
 
-mod utils;
-
 #[entrypoint]
 fn main() -> Result<()> {
     // check_volume_directory 'rw' '/homelab/logs/healthcheck'

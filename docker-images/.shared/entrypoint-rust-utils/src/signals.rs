@@ -34,6 +34,9 @@ pub enum ChildSignal {
     Interrupt,
     Quit,
     Terminate,
+    User1,
+    User2,
+    WindowChange,
 }
 
 impl ChildSignal {
@@ -43,7 +46,33 @@ impl ChildSignal {
             Self::Interrupt => SIGINT,
             Self::Quit => libc::SIGQUIT,
             Self::Terminate => SIGTERM,
+            Self::User1 => libc::SIGUSR1,
+            Self::User2 => libc::SIGUSR2,
+            Self::WindowChange => libc::SIGWINCH,
         }
+    }
+}
+
+/// Observe signals that should be passed through to a main process
+pub(crate) struct ForwardSignals(Signals);
+
+impl ForwardSignals {
+    pub(crate) fn new() -> Result<Self> {
+        Ok(Self(
+            Signals::new([SIGHUP, libc::SIGQUIT, libc::SIGUSR1, libc::SIGUSR2, libc::SIGWINCH])
+                .context("register forwarded signals")?,
+        ))
+    }
+
+    pub(crate) fn pending(&mut self) -> impl Iterator<Item = ChildSignal> + '_ {
+        self.0.pending().filter_map(|signal| match signal {
+            SIGHUP => Some(ChildSignal::Hangup),
+            libc::SIGQUIT => Some(ChildSignal::Quit),
+            libc::SIGUSR1 => Some(ChildSignal::User1),
+            libc::SIGUSR2 => Some(ChildSignal::User2),
+            libc::SIGWINCH => Some(ChildSignal::WindowChange),
+            _ => None,
+        })
     }
 }
 

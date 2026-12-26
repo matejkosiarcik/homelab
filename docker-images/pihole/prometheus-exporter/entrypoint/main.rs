@@ -1,8 +1,8 @@
 use entrypoint_utils::prelude::*;
+use entrypoint_utils::supervisor::Supervisor;
 use entrypoint_utils::{environment, healthcheck, logging, process, volume};
+use std::process::Command;
 use std::time::Duration;
-
-mod utils;
 
 #[entrypoint]
 fn main() -> Result<()> {
@@ -25,5 +25,9 @@ fn main() -> Result<()> {
     // exec pihole-exporter
     logging::info("App check successful");
     logging::info("Starting PiHole Prometheus exporter");
-    process::exec_no_args("pihole-exporter")
+    let mut supervisor = Supervisor::new()?;
+    supervisor.start_main_forwarding(&mut Command::new("pihole-exporter"))?;
+    let code = supervisor.run_forever()?;
+    drop(supervisor);
+    process::exit_on_failure(code)
 }

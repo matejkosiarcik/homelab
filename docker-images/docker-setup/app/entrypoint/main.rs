@@ -1,16 +1,20 @@
 use entrypoint_utils::prelude::*;
 use entrypoint_utils::{
-    docker, duration, environment, logging, process, status, volume,
+    docker, environment, logging, process, status,
+    supervisor::Supervisor,
+    volume,
     wait::{self, Cancellation},
 };
 use std::{process::Command, thread, time::Duration};
-
-mod utils;
 
 #[entrypoint]
 fn main() -> Result<()> {
     // check_volume_directory 'rw' '/homelab/logs/healthcheck'
     volume::check_writable_directory("/homelab/logs/healthcheck")?;
+
+    let delay = environment::get_or_default("HOMELAB_SETUP_DELAY", "10")?
+        .parse::<u64>()
+        .context("HOMELAB_SETUP_DELAY must be a non-negative integer in seconds")?;
 
     // printf 'starting\n' >'/homelab/tmpfs/status.txt'
     // chmod 0644 '/homelab/tmpfs/status.txt'
@@ -35,11 +39,7 @@ fn main() -> Result<()> {
     logging::info(&format!("Container {target} found"));
 
     // sleep "${HOMELAB_SETUP_DELAY-10}"
-    let delay = environment::get_or_default("HOMELAB_SETUP_DELAY", "10").context("Invalid setup delay")?;
-    if delay == "infinity" {
-        return process::sleep_forever();
-    }
-    thread::sleep(duration::parse(&delay).context("Invalid setup delay")?);
+    thread::sleep(Duration::from_secs(delay));
 
     // log INFO "Starting Docker setup in container ${HOMELAB_SETUP_TARGET_CONTAINER}"
     // if [ -n "${HOMELAB_SETUP_TARGET_USER-}" ]; then
@@ -63,5 +63,8 @@ fn main() -> Result<()> {
     status::started()?;
 
     // exec sleep infinity
-    process::sleep_forever()
+    let mut supervisor = Supervisor::new()?;
+    let code = supervisor.run_forever()?;
+    drop(supervisor);
+    process::exit_on_failure(code)
 }

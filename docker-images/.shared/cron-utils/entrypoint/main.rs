@@ -1,8 +1,7 @@
 use entrypoint_utils::prelude::*;
+use entrypoint_utils::supervisor::Supervisor;
 use entrypoint_utils::{environment, logging, process, status, volume};
 use std::process::Command;
-
-mod utils;
 
 const CRONTAB_FILE: &str = "/homelab/crontab.cron";
 
@@ -31,5 +30,9 @@ fn main() -> Result<()> {
 
     // CRON=1 exec supercronic "${cronfile}"
     logging::info("Starting supercronic");
-    process::exec_command(Command::new("supercronic").arg(CRONTAB_FILE).env("CRON", "1"))
+    let mut supervisor = Supervisor::new()?;
+    supervisor.start_main_forwarding(Command::new("supercronic").arg(CRONTAB_FILE).env("CRON", "1"))?;
+    let code = supervisor.run_forever()?;
+    drop(supervisor);
+    process::exit_on_failure(code)
 }

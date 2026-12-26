@@ -1,8 +1,7 @@
 use entrypoint_utils::prelude::*;
+use entrypoint_utils::supervisor::Supervisor;
 use entrypoint_utils::{environment, files, healthcheck, logging, process, thread, volume};
 use std::{process::Command, time::Duration};
-
-mod utils;
 
 #[entrypoint]
 fn main() -> Result<()> {
@@ -84,5 +83,9 @@ fn main() -> Result<()> {
     } else {
         bail!("Unknown mode {mode}");
     }
-    process::exec_command(&mut command)
+    let mut supervisor = Supervisor::new()?;
+    supervisor.start_main_forwarding(&mut command)?;
+    let code = supervisor.run_forever()?;
+    drop(supervisor);
+    process::exit_on_failure(code)
 }

@@ -1,7 +1,7 @@
 use entrypoint_utils::prelude::*;
+use entrypoint_utils::supervisor::Supervisor;
 use entrypoint_utils::{logging, process, volume};
-
-mod utils;
+use std::process::Command;
 
 #[entrypoint]
 fn main() -> Result<()> {
@@ -9,5 +9,11 @@ fn main() -> Result<()> {
 
     // exec '/opt/bitnami/scripts/rabbitmq/entrypoint.sh' '/opt/bitnami/scripts/rabbitmq/run.sh'
     logging::info("Starting ReportPortal RabbitMQ");
-    process::exec("/opt/bitnami/scripts/rabbitmq/entrypoint.sh", ["/opt/bitnami/scripts/rabbitmq/run.sh"])
+    let mut supervisor = Supervisor::new()?;
+    supervisor.start_main_forwarding(
+        Command::new("/opt/bitnami/scripts/rabbitmq/entrypoint.sh").args(["/opt/bitnami/scripts/rabbitmq/run.sh"]),
+    )?;
+    let code = supervisor.run_forever()?;
+    drop(supervisor);
+    process::exit_on_failure(code)
 }

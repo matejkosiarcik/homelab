@@ -1,7 +1,7 @@
 use entrypoint_utils::prelude::*;
+use entrypoint_utils::supervisor::Supervisor;
 use entrypoint_utils::{logging, process, volume};
-
-mod utils;
+use std::process::Command;
 
 #[entrypoint]
 fn main() -> Result<()> {
@@ -9,20 +9,21 @@ fn main() -> Result<()> {
 
     // exec docker-entrypoint.sh --auth --logpath '/homelab/logs/default/mongodb.log' --tlsMode requireTLS --tlsCertificateKeyFile '/homelab/certs/mongodb-server/server.pem' --tlsCAFile '/homelab/certs/mongodb-server/ca.crt' --tlsClusterCAFile '/homelab/certs/mongodb-client/ca.crt'
     logging::info("Starting MongoDB");
-    process::exec(
-        "docker-entrypoint.sh",
-        [
-            "--auth",
-            "--logpath",
-            "/homelab/logs/default/mongodb.log",
-            "--tlsMode",
-            "requireTLS",
-            "--tlsCertificateKeyFile",
-            "/homelab/certs/mongodb-server/server.pem",
-            "--tlsCAFile",
-            "/homelab/certs/mongodb-server/ca.crt",
-            "--tlsClusterCAFile",
-            "/homelab/certs/mongodb-client/ca.crt",
-        ],
-    )
+    let mut supervisor = Supervisor::new()?;
+    supervisor.start_main_forwarding(Command::new("docker-entrypoint.sh").args([
+        "--auth",
+        "--logpath",
+        "/homelab/logs/default/mongodb.log",
+        "--tlsMode",
+        "requireTLS",
+        "--tlsCertificateKeyFile",
+        "/homelab/certs/mongodb-server/server.pem",
+        "--tlsCAFile",
+        "/homelab/certs/mongodb-server/ca.crt",
+        "--tlsClusterCAFile",
+        "/homelab/certs/mongodb-client/ca.crt",
+    ]))?;
+    let code = supervisor.run_forever()?;
+    drop(supervisor);
+    process::exit_on_failure(code)
 }

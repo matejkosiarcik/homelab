@@ -80,6 +80,7 @@ fn main() -> Result<()> {
     // chmod 0644 '/config/data/keystore'
     utils::install_keystore("/homelab/certs/unifi-server/keystore", "/config/data/keystore")?;
 
+    // The upstream /init must run as PID 1, so it replaces the entrypoint instead of running under a supervisor
     // exec '/init'
     logging::info("Starting UniFi Network Application");
     process::exec_command(Command::new("/init").env("JAVA_TOOL_OPTIONS", java_options))

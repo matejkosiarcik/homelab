@@ -1,7 +1,7 @@
 use entrypoint_utils::prelude::*;
+use entrypoint_utils::supervisor::Supervisor;
 use entrypoint_utils::{logging, process, volume};
-
-mod utils;
+use std::process::Command;
 
 #[entrypoint]
 fn main() -> Result<()> {
@@ -9,5 +9,9 @@ fn main() -> Result<()> {
 
     // exec '/app/shopping-list'
     logging::info("Starting Koffan");
-    process::exec_no_args("/app/shopping-list")
+    let mut supervisor = Supervisor::new()?;
+    supervisor.start_main_forwarding(&mut Command::new("/app/shopping-list"))?;
+    let code = supervisor.run_forever()?;
+    drop(supervisor);
+    process::exit_on_failure(code)
 }

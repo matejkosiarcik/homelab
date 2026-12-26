@@ -1,7 +1,7 @@
 use entrypoint_utils::prelude::*;
+use entrypoint_utils::supervisor::Supervisor;
 use entrypoint_utils::{files, logging, process, volume};
-
-mod utils;
+use std::process::Command;
 
 #[entrypoint]
 fn main() -> Result<()> {
@@ -18,5 +18,10 @@ fn main() -> Result<()> {
 
     // exec '/usr/local/bin/docker-entrypoint.sh' node 'server.js'
     logging::info("Starting Crossroad");
-    process::exec("/usr/local/bin/docker-entrypoint.sh", ["node", "server.js"])
+    let mut supervisor = Supervisor::new()?;
+    supervisor
+        .start_main_forwarding(Command::new("/usr/local/bin/docker-entrypoint.sh").args(["node", "server.js"]))?;
+    let code = supervisor.run_forever()?;
+    drop(supervisor);
+    process::exit_on_failure(code)
 }

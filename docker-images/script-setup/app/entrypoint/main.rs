@@ -1,7 +1,5 @@
 use entrypoint_utils::prelude::*;
-use entrypoint_utils::{logging, process, status, volume};
-
-mod utils;
+use entrypoint_utils::{logging, process, status, supervisor::Supervisor, volume};
 
 #[entrypoint]
 fn main() -> Result<()> {
@@ -21,5 +19,8 @@ fn main() -> Result<()> {
     status::started()?;
 
     // exec sleep infinity
-    process::sleep_forever()
+    let mut supervisor = Supervisor::new()?;
+    let code = supervisor.run_forever()?;
+    drop(supervisor);
+    process::exit_on_failure(code)
 }

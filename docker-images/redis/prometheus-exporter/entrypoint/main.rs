@@ -1,8 +1,8 @@
 use entrypoint_utils::prelude::*;
+use entrypoint_utils::supervisor::Supervisor;
 use entrypoint_utils::{healthcheck, logging, process, volume};
+use std::process::Command;
 use std::time::Duration;
-
-mod utils;
 
 #[entrypoint]
 fn main() -> Result<()> {
@@ -20,5 +20,9 @@ fn main() -> Result<()> {
 
     // exec redis_exporter
     logging::info("Starting Redis Prometheus exporter");
-    process::exec_no_args("redis_exporter")
+    let mut supervisor = Supervisor::new()?;
+    supervisor.start_main_forwarding(&mut Command::new("redis_exporter"))?;
+    let code = supervisor.run_forever()?;
+    drop(supervisor);
+    process::exit_on_failure(code)
 }

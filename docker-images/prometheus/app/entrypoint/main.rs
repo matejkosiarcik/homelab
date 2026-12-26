@@ -1,5 +1,7 @@
 use entrypoint_utils::prelude::*;
+use entrypoint_utils::supervisor::Supervisor;
 use entrypoint_utils::{logging, process, volume};
+use std::process::Command;
 
 mod utils;
 
@@ -29,13 +31,14 @@ fn main() -> Result<()> {
     let config_argument = format!("--config.file={PROMETHEUS_CONFIG}");
     let data_argument = format!("--storage.tsdb.path={PROMETHEUS_DATA}");
     let web_config_argument = format!("--web.config.file={WEB_CONFIG}");
-    process::exec(
-        "prometheus",
-        [
-            config_argument.as_str(),
-            data_argument.as_str(),
-            "--storage.tsdb.retention.time=30d",
-            web_config_argument.as_str(),
-        ],
-    )
+    let mut supervisor = Supervisor::new()?;
+    supervisor.start_main_forwarding(Command::new("prometheus").args([
+        config_argument.as_str(),
+        data_argument.as_str(),
+        "--storage.tsdb.retention.time=30d",
+        web_config_argument.as_str(),
+    ]))?;
+    let code = supervisor.run_forever()?;
+    drop(supervisor);
+    process::exit_on_failure(code)
 }

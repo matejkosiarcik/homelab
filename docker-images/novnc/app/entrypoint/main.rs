@@ -1,8 +1,8 @@
 use entrypoint_utils::prelude::*;
+use entrypoint_utils::supervisor::Supervisor;
 use entrypoint_utils::{environment, healthcheck, logging, process, volume};
+use std::process::Command;
 use std::time::Duration;
-
-mod utils;
 
 #[entrypoint]
 fn main() -> Result<()> {
@@ -20,19 +20,20 @@ fn main() -> Result<()> {
 
     // exec novnc_proxy --listen '0.0.0.0:6080' --vnc "${VNC_SERVER}" --file-only --web-auth --auth-plugin 'BasicHTTPAuth' --auth-source "${WEB_AUTH_USERNAME}:${WEB_AUTH_PASSWORD}"
     logging::info("Starting noVNC proxy");
-    process::exec(
-        "novnc_proxy",
-        [
-            "--listen",
-            "0.0.0.0:6080",
-            "--vnc",
-            &server,
-            "--file-only",
-            "--web-auth",
-            "--auth-plugin",
-            "BasicHTTPAuth",
-            "--auth-source",
-            &format!("{username}:{password}"),
-        ],
-    )
+    let mut supervisor = Supervisor::new()?;
+    supervisor.start_main_forwarding(Command::new("novnc_proxy").args([
+        "--listen",
+        "0.0.0.0:6080",
+        "--vnc",
+        &server,
+        "--file-only",
+        "--web-auth",
+        "--auth-plugin",
+        "BasicHTTPAuth",
+        "--auth-source",
+        &format!("{username}:{password}"),
+    ]))?;
+    let code = supervisor.run_forever()?;
+    drop(supervisor);
+    process::exit_on_failure(code)
 }
