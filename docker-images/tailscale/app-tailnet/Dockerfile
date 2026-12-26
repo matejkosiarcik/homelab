@@ -87,6 +87,7 @@ COPY --from=component_ca_certificates --chown=0:0 /output/etc/ssl/certs/ca-certi
 COPY --from=component_fs_placeholders --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/share/zoneinfo/
 COPY --from=component_tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr/share/zoneinfo/
 COPY --from=component_healthcheck --chown=0:0 --chmod=0111 /output/healthcheck /output/usr/local/bin/
+COPY --from=component_supercronic --chown=0:0 --chmod=0111 /output/supercronic /output/usr/bin/
 COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/home/homelab/
 COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/

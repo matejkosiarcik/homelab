@@ -94,6 +94,7 @@ COPY --chown=0:0 --chmod=0555 ./capsh.sh /output/usr/sbin/capsh
 COPY --chown=0:0 --chmod=0555 ./setcap.sh /output/usr/sbin/setcap
 COPY --from=component_fs_placeholders --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/bin/
 COPY --from=component_healthcheck --chown=0:0 --chmod=0111 /output/healthcheck /output/usr/bin/
+COPY --from=component_supercronic --chown=0:0 --chmod=0111 /output/supercronic /output/usr/bin/
 COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1755 /output/empty.d/ /output/home/homelab/
 COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1755 /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
