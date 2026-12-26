@@ -467,7 +467,7 @@ def docker_build(main_config: MainConfig):
     if main_config.env_mode == "prod":
         os.environ.setdefault("BUILDX_BUILDER", "docker-builder-homelab")
     commands = ["docker", "buildx", "bake", *main_config.docker_buildx_bake_args]
-    if main_config.gha_cache_scope:
+    if main_config.gha_cache_scope and main_config.app.app_type != "libretranslate":
         definition = json.loads(subprocess.check_output([*commands, "--print"], encoding="utf-8"))
         for target in definition["target"]:
             scope = f"{main_config.gha_cache_scope}-{target}"
