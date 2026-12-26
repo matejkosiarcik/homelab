@@ -6,7 +6,7 @@ use std::{
 };
 
 const ENDPOINT: &str =
-    r#"{url: "http:${DOCKERSTATS_HOSTIP}:${DOCKERSTATS_HOSTPORT}/containers/json", timeout: "5s", noRedirect: true}"#;
+    r#"{url: "http://${DOCKERSTATS_HOSTIP}:${DOCKERSTATS_HOSTPORT}/containers/json", timeout: "5s", noRedirect: true}"#;
 
 #[entrypoint]
 fn main() -> Result<()> {
