@@ -7,7 +7,7 @@ const CRONTAB_FILE: &str = "/homelab/crontab.cron";
 
 #[entrypoint]
 fn main() -> Result<()> {
-    volume::check_writable_directory("/homelab/logs/healthcheck")?;
+    volume::check_writable_directories(&["/homelab/logs/entrypoint", "/homelab/logs/healthcheck"])?;
 
     // cronfile='/homelab/crontab.cron'
     // Check that the crontab is a read-only regular file

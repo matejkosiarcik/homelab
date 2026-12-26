@@ -10,7 +10,11 @@ const CONFIG: &str = "/homelab/tmpfs/config.yml";
 fn main() -> Result<()> {
     // check_volume_directory 'rw' '/var/lib/registry'
     // check_volume_directory 'rw' '/homelab/logs/healthcheck'
-    volume::check_writable_directories(&["/var/lib/registry", "/homelab/logs/healthcheck"])?;
+    volume::check_writable_directories(&[
+        "/var/lib/registry",
+        "/homelab/logs/entrypoint",
+        "/homelab/logs/healthcheck",
+    ])?;
 
     // timeout 90s sh -c 'until healthcheck --endpoint ...; do sleep 1; done'
     logging::info("Waiting for Redis to be available");

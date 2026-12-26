@@ -7,7 +7,11 @@ use std::process::Command;
 fn main() -> Result<()> {
     // check_volume_directory 'rw' '/homelab/logs/default/logs'
     // check_volume_directory 'rw' '/homelab/logs/healthcheck'
-    volume::check_writable_directories(&["/homelab/logs/default/logs", "/homelab/logs/healthcheck"])?;
+    volume::check_writable_directories(&[
+        "/homelab/logs/default/logs",
+        "/homelab/logs/entrypoint",
+        "/homelab/logs/healthcheck",
+    ])?;
 
     // mkdir -p '/app/.next/server/pages'
     // cp -R '/homelab/original/app/.next/server/pages/.' '/app/.next/server/pages'

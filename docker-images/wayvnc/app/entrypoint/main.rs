@@ -8,7 +8,7 @@ const CONFIG: &str = "/homelab/tmpfs/config.txt";
 #[entrypoint]
 fn main() -> Result<()> {
     // check_volume_directory 'rw' '/homelab/logs/healthcheck'
-    volume::check_writable_directory("/homelab/logs/healthcheck")?;
+    volume::check_writable_directories(&["/homelab/logs/entrypoint", "/homelab/logs/healthcheck"])?;
 
     // envsubst -no-digit -no-unset -no-empty -i '/homelab/config.txt' -o '/homelab/tmpfs/config.txt'
     envsubst::render_file("/homelab/config.txt", CONFIG)?;

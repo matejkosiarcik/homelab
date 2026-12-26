@@ -8,7 +8,12 @@ fn main() -> Result<()> {
     // check_volume_directory 'rw' '/app/data'
     // check_volume_directory 'rw' '/app/logs'
     // check_volume_directory 'rw' '/homelab/logs/healthcheck'
-    volume::check_writable_directories(&["/app/data", "/app/logs", "/homelab/logs/healthcheck"])?;
+    volume::check_writable_directories(&[
+        "/app/data",
+        "/app/logs",
+        "/homelab/logs/entrypoint",
+        "/homelab/logs/healthcheck",
+    ])?;
 
     // DATABASE_URL="postgresql://postgres:${DATABASE_PASSWORD}@postgres/database"
     let password = environment::get("DATABASE_PASSWORD")?;

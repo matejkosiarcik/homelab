@@ -6,7 +6,7 @@ use std::time::Duration;
 
 #[entrypoint]
 fn main() -> Result<()> {
-    volume::check_writable_directory("/homelab/logs/healthcheck")?;
+    volume::check_writable_directories(&["/homelab/logs/entrypoint", "/homelab/logs/healthcheck"])?;
 
     let mut threads = thread::Group::default();
     threads.launch("PostgreSQL", || {

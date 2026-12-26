@@ -13,7 +13,11 @@ const MANAGED_SCRIPTS_DIRECTORY: &str = "/homelab/config/scripts";
 fn main() -> Result<()> {
     // check_volume_directory 'rw' '/config'
     // check_volume_directory 'rw' '/homelab/logs/healthcheck'
-    volume::check_writable_directories(&[CONFIG_DIRECTORY, "/homelab/logs/healthcheck"])?;
+    volume::check_writable_directories(&[
+        CONFIG_DIRECTORY,
+        "/homelab/logs/entrypoint",
+        "/homelab/logs/healthcheck",
+    ])?;
 
     // find '/homelab/config' -type f -mindepth 1 -maxdepth 1 -exec sh -c 'ln -sf "/homelab/config/$(basename "${1}")" "/config/$(basename "${1}")"' - {} \;
     utils::link_regular_files("/homelab/config", CONFIG_DIRECTORY)?;

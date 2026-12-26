@@ -10,7 +10,11 @@ const HISTORY_FILE: &str = "/home/homelab/.ollama/history";
 fn main() -> Result<()> {
     // check_volume_directory 'rw' '/home/homelab/.ollama'
     // check_volume_directory 'rw' '/homelab/logs/healthcheck'
-    volume::check_writable_directories(&["/home/homelab/.ollama", "/homelab/logs/healthcheck"])?;
+    volume::check_writable_directories(&[
+        "/home/homelab/.ollama",
+        "/homelab/logs/entrypoint",
+        "/homelab/logs/healthcheck",
+    ])?;
 
     // rm -f '/home/homelab/.ollama/history'
     match fs::symlink_metadata(HISTORY_FILE) {

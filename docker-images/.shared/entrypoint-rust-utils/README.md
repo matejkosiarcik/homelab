@@ -1,7 +1,7 @@
 # Rust entrypoint helpers
 
-This crate provides Rust equivalents of the shared Go entrypoint helpers. Existing Go entrypoints continue to use the Go
-module. Add this crate as a path dependency and copy it into the build stage alongside each Rust entrypoint:
+This crate provides shared entrypoint helpers. Add it as a path dependency and copy it into the build stage alongside
+each Rust entrypoint:
 
 ```toml
 [dependencies]
@@ -79,7 +79,7 @@ fn main() -> Result<()> {
   thread
 - `envsubst::render_file` uses `shellexpand` to expand UTF-8 templates against a snapshot of the environment. Unset
   and empty variables produce errors, `$1` and `${1}` remain unchanged, and `${NAME:-default}` supplies a literal
-  default for an unset or empty variable. Unlike the Go helper, it reports only the first lookup error, leaves unmatched
+  default for an unset or empty variable. It reports only the first lookup error, leaves unmatched
   braces untouched, and does not implement `${NAME-default}`, `${NAME:=default}`, `${NAME:+value}`, or expansion inside
   default values. Environment values must be UTF-8. `render_file_with_env` adds or overrides variables for a single
   render without changing the process environment. The helpers write into a temporary directory beside the destination

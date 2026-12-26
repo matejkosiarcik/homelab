@@ -6,7 +6,7 @@ use std::time::Duration;
 
 #[entrypoint]
 fn main() -> Result<()> {
-    volume::check_writable_directory("/homelab/logs/healthcheck")?;
+    volume::check_writable_directories(&["/homelab/logs/entrypoint", "/homelab/logs/healthcheck"])?;
 
     // RP_PROBE_ADDRESS="${RP_DB_URL#jdbc:postgresql://}"
     let database = environment::get("RP_DB_URL")?;

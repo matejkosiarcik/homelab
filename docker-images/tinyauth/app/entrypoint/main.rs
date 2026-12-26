@@ -7,7 +7,7 @@ use std::process::Command;
 fn main() -> Result<()> {
     // check_volume_directory 'rw' '/homelab/data'
     // check_volume_directory 'rw' '/homelab/logs/healthcheck'
-    volume::check_writable_directories(&["/homelab/data", "/homelab/logs/healthcheck"])?;
+    volume::check_writable_directories(&["/homelab/data", "/homelab/logs/entrypoint", "/homelab/logs/healthcheck"])?;
 
     // check_volume_file 'ro' '/homelab/users/users.htpasswd'
     volume::check_readonly_file("/homelab/users/users.htpasswd")?;

@@ -61,16 +61,16 @@ Each app has multiple types of directories it uses, namely:
 - Write readable Rust entrypoints under `docker-images/<service>/entrypoint/` and keep the original `entrypoint.sh` shell
   script.
 - Separate startup sections with empty lines and place the corresponding original shell commands in comments above each
-  section in `entrypoint/main.go` files.
+  section in `entrypoint/main.rs` files.
 - Preserve startup behavior, including volume checks, file operations, environment, errors, and process handoff.
 - Check that `/homelab/logs/healthcheck` is writable at startup when the container mounts it, including as tmpfs.
-- Prefer native Go code and libraries over external programs when they can preserve the required behavior.
+- Prefer native Rust code and libraries over external programs when they can preserve the required behavior.
 - When a root entrypoint needs to perform work as `homelab`, use the shared helper to run it on a dedicated Linux
   thread instead of invoking `su` or another user-switching utility. The environment is shared across threads, so set
   user-specific environment variables explicitly for child processes when needed.
 - Reuse shared helpers from `docker-images/.shared/entrypoint-rust-utils/` and add small helpers there when behavior is
-  repeated. See its `README.md` for usage, reference the shared module with a local `replace` directive, and copy both
-  modules into the Docker build stage.
+  repeated. See its `README.md` for usage, reference the shared crate with a local path dependency, and copy both
+  crates into the Docker build stage.
 - Build a static executable in a dedicated Docker stage for both `linux/amd64` and `linux/arm64/v8`, following the
   existing build and executable validation conventions. Account for any runtime commands used by shared helpers.
 - Set the entrypoint binary's owner to the container user and its mode to `0100`; use `0111` only if another user needs

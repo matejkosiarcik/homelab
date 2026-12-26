@@ -10,7 +10,7 @@ const UNBOUND_SOCKET: &str = "/homelab/sock/unbound.sock";
 fn main() -> Result<()> {
     // check_volume_directory 'rw' '/homelab/sock'
     // check_volume_directory 'rw' '/homelab/logs/healthcheck'
-    volume::check_writable_directories(&["/homelab/sock", "/homelab/logs/healthcheck"])?;
+    volume::check_writable_directories(&["/homelab/sock", "/homelab/logs/entrypoint", "/homelab/logs/healthcheck"])?;
 
     // until [ -e '/homelab/sock/unbound.sock' ]; do sleep 1; done
     logging::info("Checking Unbound socket availability");

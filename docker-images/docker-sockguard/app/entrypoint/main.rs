@@ -13,7 +13,11 @@ const PROXY_KEY_FILE: &str = "/homelab/tls-certs/client/docker-socket-proxy/key.
 fn main() -> Result<()> {
     // check_volume_directory 'rw' '/homelab/logs/healthcheck'
     // check_volume_directory 'rw' '/homelab/tmpfs'
-    volume::check_writable_directories(&["/homelab/logs/healthcheck", "/homelab/tmpfs"])?;
+    volume::check_writable_directories(&[
+        "/homelab/logs/entrypoint",
+        "/homelab/logs/healthcheck",
+        "/homelab/tmpfs",
+    ])?;
 
     // check_volume_file 'ro' '/homelab/tls-certs/client/docker-socket-proxy/ca.pem'
     // check_volume_file 'ro' '/homelab/tls-certs/client/docker-socket-proxy/cert.pem'
