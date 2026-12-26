@@ -19,7 +19,6 @@ fn main() -> Result<()> {
 
     logging::info("Starting ReportPortal migrations");
     process::run_check_exit("/entrypoint.sh", ["up"])?;
-
     logging::info("Finished migrations");
     status::started()?;
 

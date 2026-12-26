@@ -15,8 +15,8 @@ fn main() -> Result<()> {
         wait::until_exists(Duration::from_secs(30), UNBOUND_SOCKET),
         "Unbound socket did not become available",
     );
-
     logging::info("Unbound socket is available");
+
     logging::info("Starting Unbound Prometheus exporter");
     let mut supervisor = Supervisor::new(false)?;
     supervisor.start_main_forwarding(

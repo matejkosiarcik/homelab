@@ -10,7 +10,6 @@ fn main() -> Result<()> {
 
     logging::info("Waiting for AdventureLog backend");
     healthcheck::until(Duration::from_secs(30), &[r#"{url: "${PUBLIC_SERVER_URL}"}"#])?;
-
     logging::info("AdventureLog backend is available");
 
     logging::info("Starting AdventureLog frontend");

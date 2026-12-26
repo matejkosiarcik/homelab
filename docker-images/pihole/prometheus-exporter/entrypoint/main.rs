@@ -19,8 +19,8 @@ fn main() -> Result<()> {
         r#"{{url: "{protocol}://{host}:{port}/api/info/login", timeout: "5s", noRedirect: true, insecure: {insecure}}}"#
     );
     healthcheck::until(Duration::from_secs(90), &[&endpoint])?;
-
     logging::info("App check successful");
+
     logging::info("Starting PiHole Prometheus exporter");
     let mut supervisor = Supervisor::new(false)?;
     supervisor.start_main_forwarding(&mut Command::new("pihole-exporter"))?;

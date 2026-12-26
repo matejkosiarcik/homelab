@@ -19,7 +19,6 @@ fn main() -> Result<()> {
     let password = environment::get("PROXY_PROMETHEUS_PASSWORD")?;
     let endpoint = r#"{url: "https://${APACHE_HOST}/.apache/status?auto", basicAuthUsername: "prometheus", basicAuthPassword: "${PROXY_PROMETHEUS_PASSWORD}", insecure: true, noRedirect: true}"#;
     healthcheck::until_with_env(Duration::from_secs(120), &[endpoint], &environment)?;
-
     logging::info("Apache status endpoint is available");
 
     logging::info("Starting Apache Prometheus exporter");

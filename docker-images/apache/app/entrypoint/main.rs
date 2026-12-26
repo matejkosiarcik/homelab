@@ -42,7 +42,6 @@ fn main() -> Result<()> {
         wait::until(&timeout, Duration::from_secs(1), |_| certificate::fingerprint(CERTIFICATE_PATH, KEY_PATH)),
         "Apache certificate and key did not become available",
     );
-
     logging::info("Certificates are available");
     thread::sleep(Duration::from_secs(1));
 

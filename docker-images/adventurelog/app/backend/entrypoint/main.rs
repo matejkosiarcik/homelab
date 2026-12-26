@@ -16,7 +16,6 @@ fn main() -> Result<()> {
             r#"{url: "postgres://${PGHOST}:${PGPORT:-5432}/${PGDATABASE}", username: "${PGUSER}", password: "${PGPASSWORD}", tlsServerCACert: "${PGSSLROOTCERT}", tlsClientCert: "${PGSSLCERT}", tlsClientKey: "${PGSSLKEY}"}"#,
         ],
     )?;
-
     logging::info("PostgreSQL is available");
 
     logging::info("Starting AdventureLog backend");
