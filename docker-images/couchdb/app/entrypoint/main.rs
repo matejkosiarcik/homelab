@@ -1,10 +1,12 @@
 use entrypoint_utils::prelude::*;
 use entrypoint_utils::supervisor::Supervisor;
-use entrypoint_utils::{base64, environment, envsubst, files, logging, process};
+use entrypoint_utils::{base64, environment, envsubst, files, logging, process, volume};
 use std::{path::Path, process::Command};
 
 #[entrypoint]
 fn main() -> Result<()> {
+    volume::check_writable_directory("/homelab/logs/entrypoint")?;
+
     // mkdir -p '/opt/couchdb/etc/local.d'
     // cp -R '/homelab/original/opt/couchdb/etc/local.d/.' '/opt/couchdb/etc/local.d'
     let directory = Path::new("/opt/couchdb/etc/local.d");

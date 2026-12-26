@@ -10,6 +10,7 @@ fn main() -> Result<()> {
     volume::check_writable_directories(&[
         "/homelab/logs/cron",
         "/homelab/logs/default",
+        "/homelab/logs/entrypoint",
         "/homelab/logs/healthcheck",
     ])?;
 

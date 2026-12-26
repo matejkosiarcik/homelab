@@ -6,7 +6,7 @@ use std::time::Duration;
 
 #[entrypoint]
 fn main() -> Result<()> {
-    volume::check_writable_directory("/homelab/logs/healthcheck")?;
+    volume::check_writable_directories(&["/homelab/logs/entrypoint", "/homelab/logs/healthcheck"])?;
 
     // timeout 60s sh -c 'until healthcheck --endpoint "${1}" >"/dev/null" 2>&1; do sleep 1; done' sh "{url: 'http://app:8000/api/v3/status', status: '200,400'}"
     logging::info("Waiting for the Healthchecks app");

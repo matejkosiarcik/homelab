@@ -13,7 +13,12 @@ fn main() -> Result<()> {
     // check_volume_directory 'rw' '/homelab/sock'
     // check_volume_directory 'rw' '/homelab/logs/default'
     // check_volume_directory 'rw' '/homelab/logs/healthcheck'
-    volume::check_writable_directories(&[SOCKET_DIRECTORY, "/homelab/logs/default", "/homelab/logs/healthcheck"])?;
+    volume::check_writable_directories(&[
+        SOCKET_DIRECTORY,
+        "/homelab/logs/default",
+        "/homelab/logs/entrypoint",
+        "/homelab/logs/healthcheck",
+    ])?;
 
     // ls -lah '/homelab/sock' >'/dev/null'
     for entry in fs::read_dir(SOCKET_DIRECTORY).with_context(|| format!("read {SOCKET_DIRECTORY}"))? {

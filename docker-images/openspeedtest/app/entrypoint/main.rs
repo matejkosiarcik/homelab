@@ -11,7 +11,11 @@ fn main() -> Result<()> {
     // check_volume_directory 'rw' '/homelab/logs/healthcheck'
     // check_volume_directory 'rw' '/etc/nginx/conf.d'
     logging::info("Checking container mount points");
-    volume::check_writable_directories(&["/homelab/logs/healthcheck", NGINX_CONFIG_DIRECTORY])?;
+    volume::check_writable_directories(&[
+        "/homelab/logs/entrypoint",
+        "/homelab/logs/healthcheck",
+        NGINX_CONFIG_DIRECTORY,
+    ])?;
 
     // log INFO 'Restoring runtime directories'
     // cp -R '/homelab/original/etc/nginx/conf.d/.' '/etc/nginx/conf.d'

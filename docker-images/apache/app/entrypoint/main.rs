@@ -20,7 +20,11 @@ fn main() -> Result<()> {
 
     // check_volume_directory 'rw' '/homelab/logs/apache'
     // check_volume_directory 'rw' '/homelab/logs/healthcheck'
-    volume::check_writable_directories(&["/homelab/logs/apache", "/homelab/logs/healthcheck"])?;
+    volume::check_writable_directories(&[
+        "/homelab/logs/apache",
+        "/homelab/logs/entrypoint",
+        "/homelab/logs/healthcheck",
+    ])?;
 
     // find '/homelab/users' -type f
     // check_volume_file 'ro' for each user file

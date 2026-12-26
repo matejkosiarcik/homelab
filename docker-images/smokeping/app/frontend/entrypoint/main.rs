@@ -19,7 +19,12 @@ fn main() -> Result<()> {
     // check_volume_directory 'rw' '/homelab/cache'
     // check_volume_directory 'rw' '/homelab/logs/healthcheck'
     // check_volume_directory 'rw' '/homelab/tmpfs'
-    volume::check_writable_directories(&["/homelab/cache", "/homelab/logs/healthcheck", "/homelab/tmpfs"])?;
+    volume::check_writable_directories(&[
+        "/homelab/cache",
+        "/homelab/logs/entrypoint",
+        "/homelab/logs/healthcheck",
+        "/homelab/tmpfs",
+    ])?;
 
     // mkdir -m 0700 '/homelab/tmpfs/dynamic'
     files::create_directory_with_mode("/homelab/tmpfs/dynamic", 0o700)?;

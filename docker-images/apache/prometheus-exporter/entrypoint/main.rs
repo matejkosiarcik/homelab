@@ -5,7 +5,7 @@ use std::{process::Command, time::Duration};
 #[entrypoint]
 fn main() -> Result<()> {
     // check_volume_directory 'rw' '/homelab/logs/healthcheck'
-    volume::check_writable_directory("/homelab/logs/healthcheck")?;
+    volume::check_writable_directories(&["/homelab/logs/entrypoint", "/homelab/logs/healthcheck"])?;
 
     // apache_host='apache'
     // if [ "${HOMELAB_CONTAINER_VARIANT-}" != '' ] && [ "${HOMELAB_CONTAINER_VARIANT}" != 'default' ]; then apache_host="${apache_host}-${HOMELAB_CONTAINER_VARIANT}"; fi

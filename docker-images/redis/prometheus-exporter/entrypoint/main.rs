@@ -6,7 +6,7 @@ use std::time::Duration;
 
 #[entrypoint]
 fn main() -> Result<()> {
-    volume::check_writable_directory("/homelab/logs/healthcheck")?;
+    volume::check_writable_directories(&["/homelab/logs/entrypoint", "/homelab/logs/healthcheck"])?;
 
     // until healthcheck --endpoint '{url: "${REDIS_ADDR}", username: "${REDIS_USER}", password: "${REDIS_PASSWORD}", timeout: "5s", tlsServerCACert: "/homelab/certs/redis-server/ca.crt", tlsClientCert: "/homelab/certs/redis-client/prometheus-exporter/client.crt", tlsClientKey: "/homelab/certs/redis-client/prometheus-exporter/client.key"}'; do sleep 1; done
     logging::info("Waiting for Redis");

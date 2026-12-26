@@ -10,7 +10,7 @@ const MONGODB_CA_FILE: &str = "/homelab/certs/mongodb-server/ca.crt";
 
 #[entrypoint]
 fn main() -> Result<()> {
-    volume::check_writable_directory("/homelab/logs/healthcheck")?;
+    volume::check_writable_directories(&["/homelab/logs/entrypoint", "/homelab/logs/healthcheck"])?;
 
     // MONGO_HEALTHCHECK_PASSWORD="$(cat "${FILE__MONGO_PASS}")"
     // until healthcheck --endpoint '{url: "mongodb://${MONGO_HOST}:${MONGO_PORT}/${MONGO_DBNAME}", username: "${MONGO_USER}", password: "${MONGO_HEALTHCHECK_PASSWORD}", mongoAuthSource: "${MONGO_AUTHSOURCE}", tlsServerCACert: "/homelab/certs/mongodb-server/ca.crt", tlsClientCert: "/homelab/certs/mongodb-client/unifi/client.crt", tlsClientKey: "/homelab/certs/mongodb-client/unifi/client.key"}'; do sleep 1; done

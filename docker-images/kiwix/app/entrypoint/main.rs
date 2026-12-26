@@ -20,7 +20,7 @@ fn main() -> Result<()> {
     volume::check_readonly_directory(DATA_DIRECTORY)?;
 
     // check_volume_directory 'rw' '/homelab/logs/healthcheck'
-    volume::check_writable_directory("/homelab/logs/healthcheck")?;
+    volume::check_writable_directories(&["/homelab/logs/entrypoint", "/homelab/logs/healthcheck"])?;
 
     let watcher = Arc::new(fswatch::Watcher::new(
         DATA_DIRECTORY,

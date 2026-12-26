@@ -5,7 +5,7 @@ use std::process::Command;
 
 #[entrypoint]
 fn main() -> Result<()> {
-    volume::check_writable_directory("/homelab/logs/healthcheck")?;
+    volume::check_writable_directories(&["/homelab/logs/entrypoint", "/homelab/logs/healthcheck"])?;
 
     // exec '/usr/bin/minio' server '/data' --address :9000 --console-address :9001
     logging::info("Starting MinIO Server");

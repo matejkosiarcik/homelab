@@ -10,7 +10,7 @@ mod utils;
 
 #[entrypoint]
 fn main() -> Result<()> {
-    volume::check_writable_directory("/homelab/logs/healthcheck")?;
+    volume::check_writable_directories(&["/homelab/logs/entrypoint", "/homelab/logs/healthcheck"])?;
     status::starting()?;
 
     let mut supervisor = Supervisor::new()?;

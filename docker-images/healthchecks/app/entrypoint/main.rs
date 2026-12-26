@@ -5,7 +5,7 @@ use std::process::Command;
 
 #[entrypoint]
 fn main() -> Result<()> {
-    volume::check_writable_directory("/homelab/logs/healthcheck")?;
+    volume::check_writable_directories(&["/homelab/logs/entrypoint", "/homelab/logs/healthcheck"])?;
 
     // exec '/opt/healthchecks/run.sh'
     logging::info("Starting Healthchecks");

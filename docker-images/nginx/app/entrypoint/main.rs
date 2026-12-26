@@ -25,7 +25,11 @@ fn main() -> Result<()> {
     // check_volume_directory 'rw' '/homelab/logs/healthcheck'
     // check_volume_directory 'rw' '/homelab/run/nginx-status-socket'
     volume::check_readonly_directory(CERT_DIR)?;
-    volume::check_writable_directories(&["/homelab/logs/healthcheck", "/homelab/run/nginx-status-socket"])?;
+    volume::check_writable_directories(&[
+        "/homelab/logs/entrypoint",
+        "/homelab/logs/healthcheck",
+        "/homelab/run/nginx-status-socket",
+    ])?;
 
     utils::configure()?;
 

@@ -10,7 +10,7 @@ use std::{process::Command, thread, time::Duration};
 #[entrypoint]
 fn main() -> Result<()> {
     // check_volume_directory 'rw' '/homelab/logs/healthcheck'
-    volume::check_writable_directory("/homelab/logs/healthcheck")?;
+    volume::check_writable_directories(&["/homelab/logs/entrypoint", "/homelab/logs/healthcheck"])?;
 
     let delay = environment::get_or_default("HOMELAB_SETUP_DELAY", "10")?
         .parse::<u64>()

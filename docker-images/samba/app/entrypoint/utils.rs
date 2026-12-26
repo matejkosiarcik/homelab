@@ -37,6 +37,7 @@ pub(crate) fn prepare(supervisor: &mut Supervisor) -> Result<()> {
         volume::check_writable_directories(&[
             "/data",
             "/homelab/logs/samba_exporter",
+            "/homelab/logs/entrypoint",
             "/homelab/logs/healthcheck",
             "/homelab/logs/samba_smbd",
             "/homelab/logs/samba_statusd",

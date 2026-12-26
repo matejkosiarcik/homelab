@@ -9,7 +9,7 @@ const CONFIG: &str = "/homelab/tmpfs/redis.conf";
 fn main() -> Result<()> {
     // check_volume_directory 'rw' '/data'
     // check_volume_directory 'rw' '/homelab/logs/healthcheck'
-    volume::check_writable_directories(&["/data", "/homelab/logs/healthcheck"])?;
+    volume::check_writable_directories(&["/data", "/homelab/logs/entrypoint", "/homelab/logs/healthcheck"])?;
 
     // envsubst -no-digit -no-unset -no-empty -i '/homelab/redis.conf' -o '/homelab/tmpfs/redis.conf'
     envsubst::render_file("/homelab/redis.conf", CONFIG)?;

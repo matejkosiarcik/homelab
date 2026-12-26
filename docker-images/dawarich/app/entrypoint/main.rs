@@ -13,6 +13,7 @@ fn main() -> Result<()> {
         "/var/app/public",
         "/var/app/storage",
         "/var/app/tmp/imports/watched",
+        "/homelab/logs/entrypoint",
         "/homelab/logs/healthcheck",
     ])?;
 

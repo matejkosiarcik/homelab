@@ -12,6 +12,7 @@ fn main() -> Result<()> {
     volume::check_writable_directories(&[
         "/homelab/data",
         "/homelab/cache",
+        "/homelab/logs/entrypoint",
         "/homelab/logs/healthcheck",
         "/homelab/tmpfs",
     ])?;

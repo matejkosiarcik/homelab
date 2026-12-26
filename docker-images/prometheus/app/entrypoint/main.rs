@@ -13,7 +13,7 @@ const PROMETHEUS_DATA: &str = "/prometheus";
 fn main() -> Result<()> {
     // check_volume_directory 'rw' '/prometheus'
     // check_volume_directory 'rw' '/homelab/logs/healthcheck'
-    volume::check_writable_directories(&[PROMETHEUS_DATA, "/homelab/logs/healthcheck"])?;
+    volume::check_writable_directories(&[PROMETHEUS_DATA, "/homelab/logs/entrypoint", "/homelab/logs/healthcheck"])?;
 
     // process_template '/homelab/web.yml' '/homelab/tmpfs/web.yml'
     // process_template '/homelab/prometheus.yml' '/homelab/tmpfs/prometheus.yml'
