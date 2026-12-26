@@ -35,7 +35,8 @@ fn main() -> Result<()> {
   unless another logger is already installed. Output goes to stderr and `/homelab/logs/entrypoint/log.txt` with UTC
   timestamps and one prefix per line. The file is created or truncated at initialization; if it cannot be opened, a
   message is written to stderr and logging continues there. The default level is `info`; set `RUST_LOG` to control
-  levels and module filters. The `#[entrypoint]` macro initializes logging before running `main`; otherwise call
+  levels and module filters. Set `LOGFILE` before logging starts to override the file path; it is created or truncated
+  and its parent directory must already exist. The `#[entrypoint]` macro initializes logging before running `main`; otherwise call
   `logging::init` first when using the `log` macros directly
 - `volume::check_directory` checks that a path resolves to a directory without probing write access
 - `volume::check_writable_directory`, `check_readonly_directory`, `check_writable_file`, and `check_readonly_file`
@@ -169,3 +170,25 @@ fn main() -> Result<()> {
 
 Keep service-specific paths, timeouts, log messages, and startup sequences in the corresponding entrypoint.
 Log `Starting <service>` after prerequisite checks and immediately before launching the service or setup command.
+
+## Cron jobs
+
+Use `cron::main` as the executable's main routine, passing a `Send + 'static` callback returning `anyhow::Result<()>`:
+
+```rust
+fn main() {
+    entrypoint_utils::cron::main(|| {
+        // Run the job
+        Ok(())
+    });
+}
+```
+
+The wrapper uses the same `CRON`, `HOMELAB_ENV`, `HOMELAB_HEALTHCHECK_URL` and `HOMELAB_CRON_TIMEOUT`
+environment variables, task log directory, and lock directory as `cron-wrapper.sh`. It captures process stdout and
+stderr, so it must run before starting other threads or initializing loggers that retain a stderr handle. The callback
+returns status 0 on success and 1 on error or panic; a timeout returns 124. A zero timeout disables the deadline.
+The wrapper exits the process after reporting the result. Rust cannot forcibly stop a thread: after a timeout the job
+may continue while the completion signal is sent, and its destructors are not guaranteed to run. Child processes started
+by the callback are not terminated automatically. This differs from the shell wrapper's `timeout` command. The wrapper
+is Unix-only and is intended for a dedicated cron executable, not an entrypoint that continues running afterward.

@@ -1,4 +1,5 @@
 use std::{
+    env,
     fmt::Display,
     fs::File,
     io::{self, Write},
@@ -30,11 +31,12 @@ pub fn init() {
     INIT.call_once(|| {
         let env = env_logger::Env::default().default_filter_or("info");
         let mut builder = env_logger::Builder::from_env(env);
-        match File::create("/homelab/logs/entrypoint/log.txt") {
+        let path = env::var_os("LOGFILE").unwrap_or_else(|| "/homelab/logs/entrypoint/log.txt".into());
+        match File::create(&path) {
             Ok(file) => {
                 builder.target(env_logger::Target::Pipe(Box::new(LogOutput { file })));
             }
-            Err(error) => eprintln!("Failed to create entrypoint log file: {error}"),
+            Err(error) => eprintln!("Failed to create log file {}: {error}", std::path::Path::new(&path).display()),
         }
         builder.format(|output, record| {
             let timestamp = chrono::Utc::now().format("%Y-%m-%dT%H:%M:%S%.3fZ");

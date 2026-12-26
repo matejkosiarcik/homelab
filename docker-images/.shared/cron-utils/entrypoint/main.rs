@@ -22,6 +22,8 @@ fn main() -> Result<()> {
     if environment::get_or_default("HOMELAB_CRON_SKIP_INITIAL", "")? != "1" {
         logging::info("Running initial cron job");
         process::run_command_check_exit(Command::new("sh").arg("/homelab/cron-wrapper.sh").env("CRON", "0"))?;
+    } else {
+        logging::info("Skipping initial cron job");
     }
 
     // printf 'started\n' >'/homelab/tmpfs/status.txt'
