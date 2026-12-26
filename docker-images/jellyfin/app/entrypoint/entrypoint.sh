@@ -30,6 +30,8 @@ chmod 0644 '/homelab/tmpfs/status.txt'
 
 (
     config_file='/config/config/system.xml'
+    # Variables are expanded by the child shell
+    # shellcheck disable=SC2016
     if timeout 60s sh -c '
         set -euf
         until [ -f "${1}" ] && [ "$(wc -l <"${1}")" -ne 0 ]; do

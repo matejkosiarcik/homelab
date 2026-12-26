@@ -7,11 +7,7 @@ use std::{fs, time::Duration};
 
 const CONFIG_FILE: &str = "/config/config/system.xml";
 
-/**
- * This setup runs after jellyfin starts
- * It waits for the config file to be present and then edits it
- * - enables prometheus metrics endpoint
- */
+// This setup waits for the config file after Jellyfin starts and enables the prometheus metrics endpoint
 pub(crate) fn setup(cancellation: &Cancellation) -> Result<()> {
     let timeout = cancellation.timeout(Duration::from_secs(60));
     let result = wait::until(&timeout, Duration::from_secs(1), |_| {
