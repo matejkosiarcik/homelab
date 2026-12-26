@@ -46,7 +46,7 @@ RUN --network=none \
 
 ### App config ###
 
-FROM linuxserver/speedtest-tracker:1.15.3@sha256:60bc15f1b022a47571999bc139d0bf2c842ea98b60f227f274ba3cc6c21adc23 AS speedtesttracker_config
+FROM linuxserver/speedtest-tracker:1.16.0@sha256:0d89bd1c513f1ead8d926135c086fd46cc2b0f7e928922223c124498727d6cbf AS speedtesttracker_config
 USER root
 WORKDIR /workdir
 RUN mkdir -p '/output/crontabs' && \
@@ -112,7 +112,7 @@ COPY --chown=homelab:homelab --chmod=0555 ./cron-run.sh /output/etc/s6-overlay/s
 
 ### Final ###
 
-FROM linuxserver/speedtest-tracker:1.15.3@sha256:60bc15f1b022a47571999bc139d0bf2c842ea98b60f227f274ba3cc6c21adc23 AS final
+FROM linuxserver/speedtest-tracker:1.16.0@sha256:0d89bd1c513f1ead8d926135c086fd46cc2b0f7e928922223c124498727d6cbf AS final
 USER root
 RUN --mount=type=bind,from=prefinal,source=/etc/passwd,target=/etc/passwd,readonly \
     --mount=type=bind,from=prefinal,source=/etc/group,target=/etc/group,readonly \
