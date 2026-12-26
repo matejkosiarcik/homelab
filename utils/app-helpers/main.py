@@ -89,6 +89,8 @@ class MainConfig:  # pylint: disable=too-many-instance-attributes
     when_mode: str = ""
     is_dryrun: bool = False
     include_secrets: bool = False
+    gha_cache_scope: str = ""
+    gha_cache_write: bool = False
     app: AppConfig = field(default_factory=AppConfig)
     docker_compose_args: list[str] = field(default_factory=list)
     docker_buildx_bake_args: list[str] = field(default_factory=list)
@@ -465,6 +467,13 @@ def docker_build(main_config: MainConfig):
     if main_config.env_mode == "prod":
         os.environ.setdefault("BUILDX_BUILDER", "docker-builder-homelab")
     commands = ["docker", "buildx", "bake", *main_config.docker_buildx_bake_args]
+    if main_config.gha_cache_scope:
+        definition = json.loads(subprocess.check_output([*commands, "--print"], encoding="utf-8"))
+        for target in definition["target"]:
+            scope = f"{main_config.gha_cache_scope}-{target}"
+            commands.append(f"--set={target}.cache-from=type=gha,scope={scope}")
+            if main_config.gha_cache_write:
+                commands.append(f"--set={target}.cache-to=type=gha,scope={scope},mode=min")
     docker_log_file = log_dir / "docker-build.log"
     run_with_spinner(commands, *DEPLOY_STEP_LABELS["build"], docker_log_file, False)
 
@@ -636,6 +645,9 @@ def main(argv):
             help=f"Mode for {subcommand_name.capitalize()}. By default takes env variable HOMELAB_ENV",
         )
         subcommand.add_argument("--dry-run", action="store_true", help="Dry run")
+        if subcommand_name == "build":
+            subcommand.add_argument("--gha-cache-scope", default="", help="GitHub Actions build cache scope prefix")
+            subcommand.add_argument("--gha-cache-write", action="store_true", help="Export the GitHub Actions build cache")
         if subcommand_name == "deploy":
             deploy_when_group = subcommand.add_mutually_exclusive_group()
             deploy_when_group.add_argument(
@@ -655,6 +667,8 @@ def main(argv):
             subcommand.add_argument("--with-secrets", action="store_true", help="Also regenerate secrets")
 
     args = parser.parse_args(argv)
+    if getattr(args, "gha_cache_write", False) and not args.gha_cache_scope:
+        parser.error("--gha-cache-write requires --gha-cache-scope")
 
     command = args.subcommand
     env_mode = args.mode
@@ -672,6 +686,8 @@ def main(argv):
         when_mode=(args.when_mode or ("always" if env_mode == "dev" else "onchange")) if command == "deploy" else "",
         is_dryrun=args.dry_run,
         include_secrets=getattr(args, "with_secrets", False) is True if command == "deploy" else False,
+        gha_cache_scope=getattr(args, "gha_cache_scope", ""),
+        gha_cache_write=getattr(args, "gha_cache_write", False),
     )
 
     if command not in ["build", "debug-compose", "deploy", "restart", "secrets", "start", "stop"]:

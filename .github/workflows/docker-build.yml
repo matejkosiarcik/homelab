@@ -191,16 +191,28 @@ jobs:
       - name: Set build cache key
         id: build-cache-key
         env:
-          APP_LABEL: ${{ matrix.label }}
+          APP_PATH: ${{ matrix.path }}
         run: |
           set -euf
-          key="$(printf '%s-%s-%s' "$GITHUB_WORKFLOW" "$RUNNER_OS" "$APP_LABEL" | tr '[:upper:] ' '[:lower:]-' | sed --regexp-extended 's~[-]+~-~g')"
+          key="$(printf '%s' "$APP_PATH" | sha256sum | cut -d ' ' -f 1)"
           printf 'key=%s\n' "$key" >>"$GITHUB_OUTPUT"
+
+      - name: Expose GitHub Actions cache runtime
+        uses: crazy-max/ghaction-github-runtime@v4.0.0
 
       - name: Docker build
         uses: Wandalen/wretry.action@v3.8.0
+        env:
+          BUILD_CACHE_SCOPE: ${{ steps.build-cache-key.outputs.key }}
+          BUILD_CACHE_WRITE: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
         with:
-          command: task build -- --mode dev
+          command: |
+            set -euf
+            if [ "$BUILD_CACHE_WRITE" = 'true' ]; then
+              task build -- --mode dev --gha-cache-scope "$BUILD_CACHE_SCOPE" --gha-cache-write
+            else
+              task build -- --mode dev --gha-cache-scope "$BUILD_CACHE_SCOPE"
+            fi
           current_path: ${{ matrix.path }}
           attempt_limit: >-
             ${{ (
