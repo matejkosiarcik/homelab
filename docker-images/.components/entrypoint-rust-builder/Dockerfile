@@ -16,7 +16,7 @@ COPY --from=shared_utils ./entrypoint-rust-utils/macros/Cargo.toml /workdir/.sha
 ENV CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER="musl-gcc" \
     CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER="musl-gcc" \
     CC='musl-gcc' \
-    RUSTFLAGS='-C target-feature=+crt-static' \
+    RUSTFLAGS='-C target-feature=+crt-static'
 # TODO: Enable for sccache:
 # CARGO_INCREMENTAL=0
 # RUSTC_WRAPPER=sccache
