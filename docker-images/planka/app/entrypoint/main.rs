@@ -5,9 +5,6 @@ use std::{process::Command, time::Duration};
 
 #[entrypoint]
 fn main() -> Result<()> {
-    // check_volume_directory 'rw' '/app/data'
-    // check_volume_directory 'rw' '/app/logs'
-    // check_volume_directory 'rw' '/homelab/logs/healthcheck'
     volume::check_writable_directories(&[
         "/app/data",
         "/app/logs",
@@ -15,7 +12,6 @@ fn main() -> Result<()> {
         "/homelab/logs/healthcheck",
     ])?;
 
-    // DATABASE_URL="postgresql://postgres:${DATABASE_PASSWORD}@postgres/database"
     let password = environment::get("DATABASE_PASSWORD")?;
 
     // Wait for PostgreSQL before running the upstream entrypoint
@@ -28,7 +24,6 @@ fn main() -> Result<()> {
     )?;
     logging::info("PostgreSQL is available");
 
-    // exec '/usr/local/bin/docker-entrypoint.sh' './start.sh'
     logging::info("Starting Planka");
     let mut supervisor = Supervisor::new(false)?;
     supervisor.start_main_forwarding(

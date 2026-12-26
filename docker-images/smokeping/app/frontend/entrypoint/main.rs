@@ -13,12 +13,8 @@ mod utils;
 
 #[entrypoint]
 fn main() -> Result<()> {
-    // check_volume_directory 'ro' '/homelab/data'
     volume::check_readonly_directory(DATA_DIRECTORY)?;
 
-    // check_volume_directory 'rw' '/homelab/cache'
-    // check_volume_directory 'rw' '/homelab/logs/healthcheck'
-    // check_volume_directory 'rw' '/homelab/tmpfs'
     volume::check_writable_directories(&[
         "/homelab/cache",
         "/homelab/logs/entrypoint",
@@ -26,7 +22,6 @@ fn main() -> Result<()> {
         "/homelab/tmpfs",
     ])?;
 
-    // mkdir -m 0700 '/homelab/tmpfs/dynamic'
     files::create_directory_with_mode("/homelab/tmpfs/dynamic", 0o700)?;
 
     // Wait for backend
@@ -42,7 +37,6 @@ fn main() -> Result<()> {
     .context("SmokePing backend did not become available within 30 seconds")?;
     logging::info("SmokePing backend is available");
 
-    // exec lighttpd -D -f '/etc/lighttpd/lighttpd.conf'
     logging::info("Starting Lighttpd");
     let mut supervisor = Supervisor::new(false)?;
     supervisor.start_main_forwarding(Command::new("lighttpd").args(["-D", "-f", "/etc/lighttpd/lighttpd.conf"]))?;

@@ -7,7 +7,6 @@ use std::process::Command;
 fn main() -> Result<()> {
     volume::check_writable_directories(&["/homelab/logs/entrypoint", "/homelab/logs/healthcheck"])?;
 
-    // exec '/usr/bin/minio' server '/data' --address :9000 --console-address :9001
     logging::info("Starting MinIO Server");
     let mut supervisor = Supervisor::new(false)?;
     supervisor.start_main_forwarding(Command::new("/usr/bin/minio").args([

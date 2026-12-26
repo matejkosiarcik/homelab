@@ -8,15 +8,12 @@ const HISTORY_FILE: &str = "/home/homelab/.ollama/history";
 
 #[entrypoint]
 fn main() -> Result<()> {
-    // check_volume_directory 'rw' '/home/homelab/.ollama'
-    // check_volume_directory 'rw' '/homelab/logs/healthcheck'
     volume::check_writable_directories(&[
         "/home/homelab/.ollama",
         "/homelab/logs/entrypoint",
         "/homelab/logs/healthcheck",
     ])?;
 
-    // rm -f '/home/homelab/.ollama/history'
     match fs::symlink_metadata(HISTORY_FILE) {
         Ok(metadata) if metadata.is_dir() => bail!("cannot remove directory {HISTORY_FILE}"),
         Ok(_) => fs::remove_file(HISTORY_FILE).with_context(|| format!("remove {HISTORY_FILE}"))?,
@@ -24,7 +21,6 @@ fn main() -> Result<()> {
         Err(err) => return Err(err).with_context(|| format!("inspect {HISTORY_FILE}")),
     }
 
-    // exec ollama serve
     logging::info("Starting Ollama");
     let mut supervisor = Supervisor::new(false)?;
     supervisor.start_main_forwarding(Command::new("ollama").args(["serve"]))?;

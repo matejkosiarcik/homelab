@@ -26,7 +26,6 @@ fn main() -> Result<()> {
     });
     threads.join()?;
 
-    // exec tailscale --socket=/homelab/socket/tailscaled.sock web --listen=0.0.0.0:8088 --origin="${HOMELAB_APP_EXTERNAL_URL}"
     let origin = environment::get("HOMELAB_APP_EXTERNAL_URL")?;
     let socket_argument = format!("--socket={TAILSCALED_SOCKET}");
     let origin_argument = format!("--origin={origin}");

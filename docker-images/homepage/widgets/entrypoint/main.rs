@@ -7,7 +7,6 @@ use std::process::Command;
 fn main() -> Result<()> {
     volume::check_writable_directories(&["/homelab/logs/entrypoint", "/homelab/logs/healthcheck"])?;
 
-    // exec '/nodejs/bin/node' '/homelab/dist/main.js'
     logging::info("Starting Homepage widgets");
     let mut supervisor = Supervisor::new(false)?;
     supervisor.start_main_forwarding(Command::new("/nodejs/bin/node").args(["/homelab/dist/main.js"]))?;

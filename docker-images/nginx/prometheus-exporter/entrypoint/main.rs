@@ -7,7 +7,6 @@ use std::process::Command;
 fn main() -> Result<()> {
     volume::check_writable_directories(&["/homelab/logs/entrypoint", "/homelab/logs/healthcheck"])?;
 
-    // exec nginx-prometheus-exporter --nginx.scrape-uri='unix:/homelab/run/nginx-status-socket/status.sock:/stub_status'
     logging::info("Starting nginx Prometheus exporter");
     let mut supervisor = Supervisor::new(false)?;
     supervisor.start_main_forwarding(

@@ -7,7 +7,6 @@ use std::process::Command;
 fn main() -> Result<()> {
     volume::check_writable_directories(&["/homelab/logs/entrypoint", "/homelab/logs/healthcheck"])?;
 
-    // exec '/entrypoint.sh'
     logging::info("Starting ReportPortal UI");
     let mut supervisor = Supervisor::new(false)?;
     supervisor.start_main_forwarding(&mut Command::new("/entrypoint.sh"))?;

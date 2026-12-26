@@ -31,7 +31,6 @@ fn main() -> Result<()> {
     });
     threads.join()?;
 
-    // exec '/venv/bin/python' 'app/main.py'
     logging::info("Starting ReportPortal Analyzer");
     let mut supervisor = Supervisor::new(false)?;
     supervisor.start_main_forwarding(Command::new("/venv/bin/python").args(["app/main.py"]))?;

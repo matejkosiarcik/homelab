@@ -21,9 +21,6 @@ const KEY_PATH: &str = "/homelab/certs/letsencrypt/privkey.pem";
 
 #[entrypoint]
 fn main() -> Result<()> {
-    // check_volume_directory 'ro' '/homelab/certs/letsencrypt'
-    // check_volume_directory 'rw' '/homelab/logs/healthcheck'
-    // check_volume_directory 'rw' '/homelab/run/nginx-status-socket'
     volume::check_readonly_directory(CERT_DIR)?;
     volume::check_writable_directories(&[
         "/homelab/logs/entrypoint",
@@ -42,12 +39,10 @@ fn main() -> Result<()> {
     );
     logging::info("Certificates are available");
 
-    // nginx -t -c '/tmp/nginx/nginx.conf'
     logging::info("Validating nginx config");
     process::run("nginx", ["-t", "-c", CONFIG_PATH]).context("nginx config is not valid")?;
     logging::info("Nginx config valid");
 
-    // nginx -c '/tmp/nginx/nginx.conf' -g 'daemon off;'
     logging::info("Starting nginx");
     let mut command = Command::new("nginx");
     command

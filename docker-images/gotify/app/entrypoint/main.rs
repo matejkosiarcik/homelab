@@ -7,7 +7,6 @@ use std::process::Command;
 fn main() -> Result<()> {
     volume::check_writable_directories(&["/homelab/logs/entrypoint", "/homelab/logs/healthcheck"])?;
 
-    // exec '/app/gotify-app' serve
     logging::info("Starting Gotify");
     let mut supervisor = Supervisor::new(false)?;
     supervisor.start_main_forwarding(Command::new("/app/gotify-app").args(["serve"]))?;

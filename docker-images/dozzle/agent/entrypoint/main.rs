@@ -8,7 +8,6 @@ use std::time::Duration;
 fn main() -> Result<()> {
     volume::check_writable_directories(&["/homelab/logs/entrypoint", "/homelab/logs/healthcheck"])?;
 
-    // timeout 90 sh -c 'until healthcheck --endpoint ...; do sleep 1; done'
     logging::info("Checking Docker API availability");
     let endpoint = "{url: 'https://docker-sockguard:2375/containers/json', \
         tlsServerCACert: '/homelab/tls-certs/client/docker-sockguard/ca.pem', \
@@ -17,7 +16,6 @@ fn main() -> Result<()> {
     healthcheck::until(Duration::from_secs(90), &[endpoint])?;
     logging::info("Docker API is available");
 
-    // exec dozzle agent
     logging::info("Starting Dozzle Agent");
     let mut supervisor = Supervisor::new(false)?;
     supervisor.start_main_forwarding(Command::new("dozzle").args(["agent"]))?;

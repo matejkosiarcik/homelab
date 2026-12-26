@@ -7,7 +7,6 @@ use std::process::Command;
 fn main() -> Result<()> {
     volume::check_writable_directories(&["/homelab/logs/entrypoint", "/homelab/logs/healthcheck"])?;
 
-    // exec '/usr/bin/dotnet' '/app/Rnwood.Smtp4dev.dll'
     logging::info("Starting smtp4dev");
     let mut supervisor = Supervisor::new(false)?;
     supervisor.start_main_forwarding(Command::new("/usr/bin/dotnet").args(["/app/Rnwood.Smtp4dev.dll"]))?;
