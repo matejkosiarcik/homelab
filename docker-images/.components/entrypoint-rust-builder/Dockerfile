@@ -16,11 +16,12 @@ COPY --from=shared_utils ./entrypoint-rust-utils/macros/Cargo.toml /workdir/.sha
 ENV CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER="musl-gcc" \
     CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER="musl-gcc" \
     CC='musl-gcc' \
-    CARGO_INCREMENTAL=0 \
-    RUSTC_WRAPPER=sccache \
     RUSTFLAGS='-C target-feature=+crt-static' \
-    SCCACHE_CACHE_SIZE=10G \
-    SCCACHE_DIR=/sccache
+# TODO: Enable for sccache:
+# CARGO_INCREMENTAL=0
+# RUSTC_WRAPPER=sccache
+# SCCACHE_CACHE_SIZE=10G
+# SCCACHE_DIR=/sccache
 ARG HOMELAB_BUILD_ENV=dev
 ENV HOMELAB_BUILD_ENV="${HOMELAB_BUILD_ENV}"
 WORKDIR /workdir/build/service/entrypoint
