@@ -1,5 +1,7 @@
 use entrypoint_utils::prelude::*;
+use entrypoint_utils::supervisor::Supervisor;
 use entrypoint_utils::{logging, process, volume};
+use std::process::Command;
 
 #[entrypoint]
 fn main() -> Result<()> {
@@ -7,5 +9,16 @@ fn main() -> Result<()> {
 
     // exec '/usr/bin/minio' server '/data' --address :9000 --console-address :9001
     logging::info("Starting MinIO Server");
-    process::exec("/usr/bin/minio", ["server", "/data", "--address", ":9000", "--console-address", ":9001"])
+    let mut supervisor = Supervisor::new()?;
+    supervisor.start_main_forwarding(Command::new("/usr/bin/minio").args([
+        "server",
+        "/data",
+        "--address",
+        ":9000",
+        "--console-address",
+        ":9001",
+    ]))?;
+    let code = supervisor.run_forever()?;
+    drop(supervisor);
+    process::exit_on_failure(code)
 }

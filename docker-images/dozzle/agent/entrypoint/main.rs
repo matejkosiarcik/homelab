@@ -1,5 +1,7 @@
 use entrypoint_utils::prelude::*;
+use entrypoint_utils::supervisor::Supervisor;
 use entrypoint_utils::{healthcheck, logging, process, volume};
+use std::process::Command;
 use std::time::Duration;
 
 #[entrypoint]
@@ -17,5 +19,9 @@ fn main() -> Result<()> {
 
     // exec dozzle agent
     logging::info("Starting Dozzle Agent");
-    process::exec("dozzle", ["agent"])
+    let mut supervisor = Supervisor::new()?;
+    supervisor.start_main_forwarding(Command::new("dozzle").args(["agent"]))?;
+    let code = supervisor.run_forever()?;
+    drop(supervisor);
+    process::exit_on_failure(code)
 }

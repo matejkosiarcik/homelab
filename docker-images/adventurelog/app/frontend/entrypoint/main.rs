@@ -1,5 +1,7 @@
 use entrypoint_utils::prelude::*;
+use entrypoint_utils::supervisor::Supervisor;
 use entrypoint_utils::{healthcheck, logging, process, volume};
+use std::process::Command;
 use std::time::Duration;
 
 #[entrypoint]
@@ -16,5 +18,9 @@ fn main() -> Result<()> {
 
     // exec '/usr/bin/node' 'start.js'
     logging::info("Starting AdventureLog frontend");
-    process::exec("/usr/bin/node", ["start.js"])
+    let mut supervisor = Supervisor::new()?;
+    supervisor.start_main_forwarding(Command::new("/usr/bin/node").args(["start.js"]))?;
+    let code = supervisor.run_forever()?;
+    drop(supervisor);
+    process::exit_on_failure(code)
 }

@@ -1,5 +1,7 @@
 use entrypoint_utils::prelude::*;
+use entrypoint_utils::supervisor::Supervisor;
 use entrypoint_utils::{envsubst, healthcheck, logging, process, volume};
+use std::process::Command;
 use std::time::Duration;
 
 const CONFIG: &str = "/homelab/tmpfs/config.yml";
@@ -21,5 +23,9 @@ fn main() -> Result<()> {
 
     // exec registry serve "${registry_config_output_file}"
     logging::info("Starting Docker Registry");
-    process::exec("registry", ["serve", CONFIG])
+    let mut supervisor = Supervisor::new()?;
+    supervisor.start_main_forwarding(Command::new("registry").args(["serve", CONFIG]))?;
+    let code = supervisor.run_forever()?;
+    drop(supervisor);
+    process::exit_on_failure(code)
 }

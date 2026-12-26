@@ -1,5 +1,7 @@
 use entrypoint_utils::prelude::*;
+use entrypoint_utils::supervisor::Supervisor;
 use entrypoint_utils::{envsubst, files, logging, process, volume};
+use std::process::Command;
 
 const CONFIG: &str = "/homelab/tmpfs/config.txt";
 
@@ -18,5 +20,9 @@ fn main() -> Result<()> {
 
     // exec wayvnc --config '/homelab/tmpfs/config.txt'
     logging::info("Starting WayVNC");
-    process::exec("wayvnc", ["--config", CONFIG])
+    let mut supervisor = Supervisor::new()?;
+    supervisor.start_main_forwarding(Command::new("wayvnc").args(["--config", CONFIG]))?;
+    let code = supervisor.run_forever()?;
+    drop(supervisor);
+    process::exit_on_failure(code)
 }

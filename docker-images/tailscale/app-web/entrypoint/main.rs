@@ -1,5 +1,7 @@
 use entrypoint_utils::prelude::*;
+use entrypoint_utils::supervisor::Supervisor;
 use entrypoint_utils::{environment, healthcheck, logging, process, thread, volume, wait};
+use std::process::Command;
 use std::time::Duration;
 
 const TAILSCALED_SOCKET: &str = "/homelab/socket/tailscaled.sock";
@@ -29,13 +31,14 @@ fn main() -> Result<()> {
     let socket_argument = format!("--socket={TAILSCALED_SOCKET}");
     let origin_argument = format!("--origin={origin}");
     logging::info("Starting Tailscale Web UI");
-    process::exec(
-        "tailscale",
-        [
-            socket_argument.as_str(),
-            "web",
-            "--listen=0.0.0.0:8088",
-            origin_argument.as_str(),
-        ],
-    )
+    let mut supervisor = Supervisor::new()?;
+    supervisor.start_main_forwarding(Command::new("tailscale").args([
+        socket_argument.as_str(),
+        "web",
+        "--listen=0.0.0.0:8088",
+        origin_argument.as_str(),
+    ]))?;
+    let code = supervisor.run_forever()?;
+    drop(supervisor);
+    process::exit_on_failure(code)
 }

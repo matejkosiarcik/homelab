@@ -1,5 +1,7 @@
 use entrypoint_utils::prelude::*;
+use entrypoint_utils::supervisor::Supervisor;
 use entrypoint_utils::{files, logging, process, volume};
+use std::process::Command;
 use std::{fs, path::Path};
 
 const SOCKET_DIRECTORY: &str = "/homelab/sock";
@@ -36,5 +38,9 @@ fn main() -> Result<()> {
 
     // exec unbound -v -d -c '/homelab/unbound.conf'
     logging::info("Starting unbound");
-    process::exec("unbound", ["-v", "-d", "-c", CONFIG_FILE])
+    let mut supervisor = Supervisor::new()?;
+    supervisor.start_main_forwarding(Command::new("unbound").args(["-v", "-d", "-c", CONFIG_FILE]))?;
+    let code = supervisor.run_forever()?;
+    drop(supervisor);
+    process::exit_on_failure(code)
 }

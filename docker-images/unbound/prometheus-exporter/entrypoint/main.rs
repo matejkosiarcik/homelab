@@ -1,5 +1,7 @@
 use entrypoint_utils::prelude::*;
+use entrypoint_utils::supervisor::Supervisor;
 use entrypoint_utils::{logging, process, volume, wait};
+use std::process::Command;
 use std::time::Duration;
 
 const UNBOUND_SOCKET: &str = "/homelab/sock/unbound.sock";
@@ -20,5 +22,11 @@ fn main() -> Result<()> {
     // exec unbound_exporter -unbound.host unix:///homelab/sock/unbound.sock
     logging::info("Unbound socket is available");
     logging::info("Starting Unbound Prometheus exporter");
-    process::exec("unbound_exporter", ["-unbound.host", &format!("unix://{UNBOUND_SOCKET}")])
+    let mut supervisor = Supervisor::new()?;
+    supervisor.start_main_forwarding(
+        Command::new("unbound_exporter").args(["-unbound.host", &format!("unix://{UNBOUND_SOCKET}")]),
+    )?;
+    let code = supervisor.run_forever()?;
+    drop(supervisor);
+    process::exit_on_failure(code)
 }

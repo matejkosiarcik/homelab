@@ -36,6 +36,7 @@ fn main() -> Result<()> {
     utils::remove_managed_scripts(SCRIPTS_DIRECTORY, &format!("{MANAGED_SCRIPTS_DIRECTORY}/"))?;
     utils::link_regular_files(MANAGED_SCRIPTS_DIRECTORY, SCRIPTS_DIRECTORY)?;
 
+    // The upstream /init must run as PID 1, so it replaces the entrypoint instead of running under a supervisor
     // exec '/init'
     logging::info("Starting Home Assistant");
     process::exec_no_args("/init")

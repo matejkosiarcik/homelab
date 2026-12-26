@@ -1,5 +1,7 @@
 use entrypoint_utils::prelude::*;
+use entrypoint_utils::supervisor::Supervisor;
 use entrypoint_utils::{files, logging, process, volume};
+use std::process::Command;
 
 #[entrypoint]
 fn main() -> Result<()> {
@@ -24,5 +26,9 @@ fn main() -> Result<()> {
 
     // exec smokeping --nodaemon --logfile=/dev/stderr
     logging::info("Starting SmokePing");
-    process::exec("smokeping", ["--nodaemon", "--logfile=/dev/stderr"])
+    let mut supervisor = Supervisor::new()?;
+    supervisor.start_main_forwarding(Command::new("smokeping").args(["--nodaemon", "--logfile=/dev/stderr"]))?;
+    let code = supervisor.run_forever()?;
+    drop(supervisor);
+    process::exit_on_failure(code)
 }

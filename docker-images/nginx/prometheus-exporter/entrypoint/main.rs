@@ -1,5 +1,7 @@
 use entrypoint_utils::prelude::*;
+use entrypoint_utils::supervisor::Supervisor;
 use entrypoint_utils::{logging, process, volume};
+use std::process::Command;
 
 #[entrypoint]
 fn main() -> Result<()> {
@@ -7,8 +9,12 @@ fn main() -> Result<()> {
 
     // exec nginx-prometheus-exporter --nginx.scrape-uri='unix:/homelab/run/nginx-status-socket/status.sock:/stub_status'
     logging::info("Starting nginx Prometheus exporter");
-    process::exec(
-        "nginx-prometheus-exporter",
-        ["--nginx.scrape-uri=unix:/homelab/run/nginx-status-socket/status.sock:/stub_status"],
-    )
+    let mut supervisor = Supervisor::new()?;
+    supervisor.start_main_forwarding(
+        Command::new("nginx-prometheus-exporter")
+            .args(["--nginx.scrape-uri=unix:/homelab/run/nginx-status-socket/status.sock:/stub_status"]),
+    )?;
+    let code = supervisor.run_forever()?;
+    drop(supervisor);
+    process::exit_on_failure(code)
 }

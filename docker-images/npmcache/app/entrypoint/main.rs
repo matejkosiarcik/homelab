@@ -1,5 +1,7 @@
 use entrypoint_utils::prelude::*;
+use entrypoint_utils::supervisor::Supervisor;
 use entrypoint_utils::{environment, healthcheck, logging, process, volume};
+use std::process::Command;
 use std::time::Duration;
 
 #[entrypoint]
@@ -19,15 +21,16 @@ fn main() -> Result<()> {
     // exec ncp --listen 0.0.0.0:8080 --redis-address 'rediss://redis:6379' --redis-password "${REDIS_PASSWORD}"
     let password = environment::get("REDIS_PASSWORD")?;
     logging::info("Starting npm cache");
-    process::exec(
-        "ncp",
-        [
-            "--listen",
-            "0.0.0.0:8080",
-            "--redis-address",
-            "rediss://redis:6379",
-            "--redis-password",
-            &password,
-        ],
-    )
+    let mut supervisor = Supervisor::new()?;
+    supervisor.start_main_forwarding(Command::new("ncp").args([
+        "--listen",
+        "0.0.0.0:8080",
+        "--redis-address",
+        "rediss://redis:6379",
+        "--redis-password",
+        &password,
+    ]))?;
+    let code = supervisor.run_forever()?;
+    drop(supervisor);
+    process::exit_on_failure(code)
 }

@@ -1,5 +1,7 @@
 use entrypoint_utils::prelude::*;
+use entrypoint_utils::supervisor::Supervisor;
 use entrypoint_utils::{logging, process, volume};
+use std::process::Command;
 
 #[entrypoint]
 fn main() -> Result<()> {
@@ -7,5 +9,9 @@ fn main() -> Result<()> {
 
     // exec '/nodejs/bin/node' '/homelab/app/app.js'
     logging::info("Starting ActualBudget");
-    process::exec("/nodejs/bin/node", ["/homelab/app/app.js"])
+    let mut supervisor = Supervisor::new()?;
+    supervisor.start_main_forwarding(Command::new("/nodejs/bin/node").args(["/homelab/app/app.js"]))?;
+    let code = supervisor.run_forever()?;
+    drop(supervisor);
+    process::exit_on_failure(code)
 }

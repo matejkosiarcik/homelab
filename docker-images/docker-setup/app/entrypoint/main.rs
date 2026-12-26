@@ -1,6 +1,8 @@
 use entrypoint_utils::prelude::*;
 use entrypoint_utils::{
-    docker, duration, environment, logging, process, status, volume,
+    docker, duration, environment, logging, process, status,
+    supervisor::Supervisor,
+    volume,
     wait::{self, Cancellation},
 };
 use std::{process::Command, thread, time::Duration};
@@ -34,32 +36,34 @@ fn main() -> Result<()> {
 
     // sleep "${HOMELAB_SETUP_DELAY-10}"
     let delay = environment::get_or_default("HOMELAB_SETUP_DELAY", "10").context("Invalid setup delay")?;
-    if delay == "infinity" {
-        return process::sleep_forever();
-    }
-    thread::sleep(duration::parse(&delay).context("Invalid setup delay")?);
+    if delay != "infinity" {
+        thread::sleep(duration::parse(&delay).context("Invalid setup delay")?);
 
-    // log INFO "Starting Docker setup in container ${HOMELAB_SETUP_TARGET_CONTAINER}"
-    // if [ -n "${HOMELAB_SETUP_TARGET_USER-}" ]; then
-    //     docker exec --user "${HOMELAB_SETUP_TARGET_USER}" "${HOMELAB_SETUP_TARGET_CONTAINER}" sh '/homelab/setup.sh'
-    // else
-    //     docker exec "${HOMELAB_SETUP_TARGET_CONTAINER}" sh '/homelab/setup.sh'
-    // fi
-    // log INFO "Finished setup in container ${HOMELAB_SETUP_TARGET_CONTAINER}"
-    let mut command = Command::new("docker");
-    command.arg("exec");
-    let user = environment::get_or_default("HOMELAB_SETUP_TARGET_USER", "")?;
-    if !user.is_empty() {
-        command.arg("--user").arg(user);
-    }
-    command.arg(&target).args(["sh", "/homelab/setup.sh"]);
-    logging::info(&format!("Starting Docker setup in container {target}"));
-    process::run_command_check_exit(&mut command)?;
-    logging::info(&format!("Finished setup in container {target}"));
+        // log INFO "Starting Docker setup in container ${HOMELAB_SETUP_TARGET_CONTAINER}"
+        // if [ -n "${HOMELAB_SETUP_TARGET_USER-}" ]; then
+        //     docker exec --user "${HOMELAB_SETUP_TARGET_USER}" "${HOMELAB_SETUP_TARGET_CONTAINER}" sh '/homelab/setup.sh'
+        // else
+        //     docker exec "${HOMELAB_SETUP_TARGET_CONTAINER}" sh '/homelab/setup.sh'
+        // fi
+        // log INFO "Finished setup in container ${HOMELAB_SETUP_TARGET_CONTAINER}"
+        let mut command = Command::new("docker");
+        command.arg("exec");
+        let user = environment::get_or_default("HOMELAB_SETUP_TARGET_USER", "")?;
+        if !user.is_empty() {
+            command.arg("--user").arg(user);
+        }
+        command.arg(&target).args(["sh", "/homelab/setup.sh"]);
+        logging::info(&format!("Starting Docker setup in container {target}"));
+        process::run_command_check_exit(&mut command)?;
+        logging::info(&format!("Finished setup in container {target}"));
 
-    // printf 'started\n' >'/homelab/tmpfs/status.txt'
-    status::started()?;
+        // printf 'started\n' >'/homelab/tmpfs/status.txt'
+        status::started()?;
+    }
 
     // exec sleep infinity
-    process::sleep_forever()
+    let mut supervisor = Supervisor::new()?;
+    let code = supervisor.run_forever()?;
+    drop(supervisor);
+    process::exit_on_failure(code)
 }

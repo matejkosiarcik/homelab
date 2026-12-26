@@ -1,4 +1,5 @@
 use entrypoint_utils::prelude::*;
+use entrypoint_utils::supervisor::Supervisor;
 use entrypoint_utils::{endpoint, environment, healthcheck, logging, process, volume};
 use std::{process::Command, time::Duration};
 
@@ -30,9 +31,13 @@ fn main() -> Result<()> {
 
     // exec '/docker-entrypoint.sh' python './changedetection.py' -d '/datastore'
     logging::info("Starting Changedetection");
-    process::exec_command(
+    let mut supervisor = Supervisor::new()?;
+    supervisor.start_main_forwarding(
         Command::new("/docker-entrypoint.sh")
             .args(["python", "./changedetection.py", "-d", "/datastore"])
             .env("PLAYWRIGHT_PROBE_ADDRESS", address),
-    )
+    )?;
+    let code = supervisor.run_forever()?;
+    drop(supervisor);
+    process::exit_on_failure(code)
 }

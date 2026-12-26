@@ -1,5 +1,7 @@
 use entrypoint_utils::prelude::*;
+use entrypoint_utils::supervisor::Supervisor;
 use entrypoint_utils::{files, logging, process, volume};
+use std::process::Command;
 
 const NGINX_CONFIG_DIRECTORY: &str = "/etc/nginx/conf.d";
 
@@ -20,5 +22,11 @@ fn main() -> Result<()> {
     // exec '/bin/sh' '/homelab/app/docker-entrypoint.sh' '/homelab/app/entrypoint.sh'
     logging::info("Executing original entrypoint");
     logging::info("Starting OpenSpeedTest");
-    process::exec("/bin/sh", ["/homelab/app/docker-entrypoint.sh", "/homelab/app/entrypoint.sh"])
+    let mut supervisor = Supervisor::new()?;
+    supervisor.start_main_forwarding(
+        Command::new("/bin/sh").args(["/homelab/app/docker-entrypoint.sh", "/homelab/app/entrypoint.sh"]),
+    )?;
+    let code = supervisor.run_forever()?;
+    drop(supervisor);
+    process::exit_on_failure(code)
 }

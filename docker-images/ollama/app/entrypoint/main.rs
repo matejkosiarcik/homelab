@@ -1,5 +1,7 @@
 use entrypoint_utils::prelude::*;
+use entrypoint_utils::supervisor::Supervisor;
 use entrypoint_utils::{logging, process, volume};
+use std::process::Command;
 use std::{fs, io::ErrorKind};
 
 const HISTORY_FILE: &str = "/home/homelab/.ollama/history";
@@ -20,5 +22,9 @@ fn main() -> Result<()> {
 
     // exec ollama serve
     logging::info("Starting Ollama");
-    process::exec("ollama", ["serve"])
+    let mut supervisor = Supervisor::new()?;
+    supervisor.start_main_forwarding(Command::new("ollama").args(["serve"]))?;
+    let code = supervisor.run_forever()?;
+    drop(supervisor);
+    process::exit_on_failure(code)
 }

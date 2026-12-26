@@ -1,5 +1,7 @@
 use entrypoint_utils::prelude::*;
+use entrypoint_utils::supervisor::Supervisor;
 use entrypoint_utils::{environment, envsubst, healthcheck, logging, process, volume};
+use std::process::Command;
 use std::time::Duration;
 
 #[entrypoint]
@@ -31,5 +33,9 @@ fn main() -> Result<()> {
 
     // exec runwisp daemon
     logging::info("Starting RunWisp daemon");
-    process::exec("runwisp", ["daemon"])
+    let mut supervisor = Supervisor::new()?;
+    supervisor.start_main_forwarding(Command::new("runwisp").args(["daemon"]))?;
+    let code = supervisor.run_forever()?;
+    drop(supervisor);
+    process::exit_on_failure(code)
 }

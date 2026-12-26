@@ -1,4 +1,5 @@
 use entrypoint_utils::prelude::*;
+use entrypoint_utils::supervisor::Supervisor;
 use entrypoint_utils::{environment, healthcheck, logging, process, volume};
 use std::{process::Command, time::Duration};
 
@@ -24,9 +25,13 @@ fn main() -> Result<()> {
 
     // exec '/usr/local/bin/docker-entrypoint.sh' './start.sh'
     logging::info("Starting Planka");
-    process::exec_command(
+    let mut supervisor = Supervisor::new()?;
+    supervisor.start_main_forwarding(
         Command::new("/usr/local/bin/docker-entrypoint.sh")
             .arg("./start.sh")
             .env("DATABASE_URL", format!("postgresql://postgres:{password}@postgres/database")),
-    )
+    )?;
+    let code = supervisor.run_forever()?;
+    drop(supervisor);
+    process::exit_on_failure(code)
 }

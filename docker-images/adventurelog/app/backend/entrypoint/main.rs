@@ -1,5 +1,7 @@
 use entrypoint_utils::prelude::*;
+use entrypoint_utils::supervisor::Supervisor;
 use entrypoint_utils::{healthcheck, logging, process, volume};
+use std::process::Command;
 use std::time::Duration;
 
 #[entrypoint]
@@ -22,5 +24,13 @@ fn main() -> Result<()> {
 
     // exec '/code/entrypoint.sh' supervisord -c '/etc/supervisor/conf.d/supervisord.conf'
     logging::info("Starting AdventureLog backend");
-    process::exec("/code/entrypoint.sh", ["supervisord", "-c", "/etc/supervisor/conf.d/supervisord.conf"])
+    let mut supervisor = Supervisor::new()?;
+    supervisor.start_main_forwarding(Command::new("/code/entrypoint.sh").args([
+        "supervisord",
+        "-c",
+        "/etc/supervisor/conf.d/supervisord.conf",
+    ]))?;
+    let code = supervisor.run_forever()?;
+    drop(supervisor);
+    process::exit_on_failure(code)
 }
