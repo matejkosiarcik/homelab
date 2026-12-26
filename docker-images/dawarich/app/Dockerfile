@@ -8,8 +8,7 @@ RUN sh '/workdir/fetch-dependencies.sh'
 COPY --from=shared_utils ./entrypoint-rust-utils/src/*.rs /workdir/.shared/entrypoint-rust-utils/src/
 COPY --from=shared_utils ./entrypoint-rust-utils/macros/src/*.rs /workdir/.shared/entrypoint-rust-utils/macros/src/
 COPY ./entrypoint/main.rs /workdir/build/service/entrypoint/
-RUN --network=none \
-    sh '/workdir/compile.sh'
+RUN sh '/workdir/compile.sh'
 
 FROM component_entrypoint_go_builder AS entrypoint_go_build
 COPY ./entrypoint/go.mod ./entrypoint/go.sum /workdir/build/service/entrypoint/
@@ -17,8 +16,7 @@ RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcach
     sh '/workdir/fetch-dependencies.sh'
 COPY --parents --from=shared_utils ./entrypoint-go-utils/./**/*.go /workdir/.shared/entrypoint-go-utils/
 COPY ./entrypoint/*.go /workdir/build/service/entrypoint/
-RUN --network=none \
-    --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
+RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     sh '/workdir/compile.sh'
 
@@ -50,7 +48,7 @@ RUN mkdir -p '/output/original/var/app/db' && \
     bundle add 'prometheus_exporter' --skip-install
 # The upstream image strips archives for installed gems, so let Bundler fetch them again
 RUN bundle cache --no-install --all-platforms
-RUN --network=none bundle install --local && \
+RUN bundle install --local && \
     bundle exec 'foreman' --version && \
     bundle exec 'prometheus_exporter' --help >'/dev/null' && \
     find "${BUNDLE_PATH}/ruby" -path '*/cache/*.gem' -type f -delete && \

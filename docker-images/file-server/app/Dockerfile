@@ -93,8 +93,7 @@ RUN sh '/workdir/fetch-dependencies.sh'
 COPY --from=shared_utils ./entrypoint-rust-utils/src/*.rs /workdir/.shared/entrypoint-rust-utils/src/
 COPY --from=shared_utils ./entrypoint-rust-utils/macros/src/*.rs /workdir/.shared/entrypoint-rust-utils/macros/src/
 COPY ./entrypoint/main.rs /workdir/build/service/entrypoint/
-RUN --network=none \
-    sh '/workdir/compile.sh'
+RUN sh '/workdir/compile.sh'
 
 FROM component_entrypoint_go_builder AS entrypoint_go_build
 COPY ./entrypoint/go.mod ./entrypoint/go.sum /workdir/build/service/entrypoint/
@@ -102,8 +101,7 @@ RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcach
     sh '/workdir/fetch-dependencies.sh'
 COPY --parents --from=shared_utils ./entrypoint-go-utils/./**/*.go /workdir/.shared/entrypoint-go-utils/
 COPY ./entrypoint/*.go /workdir/build/service/entrypoint/
-RUN --network=none \
-    --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
+RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     sh '/workdir/compile.sh'
 
@@ -124,7 +122,7 @@ USER root
 WORKDIR /workdir
 COPY --from=mime_types_build /output/mime.types /etc/nginx/
 COPY --from=nginxfmt /output/nginx.conf /output/
-RUN --network=none mkdir -p '/homelab/logs/default' && \
+RUN mkdir -p '/homelab/logs/default' && \
     '/output/usr/sbin/nginx' -t -q -c '/output/nginx.conf'
 
 ### Prefinal ###

@@ -8,8 +8,7 @@ RUN sh '/workdir/fetch-dependencies.sh'
 COPY --from=shared_utils ./entrypoint-rust-utils/src/*.rs /workdir/.shared/entrypoint-rust-utils/src/
 COPY --from=shared_utils ./entrypoint-rust-utils/macros/src/*.rs /workdir/.shared/entrypoint-rust-utils/macros/src/
 COPY ./entrypoint/main.rs ./entrypoint/utils.rs /workdir/build/service/entrypoint/
-RUN --network=none \
-    sh '/workdir/compile.sh'
+RUN sh '/workdir/compile.sh'
 
 FROM component_entrypoint_go_builder AS entrypoint_go_build
 COPY ./entrypoint/go.mod ./entrypoint/go.sum /workdir/build/service/entrypoint/
@@ -17,8 +16,7 @@ RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcach
     sh '/workdir/fetch-dependencies.sh'
 COPY --parents --from=shared_utils ./entrypoint-go-utils/./**/*.go /workdir/.shared/entrypoint-go-utils/
 COPY ./entrypoint/*.go /workdir/build/service/entrypoint/
-RUN --network=none \
-    --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
+RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
     sh '/workdir/compile.sh'
 
@@ -141,7 +139,7 @@ WORKDIR /workdir
 SHELL [ "/bin/ash", "-o", "pipefail", "-c" ]
 COPY --from=nginxfmt /output/nginx.conf /output/
 COPY --from=component_envsubst /output/envsubst /usr/bin/envsubst
-RUN --network=none mkdir -p '/tmp/nginx' '/homelab/certs/letsencrypt' '/homelab/run/nginx-status-socket' && \
+RUN mkdir -p '/tmp/nginx' '/homelab/certs/letsencrypt' '/homelab/run/nginx-status-socket' && \
     openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj '/CN=localhost' -keyout '/homelab/certs/letsencrypt/privkey.pem' -out '/homelab/certs/letsencrypt/fullchain.pem' && \
     upstream_basic_auth="$(printf 'admin:example' | base64 | tr -d '\n')" && \
     HOMELAB_NGINX_EXTERNAL_HOST='localhost' HOMELAB_NGINX_HTTP_EXTERNAL_HOST='localhost' HOMELAB_NGINX_HTTPS_PORT='443' HOMELAB_NGINX_FORCE_HTTP='0' HOMELAB_UPSTREAM_BASIC_AUTH="${upstream_basic_auth}" envsubst -no-digit -no-unset -no-empty -i '/output/nginx.conf' -o '/tmp/nginx/nginx.conf' && \
