@@ -36,17 +36,6 @@ target "component_curl" {
   }
 }
 
-target "component_entrypoint_go_builder" {
-  args = {
-    HOMELAB_BUILD_ENV = "${DOCKER_COMPOSE_ENV}"
-  }
-  context    = "${HOMELAB_REPO_ROOT}/docker-images/.components/entrypoint-go-builder"
-  dockerfile = "Dockerfile"
-  contexts = {
-    shared_utils = "${HOMELAB_REPO_ROOT}/docker-images/.shared"
-  }
-}
-
 target "component_entrypoint_rust_builder" {
   args = {
     HOMELAB_BUILD_ENV = "${DOCKER_COMPOSE_ENV}"

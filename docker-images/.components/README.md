@@ -40,13 +40,6 @@ The BusyBox component provides a stripped musl executable at
 The error pages component builds the shared Apache and Nginx error pages under
 `/output/dist/out/` using the shared HTML error templates.
 
-The Go entrypoint component provides a target-platform Go builder and the shared
-Go utility manifests. Copy the service's module files, then run
-`sh /workdir/fetch-dependencies.sh` with the Go module cache mounted. Copy the
-shared utility and service sources, then run `sh /workdir/compile.sh` with the
-Go module and build caches mounted to produce the validated `/output/entrypoint`.
-See the Gatus Dockerfile for the expected paths.
-
 The Rust entrypoint component provides a target-platform musl builder and the
 shared Rust utility manifests. Copy the service's `Cargo.toml` and `Cargo.lock`
 into the builder, then run `sh /workdir/fetch-dependencies.sh`. Copy the shared

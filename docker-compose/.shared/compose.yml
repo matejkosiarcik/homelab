@@ -11,7 +11,6 @@ services:
           component_busybox: target:component_busybox
           component_ca_certificates: target:component_ca_certificates
           component_curl: target:component_curl
-          component_entrypoint_go_builder: target:component_entrypoint_go_builder
           component_entrypoint_rust_builder: target:component_entrypoint_rust_builder
           component_envsubst: target:component_envsubst
           component_error_pages: target:component_error_pages
