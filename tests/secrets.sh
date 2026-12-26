@@ -501,7 +501,6 @@ rm --force './.secrets.env'
 
     printf 'VNC__PROXY_PROMETHEUS_PASSWORD=%s\n' "$(load_secret '.crossroad_vnc.metrics.prometheus_user')"
 
-    printf 'VNC_RASPBERRY_PI_4B_4G__NOVNC_MATEJ_PASSWORD=%s\n' "$(load_secret '.vnc_raspberry_pi_4b_4g.novnc.matej_user')"
     printf 'VNC_RASPBERRY_PI_4B_4G__INTERNAL_ADMIN_PASSWORD=%s\n' "$(load_secret '.vnc_raspberry_pi_4b_4g.novnc.admin_user')"
     printf 'VNC_RASPBERRY_PI_4B_4G__WAYVNC_HOMELAB_PASSWORD=%s\n' "$(load_secret '.vnc_raspberry_pi_4b_4g.wayvnc.homelab_user')"
     printf 'VNC_RASPBERRY_PI_4B_4G__MATEJ_PASSWORD=%s\n' "$(load_secret '.vnc_raspberry_pi_4b_4g.novnc.matej_user')"

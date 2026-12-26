@@ -53,7 +53,7 @@ test.describe(app.title, () => {
             test('API: HTTPS redirect root to /vnc.html', async () => {
                 const response = await test.step('Request server with valid credentials', async () => {
                     const response = await axios.get(instance.url, {
-                        auth: { username: 'matej', password: getEnv(instance.url, 'NOVNC_MATEJ_PASSWORD') },
+                        auth: { username: 'matej', password: getEnv(instance.url, 'MATEJ_PASSWORD') },
                         maxRedirects: 0,
                     });
                     expect(response.status, 'Response status should equal expected value').toStrictEqual(302);
@@ -98,7 +98,7 @@ test.describe(app.title, () => {
                 });
 
                 await test.step('Request WebSocket with valid credentials', async () => {
-                    const auth = `Basic ${Buffer.from(`matej:${getEnv(instance.url, 'NOVNC_MATEJ_PASSWORD')}`).toString('base64')}`;
+                    const auth = `Basic ${Buffer.from(`matej:${getEnv(instance.url, 'MATEJ_PASSWORD')}`).toString('base64')}`;
                     expect(await requestWebSocket(instance.url, auth), 'WebSocket upgrade should succeed').toStrictEqual(101);
                 });
             });
@@ -107,13 +107,13 @@ test.describe(app.title, () => {
                 createApiRootTest(instance.url, {
                     title: `Authenticated - User ${user.username}`,
                     headers: {
-                        Authorization: `Basic ${Buffer.from(`${user.username}:${getEnv(instance.url, `NOVNC_${user.username}_PASSWORD`)}`).toString('base64')}`
+                        Authorization: `Basic ${Buffer.from(`${user.username}:${getEnv(instance.url, `${user.username}_PASSWORD`)}`).toString('base64')}`
                     },
                 });
 
                 test(`UI: Successful open - User ${user.username}`, async ({ page }) => {
                     await test.step('Open application', async () => {
-                        await page.setExtraHTTPHeaders({ Authorization: `Basic ${Buffer.from(`${user.username}:${getEnv(instance.url, `NOVNC_${user.username}_PASSWORD`)}`).toString('base64')}` });
+                        await page.setExtraHTTPHeaders({ Authorization: `Basic ${Buffer.from(`${user.username}:${getEnv(instance.url, `${user.username}_PASSWORD`)}`).toString('base64')}` });
                         await page.goto(instance.url);
                     });
 
@@ -127,7 +127,7 @@ test.describe(app.title, () => {
                     await test.step('Request server', async () => {
                         const response = await axios.get(instance.url, {
                             headers: {
-                                Authorization: `Basic ${Buffer.from(`${user.username}:${getEnv(instance.url, `NOVNC_${user.username}_PASSWORD`)}`).toString('base64')}`,
+                                Authorization: `Basic ${Buffer.from(`${user.username}:${getEnv(instance.url, `${user.username}_PASSWORD`)}`).toString('base64')}`,
                             },
                         });
                         expect(response.status, 'Response status should be successful').toStrictEqual(200);
