@@ -5,7 +5,7 @@ use std::{path::Path, process::Command};
 
 #[entrypoint]
 fn main() -> Result<()> {
-    volume::check_writable_directory("/homelab/logs/entrypoint")?;
+    volume::check_writable_directories(&["/homelab/logs/entrypoint", "/homelab/logs/healthcheck"])?;
 
     // mkdir -p '/opt/couchdb/etc/local.d'
     // cp -R '/homelab/original/opt/couchdb/etc/local.d/.' '/opt/couchdb/etc/local.d'
