@@ -44,7 +44,7 @@ fn main() -> Result<()> {
 
     // exec lighttpd -D -f '/etc/lighttpd/lighttpd.conf'
     logging::info("Starting Lighttpd");
-    let mut supervisor = Supervisor::new()?;
+    let mut supervisor = Supervisor::new(false)?;
     supervisor.start_main_forwarding(Command::new("lighttpd").args(["-D", "-f", "/etc/lighttpd/lighttpd.conf"]))?;
     let code = supervisor.run_forever()?;
     drop(supervisor);

@@ -9,7 +9,7 @@ fn main() -> Result<()> {
 
     // exec '/usr/bin/dozzle'
     logging::info("Starting Dozzle");
-    let mut supervisor = Supervisor::new()?;
+    let mut supervisor = Supervisor::new(false)?;
     supervisor.start_main_forwarding(&mut Command::new("/usr/bin/dozzle"))?;
     let code = supervisor.run_forever()?;
     drop(supervisor);

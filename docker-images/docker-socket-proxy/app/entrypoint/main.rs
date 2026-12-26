@@ -44,7 +44,7 @@ fn main() -> Result<()> {
     // envsubst -no-digit -no-unset -no-empty -i "${config_in}" -o "${config_out}"
     envsubst::render_file_with_env("/homelab/stunnel.conf", CONFIG, &[(TIMEOUT_VARIABLE, &timeout)])?;
 
-    let mut supervisor = Supervisor::new()?;
+    let mut supervisor = Supervisor::new(false)?;
 
     // '/docker-entrypoint.sh' &
     logging::info("Starting HAProxy");

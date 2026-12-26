@@ -14,7 +14,7 @@ fn main() -> Result<()> {
     volume::check_writable_directories(&["/homelab/logs/entrypoint", "/homelab/logs/healthcheck"])?;
 
     environment::check_multiple(["DOCKERSTATS_HOSTIP", "DOCKERSTATS_HOSTPORT"])?;
-    let mut supervisor = Supervisor::new()?;
+    let mut supervisor = Supervisor::new(false)?;
 
     // stunnel '/homelab/stunnel.conf' &
     let mut stunnel = Command::new("stunnel");

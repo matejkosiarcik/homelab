@@ -84,7 +84,7 @@ fn main() -> Result<()> {
     } else {
         bail!("Unknown mode {mode}");
     }
-    let mut supervisor = Supervisor::new()?;
+    let mut supervisor = Supervisor::new(false)?;
     supervisor.start_main_forwarding(&mut command)?;
     let code = supervisor.run_forever()?;
     drop(supervisor);

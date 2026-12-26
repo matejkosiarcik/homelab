@@ -45,7 +45,7 @@ fn main() -> Result<()> {
         &format!("--scrape_uri=https://prometheus:{password}@{apache_host}/.apache/status?auto"),
     ]);
     exporter.stdin(std::process::Stdio::null());
-    let mut supervisor = Supervisor::new()?;
+    let mut supervisor = Supervisor::new(false)?;
     supervisor.start_main(process::set_env(&mut exporter, environment))?;
     let code = supervisor.run_forever()?;
     drop(supervisor);

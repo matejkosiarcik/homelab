@@ -18,7 +18,7 @@ fn main() -> Result<()> {
 
     // exec '/usr/bin/node' 'start.js'
     logging::info("Starting AdventureLog frontend");
-    let mut supervisor = Supervisor::new()?;
+    let mut supervisor = Supervisor::new(false)?;
     supervisor.start_main_forwarding(Command::new("/usr/bin/node").args(["start.js"]))?;
     let code = supervisor.run_forever()?;
     drop(supervisor);

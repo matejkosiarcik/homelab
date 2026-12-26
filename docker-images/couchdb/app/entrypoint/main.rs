@@ -27,7 +27,7 @@ fn main() -> Result<()> {
 
     // exec tini -- '/docker-entrypoint.sh' '/opt/couchdb/bin/couchdb'
     logging::info("Starting CouchDB");
-    let mut supervisor = Supervisor::new()?;
+    let mut supervisor = Supervisor::new(false)?;
     supervisor.start_main_forwarding(
         Command::new("tini")
             .args(["--", "/docker-entrypoint.sh", "/opt/couchdb/bin/couchdb"])

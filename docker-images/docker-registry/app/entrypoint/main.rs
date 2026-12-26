@@ -27,7 +27,7 @@ fn main() -> Result<()> {
 
     // exec registry serve "${registry_config_output_file}"
     logging::info("Starting Docker Registry");
-    let mut supervisor = Supervisor::new()?;
+    let mut supervisor = Supervisor::new(false)?;
     supervisor.start_main_forwarding(Command::new("registry").args(["serve", CONFIG]))?;
     let code = supervisor.run_forever()?;
     drop(supervisor);

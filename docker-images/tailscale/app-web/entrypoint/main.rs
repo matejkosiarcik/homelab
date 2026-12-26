@@ -31,7 +31,7 @@ fn main() -> Result<()> {
     let socket_argument = format!("--socket={TAILSCALED_SOCKET}");
     let origin_argument = format!("--origin={origin}");
     logging::info("Starting Tailscale Web UI");
-    let mut supervisor = Supervisor::new()?;
+    let mut supervisor = Supervisor::new(false)?;
     supervisor.start_main_forwarding(Command::new("tailscale").args([
         socket_argument.as_str(),
         "web",

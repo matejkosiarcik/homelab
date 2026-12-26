@@ -31,7 +31,7 @@ fn main() -> Result<()> {
 
     // exec '/docker-entrypoint.sh' python './changedetection.py' -d '/datastore'
     logging::info("Starting Changedetection");
-    let mut supervisor = Supervisor::new()?;
+    let mut supervisor = Supervisor::new(false)?;
     supervisor.start_main_forwarding(
         Command::new("/docker-entrypoint.sh")
             .args(["python", "./changedetection.py", "-d", "/datastore"])

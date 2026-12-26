@@ -20,7 +20,7 @@ fn main() -> Result<()> {
 
     // exec redis_exporter
     logging::info("Starting Redis Prometheus exporter");
-    let mut supervisor = Supervisor::new()?;
+    let mut supervisor = Supervisor::new(false)?;
     supervisor.start_main_forwarding(&mut Command::new("redis_exporter"))?;
     let code = supervisor.run_forever()?;
     drop(supervisor);

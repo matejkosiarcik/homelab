@@ -9,7 +9,7 @@ fn main() -> Result<()> {
 
     // exec '/usr/bin/dumb-init' -- node 'server/server.js'
     logging::info("Starting Uptime Kuma");
-    let mut supervisor = Supervisor::new()?;
+    let mut supervisor = Supervisor::new(false)?;
     supervisor.start_main_forwarding(Command::new("/usr/bin/dumb-init").args(["--", "node", "server/server.js"]))?;
     let code = supervisor.run_forever()?;
     drop(supervisor);

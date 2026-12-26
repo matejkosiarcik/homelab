@@ -56,7 +56,7 @@ fn main() -> Result<()> {
         .stdout(Stdio::inherit())
         .stderr(Stdio::inherit());
 
-    let mut supervisor = Supervisor::new()?;
+    let mut supervisor = Supervisor::new(false)?;
     let control = supervisor.start_managed_main(&mut command, MainShutdown::Signal(ChildSignal::Quit))?;
 
     let (watcher, events, watcher_done, watcher_thread) = utils::start_certificate_watcher()?;

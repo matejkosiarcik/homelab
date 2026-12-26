@@ -19,7 +19,7 @@ fn main() -> Result<()> {
 
     // exec dozzle agent
     logging::info("Starting Dozzle Agent");
-    let mut supervisor = Supervisor::new()?;
+    let mut supervisor = Supervisor::new(false)?;
     supervisor.start_main_forwarding(Command::new("dozzle").args(["agent"]))?;
     let code = supervisor.run_forever()?;
     drop(supervisor);

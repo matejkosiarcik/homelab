@@ -26,7 +26,7 @@ fn main() -> Result<()> {
 
     // exec ollama serve
     logging::info("Starting Ollama");
-    let mut supervisor = Supervisor::new()?;
+    let mut supervisor = Supervisor::new(false)?;
     supervisor.start_main_forwarding(Command::new("ollama").args(["serve"]))?;
     let code = supervisor.run_forever()?;
     drop(supervisor);

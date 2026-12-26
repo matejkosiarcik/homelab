@@ -25,7 +25,7 @@ fn main() -> Result<()> {
     // exec pihole-exporter
     logging::info("App check successful");
     logging::info("Starting PiHole Prometheus exporter");
-    let mut supervisor = Supervisor::new()?;
+    let mut supervisor = Supervisor::new(false)?;
     supervisor.start_main_forwarding(&mut Command::new("pihole-exporter"))?;
     let code = supervisor.run_forever()?;
     drop(supervisor);

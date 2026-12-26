@@ -9,7 +9,7 @@ fn main() -> Result<()> {
 
     // exec '/usr/local/bin/entrypoint.sh'
     logging::info("Starting Sockpuppet Browser");
-    let mut supervisor = Supervisor::new()?;
+    let mut supervisor = Supervisor::new(false)?;
     supervisor.start_main_forwarding(&mut Command::new("/usr/local/bin/entrypoint.sh"))?;
     let code = supervisor.run_forever()?;
     drop(supervisor);

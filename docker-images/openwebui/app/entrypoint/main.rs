@@ -18,7 +18,7 @@ fn main() -> Result<()> {
 
     // exec bash '/app/backend/start.sh'
     logging::info("Starting Open WebUI");
-    let mut supervisor = Supervisor::new()?;
+    let mut supervisor = Supervisor::new(false)?;
     supervisor.start_main_forwarding(Command::new("bash").args(["/app/backend/start.sh"]))?;
     let code = supervisor.run_forever()?;
     drop(supervisor);

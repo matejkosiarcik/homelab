@@ -34,7 +34,7 @@ fn main() -> Result<()> {
     )?);
     let (updates, receiver) = mpsc::sync_channel(1);
 
-    let mut supervisor = Supervisor::new()?;
+    let mut supervisor = Supervisor::new(false)?;
 
     // sh '/homelab/main.sh'
     logging::info("Starting Kiwix");

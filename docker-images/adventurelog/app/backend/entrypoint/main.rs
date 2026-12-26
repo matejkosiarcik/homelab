@@ -24,7 +24,7 @@ fn main() -> Result<()> {
 
     // exec '/code/entrypoint.sh' supervisord -c '/etc/supervisor/conf.d/supervisord.conf'
     logging::info("Starting AdventureLog backend");
-    let mut supervisor = Supervisor::new()?;
+    let mut supervisor = Supervisor::new(false)?;
     supervisor.start_main_forwarding(Command::new("/code/entrypoint.sh").args([
         "supervisord",
         "-c",

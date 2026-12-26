@@ -9,7 +9,7 @@ fn main() -> Result<()> {
 
     // exec '/app/shopping-list'
     logging::info("Starting Koffan");
-    let mut supervisor = Supervisor::new()?;
+    let mut supervisor = Supervisor::new(false)?;
     supervisor.start_main_forwarding(&mut Command::new("/app/shopping-list"))?;
     let code = supervisor.run_forever()?;
     drop(supervisor);

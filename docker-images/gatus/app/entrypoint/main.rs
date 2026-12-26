@@ -9,7 +9,7 @@ fn main() -> Result<()> {
 
     // exec '/usr/bin/gatus'
     logging::info("Starting Gatus");
-    let mut supervisor = Supervisor::new()?;
+    let mut supervisor = Supervisor::new(false)?;
     supervisor.start_main_forwarding(&mut Command::new("/usr/bin/gatus"))?;
     let code = supervisor.run_forever()?;
     drop(supervisor);

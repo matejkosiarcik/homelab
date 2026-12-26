@@ -33,7 +33,7 @@ fn main() -> Result<()> {
 
     // exec runwisp daemon
     logging::info("Starting RunWisp daemon");
-    let mut supervisor = Supervisor::new()?;
+    let mut supervisor = Supervisor::new(false)?;
     supervisor.start_main_forwarding(Command::new("runwisp").args(["daemon"]))?;
     let code = supervisor.run_forever()?;
     drop(supervisor);

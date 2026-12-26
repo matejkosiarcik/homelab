@@ -80,6 +80,7 @@ impl Worker {
 /// Run a foreground child alongside workers and optional companion processes
 #[derive(Default)]
 pub struct Supervisor {
+    subreaper: bool,
     stop: Cancellation,
     workers: Vec<Worker>,
     companions: Vec<(Duration, Command)>,
@@ -93,10 +94,12 @@ pub struct Supervisor {
 }
 
 impl Supervisor {
-    /// Register shutdown signals before starting processes incrementally
-    pub fn new() -> Result<Self> {
+    /// Register shutdown signals and optionally enable Linux child subreaping
+    pub fn new(subreaper: bool) -> Result<Self> {
         let mut supervisor = Self::default();
         supervisor.session_signals = Some(ShutdownSignals::new()?);
+        set_subreaper(subreaper)?;
+        supervisor.subreaper = subreaper;
         Ok(supervisor)
     }
 
@@ -218,6 +221,15 @@ impl Supervisor {
     }
 
     fn session_poll(&mut self) -> Result<bool> {
+        if self.subreaper {
+            reap_orphans(
+                &self
+                    .session_children
+                    .iter()
+                    .map(|child| child.child.id())
+                    .collect::<Vec<_>>(),
+            )?;
+        }
         if self.session_shutdown.is_some() || self.session_exit_code.is_some() {
             return Ok(true);
         }
@@ -298,6 +310,11 @@ impl Supervisor {
             }
         }
         self.session_children.clear();
+        if self.subreaper && self.session_signals.is_some() {
+            if let Err(error) = reap_orphans(&[]) {
+                logging::error(&format!("reap orphaned children during shutdown: {error:#}"));
+            }
+        }
     }
 
     pub fn spawn_worker(
@@ -397,6 +414,14 @@ impl Supervisor {
         let result = (|| -> Result<ShutdownSignal> {
             start_workers(self)?;
             loop {
+                if self.subreaper {
+                    let owned: Vec<_> = main
+                        .iter()
+                        .map(Child::id)
+                        .chain(companions.iter().map(|(_, child): &(String, Child)| child.id()))
+                        .collect();
+                    reap_orphans(&owned)?;
+                }
                 if let Some(signal) = signals.pending() {
                     return Ok(signal);
                 }
@@ -462,6 +487,11 @@ impl Supervisor {
         for (name, mut child) in companions {
             if let Err(error) = reap(&mut child, deadline) {
                 logging::error(&format!("shut down {name}: {error:#}"));
+            }
+        }
+        if self.subreaper {
+            if let Err(error) = reap_orphans(&[]) {
+                logging::error(&format!("reap orphaned children during shutdown: {error:#}"));
             }
         }
         self.stop_workers(deadline);
@@ -557,4 +587,56 @@ fn reap(child: &mut Child, deadline: Instant) -> Result<ExitStatus> {
         }
         thread::sleep(remaining.min(POLL_INTERVAL));
     }
+}
+
+#[cfg(target_os = "linux")]
+fn set_subreaper(enabled: bool) -> Result<()> {
+    ensure!(!enabled || unsafe { libc::gettid() == libc::getpid() }, "run the supervisor on the main thread");
+    // The subreaper setting is process-wide and remains active until changed
+    if unsafe { libc::prctl(libc::PR_SET_CHILD_SUBREAPER, libc::c_int::from(enabled), 0, 0, 0) } == -1 {
+        return Err(std::io::Error::last_os_error()).context("configure child subreaper");
+    }
+    Ok(())
+}
+
+#[cfg(not(target_os = "linux"))]
+fn set_subreaper(_enabled: bool) -> Result<()> {
+    Ok(())
+}
+
+#[cfg(target_os = "linux")]
+fn reap_orphans(owned: &[u32]) -> Result<()> {
+    ensure!(unsafe { libc::gettid() == libc::getpid() }, "run the supervisor on the main thread");
+    loop {
+        let mut info: libc::siginfo_t = unsafe { std::mem::zeroed() };
+        // Restrict waits to this thread's children so workers retain ownership of their subprocesses
+        let result = unsafe {
+            libc::waitid(libc::P_ALL, 0, &mut info, libc::WEXITED | libc::WNOHANG | libc::WNOWAIT | libc::__WNOTHREAD)
+        };
+        if result == -1 {
+            let error = std::io::Error::last_os_error();
+            if error.raw_os_error() == Some(libc::ECHILD) {
+                return Ok(());
+            }
+            if error.kind() == std::io::ErrorKind::Interrupted {
+                continue;
+            }
+            return Err(error).context("inspect orphaned children");
+        }
+        let pid = unsafe { info.si_pid() };
+        if pid == 0 || owned.contains(&(pid as u32)) {
+            return Ok(());
+        }
+        if unsafe { libc::waitpid(pid, std::ptr::null_mut(), libc::WNOHANG | libc::__WNOTHREAD) } == -1 {
+            let error = std::io::Error::last_os_error();
+            if error.raw_os_error() != Some(libc::ECHILD) && error.kind() != std::io::ErrorKind::Interrupted {
+                return Err(error).context("reap orphaned child");
+            }
+        }
+    }
+}
+
+#[cfg(not(target_os = "linux"))]
+fn reap_orphans(_owned: &[u32]) -> Result<()> {
+    Ok(())
 }

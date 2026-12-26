@@ -10,7 +10,7 @@ const EXPORTER_LOG: &str = "/var/log/samba_exporter/samba_exporter.log";
 
 #[entrypoint]
 fn main() -> Result<()> {
-    let mut supervisor = Supervisor::new()?;
+    let mut supervisor = Supervisor::new(false)?;
     utils::prepare(&mut supervisor)?;
     process::exit_on_failure(utils::run(supervisor)?)
 }

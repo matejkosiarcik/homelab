@@ -37,7 +37,7 @@ fn main() -> Result<()> {
 
     // exec '/bin/sh' -c 'exec java ${JAVA_OPTS} -jar "${APP_DIR}"/service-jobs-*exec.jar'
     logging::info("Starting ReportPortal Jobs");
-    let mut supervisor = Supervisor::new()?;
+    let mut supervisor = Supervisor::new(false)?;
     supervisor.start_main_forwarding(Command::new("/bin/sh").args([
         "-c",
         r#"exec java ${JAVA_OPTS} -jar "${APP_DIR}"/service-jobs-*exec.jar"#,

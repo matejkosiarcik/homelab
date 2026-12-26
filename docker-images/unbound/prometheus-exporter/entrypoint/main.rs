@@ -22,7 +22,7 @@ fn main() -> Result<()> {
     // exec unbound_exporter -unbound.host unix:///homelab/sock/unbound.sock
     logging::info("Unbound socket is available");
     logging::info("Starting Unbound Prometheus exporter");
-    let mut supervisor = Supervisor::new()?;
+    let mut supervisor = Supervisor::new(false)?;
     supervisor.start_main_forwarding(
         Command::new("unbound_exporter").args(["-unbound.host", &format!("unix://{UNBOUND_SOCKET}")]),
     )?;

@@ -61,7 +61,7 @@ fn main() -> Result<()> {
     // log INFO 'Starting Docker Sockguard'
     // exec sockguard serve -c "${config_out}"
     logging::info("Starting Docker Sockguard");
-    let mut supervisor = Supervisor::new()?;
+    let mut supervisor = Supervisor::new(false)?;
     supervisor.start_main_forwarding(Command::new("sockguard").args(["serve", "-c", CONFIG]))?;
     let code = supervisor.run_forever()?;
     drop(supervisor);

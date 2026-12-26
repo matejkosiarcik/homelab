@@ -20,7 +20,7 @@ fn main() -> Result<()> {
 
     // exec wayvnc --config '/homelab/tmpfs/config.txt'
     logging::info("Starting WayVNC");
-    let mut supervisor = Supervisor::new()?;
+    let mut supervisor = Supervisor::new(false)?;
     supervisor.start_main_forwarding(Command::new("wayvnc").args(["--config", CONFIG]))?;
     let code = supervisor.run_forever()?;
     drop(supervisor);

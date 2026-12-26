@@ -32,7 +32,7 @@ fn main() -> Result<()> {
 
     // exec sleep infinity
     logging::info("Starting RenovateBot idle process");
-    let mut supervisor = Supervisor::new()?;
+    let mut supervisor = Supervisor::new(false)?;
     let code = supervisor.run_forever()?;
     drop(supervisor);
     process::exit_on_failure(code)

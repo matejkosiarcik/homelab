@@ -124,7 +124,8 @@ fn main() -> Result<()> {
   waits for a child without polling while forwarding SIGINT and SIGTERM; register it before spawning the child.
   `send_signal` sends a `ChildSignal` to an unreaped child, ignoring ESRCH if it has exited.
   `ignore_hangup` configures a child to ignore SIGHUP
-- Use `supervisor::Supervisor::new()?` for sequential startup of multiple required processes. Each
+- Use `supervisor::Supervisor::new(false)?` for sequential startup of multiple required processes. Pass `true` to
+  enable Linux child subreaping; this process-wide setting requires running the supervisor on the main thread. Each
   `start_process(&mut command)?` starts a process immediately and treats any exit, including a successful exit, as
   a failure. `start_main(&mut command)?` starts a main process whose exit status becomes the supervisor's result.
   `start_main_forwarding(&mut command)?` additionally forwards SIGHUP, SIGQUIT, SIGUSR1, SIGUSR2, and SIGWINCH

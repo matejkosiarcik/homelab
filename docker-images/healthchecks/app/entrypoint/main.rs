@@ -9,7 +9,7 @@ fn main() -> Result<()> {
 
     // exec '/opt/healthchecks/run.sh'
     logging::info("Starting Healthchecks");
-    let mut supervisor = Supervisor::new()?;
+    let mut supervisor = Supervisor::new(false)?;
     supervisor.start_main_forwarding(&mut Command::new("/opt/healthchecks/run.sh"))?;
     let code = supervisor.run_forever()?;
     drop(supervisor);

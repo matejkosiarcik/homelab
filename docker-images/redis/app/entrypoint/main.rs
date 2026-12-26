@@ -16,7 +16,7 @@ fn main() -> Result<()> {
 
     // exec redis-server '/homelab/tmpfs/redis.conf'
     logging::info("Starting Redis");
-    let mut supervisor = Supervisor::new()?;
+    let mut supervisor = Supervisor::new(false)?;
     supervisor.start_main_forwarding(Command::new("redis-server").args([CONFIG]))?;
     let code = supervisor.run_forever()?;
     drop(supervisor);

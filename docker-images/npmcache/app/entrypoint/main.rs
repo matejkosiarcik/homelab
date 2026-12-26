@@ -21,7 +21,7 @@ fn main() -> Result<()> {
     // exec ncp --listen 0.0.0.0:8080 --redis-address 'rediss://redis:6379' --redis-password "${REDIS_PASSWORD}"
     let password = environment::get("REDIS_PASSWORD")?;
     logging::info("Starting npm cache");
-    let mut supervisor = Supervisor::new()?;
+    let mut supervisor = Supervisor::new(false)?;
     supervisor.start_main_forwarding(Command::new("ncp").args([
         "--listen",
         "0.0.0.0:8080",

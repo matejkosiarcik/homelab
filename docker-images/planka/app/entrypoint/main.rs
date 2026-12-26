@@ -30,7 +30,7 @@ fn main() -> Result<()> {
 
     // exec '/usr/local/bin/docker-entrypoint.sh' './start.sh'
     logging::info("Starting Planka");
-    let mut supervisor = Supervisor::new()?;
+    let mut supervisor = Supervisor::new(false)?;
     supervisor.start_main_forwarding(
         Command::new("/usr/local/bin/docker-entrypoint.sh")
             .arg("./start.sh")

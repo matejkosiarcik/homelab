@@ -22,7 +22,7 @@ fn main() -> Result<()> {
 
     // exec '/usr/local/bin/docker-entrypoint.sh' node 'server.js'
     logging::info("Starting Crossroad");
-    let mut supervisor = Supervisor::new()?;
+    let mut supervisor = Supervisor::new(false)?;
     supervisor
         .start_main_forwarding(Command::new("/usr/local/bin/docker-entrypoint.sh").args(["node", "server.js"]))?;
     let code = supervisor.run_forever()?;

@@ -9,7 +9,7 @@ fn main() -> Result<()> {
 
     // exec '/nodejs/bin/node' '/homelab/app/app.js'
     logging::info("Starting ActualBudget");
-    let mut supervisor = Supervisor::new()?;
+    let mut supervisor = Supervisor::new(false)?;
     supervisor.start_main_forwarding(Command::new("/nodejs/bin/node").args(["/homelab/app/app.js"]))?;
     let code = supervisor.run_forever()?;
     drop(supervisor);

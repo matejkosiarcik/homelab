@@ -27,7 +27,7 @@ fn main() -> Result<()> {
 
     // exec smokeping --nodaemon --logfile=/dev/stderr
     logging::info("Starting SmokePing");
-    let mut supervisor = Supervisor::new()?;
+    let mut supervisor = Supervisor::new(false)?;
     supervisor.start_main_forwarding(Command::new("smokeping").args(["--nodaemon", "--logfile=/dev/stderr"]))?;
     let code = supervisor.run_forever()?;
     drop(supervisor);

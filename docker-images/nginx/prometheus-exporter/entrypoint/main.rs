@@ -9,7 +9,7 @@ fn main() -> Result<()> {
 
     // exec nginx-prometheus-exporter --nginx.scrape-uri='unix:/homelab/run/nginx-status-socket/status.sock:/stub_status'
     logging::info("Starting nginx Prometheus exporter");
-    let mut supervisor = Supervisor::new()?;
+    let mut supervisor = Supervisor::new(false)?;
     supervisor.start_main_forwarding(
         Command::new("nginx-prometheus-exporter")
             .args(["--nginx.scrape-uri=unix:/homelab/run/nginx-status-socket/status.sock:/stub_status"]),

@@ -9,7 +9,7 @@ fn main() -> Result<()> {
 
     // exec '/opt/bitnami/scripts/rabbitmq/entrypoint.sh' '/opt/bitnami/scripts/rabbitmq/run.sh'
     logging::info("Starting ReportPortal RabbitMQ");
-    let mut supervisor = Supervisor::new()?;
+    let mut supervisor = Supervisor::new(false)?;
     supervisor.start_main_forwarding(
         Command::new("/opt/bitnami/scripts/rabbitmq/entrypoint.sh").args(["/opt/bitnami/scripts/rabbitmq/run.sh"]),
     )?;

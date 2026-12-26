@@ -33,7 +33,7 @@ fn main() -> Result<()> {
 
     // exec '/venv/bin/python' 'app/main.py'
     logging::info("Starting ReportPortal Analyzer");
-    let mut supervisor = Supervisor::new()?;
+    let mut supervisor = Supervisor::new(false)?;
     supervisor.start_main_forwarding(Command::new("/venv/bin/python").args(["app/main.py"]))?;
     let code = supervisor.run_forever()?;
     drop(supervisor);

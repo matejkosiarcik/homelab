@@ -67,7 +67,7 @@ fn main() -> Result<()> {
     logging::info("Starting Apache");
     let mut command = utils::apachectl(&["-D", "FOREGROUND"], &environment);
     command.stdin(Stdio::null());
-    let mut supervisor = Supervisor::new()?;
+    let mut supervisor = Supervisor::new(false)?;
     supervisor.start_managed_main(&mut command, MainShutdown::Command(stop_command))?;
 
     let watcher = Arc::new(fswatch::Watcher::new(

@@ -9,7 +9,7 @@ fn main() -> Result<()> {
 
     // exec '/usr/bin/node_exporter' '--path.rootfs=/host'
     logging::info("Starting Node Exporter");
-    let mut supervisor = Supervisor::new()?;
+    let mut supervisor = Supervisor::new(false)?;
     supervisor.start_main_forwarding(Command::new("/usr/bin/node_exporter").args(["--path.rootfs=/host"]))?;
     let code = supervisor.run_forever()?;
     drop(supervisor);

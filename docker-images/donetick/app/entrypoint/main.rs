@@ -9,7 +9,7 @@ fn main() -> Result<()> {
 
     // exec '/donetick'
     logging::info("Starting Donetick");
-    let mut supervisor = Supervisor::new()?;
+    let mut supervisor = Supervisor::new(false)?;
     supervisor.start_main_forwarding(&mut Command::new("/donetick"))?;
     let code = supervisor.run_forever()?;
     drop(supervisor);

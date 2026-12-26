@@ -26,7 +26,7 @@ fn main() -> Result<()> {
     // exec '/bin/sh' '/homelab/app/docker-entrypoint.sh' '/homelab/app/entrypoint.sh'
     logging::info("Executing original entrypoint");
     logging::info("Starting OpenSpeedTest");
-    let mut supervisor = Supervisor::new()?;
+    let mut supervisor = Supervisor::new(false)?;
     supervisor.start_main_forwarding(
         Command::new("/bin/sh").args(["/homelab/app/docker-entrypoint.sh", "/homelab/app/entrypoint.sh"]),
     )?;

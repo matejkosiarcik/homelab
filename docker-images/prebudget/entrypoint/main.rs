@@ -9,7 +9,7 @@ fn main() -> Result<()> {
 
     // exec node '/homelab/dist/main.js'
     logging::info("Starting PreBudget");
-    let mut supervisor = Supervisor::new()?;
+    let mut supervisor = Supervisor::new(false)?;
     supervisor.start_main_forwarding(Command::new("node").args(["/homelab/dist/main.js"]))?;
     let code = supervisor.run_forever()?;
     drop(supervisor);

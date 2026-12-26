@@ -30,7 +30,7 @@ fn main() -> Result<()> {
 
     // CRON=1 exec supercronic "${cronfile}"
     logging::info("Starting supercronic");
-    let mut supervisor = Supervisor::new()?;
+    let mut supervisor = Supervisor::new(false)?;
     supervisor.start_main_forwarding(Command::new("supercronic").arg(CRONTAB_FILE).env("CRON", "1"))?;
     let code = supervisor.run_forever()?;
     drop(supervisor);

@@ -29,7 +29,7 @@ fn main() -> Result<()> {
     status::started()?;
 
     // exec sleep infinity
-    let mut supervisor = Supervisor::new()?;
+    let mut supervisor = Supervisor::new(false)?;
     let code = supervisor.run_forever()?;
     drop(supervisor);
     process::exit_on_failure(code)

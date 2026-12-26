@@ -43,7 +43,7 @@ fn main() -> Result<()> {
 
     // exec sh -c 'java ${JAVA_OPTS} -jar "${APP_DIR}"/service-api-*exec.jar'
     logging::info("Starting ReportPortal API");
-    let mut supervisor = Supervisor::new()?;
+    let mut supervisor = Supervisor::new(false)?;
     supervisor.start_main_forwarding(
         Command::new("sh").args(["-c", r#"java ${JAVA_OPTS} -jar "${APP_DIR}"/service-api-*exec.jar"#]),
     )?;

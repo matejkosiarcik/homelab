@@ -31,7 +31,7 @@ fn main() -> Result<()> {
     let config_argument = format!("--config.file={PROMETHEUS_CONFIG}");
     let data_argument = format!("--storage.tsdb.path={PROMETHEUS_DATA}");
     let web_config_argument = format!("--web.config.file={WEB_CONFIG}");
-    let mut supervisor = Supervisor::new()?;
+    let mut supervisor = Supervisor::new(false)?;
     supervisor.start_main_forwarding(Command::new("prometheus").args([
         config_argument.as_str(),
         data_argument.as_str(),

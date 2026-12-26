@@ -9,7 +9,7 @@ fn main() -> Result<()> {
 
     // exec '/entrypoint.sh'
     logging::info("Starting motionEye");
-    let mut supervisor = Supervisor::new()?;
+    let mut supervisor = Supervisor::new(false)?;
     supervisor.start_main_forwarding(&mut Command::new("/entrypoint.sh"))?;
     let code = supervisor.run_forever()?;
     drop(supervisor);

@@ -43,7 +43,7 @@ fn main() -> Result<()> {
 
     // exec unbound -v -d -c '/homelab/unbound.conf'
     logging::info("Starting unbound");
-    let mut supervisor = Supervisor::new()?;
+    let mut supervisor = Supervisor::new(false)?;
     supervisor.start_main_forwarding(Command::new("unbound").args(["-v", "-d", "-c", CONFIG_FILE]))?;
     let code = supervisor.run_forever()?;
     drop(supervisor);

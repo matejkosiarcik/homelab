@@ -13,7 +13,7 @@ fn main() -> Result<()> {
 
     // exec '/usr/share/opensearch/opensearch-docker-entrypoint.sh' opensearch
     logging::info("Starting ReportPortal OpenSearch");
-    let mut supervisor = Supervisor::new()?;
+    let mut supervisor = Supervisor::new(false)?;
     supervisor.start_main_forwarding(
         Command::new("/usr/share/opensearch/opensearch-docker-entrypoint.sh").args(["opensearch"]),
     )?;
