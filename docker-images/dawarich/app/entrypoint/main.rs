@@ -5,10 +5,6 @@ use std::{process::Command, time::Duration};
 
 #[entrypoint]
 fn main() -> Result<()> {
-    // check_volume_directory 'rw' '/var/app/public'
-    // check_volume_directory 'rw' '/var/app/storage'
-    // check_volume_directory 'rw' '/var/app/tmp/imports/watched'
-    // check_volume_directory 'rw' '/homelab/logs/healthcheck'
     volume::check_writable_directories(&[
         "/var/app/public",
         "/var/app/storage",
@@ -17,8 +13,6 @@ fn main() -> Result<()> {
         "/homelab/logs/healthcheck",
     ])?;
 
-    // REDIS_URL="rediss://:${REDIS_PASSWORD}@redis:6379"
-    // export REDIS_URL
     let redis_password = environment::get("REDIS_PASSWORD")?;
     let redis_url = format!("rediss://:{redis_password}@redis:6379");
 
@@ -50,20 +44,8 @@ fn main() -> Result<()> {
     }
     threads.join()?;
 
-    // mkdir -p '/var/app/db'
-    // cp -R '/homelab/original/var/app/db/.' '/var/app/db'
     files::copy_directory_contents("/homelab/original/var/app/db", "/var/app/db")?;
 
-    // if [ "${MODE}" = app ]; then
-    //     log INFO 'Starting Dawarich web server'
-    //     exec bash './docker/web-entrypoint.sh' './bin/dev' server -p 3000 -b ::
-    // elif [ "${MODE}" = sidekiq ]; then
-    //     log INFO 'Starting Dawarich Sidekiq'
-    //     exec bash './docker/sidekiq-entrypoint.sh' sidekiq
-    // else
-    //     log ERROR "$(printf 'Unknown mode %s' "${MODE}")"
-    //     exit 1
-    // fi
     let mode = mode?;
     let mut command = Command::new("bash");
     command.env("REDIS_URL", redis_url);
@@ -84,7 +66,7 @@ fn main() -> Result<()> {
     } else {
         bail!("Unknown mode {mode}");
     }
-    let mut supervisor = Supervisor::new()?;
+    let mut supervisor = Supervisor::new(false)?;
     supervisor.start_main_forwarding(&mut command)?;
     let code = supervisor.run_forever()?;
     drop(supervisor);

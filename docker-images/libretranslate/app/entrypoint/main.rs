@@ -7,9 +7,8 @@ use std::process::Command;
 fn main() -> Result<()> {
     volume::check_writable_directories(&["/homelab/logs/entrypoint", "/homelab/logs/healthcheck"])?;
 
-    // exec '/homelab/python-vendor/bin/libretranslate' --host 0.0.0.0 --port 5000 --ssl --debug --metrics
     logging::info("Starting LibreTranslate");
-    let mut supervisor = Supervisor::new()?;
+    let mut supervisor = Supervisor::new(false)?;
     supervisor.start_main_forwarding(Command::new("/homelab/python-vendor/bin/libretranslate").args([
         "--host",
         "0.0.0.0",

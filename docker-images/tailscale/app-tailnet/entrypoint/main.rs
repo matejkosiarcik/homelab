@@ -7,9 +7,8 @@ use std::process::Command;
 fn main() -> Result<()> {
     volume::check_writable_directories(&["/homelab/logs/entrypoint", "/homelab/logs/healthcheck"])?;
 
-    // exec /usr/local/bin/containerboot
     logging::info("Starting Tailscale");
-    let mut supervisor = Supervisor::new()?;
+    let mut supervisor = Supervisor::new(false)?;
     supervisor.start_main_forwarding(&mut Command::new("/usr/local/bin/containerboot"))?;
     let code = supervisor.run_forever()?;
     drop(supervisor);

@@ -5,6 +5,9 @@
     "group:allDigest",
     ":disableDependencyDashboard"
   ],
+  "ignorePaths": [
+    "renovate.json"
+  ],
   "lockFileMaintenance": {
     "automerge": true,
     "enabled": true,
@@ -41,24 +44,6 @@
   ],
   "packageRules": [
     {
-      "description": "Show the previous version or range in dependency update titles",
-      "matchUpdateTypes": [
-        "major",
-        "minor",
-        "patch"
-      ],
-      "commitMessageExtra": "{{#unless isGroup}}{{#if displayFrom}}from {{{displayFrom}}} {{else if currentVersion}}from {{{currentVersion}}} {{/if}}{{/unless}}to {{#if isMajor}}{{{prettyNewMajor}}}{{else if (or isSingleVersion (equals datasource 'docker'))}}{{{prettyNewVersion}}}{{else if newValue}}{{{newValue}}}{{else}}{{{newDigestShort}}}{{/if}}"
-    },
-    {
-      "description": "Group minor and patch updates by the directory containing their dependency files",
-      "matchUpdateTypes": [
-        "minor",
-        "patch"
-      ],
-      "groupName": "non-major dependencies",
-      "additionalBranchPrefix": "{{{packageFileDir}}}-"
-    },
-    {
       "description": "Compile LibreTranslate requirements with any Python 3.14.* and refresh them separately (TODO: Remove the rule when compatibility is available upstream)",
       "matchManagers": [
         "pip-compile"
@@ -68,7 +53,7 @@
         "docker-images/libretranslate/app/requirements.txt"
       ],
       "constraints": {
-        "python": "=3.15.3"
+        "python": "3.14.x"
       },
       "additionalBranchPrefix": "{{#if (equals updateType 'lockFileMaintenance')}}libretranslate-{{/if}}{{{packageFileDir}}}-"
     },
@@ -109,6 +94,459 @@
         "rollback"
       ],
       "rebaseWhen": "auto"
+    },
+    {
+      "description": "Group non-major C and C++ updates across directories",
+      "matchCategories": [
+        "c"
+      ],
+      "groupName": "C and C++ non-major dependencies",
+      "additionalBranchPrefix": "",
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "lockfileUpdate"
+      ]
+    },
+    {
+      "description": "Group major C and C++ updates by dependency across directories",
+      "matchCategories": [
+        "c"
+      ],
+      "groupName": "C and C++ major dependency {{{packageName}}}",
+      "additionalBranchPrefix": "",
+      "automerge": false,
+      "matchUpdateTypes": [
+        "major"
+      ]
+    },
+    {
+      "description": "Group non-major Dart updates across directories",
+      "matchCategories": [
+        "dart"
+      ],
+      "groupName": "Dart non-major dependencies",
+      "additionalBranchPrefix": "",
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "lockfileUpdate"
+      ]
+    },
+    {
+      "description": "Group major Dart updates by dependency across directories",
+      "matchCategories": [
+        "dart"
+      ],
+      "groupName": "Dart major dependency {{{packageName}}}",
+      "additionalBranchPrefix": "",
+      "automerge": false,
+      "matchUpdateTypes": [
+        "major"
+      ]
+    },
+    {
+      "description": "Group non-major Docker updates and digests across directories",
+      "matchCategories": [
+        "docker"
+      ],
+      "groupName": "Docker non-major dependencies",
+      "groupSlug": "docker-non-major-dependencies",
+      "additionalBranchPrefix": "",
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "lockfileUpdate",
+        "digest",
+        "pinDigest"
+      ]
+    },
+    {
+      "description": "Group major Docker updates by dependency across directories",
+      "matchCategories": [
+        "docker"
+      ],
+      "groupName": "Docker major dependency {{{packageName}}}",
+      "additionalBranchPrefix": "",
+      "automerge": false,
+      "matchUpdateTypes": [
+        "major"
+      ]
+    },
+    {
+      "description": "Group non-major .NET updates across directories",
+      "matchCategories": [
+        "dotnet"
+      ],
+      "groupName": ".NET non-major dependencies",
+      "additionalBranchPrefix": "",
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "lockfileUpdate"
+      ]
+    },
+    {
+      "description": "Group major .NET updates by dependency across directories",
+      "matchCategories": [
+        "dotnet"
+      ],
+      "groupName": ".NET major dependency {{{packageName}}}",
+      "additionalBranchPrefix": "",
+      "automerge": false,
+      "matchUpdateTypes": [
+        "major"
+      ]
+    },
+    {
+      "description": "Group non-major Elixir updates across directories",
+      "matchCategories": [
+        "elixir"
+      ],
+      "groupName": "Elixir non-major dependencies",
+      "additionalBranchPrefix": "",
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "lockfileUpdate"
+      ]
+    },
+    {
+      "description": "Group major Elixir updates by dependency across directories",
+      "matchCategories": [
+        "elixir"
+      ],
+      "groupName": "Elixir major dependency {{{packageName}}}",
+      "additionalBranchPrefix": "",
+      "automerge": false,
+      "matchUpdateTypes": [
+        "major"
+      ]
+    },
+    {
+      "description": "Group non-major Elm updates across directories",
+      "matchCategories": [
+        "elm"
+      ],
+      "groupName": "Elm non-major dependencies",
+      "additionalBranchPrefix": "",
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "lockfileUpdate"
+      ]
+    },
+    {
+      "description": "Group major Elm updates by dependency across directories",
+      "matchCategories": [
+        "elm"
+      ],
+      "groupName": "Elm major dependency {{{packageName}}}",
+      "additionalBranchPrefix": "",
+      "automerge": false,
+      "matchUpdateTypes": [
+        "major"
+      ]
+    },
+    {
+      "description": "Group non-major Erlang updates across directories",
+      "matchCategories": [
+        "erlang"
+      ],
+      "groupName": "Erlang non-major dependencies",
+      "additionalBranchPrefix": "",
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "lockfileUpdate"
+      ]
+    },
+    {
+      "description": "Group major Erlang updates by dependency across directories",
+      "matchCategories": [
+        "erlang"
+      ],
+      "groupName": "Erlang major dependency {{{packageName}}}",
+      "additionalBranchPrefix": "",
+      "automerge": false,
+      "matchUpdateTypes": [
+        "major"
+      ]
+    },
+    {
+      "description": "Group non-major Go updates across directories",
+      "matchCategories": [
+        "golang"
+      ],
+      "groupName": "Go non-major dependencies",
+      "additionalBranchPrefix": "",
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "lockfileUpdate"
+      ]
+    },
+    {
+      "description": "Group major Go updates by dependency across directories",
+      "matchCategories": [
+        "golang"
+      ],
+      "groupName": "Go major dependency {{{packageName}}}",
+      "additionalBranchPrefix": "",
+      "automerge": false,
+      "matchUpdateTypes": [
+        "major"
+      ]
+    },
+    {
+      "description": "Group non-major Haskell updates across directories",
+      "matchCategories": [
+        "haskell"
+      ],
+      "groupName": "Haskell non-major dependencies",
+      "additionalBranchPrefix": "",
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "lockfileUpdate"
+      ]
+    },
+    {
+      "description": "Group major Haskell updates by dependency across directories",
+      "matchCategories": [
+        "haskell"
+      ],
+      "groupName": "Haskell major dependency {{{packageName}}}",
+      "additionalBranchPrefix": "",
+      "automerge": false,
+      "matchUpdateTypes": [
+        "major"
+      ]
+    },
+    {
+      "description": "Group non-major Java updates across directories",
+      "matchCategories": [
+        "java"
+      ],
+      "groupName": "Java non-major dependencies",
+      "additionalBranchPrefix": "",
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "lockfileUpdate"
+      ]
+    },
+    {
+      "description": "Group major Java updates by dependency across directories",
+      "matchCategories": [
+        "java"
+      ],
+      "groupName": "Java major dependency {{{packageName}}}",
+      "additionalBranchPrefix": "",
+      "automerge": false,
+      "matchUpdateTypes": [
+        "major"
+      ]
+    },
+    {
+      "description": "Group non-major JavaScript updates across directories",
+      "matchCategories": [
+        "js"
+      ],
+      "groupName": "JavaScript non-major dependencies",
+      "additionalBranchPrefix": "",
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "lockfileUpdate"
+      ]
+    },
+    {
+      "description": "Group major JavaScript updates by dependency across directories",
+      "matchCategories": [
+        "js"
+      ],
+      "groupName": "JavaScript major dependency {{{packageName}}}",
+      "additionalBranchPrefix": "",
+      "automerge": false,
+      "matchUpdateTypes": [
+        "major"
+      ]
+    },
+    {
+      "description": "Group non-major Julia updates across directories",
+      "matchCategories": [
+        "julia"
+      ],
+      "groupName": "Julia non-major dependencies",
+      "additionalBranchPrefix": "",
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "lockfileUpdate"
+      ]
+    },
+    {
+      "description": "Group major Julia updates by dependency across directories",
+      "matchCategories": [
+        "julia"
+      ],
+      "groupName": "Julia major dependency {{{packageName}}}",
+      "additionalBranchPrefix": "",
+      "automerge": false,
+      "matchUpdateTypes": [
+        "major"
+      ]
+    },
+    {
+      "description": "Group non-major Perl updates across directories",
+      "matchCategories": [
+        "perl"
+      ],
+      "groupName": "Perl non-major dependencies",
+      "additionalBranchPrefix": "",
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "lockfileUpdate"
+      ]
+    },
+    {
+      "description": "Group major Perl updates by dependency across directories",
+      "matchCategories": [
+        "perl"
+      ],
+      "groupName": "Perl major dependency {{{packageName}}}",
+      "additionalBranchPrefix": "",
+      "automerge": false,
+      "matchUpdateTypes": [
+        "major"
+      ]
+    },
+    {
+      "description": "Group non-major PHP updates across directories",
+      "matchCategories": [
+        "php"
+      ],
+      "groupName": "PHP non-major dependencies",
+      "additionalBranchPrefix": "",
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "lockfileUpdate"
+      ]
+    },
+    {
+      "description": "Group major PHP updates by dependency across directories",
+      "matchCategories": [
+        "php"
+      ],
+      "groupName": "PHP major dependency {{{packageName}}}",
+      "additionalBranchPrefix": "",
+      "automerge": false,
+      "matchUpdateTypes": [
+        "major"
+      ]
+    },
+    {
+      "description": "Group non-major Python updates across directories",
+      "matchCategories": [
+        "python"
+      ],
+      "groupName": "Python non-major dependencies",
+      "additionalBranchPrefix": "",
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "lockfileUpdate"
+      ]
+    },
+    {
+      "description": "Group major Python updates by dependency across directories",
+      "matchCategories": [
+        "python"
+      ],
+      "groupName": "Python major dependency {{{packageName}}}",
+      "additionalBranchPrefix": "",
+      "automerge": false,
+      "matchUpdateTypes": [
+        "major"
+      ]
+    },
+    {
+      "description": "Group non-major Ruby updates across directories",
+      "matchCategories": [
+        "ruby"
+      ],
+      "groupName": "Ruby non-major dependencies",
+      "additionalBranchPrefix": "",
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "lockfileUpdate"
+      ]
+    },
+    {
+      "description": "Group major Ruby updates by dependency across directories",
+      "matchCategories": [
+        "ruby"
+      ],
+      "groupName": "Ruby major dependency {{{packageName}}}",
+      "additionalBranchPrefix": "",
+      "automerge": false,
+      "matchUpdateTypes": [
+        "major"
+      ]
+    },
+    {
+      "description": "Group non-major Rust updates across directories",
+      "matchCategories": [
+        "rust"
+      ],
+      "groupName": "Rust non-major dependencies",
+      "additionalBranchPrefix": "",
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "lockfileUpdate"
+      ]
+    },
+    {
+      "description": "Group major Rust updates by dependency across directories",
+      "matchCategories": [
+        "rust"
+      ],
+      "groupName": "Rust major dependency {{{packageName}}}",
+      "additionalBranchPrefix": "",
+      "automerge": false,
+      "matchUpdateTypes": [
+        "major"
+      ]
+    },
+    {
+      "description": "Group non-major Swift updates across directories",
+      "matchCategories": [
+        "swift"
+      ],
+      "groupName": "Swift non-major dependencies",
+      "additionalBranchPrefix": "",
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "lockfileUpdate"
+      ]
+    },
+    {
+      "description": "Group major Swift updates by dependency across directories",
+      "matchCategories": [
+        "swift"
+      ],
+      "groupName": "Swift major dependency {{{packageName}}}",
+      "additionalBranchPrefix": "",
+      "automerge": false,
+      "matchUpdateTypes": [
+        "major"
+      ]
     },
     {
       "matchDatasources": [

@@ -7,9 +7,8 @@ use std::process::Command;
 fn main() -> Result<()> {
     volume::check_writable_directories(&["/homelab/logs/entrypoint", "/homelab/logs/healthcheck"])?;
 
-    // exec docker-entrypoint.sh postgres -c config_file='/homelab/postgresql.conf' -c hba_file='/homelab/pg_hba.conf'
     logging::info("Starting PostGIS");
-    let mut supervisor = Supervisor::new()?;
+    let mut supervisor = Supervisor::new(false)?;
     supervisor.start_main_forwarding(Command::new("docker-entrypoint.sh").args([
         "postgres",
         "-c",

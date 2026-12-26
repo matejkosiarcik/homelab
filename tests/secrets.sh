@@ -346,7 +346,7 @@ rm --force './.secrets.env'
     printf 'PREBUDGET__PROXY_PROMETHEUS_PASSWORD=%s\n' "$(load_secret '.prebudget.metrics.prometheus_user')"
 
     printf 'PROMETHEUS__MATEJ_PASSWORD=%s\n' "$(load_secret '.prometheus.app.matej_user')"
-    printf 'PROMETHEUS__INTERNAL_ADMIN_PASSWORD=%s\n' "$(load_secret '.prometheus.app.admin_user')"
+    printf 'PROMETHEUS__INTERNAL_ADMIN_PASSWORD=%s\n' "$(load_secret '.prometheus.app.inner.admin_user')"
     printf 'PROMETHEUS__HOMELAB_VIEWER_PASSWORD=%s\n' "$(load_secret '.prometheus.app.homelab_viewer_user')"
     printf 'PROMETHEUS__HOMELAB_TEST_PASSWORD=%s\n' "$(load_secret '.prometheus.app.homelab_test_user')"
     printf 'PROMETHEUS__PROMETHEUS_PASSWORD=%s\n' "$(load_secret '.prometheus.metrics.prometheus_user')"
@@ -371,7 +371,7 @@ rm --force './.secrets.env'
     printf 'SMOKEPING__PROXY_PROMETHEUS_PASSWORD=%s\n' "$(load_secret '.smokeping.metrics.prometheus_user')"
 
     printf 'SMTP4DEV__MATEJ_PASSWORD=%s\n' "$(load_secret '.smtp4dev.app.matej_user')"
-    printf 'SMTP4DEV__INTERNAL_ADMIN_PASSWORD=%s\n' "$(load_secret '.smtp4dev.app.admin_user')"
+    printf 'SMTP4DEV__INTERNAL_ADMIN_PASSWORD=%s\n' "$(load_secret '.smtp4dev.app.inner.admin_user')"
     printf 'SMTP4DEV__HOMELAB_VIEWER_PASSWORD=%s\n' "$(load_secret '.smtp4dev.app.homelab_viewer_user')"
     printf 'SMTP4DEV__HOMELAB_TEST_PASSWORD=%s\n' "$(load_secret '.smtp4dev.app.homelab_test_user')"
     printf 'SMTP4DEV__PROXY_PROMETHEUS_PASSWORD=%s\n' "$(load_secret '.smtp4dev.metrics.prometheus_user')"
@@ -501,10 +501,9 @@ rm --force './.secrets.env'
 
     printf 'VNC__PROXY_PROMETHEUS_PASSWORD=%s\n' "$(load_secret '.crossroad_vnc.metrics.prometheus_user')"
 
-    printf 'VNC_RASPBERRY_PI_4B_4G__NOVNC_MATEJ_PASSWORD=%s\n' "$(load_secret '.vnc_raspberry_pi_4b_4g.novnc.matej_user')"
     printf 'VNC_RASPBERRY_PI_4B_4G__INTERNAL_ADMIN_PASSWORD=%s\n' "$(load_secret '.vnc_raspberry_pi_4b_4g.novnc.admin_user')"
     printf 'VNC_RASPBERRY_PI_4B_4G__WAYVNC_HOMELAB_PASSWORD=%s\n' "$(load_secret '.vnc_raspberry_pi_4b_4g.wayvnc.homelab_user')"
-    printf 'VNC_RASPBERRY_PI_4B_4G__MATEJ_PASSWORD=%s\n' "$(load_secret '.vnc_raspberry_pi_4b_4g.novnc.matej_user')"
+    printf 'VNC_RASPBERRY_PI_4B_4G__MATEJ_PASSWORD=%s\n' "$(load_secret '.vnc_raspberry_pi_4b_4g.app.matej_user')"
     printf 'VNC_RASPBERRY_PI_4B_4G__PROXY_PROMETHEUS_PASSWORD=%s\n' "$(load_secret '.vnc_raspberry_pi_4b_4g.metrics.prometheus_user')"
 
     printf 'WIKIPEDIA__MATEJ_PASSWORD=%s\n' "$(load_secret '.kiwix_wikipedia.app.matej_user')"

@@ -9,24 +9,14 @@ use std::{process::Command, thread, time::Duration};
 
 #[entrypoint]
 fn main() -> Result<()> {
-    // check_volume_directory 'rw' '/homelab/logs/healthcheck'
     volume::check_writable_directories(&["/homelab/logs/entrypoint", "/homelab/logs/healthcheck"])?;
 
     let delay = environment::get_or_default("HOMELAB_SETUP_DELAY", "10")?
         .parse::<u64>()
         .context("HOMELAB_SETUP_DELAY must be a non-negative integer in seconds")?;
 
-    // printf 'starting\n' >'/homelab/tmpfs/status.txt'
-    // chmod 0644 '/homelab/tmpfs/status.txt'
     status::starting()?;
 
-    // log INFO "Waiting for container ${HOMELAB_SETUP_TARGET_CONTAINER}"
-    // timeout 90s sh -c '
-    //     until [ -n "$(docker ps --quiet --filter name="^${1}\$" --filter status=running)" ]; do
-    //         sleep 1
-    //     done
-    // ' sh "${HOMELAB_SETUP_TARGET_CONTAINER}"
-    // log INFO "Container ${HOMELAB_SETUP_TARGET_CONTAINER} found"
     let target = environment::get("HOMELAB_SETUP_TARGET_CONTAINER")?;
     logging::info(&format!("Waiting for container {target}"));
     let deadline = Cancellation::with_timeout(Duration::from_secs(90));
@@ -38,16 +28,8 @@ fn main() -> Result<()> {
     );
     logging::info(&format!("Container {target} found"));
 
-    // sleep "${HOMELAB_SETUP_DELAY-10}"
     thread::sleep(Duration::from_secs(delay));
 
-    // log INFO "Starting Docker setup in container ${HOMELAB_SETUP_TARGET_CONTAINER}"
-    // if [ -n "${HOMELAB_SETUP_TARGET_USER-}" ]; then
-    //     docker exec --user "${HOMELAB_SETUP_TARGET_USER}" "${HOMELAB_SETUP_TARGET_CONTAINER}" sh '/homelab/setup.sh'
-    // else
-    //     docker exec "${HOMELAB_SETUP_TARGET_CONTAINER}" sh '/homelab/setup.sh'
-    // fi
-    // log INFO "Finished setup in container ${HOMELAB_SETUP_TARGET_CONTAINER}"
     let mut command = Command::new("docker");
     command.arg("exec");
     let user = environment::get_or_default("HOMELAB_SETUP_TARGET_USER", "")?;
@@ -59,11 +41,9 @@ fn main() -> Result<()> {
     process::run_command_check_exit(&mut command)?;
     logging::info(&format!("Finished setup in container {target}"));
 
-    // printf 'started\n' >'/homelab/tmpfs/status.txt'
     status::started()?;
 
-    // exec sleep infinity
-    let mut supervisor = Supervisor::new()?;
+    let mut supervisor = Supervisor::new(false)?;
     let code = supervisor.run_forever()?;
     drop(supervisor);
     process::exit_on_failure(code)

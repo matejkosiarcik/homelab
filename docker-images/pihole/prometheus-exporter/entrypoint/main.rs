@@ -6,7 +6,6 @@ use std::time::Duration;
 
 #[entrypoint]
 fn main() -> Result<()> {
-    // check_volume_directory 'rw' '/homelab/logs/healthcheck'
     volume::check_writable_directories(&["/homelab/logs/entrypoint", "/homelab/logs/healthcheck"])?;
 
     // Test app availability before starting
@@ -20,12 +19,10 @@ fn main() -> Result<()> {
         r#"{{url: "{protocol}://{host}:{port}/api/info/login", timeout: "5s", noRedirect: true, insecure: {insecure}}}"#
     );
     healthcheck::until(Duration::from_secs(90), &[&endpoint])?;
-
-    // log INFO 'App check successful'
-    // exec pihole-exporter
     logging::info("App check successful");
+
     logging::info("Starting PiHole Prometheus exporter");
-    let mut supervisor = Supervisor::new()?;
+    let mut supervisor = Supervisor::new(false)?;
     supervisor.start_main_forwarding(&mut Command::new("pihole-exporter"))?;
     let code = supervisor.run_forever()?;
     drop(supervisor);

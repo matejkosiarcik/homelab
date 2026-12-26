@@ -8,7 +8,6 @@ use std::time::Duration;
 fn main() -> Result<()> {
     volume::check_writable_directories(&["/homelab/logs/entrypoint", "/homelab/logs/healthcheck"])?;
 
-    // RP_PROBE_ADDRESS="${RP_DB_URL#jdbc:postgresql://}"
     let database = environment::get("RP_DB_URL")?;
     let address = endpoint::postgres_jdbc_address(&database).to_owned();
 
@@ -41,9 +40,8 @@ fn main() -> Result<()> {
     });
     threads.join()?;
 
-    // exec sh -c 'java ${JAVA_OPTS} -jar "${APP_DIR}"/service-api-*exec.jar'
     logging::info("Starting ReportPortal API");
-    let mut supervisor = Supervisor::new()?;
+    let mut supervisor = Supervisor::new(false)?;
     supervisor.start_main_forwarding(
         Command::new("sh").args(["-c", r#"java ${JAVA_OPTS} -jar "${APP_DIR}"/service-api-*exec.jar"#]),
     )?;

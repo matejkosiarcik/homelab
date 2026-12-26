@@ -8,7 +8,8 @@ RUN sh '/workdir/fetch-dependencies.sh'
 COPY --from=shared_utils ./entrypoint-rust-utils/src/*.rs /workdir/.shared/entrypoint-rust-utils/src/
 COPY --from=shared_utils ./entrypoint-rust-utils/macros/src/*.rs /workdir/.shared/entrypoint-rust-utils/macros/src/
 COPY --from=shared_utils ./cron-utils/entrypoint/main.rs /workdir/build/service/entrypoint/
-RUN sh '/workdir/compile.sh'
+RUN --mount=type=cache,target=/sccache,id=homelab_rust_sccache \
+    sh '/workdir/compile.sh'
 
 FROM --platform=$BUILDPLATFORM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e AS package_tzdata
 USER root
