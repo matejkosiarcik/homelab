@@ -15,6 +15,7 @@ services:
     #   - SYS_TIME
     pid: host
     volumes:
+      - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app/entrypoint:/homelab/logs/entrypoint:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app/healthcheck:/homelab/logs/healthcheck:rw
 
   tinyauth:

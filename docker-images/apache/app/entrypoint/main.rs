@@ -1,11 +1,11 @@
 use entrypoint_utils::prelude::*;
 use entrypoint_utils::{
-    certificate, files, logging, process,
-    signals::Termination,
+    certificate, files, fswatch, logging, process,
+    supervisor::{MainShutdown, Supervisor, WorkerLifetime},
     volume,
     wait::{self, Cancellation},
 };
-use std::{process::Stdio, thread, time::Duration};
+use std::{process::Stdio, sync::Arc, thread, time::Duration};
 
 mod utils;
 
@@ -53,32 +53,34 @@ fn main() -> Result<()> {
     logging::info("Certificates are available");
     thread::sleep(Duration::from_secs(1));
 
-    let cancellation = Cancellation::new();
-
     // trap 'apachectl -k stop; exit 0' TERM
-    let termination = match Termination::new() {
-        Ok(termination) => termination,
-        Err(err) => {
-            cancellation.cancel();
-            return Err(err);
-        }
-    };
+    let mut stop_command = utils::apachectl(&["-k", "stop"], &environment);
+    stop_command.stdin(Stdio::null());
 
     // log INFO 'Starting Apache'
     // apachectl -D FOREGROUND &
     // wait "${apache_pid}"
     logging::info("Starting Apache");
-    let code = process::start_command(&mut utils::apachectl(&["-D", "FOREGROUND"], &environment)).map(|(_, done)| {
-        utils::watch_certificates(cancellation.clone(), environment.clone(), fingerprint);
-        process::wait_or_cancel(&done, termination.cancellation()).unwrap_or_else(|| {
-            if let Ok(mut child) =
-                process::spawn_command(utils::apachectl(&["-k", "stop"], &environment).stdin(Stdio::null()))
-            {
-                let _ = child.wait();
-            }
-            0
-        })
-    });
-    cancellation.cancel();
-    process::exit_on_failure(code?)
+    let mut command = utils::apachectl(&["-D", "FOREGROUND"], &environment);
+    command.stdin(Stdio::null());
+    let mut supervisor = Supervisor::new()?;
+    supervisor.start_managed_main(&mut command, MainShutdown::Command(stop_command))?;
+
+    let watcher = Arc::new(fswatch::Watcher::new(
+        CERTIFICATE_DIRECTORY,
+        fswatch::MODIFY | fswatch::CLOSE_WRITE | fswatch::CREATE | fswatch::MOVE,
+        false,
+    )?);
+    let watcher_to_close = Arc::clone(&watcher);
+    supervisor.spawn_worker("Apache watcher shutdown", WorkerLifetime::Continuous, move |stop| {
+        while !stop.wait(Duration::from_secs(60)) {}
+        watcher_to_close.close()
+    })?;
+    supervisor.spawn_worker("Apache certificate watcher", WorkerLifetime::Continuous, move |stop| {
+        utils::watch_certificates(&watcher, stop, environment, fingerprint)
+    })?;
+
+    let code = supervisor.run_forever()?;
+    drop(supervisor);
+    process::exit_on_failure(code)
 }

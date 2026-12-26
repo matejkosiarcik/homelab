@@ -44,6 +44,7 @@ services:
       - /var/log/samba_statusd:rw,async,noatime,nodiratime,nodev,noexec,nosuid,mode=1755,uid=0,gid=0
     volumes:
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app/exporter:/homelab/logs/samba_exporter:rw
+      - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app/entrypoint:/homelab/logs/entrypoint:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app/healthcheck:/homelab/logs/healthcheck:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app/smbd:/homelab/logs/samba_smbd:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app/statusd:/homelab/logs/samba_statusd:rw

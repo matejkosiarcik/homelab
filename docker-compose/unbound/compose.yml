@@ -24,6 +24,7 @@ services:
     volumes:
       - ${DOCKER_COMPOSE_APP_PATH}/app-runtime/app/sock:/homelab/sock:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app/default:/homelab/logs/default:rw
+      - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app/entrypoint:/homelab/logs/entrypoint:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app/healthcheck:/homelab/logs/healthcheck:rw
 
   app-prometheus-exporter:
@@ -38,6 +39,7 @@ services:
     image: ${DOCKER_COMPOSE_APP_SHORTNAME}-app-prometheus-exporter:latest
     volumes:
       - ${DOCKER_COMPOSE_APP_PATH}/app-runtime/app/sock:/homelab/sock:rw
+      - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app-prometheus-exporter/entrypoint:/homelab/logs/entrypoint:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app-prometheus-exporter/healthcheck:/homelab/logs/healthcheck:rw
 
   tinyauth:

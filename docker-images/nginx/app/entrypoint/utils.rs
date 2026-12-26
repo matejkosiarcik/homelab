@@ -1,10 +1,9 @@
 use entrypoint_utils::prelude::*;
 use entrypoint_utils::{
-    base64, certificate, environment, envsubst, files, fswatch, logging, process,
-    signals::{self, ChildSignal, ShutdownSignals},
+    base64, certificate, environment, envsubst, files, fswatch, logging, process, signals::ChildSignal,
+    supervisor::MainControl, wait::Cancellation,
 };
 use std::{
-    process::Child,
     sync::{Arc, mpsc},
     thread,
     time::{Duration, Instant},
@@ -92,17 +91,16 @@ pub(crate) fn start_certificate_watcher()
     Ok((watcher, events_receiver, done_receiver, watcher_thread))
 }
 
-pub(crate) fn supervise(
-    child: &mut Child,
+pub(crate) fn watch_certificates(
     events: &mpsc::Receiver<()>,
     watcher_done: &mpsc::Receiver<Result<()>>,
-    signals: &mut ShutdownSignals,
+    control: &MainControl,
+    cancellation: &Cancellation,
     mut last_fingerprint: Vec<u8>,
 ) -> Result<()> {
     let mut reload_at = Some(Instant::now() + Duration::from_secs(1));
     loop {
-        if signals.pending().is_some() {
-            signals::send_signal(child, ChildSignal::Quit)?;
+        if cancellation.is_cancelled() {
             return Ok(());
         }
 
@@ -111,10 +109,6 @@ pub(crate) fn supervise(
             Ok(Err(err)) => return Err(err).context("watch nginx certificates"),
             Err(mpsc::TryRecvError::Disconnected) => bail!("certificate watcher stopped unexpectedly"),
             Err(mpsc::TryRecvError::Empty) => {}
-        }
-
-        if let Some(status) = child.try_wait().context("inspect nginx process")? {
-            return process::exit_on_failure(process::status_code(status));
         }
 
         if events.try_recv().is_ok() {
@@ -135,7 +129,7 @@ pub(crate) fn supervise(
                 if process::run("nginx", ["-t", "-c", CONFIG_PATH]).is_err() {
                     logging::error("Certificate reload validation failed");
                     reload_at = Some(Instant::now() + Duration::from_secs(5));
-                } else if let Err(err) = signals::send_signal(child, ChildSignal::Hangup) {
+                } else if let Err(err) = control.signal(ChildSignal::Hangup, cancellation) {
                     logging::error(&format!("Certificate reload failed: {err:#}"));
                     reload_at = Some(Instant::now() + Duration::from_secs(5));
                 } else {

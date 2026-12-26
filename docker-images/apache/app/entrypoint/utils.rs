@@ -5,12 +5,11 @@ use entrypoint_utils::{
 };
 use std::{
     process::{Command, Stdio},
-    sync::Arc,
     thread,
     time::Duration,
 };
 
-use crate::{CERTIFICATE_DIRECTORY, CERTIFICATE_PATH, KEY_PATH};
+use crate::{CERTIFICATE_PATH, KEY_PATH};
 
 pub(crate) fn configure_environment() -> Result<Vec<(&'static str, String)>> {
     // if [ "${HOMELAB_ENV-x}" = 'x' ]; then
@@ -74,90 +73,71 @@ pub(crate) fn apachectl(args: &[&str], environment: &[(&str, String)]) -> Comman
 }
 
 pub(crate) fn watch_certificates(
-    cancellation: Cancellation,
+    watcher: &fswatch::Watcher,
+    cancellation: &Cancellation,
     environment: Vec<(&'static str, String)>,
     mut last_fingerprint: Vec<u8>,
-) {
+) -> Result<()> {
     // inotifywait --monitor --event modify --format '%w%f' --include 'fullchain\.pem' '/homelab/certs/letsencrypt' | while IFS= read -r _; do
     //     sleep 1
     //     log INFO 'Detected new certificates - Restarting apache'
     //     apachectl -k restart
     // done &
-    let watcher = match fswatch::Watcher::new(
-        CERTIFICATE_DIRECTORY,
-        fswatch::MODIFY | fswatch::CLOSE_WRITE | fswatch::CREATE | fswatch::MOVE,
-        false,
-    ) {
-        Ok(watcher) => Arc::new(watcher),
-        Err(err) => {
-            logging::error(&format!("{err:#}"));
-            return;
+    let mut check = || -> Result<()> {
+        if cancellation.wait(Duration::from_secs(1)) {
+            return Ok(());
         }
-    };
-    let closer = Arc::clone(&watcher);
-    let close_cancel = cancellation.clone();
-    thread::spawn(move || {
-        while !close_cancel.wait(Duration::from_secs(60)) {}
-        let _ = closer.close();
-    });
-    thread::spawn(move || {
-        let mut check = || -> Result<()> {
-            if cancellation.wait(Duration::from_secs(1)) {
+        loop {
+            let fingerprint = match wait::until(cancellation, Duration::from_secs(5), |_| {
+                certificate::fingerprint(CERTIFICATE_PATH, KEY_PATH)
+            }) {
+                Ok(fingerprint) => fingerprint,
+                Err(_) if cancellation.is_cancelled() => return Ok(()),
+                Err(err) => return Err(err),
+            };
+            if fingerprint == last_fingerprint {
                 return Ok(());
             }
-            loop {
-                let fingerprint = match wait::until(&cancellation, Duration::from_secs(5), |_| {
-                    certificate::fingerprint(CERTIFICATE_PATH, KEY_PATH)
-                }) {
-                    Ok(fingerprint) => fingerprint,
-                    Err(_) if cancellation.is_cancelled() => return Ok(()),
-                    Err(err) => return Err(err),
-                };
-                if fingerprint == last_fingerprint {
-                    return Ok(());
-                }
-                logging::info("Detected new certificates - Restarting apache");
-                let result = (|| -> Result<()> {
-                    let mut child =
-                        process::spawn_command(apachectl(&["-k", "restart"], &environment).stdin(Stdio::null()))?;
-                    loop {
-                        if cancellation.is_cancelled() {
-                            let _ = child.kill();
-                            let _ = child.wait();
-                            return Ok(());
-                        }
-                        match child.try_wait().context("wait for Apache restart")? {
-                            Some(status) if status.success() => return Ok(()),
-                            Some(status) => bail!("Apache restart failed: {status}"),
-                            None => thread::sleep(Duration::from_millis(20)),
-                        }
-                    }
-                })();
-                match result {
-                    Ok(()) => {
-                        last_fingerprint = fingerprint;
+            logging::info("Detected new certificates - Restarting apache");
+            let result = (|| -> Result<()> {
+                let mut child =
+                    process::spawn_command(apachectl(&["-k", "restart"], &environment).stdin(Stdio::null()))?;
+                loop {
+                    if cancellation.is_cancelled() {
+                        let _ = child.kill();
+                        let _ = child.wait();
                         return Ok(());
                     }
-                    Err(err) => logging::error(&format!("Certificate reload failed: {err:#}")),
+                    match child.try_wait().context("wait for Apache restart")? {
+                        Some(status) if status.success() => return Ok(()),
+                        Some(status) => bail!("Apache restart failed: {status}"),
+                        None => thread::sleep(Duration::from_millis(20)),
+                    }
                 }
-                if cancellation.wait(Duration::from_secs(5)) {
+            })();
+            match result {
+                Ok(()) => {
+                    last_fingerprint = fingerprint;
                     return Ok(());
                 }
+                Err(err) => logging::error(&format!("Certificate reload failed: {err:#}")),
             }
-        };
-        let result = check().and_then(|()| {
-            watcher.watch(|path, _| {
-                if matches!(path.file_name().and_then(|name| name.to_str()), Some("fullchain.pem" | "privkey.pem")) {
-                    check()?;
-                }
-                Ok(())
-            })
-        });
-        if let Err(err) = result {
-            if !cancellation.is_cancelled() {
-                logging::error(&format!("{err:#}"));
+            if cancellation.wait(Duration::from_secs(5)) {
+                return Ok(());
             }
         }
-        let _ = watcher.close();
+    };
+    let result = check().and_then(|()| {
+        watcher.watch(|path, _| {
+            if matches!(path.file_name().and_then(|name| name.to_str()), Some("fullchain.pem" | "privkey.pem")) {
+                check()?;
+            }
+            Ok(())
+        })
     });
+    if cancellation.is_cancelled() {
+        return Ok(());
+    }
+    result.context("watch Apache certificates")?;
+    bail!("Apache certificate watcher stopped unexpectedly")
 }

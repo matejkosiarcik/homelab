@@ -25,6 +25,7 @@ services:
     stop_grace_period: 30s
     volumes:
       - ${DOCKER_COMPOSE_APP_PATH}/app-data/app/data:/homelab/healthchecks:rw
+      - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app/entrypoint:/homelab/logs/entrypoint:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app/healthcheck:/homelab/logs/healthcheck:rw
 
   app-setup:
@@ -39,6 +40,7 @@ services:
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/app-setup.env
     volumes:
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app-setup/default:/homelab/logs/default:rw
+      - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app-setup/entrypoint:/homelab/logs/entrypoint:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app-setup/healthcheck:/homelab/logs/healthcheck:rw
 
   tinyauth:

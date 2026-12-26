@@ -1,12 +1,14 @@
 use entrypoint_utils::prelude::*;
 use entrypoint_utils::{
     certificate, logging, process,
-    signals::{self, ChildSignal, ShutdownSignals},
+    signals::ChildSignal,
+    supervisor::{MainShutdown, Supervisor, WorkerLifetime},
     volume,
     wait::{self, Cancellation},
 };
 use std::{
-    process::{Command, ExitStatus, Stdio},
+    process::{Command, Stdio},
+    sync::Arc,
     time::Duration,
 };
 
@@ -41,32 +43,37 @@ fn main() -> Result<()> {
     process::run("nginx", ["-t", "-c", CONFIG_PATH]).context("nginx config is not valid")?;
     logging::info("Nginx config valid");
 
-    let (watcher, events, watcher_done, watcher_thread) = utils::start_certificate_watcher()?;
-    let mut signals = ShutdownSignals::new()?;
-
     // nginx -c '/tmp/nginx/nginx.conf' -g 'daemon off;'
     logging::info("Starting nginx");
-    let mut child = process::spawn_command(
-        Command::new("nginx")
-            .args(["-c", CONFIG_PATH, "-g", "daemon off;"])
-            .stdin(Stdio::inherit())
-            .stdout(Stdio::inherit())
-            .stderr(Stdio::inherit()),
-    )?;
+    let mut command = Command::new("nginx");
+    command
+        .args(["-c", CONFIG_PATH, "-g", "daemon off;"])
+        .stdin(Stdio::inherit())
+        .stdout(Stdio::inherit())
+        .stderr(Stdio::inherit());
 
-    let result = utils::supervise(&mut child, &events, &watcher_done, &mut signals, last_fingerprint);
-    if child
-        .try_wait()
-        .context("inspect nginx process during shutdown")?
-        .is_none()
-    {
-        let _ = signals::send_signal(&child, ChildSignal::Quit);
-    }
-    let status: ExitStatus = child.wait().context("wait for nginx")?;
-    let close_result = watcher.close();
-    let thread_result = watcher_thread.join();
-    close_result?;
-    thread_result.map_err(|_| std::io::Error::other("certificate watcher thread panicked"))?;
-    result?;
-    process::exit_on_failure(process::status_code(status))
+    let mut supervisor = Supervisor::new()?;
+    let control = supervisor.start_managed_main(&mut command, MainShutdown::Signal(ChildSignal::Quit))?;
+
+    let (watcher, events, watcher_done, watcher_thread) = utils::start_certificate_watcher()?;
+    let watcher_to_close = Arc::clone(&watcher);
+    supervisor.spawn_worker("nginx watcher shutdown", WorkerLifetime::Continuous, move |stop| {
+        while !stop.wait(Duration::from_secs(60)) {}
+        watcher_to_close.close()
+    })?;
+    supervisor.spawn_worker("nginx certificate watcher", WorkerLifetime::Continuous, move |stop| {
+        let result = utils::watch_certificates(&events, &watcher_done, &control, stop, last_fingerprint);
+        let close = watcher.close();
+        let joined = watcher_thread
+            .join()
+            .map_err(|_| std::io::Error::other("certificate watcher thread panicked"));
+        result?;
+        close?;
+        joined?;
+        Ok(())
+    })?;
+
+    let code = supervisor.run_forever()?;
+    drop(supervisor);
+    process::exit_on_failure(code)
 }

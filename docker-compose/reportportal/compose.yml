@@ -18,6 +18,7 @@ services:
     tmpfs:
       - /homelab/tmpfs:rw,async,noatime,nodiratime,nodev,noexec,nosuid,mode=1700,uid=${DOCKER_COMPOSE_UID},gid=${DOCKER_COMPOSE_GID}
     volumes:
+      - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app-migrations/entrypoint:/homelab/logs/entrypoint:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app-migrations/healthcheck:/homelab/logs/healthcheck:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/postgres-client/app-migrations/client.crt:/homelab/certs/postgres-client/postgres-client.crt:ro
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/postgres-client/app-migrations/client.key:/homelab/certs/postgres-client/postgres-client.key:ro
@@ -37,6 +38,7 @@ services:
       - /etc/nginx/conf.d:rw,async,noatime,nodiratime,nodev,noexec,nosuid,mode=1700,uid=${DOCKER_COMPOSE_UID},gid=${DOCKER_COMPOSE_GID}
       - /var/cache/nginx:rw,async,noatime,nodiratime,nodev,noexec,nosuid,mode=1700,uid=${DOCKER_COMPOSE_UID},gid=${DOCKER_COMPOSE_GID}
     volumes:
+      - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app-ui/entrypoint:/homelab/logs/entrypoint:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app-ui/healthcheck:/homelab/logs/healthcheck:rw
 
   app-api:
@@ -63,6 +65,7 @@ services:
     volumes:
       - ${DOCKER_COMPOSE_APP_PATH}/app-data/app/data:/data/storage:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app-api/default:/var/log/reportportal:rw
+      - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app-api/entrypoint:/homelab/logs/entrypoint:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app-api/healthcheck:/homelab/logs/healthcheck:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/postgres-client/app-api/client.crt:/homelab/certs/postgres-client/postgres-client.crt:ro
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/postgres-client/app-api/client.key:/homelab/certs/postgres-client/postgres-client.key:ro
@@ -90,6 +93,7 @@ services:
       - /tmp/exec:rw,async,noatime,nodiratime,nodev,exec,nosuid,mode=1700,uid=${DOCKER_COMPOSE_UID},gid=${DOCKER_COMPOSE_GID}
     volumes:
       - ${DOCKER_COMPOSE_APP_PATH}/app-data/app/data:/data/storage:rw
+      - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app-jobs/entrypoint:/homelab/logs/entrypoint:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app-jobs/healthcheck:/homelab/logs/healthcheck:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/postgres-client/app-jobs/client.crt:/homelab/certs/postgres-client/postgres-client.crt:ro
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/postgres-client/app-jobs/client.key:/homelab/certs/postgres-client/postgres-client.key:ro
@@ -115,6 +119,7 @@ services:
     image: ${DOCKER_COMPOSE_APP_SHORTNAME}-app-analyzer:latest
     volumes:
       - ${DOCKER_COMPOSE_APP_PATH}/app-data/app/data:/data/storage:rw
+      - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app-analyzer/entrypoint:/homelab/logs/entrypoint:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app-analyzer/healthcheck:/homelab/logs/healthcheck:rw
 
   postgres:
@@ -140,6 +145,7 @@ services:
       - /opt/bitnami/rabbitmq/etc/rabbitmq:rw,async,noatime,nodiratime,nodev,noexec,nosuid,mode=1700,uid=${DOCKER_COMPOSE_UID},gid=${DOCKER_COMPOSE_GID}
       - /opt/bitnami/rabbitmq/var/lib/rabbitmq:rw,async,noatime,nodiratime,nodev,noexec,nosuid,mode=1700,uid=${DOCKER_COMPOSE_UID},gid=${DOCKER_COMPOSE_GID}
     volumes:
+      - ${DOCKER_COMPOSE_APP_PATH}/app-logs/rabbitmq/entrypoint:/homelab/logs/entrypoint:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/rabbitmq/healthcheck:/homelab/logs/healthcheck:rw
 
   opensearch:
@@ -162,6 +168,7 @@ services:
     volumes:
       - ${DOCKER_COMPOSE_APP_PATH}/app-data/opensearch/data:/usr/share/opensearch/data:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/opensearch/default:/usr/share/opensearch/logs:rw
+      - ${DOCKER_COMPOSE_APP_PATH}/app-logs/opensearch/entrypoint:/homelab/logs/entrypoint:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/opensearch/healthcheck:/homelab/logs/healthcheck:rw
 
   tinyauth:

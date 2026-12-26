@@ -1,11 +1,41 @@
-use std::{fmt::Display, io::Write, sync::Once};
+use std::{
+    fmt::Display,
+    fs::File,
+    io::{self, Write},
+    sync::Once,
+};
 
 static INIT: Once = Once::new();
+
+struct LogOutput {
+    file: File,
+}
+
+impl Write for LogOutput {
+    fn write(&mut self, buffer: &[u8]) -> io::Result<usize> {
+        let stderr_result = io::stderr().lock().write_all(buffer);
+        let file_result = self.file.write_all(buffer);
+        stderr_result.and(file_result)?;
+        Ok(buffer.len())
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        let stderr_result = io::stderr().lock().flush();
+        let file_result = self.file.flush();
+        stderr_result.and(file_result)
+    }
+}
 
 pub fn init() {
     INIT.call_once(|| {
         let env = env_logger::Env::default().default_filter_or("info");
         let mut builder = env_logger::Builder::from_env(env);
+        match File::create("/homelab/logs/entrypoint/log.txt") {
+            Ok(file) => {
+                builder.target(env_logger::Target::Pipe(Box::new(LogOutput { file })));
+            }
+            Err(error) => eprintln!("Failed to create entrypoint log file: {error}"),
+        }
         builder.format(|output, record| {
             let timestamp = chrono::Utc::now().format("%Y-%m-%dT%H:%M:%S%.3fZ");
             for line in record.args().to_string().split('\n') {

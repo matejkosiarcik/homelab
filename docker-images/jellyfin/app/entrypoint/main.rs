@@ -1,13 +1,23 @@
 use entrypoint_utils::prelude::*;
-use entrypoint_utils::{logging, process, volume};
+use entrypoint_utils::{
+    logging, process, status,
+    supervisor::{Supervisor, WorkerLifetime},
+    volume,
+};
+use std::process::Command;
 
 mod utils;
 
 #[entrypoint]
 fn main() -> Result<()> {
     volume::check_writable_directory("/homelab/logs/healthcheck")?;
+    status::starting()?;
 
-    // exec '/jellyfin/jellyfin'
+    let mut supervisor = Supervisor::new()?;
     logging::info("Starting Jellyfin");
-    process::exec_no_args("/jellyfin/jellyfin")
+    supervisor.start_main(&mut Command::new("/jellyfin/jellyfin"))?;
+    supervisor.spawn_worker("Jellyfin setup", WorkerLifetime::Finite, utils::setup)?;
+    let code = supervisor.run_forever()?;
+    drop(supervisor);
+    process::exit_on_failure(code)
 }

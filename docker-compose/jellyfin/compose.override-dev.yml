@@ -8,9 +8,6 @@ services:
     ports:
       - 127.0.0.1:7359:7359/udp
 
-  app-setup:
-    <<: *common-service-options
-
   tinyauth:
     <<: *common-service-options
 

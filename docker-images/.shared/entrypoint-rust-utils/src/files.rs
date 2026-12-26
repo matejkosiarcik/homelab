@@ -120,6 +120,34 @@ pub fn write_file_with_mode(path: impl AsRef<Path>, data: &[u8], mode: u32) -> R
     Ok(())
 }
 
+/// Replace an existing regular file atomically, retaining its permissions
+pub fn replace_file_atomic(path: impl AsRef<Path>, data: &[u8]) -> Result<()> {
+    let path = path.as_ref();
+    let metadata = fs::symlink_metadata(path).with_context(|| format!("inspect file {}", path.display()))?;
+    if !metadata.is_file() {
+        bail!("not a regular file: {}", path.display());
+    }
+    let directory = path
+        .parent()
+        .filter(|parent| !parent.as_os_str().is_empty())
+        .unwrap_or(Path::new("."));
+    let mut temporary = tempfile::Builder::new()
+        .prefix(".homelab-")
+        .tempfile_in(directory)
+        .with_context(|| format!("create temporary file in {}", directory.display()))?;
+    temporary
+        .write_all(data)
+        .with_context(|| format!("write temporary file for {}", path.display()))?;
+    temporary
+        .as_file()
+        .set_permissions(metadata.permissions())
+        .with_context(|| format!("set permissions for {}", path.display()))?;
+    temporary
+        .persist(path)
+        .with_context(|| format!("replace file {}", path.display()))?;
+    Ok(())
+}
+
 /// Set the exact mode of an existing path
 pub fn set_mode(path: impl AsRef<Path>, mode: u32) -> Result<()> {
     let path = path.as_ref();
@@ -256,6 +284,41 @@ pub(crate) fn close(file: fs::File) -> io::Result<()> {
 mod tests {
     use super::*;
     use std::os::unix::{fs::FileTypeExt, net::UnixListener};
+
+    #[test]
+    fn replace_file_atomic_preserves_mode_and_open_readers() -> Result<()> {
+        use std::io::Read;
+
+        let directory = temporary_directory("atomic-write-")?;
+        let path = directory.path().join("config");
+        fs::write(&path, "old")?;
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o640))?;
+        let mut original = fs::File::open(&path)?;
+
+        replace_file_atomic(&path, b"new")?;
+
+        let mut old_content = String::new();
+        original.read_to_string(&mut old_content)?;
+        assert_eq!(old_content, "old");
+        assert_eq!(fs::read(&path)?, b"new");
+        assert_eq!(fs::metadata(&path)?.permissions().mode() & 0o777, 0o640);
+        assert_eq!(fs::read_dir(directory.path())?.count(), 1);
+        Ok(())
+    }
+
+    #[test]
+    fn replace_file_atomic_rejects_symlinks() -> Result<()> {
+        let directory = temporary_directory("atomic-write-")?;
+        let target = directory.path().join("target");
+        let link = directory.path().join("link");
+        fs::write(&target, "old")?;
+        symlink(&target, &link)?;
+
+        assert!(replace_file_atomic(&link, b"new").is_err());
+        assert_eq!(fs::read(&target)?, b"old");
+        assert!(fs::symlink_metadata(link)?.file_type().is_symlink());
+        Ok(())
+    }
 
     #[test]
     fn touch_updates_an_existing_socket_without_replacing_it() -> Result<()> {

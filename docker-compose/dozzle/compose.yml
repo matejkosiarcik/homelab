@@ -18,6 +18,7 @@ services:
       - external-network
       - internal-network
     volumes:
+      - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app/entrypoint:/homelab/logs/entrypoint:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app/healthcheck:/homelab/logs/healthcheck:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/dozzle/cert.pem:/homelab/certs/dozzle/cert.pem:ro
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/dozzle/key.pem:/homelab/certs/dozzle/key.pem:ro

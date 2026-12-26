@@ -32,9 +32,11 @@ fn main() -> Result<()> {
 ```
 
 - `logging::trace`, `debug`, `info`, `warn`, and `error` use the `log` facade and initialize `env_logger` on first use
-  unless another logger is already installed. Output goes to stderr with UTC timestamps and one prefix per line. The
-  default level is `info`; set `RUST_LOG` to control levels and module filters. Call `logging::init` first when using
-  the `log` macros directly
+  unless another logger is already installed. Output goes to stderr and `/homelab/logs/entrypoint/log.txt` with UTC
+  timestamps and one prefix per line. The file is created or truncated at initialization; if it cannot be opened, a
+  message is written to stderr and logging continues there. The default level is `info`; set `RUST_LOG` to control
+  levels and module filters. The `#[entrypoint]` macro initializes logging before running `main`; otherwise call
+  `logging::init` first when using the `log` macros directly
 - `volume::check_directory` checks that a path resolves to a directory without probing write access
 - `volume::check_writable_directory`, `check_readonly_directory`, `check_writable_file`, and `check_readonly_file`
   probe access as the effective user. The corresponding plural functions check each path in order. A failed write probe
@@ -66,9 +68,10 @@ fn main() -> Result<()> {
   It takes a `wait::Cancellation` and kills `docker` when cancelled, so it composes with `wait::until`
 - `files::copy_directory_contents` copies directory contents, including hidden files and symlinks, and rejects other
   special files. `copy_file` follows symlinks and requires a regular source file. `write_file_with_mode` sets the
-  requested mode even for an existing file or with a restrictive umask. `set_mode` sets the exact mode of an existing
-  path, and `create_directory_with_mode` creates a single directory (like `mkdir -m`) with an exact mode. `link_file`
-  creates or replaces a symlink and accepts a directory destination
+  requested mode even for an existing file or with a restrictive umask. `replace_file_atomic` replaces an existing
+  regular file via a temporary file in the same directory, retaining its permissions; it rejects symlinks. `set_mode`
+  sets the exact mode of an existing path, and `create_directory_with_mode` creates a single directory (like `mkdir -m`)
+  with an exact mode. `link_file` creates or replaces a symlink and accepts a directory destination
 - `status::starting` and `status::started` write the healthcheck status file `/homelab/tmpfs/status.txt` with mode
   `0644`
 - `fswatch::Watcher::new` watches a Linux directory and optionally its descendants. `watch` delivers selected events
@@ -117,9 +120,41 @@ fn main() -> Result<()> {
 - `signals::Termination::new` registers a SIGTERM handler and starts a worker that cancels its shared token on signal.
   Use `TerminationRegistration::new` followed by `start` when signal registration must precede environment changes or
   other work that must finish before starting a thread. Dropping `Termination` closes and joins the worker.
-  `ShutdownSignals` polls for SIGINT and SIGTERM; `signal_child` forwards either signal to a child.
+  `ShutdownSignals` polls for SIGINT and SIGTERM; `signal_child` forwards either signal to a child. `ChildSignals`
+  waits for a child without polling while forwarding SIGINT and SIGTERM; register it before spawning the child.
   `send_signal` sends SIGHUP, SIGINT, SIGQUIT, or SIGTERM to an unreaped child, ignoring ESRCH if it has exited.
   `ignore_hangup` configures a child to ignore SIGHUP
+- Use `supervisor::Supervisor::new()?` for sequential startup of multiple required processes. Each
+  `start_process(&mut command)?` starts a process immediately and treats any exit, including a successful exit, as
+  a failure. `start_main(&mut command)?` starts a main process whose exit status becomes the supervisor's result.
+  `start_managed_main(&mut command, shutdown)?` also configures a `MainShutdown` action and returns a
+  `MainControl` for worker signal requests. Start finite or continuous workers individually with `spawn_worker`
+  or `spawn_worker_as_homelab`. `wait_for(callback)?` runs a cancellable check while monitoring processes,
+  workers, and signals. It returns `false` if the main process exits or shutdown is requested, in which case return
+  `supervisor.shutdown_code()` without starting more processes. `run_forever()?` monitors the processes and workers
+  until the main process exits or a signal arrives, and returns the shell-compatible status. Dropping the supervisor
+  forwards the shutdown signal, or SIGTERM on failure, and reaps its children with a shared ten-second deadline.
+  Managed workers are cancelled before the main process shutdown action runs. Readiness callbacks should observe
+  cancellation promptly. Drop the supervisor before calling `process::exit_on_failure`, which exits immediately on
+  a nonzero status
+- Use `supervisor::Supervisor::default().run(&mut command, |supervisor| { ... })` to launch a main process and then
+  start its worker threads from the callback. `spawn_worker` takes a name, a `WorkerLifetime`, and a function that
+  receives the shared cancellation token. A `Finite` worker may return `Ok(())`. A `Continuous` worker returning
+  successfully while the main process is running is a failure. Either kind of worker fails the run if it panics or
+  returns an error during supervision. On Linux, `spawn_worker_as_homelab` also switches the worker's credentials.
+  Both methods can start workers before `run` when they are needed during preparation. Use `add_companion` for a
+  child command that must keep running after an optional startup delay. `run_when_ready(command, callback)` starts
+  companions while a cancellable readiness callback runs, then launches the main command on success.
+  `run_workers(callback)` supervises workers without a fixed main process, returning successfully on shutdown.
+  `run_managed` accepts a `MainShutdown::Signal` or `MainShutdown::Command` and passes a `MainControl` to its
+  worker setup callback. A worker can call `control.signal(signal, cancellation)` to request a signal while the
+  supervisor owns the child. Managed workers are cancelled before the shutdown action runs. A failed shutdown action
+  is logged and falls back to SIGTERM, and the same ten-second deadline covers the shutdown command and child cleanup.
+  The supervisor forwards SIGINT and SIGTERM to its children and sends SIGTERM on internal shutdown. It reaps children
+  and kills those that exceed a shared ten-second shutdown deadline. Workers should observe cancellation promptly and
+  return successfully when stopped. Other workers are cancelled after children stop, and any still running at the deadline are
+  detached so they cannot hold up entrypoint exit. `run` returns the main child's shell-compatible exit code or a
+  supervision error. Use `process::exit_on_failure` to propagate a nonzero exit code
 - `wait::until` performs an immediate check, then retries at the requested interval until success or cancellation,
   returning the successful check's value. Use
   `wait::Cancellation::new` or `with_timeout`, and pass a clone to another thread to cancel it. A callback must observe
