@@ -33,16 +33,6 @@ COPY --from=shared_utils ./entrypoint-rust-utils/macros/src/*.rs /workdir/.share
 COPY ./entrypoint/main.rs ./entrypoint/utils.rs /workdir/build/service/entrypoint/
 RUN sh '/workdir/compile.sh'
 
-FROM component_entrypoint_go_builder AS entrypoint_go_build
-COPY ./entrypoint/go.mod ./entrypoint/go.sum /workdir/build/service/entrypoint/
-RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
-    sh '/workdir/fetch-dependencies.sh'
-COPY --parents --from=shared_utils ./entrypoint-go-utils/./**/*.go /workdir/.shared/entrypoint-go-utils/
-COPY ./entrypoint/*.go /workdir/build/service/entrypoint/
-RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
-    --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
-    sh '/workdir/compile.sh'
-
 ### App ###
 
 FROM linuxserver/unifi-network-application:10.6.111@sha256:cddabd63d5a1a4f11f476e26e889b679b368131b968047a26d4b81cc3c513f91 AS app

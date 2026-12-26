@@ -10,16 +10,6 @@ COPY --from=shared_utils ./entrypoint-rust-utils/macros/src/*.rs /workdir/.share
 COPY ./entrypoint/main.rs /workdir/build/service/entrypoint/
 RUN sh '/workdir/compile.sh'
 
-FROM component_entrypoint_go_builder AS entrypoint_go_build
-COPY ./entrypoint/go.mod ./entrypoint/go.sum /workdir/build/service/entrypoint/
-RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
-    sh '/workdir/fetch-dependencies.sh'
-COPY --parents --from=shared_utils ./entrypoint-go-utils/./**/*.go /workdir/.shared/entrypoint-go-utils/
-COPY ./entrypoint/*.go /workdir/build/service/entrypoint/
-RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
-    --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
-    sh '/workdir/compile.sh'
-
 ### App ###
 
 FROM --platform=$BUILDPLATFORM python:3.15.3-slim@sha256:0f67aa500f18586fe4e9bb124c4431661e28e5254fddab76027fc8b8fc751b8a AS redis_prometheus_exporter_gitman

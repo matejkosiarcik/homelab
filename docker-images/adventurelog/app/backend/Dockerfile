@@ -10,16 +10,6 @@ COPY --from=shared_utils ./entrypoint-rust-utils/macros/src/*.rs /workdir/.share
 COPY ./entrypoint/main.rs /workdir/build/service/entrypoint/
 RUN sh '/workdir/compile.sh'
 
-FROM component_entrypoint_go_builder AS entrypoint_go_build
-COPY ./entrypoint/go.mod ./entrypoint/go.sum /workdir/build/service/entrypoint/
-RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
-    sh '/workdir/fetch-dependencies.sh'
-COPY --parents --from=shared_utils ./entrypoint-go-utils/./**/*.go /workdir/.shared/entrypoint-go-utils/
-COPY ./entrypoint/*.go /workdir/build/service/entrypoint/
-RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
-    --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
-    sh '/workdir/compile.sh'
-
 ### App ###
 
 FROM ghcr.io/seanmorley15/adventurelog-backend:v0.14.0@sha256:741a11ab16f53de555149f9750178873dd75b5ff1cb189fc6d55b577f26fbdc6 AS adventurelog_backend

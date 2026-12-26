@@ -10,16 +10,6 @@ COPY --from=shared_utils ./entrypoint-rust-utils/macros/src/*.rs /workdir/.share
 COPY ./entrypoint/main.rs /workdir/build/service/entrypoint/
 RUN sh '/workdir/compile.sh'
 
-FROM component_entrypoint_go_builder AS entrypoint_go_build
-COPY ./entrypoint/go.mod ./entrypoint/go.sum /workdir/build/service/entrypoint/
-RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
-    sh '/workdir/fetch-dependencies.sh'
-COPY --parents --from=shared_utils ./entrypoint-go-utils/./**/*.go /workdir/.shared/entrypoint-go-utils/
-COPY ./entrypoint/*.go /workdir/build/service/entrypoint/
-RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
-    --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
-    sh '/workdir/compile.sh'
-
 ### Nginx config ###
 
 FROM reportportal/service-ui:6.0.0@sha256:d7d042c4f025f613b77abf55d0443595955233f01c57e2d035f937d280ec4761 AS app
