@@ -35,7 +35,7 @@ RUN --mount=type=cache,target=/sccache,id=homelab_rust_sccache \
 
 ### App config ###
 
-FROM linuxserver/speedtest-tracker:1.16.0@sha256:0d89bd1c513f1ead8d926135c086fd46cc2b0f7e928922223c124498727d6cbf AS speedtesttracker_config
+FROM linuxserver/speedtest-tracker:1.16.1@sha256:86d16096a03ec2c436c4b385d1567c240bf7618ee26b9aaa6bdbc1783c109c2a AS speedtesttracker_config
 USER root
 WORKDIR /workdir
 RUN mkdir -p '/output/crontabs' && \
@@ -101,7 +101,7 @@ COPY --chown=homelab:homelab --chmod=0555 ./cron-run.sh /output/etc/s6-overlay/s
 
 ### Final ###
 
-FROM linuxserver/speedtest-tracker:1.16.0@sha256:0d89bd1c513f1ead8d926135c086fd46cc2b0f7e928922223c124498727d6cbf AS final
+FROM linuxserver/speedtest-tracker:1.16.1@sha256:86d16096a03ec2c436c4b385d1567c240bf7618ee26b9aaa6bdbc1783c109c2a AS final
 USER root
 RUN --mount=type=bind,from=prefinal,source=/etc/passwd,target=/etc/passwd,readonly \
     --mount=type=bind,from=prefinal,source=/etc/group,target=/etc/group,readonly \
