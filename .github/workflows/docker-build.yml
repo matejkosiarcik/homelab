@@ -198,7 +198,7 @@ jobs:
           printf 'key=%s\n' "$key" >>"$GITHUB_OUTPUT"
 
       - name: Expose GitHub Actions cache runtime
-        uses: crazy-max/ghaction-github-runtime@v4.0.0
+        uses: crazy-max/ghaction-github-runtime@v4.1.0
 
       - name: Docker build
         uses: Wandalen/wretry.action@v3.8.0
