@@ -8,7 +8,7 @@ RUN sh '/workdir/fetch-dependencies.sh'
 COPY --from=shared_utils ./entrypoint-rust-utils/src/*.rs /workdir/.shared/entrypoint-rust-utils/src/
 COPY --from=shared_utils ./entrypoint-rust-utils/macros/src/*.rs /workdir/.shared/entrypoint-rust-utils/macros/src/
 COPY ./entrypoint/main.rs ./entrypoint/utils.rs /workdir/build/service/entrypoint/
-RUN --mount=type=cache,target=/sccache,sharing=locked,id=homelab_rust_sccache \
+RUN --mount=type=cache,target=/sccache,sharing=locked,id=homelab_nginx_app_entrypoint_rust_build_sccache \
     sh '/workdir/compile.sh'
 
 ### Nginx ###
@@ -16,8 +16,8 @@ RUN --mount=type=cache,target=/sccache,sharing=locked,id=homelab_rust_sccache \
 FROM --platform=$BUILDPLATFORM python:3.15.3-slim@sha256:0f67aa500f18586fe4e9bb124c4431661e28e5254fddab76027fc8b8fc751b8a AS nginx_gitman
 USER root
 WORKDIR /workdir
-RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_nginx_gitman_aptcache \
-    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_nginx_gitman_aptlibcache \
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_nginx_app_nginx_gitman_aptcache \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_nginx_app_nginx_gitman_aptlibcache \
     apt-get update --quiet=2 && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
         git retry >'/dev/null' && \
@@ -29,10 +29,10 @@ COPY --from=component_gitconfig /output/.gitconfig /root/
 ENV GITMAN_CACHE="/root/.gitcache" \
     PATH="/workdir/python-vendor/bin:/runtime/python/current/bin:${PATH}" \
     PYTHONPATH="/workdir/python-vendor"
-RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_gitcache \
+RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_nginx_app_nginx_gitman_gitcache \
     retry --times=3 -- gitman install --quiet --fetch
 WORKDIR /workdir/gitman-repositories/nginx
-RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_gitcache \
+RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_nginx_app_nginx_gitman_gitcache \
     if [ "$(git rev-parse --is-shallow-repository)" = 'true' ]; then \
         retry --times=3 -- git fetch --unshallow --tags origin; \
     else \

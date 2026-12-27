@@ -8,7 +8,7 @@ RUN sh '/workdir/fetch-dependencies.sh'
 COPY --from=shared_utils ./entrypoint-rust-utils/src/*.rs /workdir/.shared/entrypoint-rust-utils/src/
 COPY --from=shared_utils ./entrypoint-rust-utils/macros/src/*.rs /workdir/.shared/entrypoint-rust-utils/macros/src/
 COPY ./entrypoint/main.rs /workdir/build/service/entrypoint/
-RUN --mount=type=cache,target=/sccache,sharing=locked,id=homelab_rust_sccache \
+RUN --mount=type=cache,target=/sccache,sharing=locked,id=homelab_postgres_app_entrypoint_rust_build_sccache \
     sh '/workdir/compile.sh'
 
 ### Prefinal ###
@@ -47,8 +47,8 @@ COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 # hadolint ignore=DL3029
 FROM postgres:19.0@sha256:a3b48114862b375a73475637947e96ac529f8833eb805f85e9b3c7257e5f03e8 AS final
 USER root
-RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_postgres_final_aptcache \
-    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_postgres_final_aptlibcache \
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_postgres_app_final_aptcache \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_postgres_app_final_aptlibcache \
     apt-get update -qq && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install -qq --yes --no-install-recommends --no-install-suggests \
         openssl && \

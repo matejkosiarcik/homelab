@@ -1,8 +1,8 @@
 FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS jinja_runtime
 USER root
 WORKDIR /workdir
-RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_jinja_aptcache \
-    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_jinja_aptlibcache \
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab__components_jinja_jinja_runtime_aptcache \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab__components_jinja_jinja_runtime_aptlibcache \
     apt-get update --quiet=2 && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
         jq >'/dev/null' && \
@@ -16,7 +16,7 @@ ENV PATH="/runtime/python/current/bin:${PATH}" \
 FROM jinja_runtime AS jinja_package
 COPY ./requirements.txt /workdir/
 COPY ./custom_filters.py /output/python-vendor/custom_filters.py
-RUN --mount=type=cache,target=/root/.cache/pip,sharing=shared,id=homelab_python_pipcache \
+RUN --mount=type=cache,target=/root/.cache/pip,sharing=shared,id=homelab__components_jinja_jinja_package_pipcache \
     python3 -m pip install --quiet --no-compile --require-hashes --requirement './requirements.txt' --target '/output/python-vendor'
 
 FROM jinja_runtime AS jinja_final

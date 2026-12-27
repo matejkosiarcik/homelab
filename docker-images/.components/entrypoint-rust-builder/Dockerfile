@@ -1,8 +1,8 @@
 FROM rust:1.100-slim@sha256:ad7ede69a91f2774ba938f9beeb7971568f056854f269b7be7b27cfb4d72062e AS entrypoint_rust_builder_final
 USER root
 WORKDIR /workdir
-RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_entrypoint_rust_build_aptcache \
-    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_entrypoint_rust_build_aptlibcache \
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab__components_entrypoint_rust_builder_entrypoint_rust_builder_final_aptcache \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab__components_entrypoint_rust_builder_entrypoint_rust_builder_final_aptlibcache \
     apt-get update --quiet=2 && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
         build-essential cmake file musl-tools perl retry >'/dev/null' && \

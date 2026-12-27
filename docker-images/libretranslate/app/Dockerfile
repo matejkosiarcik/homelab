@@ -8,7 +8,7 @@ RUN sh '/workdir/fetch-dependencies.sh'
 COPY --from=shared_utils ./entrypoint-rust-utils/src/*.rs /workdir/.shared/entrypoint-rust-utils/src/
 COPY --from=shared_utils ./entrypoint-rust-utils/macros/src/*.rs /workdir/.shared/entrypoint-rust-utils/macros/src/
 COPY ./entrypoint/main.rs /workdir/build/service/entrypoint/
-RUN --mount=type=cache,target=/sccache,sharing=locked,id=homelab_rust_sccache \
+RUN --mount=type=cache,target=/sccache,sharing=locked,id=homelab_libretranslate_app_entrypoint_rust_build_sccache \
     sh '/workdir/compile.sh'
 
 # hadolint ignore=DL3029
@@ -18,8 +18,8 @@ RUN --mount=type=cache,target=/sccache,sharing=locked,id=homelab_rust_sccache \
 FROM --platform=linux/amd64 debian:13.8-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS libretranslate_build
 USER root
 WORKDIR /workdir
-RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_libretranslate_build_aptcache \
-    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_libretranslate_build_aptlibcache \
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_libretranslate_app_libretranslate_build_aptcache \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_libretranslate_app_libretranslate_build_aptlibcache \
     apt-get update --quiet=2 && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
         build-essential cmake g++ gcc libprotobuf-dev libsentencepiece-dev libsentencepiece0 pkg-config procps protobuf-compiler python3 python3-dev python3-pip sentencepiece >'/dev/null' && \
@@ -28,12 +28,12 @@ COPY ./requirements.txt ./
 ENV PIP_DISABLE_PIP_VERSION_CHECK="1" \
     PIP_ROOT_USER_ACTION="ignore" \
     PYTHONDONTWRITEBYTECODE="1"
-RUN --mount=type=cache,target=/root/.cache/pip,sharing=shared,id=homelab_libretranslate_build_pipcache \
+RUN --mount=type=cache,target=/root/.cache/pip,sharing=shared,id=homelab_libretranslate_app_libretranslate_build_pipcache \
     python3 -m pip install --quiet --no-compile --require-hashes --requirement './requirements.txt' --target '/output/python-vendor'
 ENV PATH="/output/python-vendor/bin:${PATH}" \
     PYTHONPATH="/output/python-vendor"
 # hadolint ignore=DL3001
-RUN --mount=type=cache,target=/root/.local,sharing=locked,id=homelab_libretranslate_build_language_models \
+RUN --mount=type=cache,target=/root/.local,sharing=locked,id=homelab_libretranslate_app_libretranslate_build_localcache \
     touch './status.txt' && \
     chmod 0644 './status.txt' && \
     libretranslate_pid="$(libretranslate --debug --update-models >'./status.txt' 2>&1 & printf '%s' "${!}")" && \

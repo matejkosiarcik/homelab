@@ -3,23 +3,23 @@ ARG HEALTHCHECK_BUILD_PLATFORM=$TARGETPLATFORM
 FROM --platform=$HEALTHCHECK_BUILD_PLATFORM golang:1.27.5-trixie@sha256:9e90ede802d84ae4c908cea5ebd9751386bd5c925d94e51c45b38844341e4e50 AS healthcheck_build
 USER root
 WORKDIR /workdir
-RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_healthcheck_build_aptcache \
-    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_healthcheck_build_aptlibcache \
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab__components_healthcheck_healthcheck_build_aptcache \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab__components_healthcheck_healthcheck_build_aptlibcache \
     apt-get update --quiet=2 && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
         binutils file musl-tools retry >'/dev/null' && \
     rm --recursive --force /var/lib/apt/lists/*
 COPY ./go.mod ./go.sum /workdir/
 ENV CC="musl-gcc"
-RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
+RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab__components_healthcheck_healthcheck_build_gomodcache \
     retry --times=3 -- go mod download
 COPY ./main.go /workdir/
 ARG HOMELAB_BUILD_ENV=dev
 # Go parses the quotes in GOFLAGS to keep the compiler flags together
 # hadolint ignore=SC2090
 RUN --network=none \
-    --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
-    --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
+    --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab__components_healthcheck_healthcheck_build_gomodcache \
+    --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab__components_healthcheck_healthcheck_build_gobuildcache \
     case "${HOMELAB_BUILD_ENV}" in \
         dev) export GOFLAGS="'-gcflags=all=-N -l'" ;; \
         prod) export GOFLAGS='' ;; \

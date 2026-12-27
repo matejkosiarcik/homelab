@@ -8,7 +8,7 @@ RUN sh '/workdir/fetch-dependencies.sh'
 COPY --from=shared_utils ./entrypoint-rust-utils/src/*.rs /workdir/.shared/entrypoint-rust-utils/src/
 COPY --from=shared_utils ./entrypoint-rust-utils/macros/src/*.rs /workdir/.shared/entrypoint-rust-utils/macros/src/
 COPY ./entrypoint/main.rs /workdir/build/service/entrypoint/
-RUN --mount=type=cache,target=/sccache,sharing=locked,id=homelab_rust_sccache \
+RUN --mount=type=cache,target=/sccache,sharing=locked,id=homelab_novnc_app_entrypoint_rust_build_sccache \
     sh '/workdir/compile.sh'
 
 ### Prefinal ###
@@ -45,8 +45,8 @@ COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 # hadolint ignore=DL3029
 FROM debian:13.8-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS final
 USER root
-RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_novnc_final_aptcache \
-    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_novnc_final_aptlibcache \
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_novnc_app_final_aptcache \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_novnc_app_final_aptlibcache \
     apt-get update --quiet=2 && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
         novnc procps >'/dev/null' && \

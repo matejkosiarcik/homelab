@@ -4,7 +4,7 @@ FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:faa19aad47c2bab02ff384bef
 COPY --from=python_source /uv /usr/local/bin/uv
 WORKDIR /workdir
 COPY ./.python-version /workdir/
-RUN --mount=type=cache,target=/root/.cache/uv,sharing=locked,id=homelab_uv_cache \
+RUN --mount=type=cache,target=/root/.cache/uv,sharing=locked,id=homelab__components_python_python_package_uvcache \
     UV_PYTHON_INSTALL_DIR=/workdir/python-installations uv python install --no-bin && \
     python_path="$(UV_PYTHON_INSTALL_DIR=/workdir/python-installations uv python find --managed-python --resolve-links)" && \
     python_version="$(cat .python-version)" && \

@@ -8,7 +8,7 @@ RUN sh '/workdir/fetch-dependencies.sh'
 COPY --from=shared_utils ./entrypoint-rust-utils/src/*.rs /workdir/.shared/entrypoint-rust-utils/src/
 COPY --from=shared_utils ./entrypoint-rust-utils/macros/src/*.rs /workdir/.shared/entrypoint-rust-utils/macros/src/
 COPY ./entrypoint/main.rs /workdir/build/service/entrypoint/
-RUN --mount=type=cache,target=/sccache,sharing=locked,id=homelab_rust_sccache \
+RUN --mount=type=cache,target=/sccache,sharing=locked,id=homelab_redis_prometheus_exporter_entrypoint_rust_build_sccache \
     sh '/workdir/compile.sh'
 
 ### App ###
@@ -16,8 +16,8 @@ RUN --mount=type=cache,target=/sccache,sharing=locked,id=homelab_rust_sccache \
 FROM --platform=$BUILDPLATFORM python:3.15.3-slim@sha256:0f67aa500f18586fe4e9bb124c4431661e28e5254fddab76027fc8b8fc751b8a AS redis_prometheus_exporter_gitman
 USER root
 WORKDIR /workdir
-RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_redis_prometheus_exporter_gitman_aptcache \
-    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_redis_prometheus_exporter_gitman_aptlibcache \
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_redis_prometheus_exporter_redis_prometheus_exporter_gitman_aptcache \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_redis_prometheus_exporter_redis_prometheus_exporter_gitman_aptlibcache \
     apt-get update --quiet=2 && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
         git retry >'/dev/null' && \
@@ -29,7 +29,7 @@ COPY --from=component_gitconfig /output/.gitconfig /root/
 ENV GITMAN_CACHE="/root/.gitcache" \
     PATH="/workdir/python-vendor/bin:/runtime/python/current/bin:${PATH}" \
     PYTHONPATH="/workdir/python-vendor"
-RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_gitcache \
+RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_redis_prometheus_exporter_redis_prometheus_exporter_gitman_gitcache \
     retry --times=3 -- gitman install --quiet --fetch && \
     if [ "$(git -C '/workdir/gitman-repositories/redis_exporter' rev-parse --is-shallow-repository)" = 'true' ]; then \
         retry --times=3 -- git -C '/workdir/gitman-repositories/redis_exporter' fetch --unshallow origin; \
@@ -46,7 +46,7 @@ USER root
 WORKDIR /workdir
 RUN apk add --no-cache grep binutils file
 COPY --from=redis_prometheus_exporter_gitman /output/redis-exporter-version.txt /workdir/
-RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
+RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_redis_prometheus_exporter_redis_prometheus_exporter_build_gomodcache \
     version="$(cat '/workdir/redis-exporter-version.txt')" && \
     go mod init 'homelab-redis-exporter-build' && \
     go get "github.com/oliver006/redis_exporter@${version}" && \
@@ -54,8 +54,8 @@ RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcach
 ARG HOMELAB_BUILD_ENV=dev
 # Go parses the quotes in GOFLAGS to keep the compiler flags together
 # hadolint ignore=SC2090
-RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
-    --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
+RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_redis_prometheus_exporter_redis_prometheus_exporter_build_gomodcache \
+    --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_redis_prometheus_exporter_redis_prometheus_exporter_build_gobuildcache \
     case "${HOMELAB_BUILD_ENV}" in \
         dev) export GOFLAGS="'-gcflags=all=-N -l'" ;; \
         prod) export GOFLAGS='' ;; \

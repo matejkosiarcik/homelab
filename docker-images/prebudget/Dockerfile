@@ -8,7 +8,7 @@ RUN sh '/workdir/fetch-dependencies.sh'
 COPY --from=shared_utils ./entrypoint-rust-utils/src/*.rs /workdir/.shared/entrypoint-rust-utils/src/
 COPY --from=shared_utils ./entrypoint-rust-utils/macros/src/*.rs /workdir/.shared/entrypoint-rust-utils/macros/src/
 COPY ./entrypoint/main.rs /workdir/build/service/entrypoint/
-RUN --mount=type=cache,target=/sccache,sharing=locked,id=homelab_rust_sccache \
+RUN --mount=type=cache,target=/sccache,sharing=locked,id=homelab_prebudget_entrypoint_rust_build_sccache \
     sh '/workdir/compile.sh'
 
 ### App ###
@@ -18,7 +18,7 @@ USER root
 WORKDIR /workdir
 COPY ./backend/package-lock.json ./backend/package.json /workdir/
 COPY --from=component_npmconfig /output/.npmrc /root/
-RUN --mount=type=cache,target=/root/.npm,sharing=shared,id=homelab_nodejs_npmcache \
+RUN --mount=type=cache,target=/root/.npm,sharing=shared,id=homelab_prebudget_nodejs_backend_build_npmcache \
     NODE_OPTIONS=--dns-result-order=ipv4first npm ci --no-audit --no-fund --no-progress --no-save --loglevel=error --prefer-offline
 COPY ./backend/tsconfig.json /workdir/
 COPY ./backend/src/*.ts /workdir/src/
@@ -34,7 +34,7 @@ USER root
 WORKDIR /workdir
 COPY ./frontend/package-lock.json ./frontend/package.json /workdir/
 COPY --from=component_npmconfig /output/.npmrc /root/
-RUN --mount=type=cache,target=/root/.npm,sharing=shared,id=homelab_nodejs_npmcache \
+RUN --mount=type=cache,target=/root/.npm,sharing=shared,id=homelab_prebudget_nodejs_frontend_build_npmcache \
     NODE_OPTIONS=--dns-result-order=ipv4first npm ci --no-audit --no-fund --no-progress --no-save --loglevel=error --prefer-offline
 COPY ./frontend/index.html ./frontend/tsconfig.json ./frontend/vite.config.ts ./frontend/terser.json /workdir/
 COPY --parents ./frontend/src/./**/*.ts ./frontend/src/./**/*.vue ./frontend/src/./**/*.css /workdir/src/
