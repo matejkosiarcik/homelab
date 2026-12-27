@@ -33,6 +33,7 @@ fn setup(stop: &Cancellation) -> Result<()> {
         return Ok(());
     }
     readiness.context("Speedtest Tracker did not become available")?;
+
     if stop.wait(Duration::from_secs(1)) {
         return Ok(());
     }
