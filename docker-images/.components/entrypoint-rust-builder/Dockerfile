@@ -10,7 +10,8 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab__componen
     rustup target add "$(uname -m)-unknown-linux-musl"
 ENV CARGO_TARGET_DIR=/target
 RUN --mount=type=cache,target=/target,sharing=locked,id=homelab__components_entrypoint_rust_builder_entrypoint_rust_builder_final_cargotargetcache \
-    cargo install sccache --locked
+    cargo install sccache mold --locked && \
+    ln -s mold "${CARGO_HOME}/bin/ld.mold"
 COPY --chmod=0444 ./fetch-dependencies.sh ./compile.sh /workdir/
 COPY --from=shared_utils ./build-utils/validate-executable.sh /workdir/
 COPY --from=shared_utils ./entrypoint-rust-utils/Cargo.toml /workdir/.shared/entrypoint-rust-utils/
@@ -18,7 +19,7 @@ COPY --from=shared_utils ./entrypoint-rust-utils/macros/Cargo.toml /workdir/.sha
 ENV CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER="musl-gcc" \
     CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER="musl-gcc" \
     CC='musl-gcc' \
-    RUSTFLAGS='-C target-feature=+crt-static'
+    RUSTFLAGS='-C target-feature=+crt-static -C link-arg=-fuse-ld=mold -C link-arg=-Wl,--no-dynamic-linker'
 # TODO: Re-enable sccache:
 # CARGO_INCREMENTAL=0
 # RUSTC_WRAPPER=sccache
