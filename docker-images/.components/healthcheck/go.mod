@@ -9,7 +9,7 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/s3 v1.119.3
 	github.com/go-sql-driver/mysql v1.11.0
 	github.com/itchyny/gojq v0.12.21
-	github.com/jackc/pgx/v5 v5.13.0
+	github.com/jackc/pgx/v5 v5.14.1
 	github.com/redis/go-redis/v9 v9.24.1
 	go.mongodb.org/mongo-driver/v2 v2.11.0
 	gopkg.in/yaml.v3 v3.0.1
