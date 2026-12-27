@@ -14,7 +14,7 @@
     "@faker-js/faker": "^10.6.0",
     "@playwright/test": "^1.66.1",
     "async": "^3.2.6",
-    "axios": "^1.22.0",
+    "axios": "^1.23.0",
     "date-fns": "^4.4.0",
     "dotenv": "^18.0.10",
     "execa": "^10.2.1",
@@ -27,7 +27,7 @@
     "sharp-ico": "^0.1.5",
     "tar": "^7.5.24",
     "tslib": "^2.9.1",
-    "user-agents": "^2.1.281",
+    "user-agents": "^2.1.284",
     "winston": "^3.19.0",
     "yaml": "^2.9.1"
   },
