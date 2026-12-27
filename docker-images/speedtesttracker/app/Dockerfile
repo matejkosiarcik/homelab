@@ -115,7 +115,7 @@ COPY --from=homelab_dir /homelab/ /output/homelab/
 COPY --chown=homelab:homelab --chmod=0555 ./cron-run.sh /output/etc/s6-overlay/s6-rc.d/svc-cron/run
 COPY --chown=0:0 --chmod=0555 ./s6-setup/run /output/etc/s6-overlay/s6-rc.d/svc-speedtest-setup/run
 COPY --chown=0:0 --chmod=0444 ./s6-setup/type /output/etc/s6-overlay/s6-rc.d/svc-speedtest-setup/type
-COPY --chown=0:0 --chmod=0444 ./s6-setup/registration /output/etc/s6-overlay/s6-rc.d/user/contents.d/svc-speedtest-setup
+COPY --from=component_fs_placeholders --chown=0:0 --chmod=0444 /output/empty.txt /output/etc/s6-overlay/s6-rc.d/user/contents.d/svc-speedtest-setup
 
 ### Final ###
 
