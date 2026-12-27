@@ -6,9 +6,6 @@ services:
   app:
     <<: *common-service-options
 
-  app-setup:
-    <<: *common-service-options
-
   tinyauth:
     <<: *common-service-options
 
