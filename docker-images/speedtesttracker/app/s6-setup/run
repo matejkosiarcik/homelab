@@ -1,0 +1,3 @@
+#!/usr/bin/with-contenv sh
+# shellcheck shell=sh
+exec env LOGFILE=/homelab/logs/setup/log.txt /homelab/setup

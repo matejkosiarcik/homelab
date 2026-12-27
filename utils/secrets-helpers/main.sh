@@ -2004,8 +2004,7 @@ speedtesttracker)
     printf 'MAIL_PASSWORD=""\n' >>"${initial_output}/app.env"
     printf 'MAIL_USERNAME=""\n' >>"${initial_output}/app.env"
 
-    # App setup #
-    printf 'SPEEDTEST_RUN_TOKEN="%s"\n' "${speedtest_run_token}" >>"${initial_output}/app-setup.env"
+    printf 'SPEEDTEST_RUN_TOKEN="%s"\n' "${speedtest_run_token}" >>"${initial_output}/app.env"
 
     # Proxy #
     write_default_proxy_users "${app_full_name_key}"

@@ -14,7 +14,7 @@ flowchart LR
 
     subgraph app_wrapper["App"]
         inbound_interface(" ")
-        subgraph nginx_container["Nginx proxy container"]
+        subgraph nginx_container["Nginx proxy"]
             nginx_proxy("<div class='custom-node'><img src='../../../../icons/nginx.png' /><p>Nginx<br/>proxy</p></div>")
             nginx_certificate_watcher("<div class='custom-node'><img src='../../../../icons/filesystem-watcher.png' /><p>Certificate<br/>watcher</p></div>")
             nginx_certificate_watcher -.->|"reload"| nginx_proxy
@@ -24,7 +24,7 @@ flowchart LR
         certificator("<div class='custom-node'><img src='../../../../icons/certificator.png' /><p>Certificator</p></div>")
         favicons("<div class='custom-node'><img src='../../../../icons/picture.png' /><p>Favicons</p></div>")
         tinyauth("<div class='custom-node'><img src='../../../../icons/tinyauth.png' /><p>Tinyauth</p></div>")
-        subgraph app["Kiwix app container"]
+        subgraph app["Kiwix"]
             kiwix_serve("<div class='custom-node'><img src='../../../../icons/kiwix.png' /><p>kiwix-serve</p></div>")
             kiwix_watcher("<div class='custom-node'><img src='../../../../icons/filesystem-watcher.png' /><p>Archive<br/>watcher</p></div>")
             kiwix_watcher -.->|"restart"| kiwix_serve

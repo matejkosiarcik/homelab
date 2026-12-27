@@ -5,7 +5,7 @@ COPY --from=component_npmconfig /output/.npmrc /root/
 COPY ./package-lock.json ./package.json /workdir/
 # TODO: Remove the wasm workaround after decommissioning Odroid H3 server
 # hadolint ignore=DL3016 # The version is read from the locked rolldown dependency
-RUN --mount=type=cache,target=/root/.npm,sharing=shared,id=homelab_nodejs_npmcache \
+RUN --mount=type=cache,target=/root/.npm,sharing=shared,id=homelab__components_error_pages_error_pages_build_npmcache \
     NODE_OPTIONS=--dns-result-order=ipv4first npm ci --no-audit --no-fund --no-progress --no-save --loglevel=error --prefer-offline && \
     if [ "$(uname --machine)" = 'x86_64' ] && ! grep --quiet --word-regexp 'avx2' '/proc/cpuinfo'; then \
         rolldown_version="$(node --print 'require("./node_modules/rolldown/package.json").version')" && \

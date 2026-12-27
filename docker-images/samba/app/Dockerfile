@@ -11,14 +11,15 @@ RUN sh '/workdir/fetch-dependencies.sh'
 COPY --from=shared_utils ./entrypoint-rust-utils/src/*.rs /workdir/.shared/entrypoint-rust-utils/src/
 COPY --from=shared_utils ./entrypoint-rust-utils/macros/src/*.rs /workdir/.shared/entrypoint-rust-utils/macros/src/
 COPY ./entrypoint/main.rs ./entrypoint/utils.rs /workdir/build/service/entrypoint/
-RUN --mount=type=cache,target=/sccache,sharing=locked,id=homelab_rust_sccache \
+RUN --mount=type=cache,target=/sccache,sharing=locked,id=homelab_samba_app_entrypoint_rust_build_sccache \
+    --mount=type=cache,target=/target,sharing=locked,id=homelab_samba_app_entrypoint_rust_build_cargotargetcache \
     sh '/workdir/compile.sh'
 
 FROM --platform=$BUILDPLATFORM python:3.15.3-slim@sha256:0f67aa500f18586fe4e9bb124c4431661e28e5254fddab76027fc8b8fc751b8a AS samba_exporter_gitman
 USER root
 WORKDIR /workdir
-RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_samba_prometheus_exporter_gitman_aptcache \
-    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_samba_prometheus_exporter_gitman_aptlibcache \
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_samba_app_samba_exporter_gitman_aptcache \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_samba_app_samba_exporter_gitman_aptlibcache \
     apt-get update --quiet=2 && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
         git retry >'/dev/null' && \
@@ -30,7 +31,7 @@ COPY --from=component_gitconfig /output/.gitconfig /root/
 ENV GITMAN_CACHE="/root/.gitcache" \
     PATH="/workdir/python-vendor/bin:/runtime/python/current/bin:${PATH}" \
     PYTHONPATH="/workdir/python-vendor"
-RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_gitcache \
+RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_samba_app_samba_exporter_gitman_gitcache \
     retry --times=3 -- gitman install --quiet && \
     mkdir --parents '/output/gitcache' && \
     cp --recursive '/root/.gitcache/samba_exporter.reference' '/output/gitcache/samba_exporter.reference' && \
@@ -39,8 +40,8 @@ RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_g
 FROM golang:1.27.5-trixie@sha256:9e90ede802d84ae4c908cea5ebd9751386bd5c925d94e51c45b38844341e4e50 AS samba_exporter_build
 USER root
 WORKDIR /workdir
-RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_samba_prometheus_exporter_build_aptcache \
-    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_samba_prometheus_exporter_build_aptlibcache \
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_samba_app_samba_exporter_build_aptcache \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_samba_app_samba_exporter_build_aptlibcache \
     apt-get update --quiet=2 && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
         binutils file git >'/dev/null' && \
@@ -48,15 +49,15 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_samba_pro
 COPY --from=samba_exporter_gitman /output/gitman-repositories/samba_exporter/ ./samba_exporter/
 COPY --from=samba_exporter_gitman /output/gitcache/samba_exporter.reference/ /root/.gitcache/samba_exporter.reference/
 WORKDIR /workdir/samba_exporter
-RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
+RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_samba_app_samba_exporter_build_gomodcache \
     go -C './build/workflow' mod download && \
     go -C './src/tobi.backfrak.de/cmd/samba_exporter' mod download && \
     go -C './src/tobi.backfrak.de/cmd/samba_statusd' mod download
 ARG HOMELAB_BUILD_ENV=dev
 # Go parses the quotes in GOFLAGS to keep the compiler flags together
 # hadolint ignore=SC2090
-RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
-    --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
+RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_samba_app_samba_exporter_build_gomodcache \
+    --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_samba_app_samba_exporter_build_gobuildcache \
     case "${HOMELAB_BUILD_ENV}" in \
         dev) export GOFLAGS="'-gcflags=all=-N -l'" ;; \
         prod) export GOFLAGS='' ;; \
@@ -117,8 +118,8 @@ COPY --from=homelab_dir /homelab/ /output/homelab/
 
 FROM debian:13.8-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS final
 USER root
-RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_samba_final_aptcache \
-    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_samba_final_aptlibcache \
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_samba_app_final_aptcache \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_samba_app_final_aptlibcache \
     apt-get update --quiet=2 && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
         samba >'/dev/null' && \

@@ -1,8 +1,8 @@
 FROM --platform=$BUILDPLATFORM python:3.15.3-slim@sha256:0f67aa500f18586fe4e9bb124c4431661e28e5254fddab76027fc8b8fc751b8a AS curl_version
 USER root
 WORKDIR /workdir
-RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_script_setup_package_curl_gitman_aptcache \
-    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_script_setup_package_curl_gitman_aptlibcache \
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab__components_curl_curl_version_aptcache \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab__components_curl_curl_version_aptlibcache \
     apt-get update --quiet=2 && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
         git retry >'/dev/null' && \
@@ -14,10 +14,10 @@ COPY --from=component_gitconfig /output/.gitconfig /root/
 ENV GITMAN_CACHE="/root/.gitcache" \
     PATH="/workdir/python-vendor/bin:/runtime/python/current/bin:${PATH}" \
     PYTHONPATH="/workdir/python-vendor"
-RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_gitcache \
+RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab__components_curl_curl_version_gitcache \
     retry --times=3 -- gitman install --quiet --fetch
 WORKDIR /workdir/gitman-repositories/static-curl
-RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_gitcache \
+RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab__components_curl_curl_version_gitcache \
     if [ "$(git rev-parse --is-shallow-repository)" = 'true' ]; then \
         retry --times=3 -- git fetch --unshallow origin; \
     fi && \
@@ -31,8 +31,8 @@ FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:faa19aad47c2bab02ff384bef
 USER root
 WORKDIR /workdir
 ARG TARGETARCH
-RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_script_setup_package_curl_final_aptcache \
-    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_script_setup_package_curl_final_aptlibcache \
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab__components_curl_curl_download_aptcache \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab__components_curl_curl_download_aptlibcache \
     apt-get update --quiet=2 && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
         ca-certificates curl xz-utils >'/dev/null' && \

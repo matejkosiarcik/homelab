@@ -8,7 +8,8 @@ RUN sh '/workdir/fetch-dependencies.sh'
 COPY --from=shared_utils ./entrypoint-rust-utils/src/*.rs /workdir/.shared/entrypoint-rust-utils/src/
 COPY --from=shared_utils ./entrypoint-rust-utils/macros/src/*.rs /workdir/.shared/entrypoint-rust-utils/macros/src/
 COPY ./entrypoint/main.rs /workdir/build/service/entrypoint/
-RUN --mount=type=cache,target=/sccache,sharing=locked,id=homelab_rust_sccache \
+RUN --mount=type=cache,target=/sccache,sharing=locked,id=homelab_crossroad_app_entrypoint_rust_build_sccache \
+    --mount=type=cache,target=/target,sharing=locked,id=homelab_crossroad_app_entrypoint_rust_build_cargotargetcache \
     sh '/workdir/compile.sh'
 
 ### App config ###
@@ -46,7 +47,7 @@ USER root
 WORKDIR /workdir
 COPY --from=shared_utils ./homepage-helpers/package-lock.json ./homepage-helpers/package.json /workdir/
 COPY --from=component_npmconfig /output/.npmrc /root/
-RUN --mount=type=cache,target=/root/.npm,sharing=shared,id=homelab_nodejs_npmcache \
+RUN --mount=type=cache,target=/root/.npm,sharing=shared,id=homelab_crossroad_app_nodejs_build_npmcache \
     NODE_OPTIONS=--dns-result-order=ipv4first npm ci --no-audit --no-fund --no-progress --no-save --loglevel=error --prefer-offline
 COPY --from=shared_utils ./homepage-helpers/terser.json ./homepage-helpers/tsconfig.json ./homepage-helpers/vite.config.ts /workdir/
 COPY --from=shared_utils ./homepage-helpers/src/ /workdir/src/

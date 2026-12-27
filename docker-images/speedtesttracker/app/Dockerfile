@@ -6,8 +6,8 @@
 FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS user_setup
 USER root
 WORKDIR /workdir
-RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_speedtesttracker_user_setup_aptcache \
-    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_speedtesttracker_user_setup_aptlibcache \
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_speedtesttracker_app_user_setup_aptcache \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_speedtesttracker_app_user_setup_aptlibcache \
     apt-get update --quiet=2 && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
         moreutils && \
@@ -28,8 +28,20 @@ RUN sh '/workdir/fetch-dependencies.sh'
 COPY --from=shared_utils ./entrypoint-rust-utils/src/*.rs /workdir/.shared/entrypoint-rust-utils/src/
 COPY --from=shared_utils ./entrypoint-rust-utils/macros/src/*.rs /workdir/.shared/entrypoint-rust-utils/macros/src/
 COPY ./entrypoint/main.rs /workdir/build/service/entrypoint/
-RUN --mount=type=cache,target=/sccache,sharing=locked,id=homelab_rust_sccache \
+RUN --mount=type=cache,target=/sccache,sharing=locked,id=homelab_speedtesttracker_app_entrypoint_rust_build_sccache \
+    --mount=type=cache,target=/target,sharing=locked,id=homelab_speedtesttracker_app_entrypoint_rust_build_cargotargetcache \
     sh '/workdir/compile.sh'
+
+FROM component_entrypoint_rust_builder AS setup_rust_build
+WORKDIR /workdir/build/service/setup
+COPY ./setup/Cargo.toml ./setup/Cargo.lock /workdir/build/service/setup/
+RUN sh '/workdir/fetch-dependencies.sh'
+COPY --from=shared_utils ./entrypoint-rust-utils/src/*.rs /workdir/.shared/entrypoint-rust-utils/src/
+COPY --from=shared_utils ./entrypoint-rust-utils/macros/src/*.rs /workdir/.shared/entrypoint-rust-utils/macros/src/
+COPY ./setup/main.rs /workdir/build/service/setup/
+RUN --mount=type=cache,target=/sccache,sharing=locked,id=homelab_speedtesttracker_app_setup_rust_build_sccache \
+    --mount=type=cache,target=/target,sharing=locked,id=homelab_speedtesttracker_app_setup_rust_build_cargotargetcache \
+    RUST_BINARY_NAME=setup sh '/workdir/compile.sh'
 
 ### App config ####
 
@@ -72,8 +84,11 @@ COPY --from=user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /etc/
 COPY --from=user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
 COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1755 /output/empty.d/ /homelab/
 COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1755 /output/empty.d/ /homelab/crontabs/
+COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/logs/setup/
+COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/tmpfs/
 COPY --from=speedtesttracker_config --chown=homelab:homelab --chmod=0444 /output/crontabs/abc /homelab/crontabs/
 COPY --from=entrypoint_rust_build --chown=0:0 --chmod=0100 /output/entrypoint /homelab/
+COPY --from=setup_rust_build --chown=0:0 --chmod=0100 /output/setup /homelab/
 
 FROM scratch AS prefinal
 USER root
@@ -89,6 +104,8 @@ COPY --from=nginxfmt --chown=0:0 /output/ssl.conf.sample /output/defaults/nginx/
 COPY --from=nginxfmt --chown=0:0 /output/site-confs/default.conf.sample /output/defaults/nginx/site-confs/
 COPY --from=component_fs_placeholders --chown=0:0 --chmod=1755 /output/empty.d/ /output/home/
 COPY --from=component_fs_placeholders --chown=0:0 --chmod=1755 /output/empty.d/ /output/etc/s6-overlay/s6-rc.d/svc-cron/
+COPY --from=component_fs_placeholders --chown=0:0 --chmod=1755 /output/empty.d/ /output/etc/s6-overlay/s6-rc.d/svc-speedtest-setup/
+COPY --from=component_fs_placeholders --chown=0:0 --chmod=1755 /output/empty.d/ /output/etc/s6-overlay/s6-rc.d/user/contents.d/
 COPY --from=component_fs_placeholders --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/share/zoneinfo/
 COPY --from=component_tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr/share/zoneinfo/
 COPY --from=component_fs_placeholders --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/bin/
@@ -98,6 +115,9 @@ COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1755 /outp
 COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1755 /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir /homelab/ /output/homelab/
 COPY --chown=homelab:homelab --chmod=0555 ./cron-run.sh /output/etc/s6-overlay/s6-rc.d/svc-cron/run
+COPY --chown=0:0 --chmod=0555 ./s6-setup/run /output/etc/s6-overlay/s6-rc.d/svc-speedtest-setup/run
+COPY --chown=0:0 --chmod=0444 ./s6-setup/type /output/etc/s6-overlay/s6-rc.d/svc-speedtest-setup/type
+COPY --from=component_fs_placeholders --chown=0:0 --chmod=0444 /output/empty.txt /output/etc/s6-overlay/s6-rc.d/user/contents.d/svc-speedtest-setup
 
 ### Final ###
 
@@ -140,6 +160,7 @@ ENV ADMIN_EMAIL="" \
     PUBLIC_DASHBOARD="false" \
     PUID="${UID}" \
     RESULTS_POLLING="5s" \
+    SPEEDTEST_RUN_TOKEN="" \
     SPEEDTEST_SCHEDULE="15 * * * *" \
     TZ="UTC"
 ARG HOMELAB_APP_FULLNAME="placeholder" \
@@ -156,6 +177,6 @@ LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.vendor="Matej Kosiarcik" \
     org.opencontainers.image.version="1.0.0"
 USER root
-HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{url: 'http://localhost:80/api/healthcheck', noRedirect: true}", "--endpoint", "{url: 'https://localhost:443/api/healthcheck', insecure: true}", "--endpoint", "{url: 'process:///supercronic'}" ]
+HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{url: 'http://localhost:80/api/healthcheck', noRedirect: true}", "--endpoint", "{url: 'https://localhost:443/api/healthcheck', insecure: true}", "--endpoint", "{url: 'file:///homelab/tmpfs/status.txt', body: \"started\\n\"}", "--endpoint", "{url: 'process:///supercronic'}" ]
 ENTRYPOINT [ "/homelab/entrypoint" ]
 CMD []

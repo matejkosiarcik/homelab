@@ -8,7 +8,8 @@ RUN sh '/workdir/fetch-dependencies.sh'
 COPY --from=shared_utils ./entrypoint-rust-utils/src/*.rs /workdir/.shared/entrypoint-rust-utils/src/
 COPY --from=shared_utils ./entrypoint-rust-utils/macros/src/*.rs /workdir/.shared/entrypoint-rust-utils/macros/src/
 COPY ./entrypoint/main.rs /workdir/build/service/entrypoint/
-RUN --mount=type=cache,target=/sccache,sharing=locked,id=homelab_rust_sccache \
+RUN --mount=type=cache,target=/sccache,sharing=locked,id=homelab_dawarich_app_entrypoint_rust_build_sccache \
+    --mount=type=cache,target=/target,sharing=locked,id=homelab_dawarich_app_entrypoint_rust_build_cargotargetcache \
     sh '/workdir/compile.sh'
 
 FROM --platform=$BUILDPLATFORM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e AS package_tzdata
@@ -24,8 +25,8 @@ RUN apk add --no-cache tzdata && \
 FROM freikin/dawarich:1.26.4@sha256:6c74f72f8739360f1df153febeb0b9e4151d245d618eaedbc5225d467d578742 AS app
 USER root
 WORKDIR /var/app
-RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_dawarich_app_aptcache \
-    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_dawarich_app_aptlibcache \
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_dawarich_app_app_aptcache \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_dawarich_app_app_aptlibcache \
     apt-get update --quiet=2 && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
         git >'/dev/null' && \

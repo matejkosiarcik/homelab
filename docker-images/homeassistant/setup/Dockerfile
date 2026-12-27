@@ -8,7 +8,8 @@ RUN sh '/workdir/fetch-dependencies.sh'
 COPY --from=shared_utils ./entrypoint-rust-utils/src/*.rs /workdir/.shared/entrypoint-rust-utils/src/
 COPY --from=shared_utils ./entrypoint-rust-utils/macros/src/*.rs /workdir/.shared/entrypoint-rust-utils/macros/src/
 COPY ./entrypoint/main.rs /workdir/build/service/entrypoint/
-RUN --mount=type=cache,target=/sccache,sharing=locked,id=homelab_rust_sccache \
+RUN --mount=type=cache,target=/sccache,sharing=locked,id=homelab_homeassistant_setup_entrypoint_rust_build_sccache \
+    --mount=type=cache,target=/target,sharing=locked,id=homelab_homeassistant_setup_entrypoint_rust_build_cargotargetcache \
     sh '/workdir/compile.sh'
 
 ### App ###
@@ -18,7 +19,7 @@ USER root
 WORKDIR /workdir
 COPY --from=component_npmconfig /output/.npmrc /root/
 COPY ./package-lock.json ./package.json /workdir/
-RUN --mount=type=cache,target=/root/.npm,sharing=shared,id=homelab_nodejs_npmcache \
+RUN --mount=type=cache,target=/root/.npm,sharing=shared,id=homelab_homeassistant_setup_app_build_npmcache \
     NODE_OPTIONS=--dns-result-order=ipv4first npm ci --no-audit --no-fund --no-progress --no-save --loglevel=error --prefer-offline
 COPY ./tsconfig.json /workdir/
 COPY ./src/*.ts /workdir/src/

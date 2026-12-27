@@ -14,7 +14,7 @@ flowchart LR
 
     subgraph app_wrapper["App"]
         inbound_interface(" ")
-        subgraph nginx_container["Nginx proxy container"]
+        subgraph nginx_container["Nginx proxy"]
             nginx_proxy("<div class='custom-node'><img src='../../../../icons/nginx.png' /><p>Nginx<br/>proxy</p></div>")
             nginx_certificate_watcher("<div class='custom-node'><img src='../../../../icons/filesystem-watcher.png' /><p>Certificate<br/>watcher</p></div>")
             nginx_certificate_watcher -.->|"reload"| nginx_proxy
@@ -28,27 +28,27 @@ flowchart LR
         certificator("<div class='custom-node'><img src='../../../../icons/certificator.png' /><p>Certificator</p></div>")
         favicons("<div class='custom-node'><img src='../../../../icons/picture.png' /><p>Favicons</p></div>")
         tinyauth("<div class='custom-node'><img src='../../../../icons/tinyauth.png' /><p>Tinyauth</p></div>")
-        subgraph app["Speedtest Tracker app container"]
-            speedtest_web("<div class='custom-node'><img src='../../../../icons/speedtesttracker.png' /><p>Web<br/>application</p></div>")
+        subgraph app["Speedtest Tracker"]
+            speedtest_app("<div class='custom-node'><img src='../../../../icons/speedtesttracker.png' /><p>Web<br/>application</p></div>")
             speedtest_scheduler("<div class='custom-node'><img src='../../../../icons/speedtesttracker.png' /><p>Supercronic<br/>scheduler</p></div>")
-            speedtest_web ~~~ speedtest_scheduler
+            speedtest_app_setup("<div class='custom-node'><img src='../../../../icons/api.png' /><p>Setup<br/>script</p></div>")
+            speedtest_app ~~~ speedtest_scheduler & speedtest_app_setup
+            speedtest_scheduler -.->|"schedule tests"| speedtest_app
+            speedtest_app_setup -.->|"run initial test"| speedtest_app
         end
         style app fill:#ffffff00,stroke:#aabbccff,stroke-width:5px,rx:8px,ry:8px;
         db_sync("<div class='custom-node'><img src='../../../../icons/litestream.png' /><p>Litestream<br/>(planned)</p></div>")
         class db_sync dashed_border
-        app_setup("<div class='custom-node'><img src='../../../../icons/bash.png' /><p>Setup<br/>script</p></div>")
 
-        inbound_interface -->|":80,443"| nginx_proxy -->|"/*"| speedtest_web
+        inbound_interface -->|":80,443"| nginx_proxy -->|"/*"| speedtest_app
         nginx_proxy -.->|"(conditional) auth request"| tinyauth
         nginx_certificate_watcher -.-|"fs"| certificator
         nginx_prometheus_exporter -->|"status socket"| nginx_proxy -->|"/.nginx/metrics"| nginx_prometheus_exporter
         nginx_proxy -->|"/sql/metrics"| sql_prometheus_exporter -.->|"collect metrics"| sqlite
-        speedtest_web -->|"data"| sqlite
-        speedtest_scheduler -->|"data"| sqlite
+        speedtest_app -->|"data"| sqlite
         db_sync -.->|"fs"| sqlite
-        nginx_proxy -->|"/favicon.{ico,png}"| favicons -.->|"use"| speedtest_web
+        nginx_proxy -->|"/favicon.{ico,png}"| favicons -.->|"use"| speedtest_app
         app ~~~ db_sync
-        app_setup -.->|"setup"| speedtest_web
     end
 
     subgraph others_1["Others"]

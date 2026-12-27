@@ -13,7 +13,7 @@ flowchart LR
 
     subgraph app_wrapper["App"]
         inbound_interface(" ")
-        subgraph nginx_container["Nginx proxy container"]
+        subgraph nginx_container["Nginx proxy"]
             nginx_proxy("<div class='custom-node'><img src='../../../../icons/nginx.png' /><p>Nginx<br/>proxy</p></div>")
             nginx_certificate_watcher("<div class='custom-node'><img src='../../../../icons/filesystem-watcher.png' /><p>Certificate<br/>watcher</p></div>")
             nginx_certificate_watcher -.->|"reload"| nginx_proxy

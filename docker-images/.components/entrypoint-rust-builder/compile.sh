@@ -23,9 +23,13 @@ esac
 # export CARGO_PROFILE_RELEASE_OPT_LEVEL=3
 
 target="$(uname -m)-unknown-linux-musl"
+binary_name="${RUST_BINARY_NAME:-entrypoint}"
 cargo build --locked --offline --release --target "${target}"
 mkdir -p '/output'
-cp "./target/${target}/release/entrypoint" '/output/entrypoint'
-strip --strip-all --remove-section='.comment' --remove-section='.note.gnu.build-id' '/output/entrypoint'
-chmod 0100 '/output/entrypoint'
-sh '/workdir/validate-executable.sh' '/output/entrypoint'
+cp "${CARGO_TARGET_DIR}/${target}/release/${binary_name}" "/output/${binary_name}"
+strip --strip-all --remove-section='.comment' --remove-section='.note.gnu.build-id' "/output/${binary_name}"
+chmod 0100 "/output/${binary_name}"
+sh '/workdir/validate-executable.sh' "/output/${binary_name}"
+
+printf 'Sccache statistics:\n'
+sccache --show-stats

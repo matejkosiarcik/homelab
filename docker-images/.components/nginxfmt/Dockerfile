@@ -9,7 +9,7 @@ ENV PATH="/runtime/python/current/bin:${PATH}" \
 
 FROM nginxfmt_runtime AS nginxfmt_package
 COPY ./requirements.txt /workdir/
-RUN --mount=type=cache,target=/root/.cache/pip,sharing=shared,id=homelab_python_pipcache \
+RUN --mount=type=cache,target=/root/.cache/pip,sharing=shared,id=homelab__components_nginxfmt_nginxfmt_package_pipcache \
     python3 -m pip install --quiet --no-compile --require-hashes --requirement './requirements.txt' --target '/output/python-vendor'
 
 FROM nginxfmt_runtime AS nginxfmt_final

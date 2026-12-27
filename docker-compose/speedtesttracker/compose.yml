@@ -36,6 +36,7 @@ services:
       # - /app/www/storage/framework/sessions:rw,async,noatime,nodiratime,nodev,noexec,nosuid,mode=1777,uid=${DOCKER_COMPOSE_UID},gid=${DOCKER_COMPOSE_GID} # TODO: Restrict the mode further
       # - /app/www/storage/framework/testing:rw,async,noatime,nodiratime,nodev,noexec,nosuid,mode=1777,uid=${DOCKER_COMPOSE_UID},gid=${DOCKER_COMPOSE_GID} # TODO: Restrict the mode further
       # - /app/www/storage/framework/views:rw,async,noatime,nodiratime,nodev,noexec,nosuid,mode=1777,uid=${DOCKER_COMPOSE_UID},gid=${DOCKER_COMPOSE_GID} # TODO: Restrict the mode further
+      - /homelab/tmpfs:rw,async,noatime,nodiratime,nodev,noexec,nosuid,mode=1700,uid=${DOCKER_COMPOSE_UID},gid=${DOCKER_COMPOSE_GID}
       - /run:rw,async,noatime,nodiratime,nodev,exec,nosuid,mode=0755,uid=0,gid=0 # Must be owned by root, otherwise we get startup errors
       # - /run:rw,async,noatime,nodiratime,nodev,exec,nosuid,mode=1777,uid=${DOCKER_COMPOSE_UID},gid=${DOCKER_COMPOSE_GID} # TODO: Restrict the mode further
       - /var/log/nginx:rw,async,noatime,nodiratime,nodev,noexec,nosuid,mode=1700,uid=${DOCKER_COMPOSE_UID},gid=${DOCKER_COMPOSE_GID}
@@ -44,17 +45,7 @@ services:
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app/cron:/homelab/logs/cron:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app/entrypoint:/homelab/logs/entrypoint:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app/healthcheck:/homelab/logs/healthcheck:rw
-
-  app-setup:
-    extends:
-      file: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-compose/.shared/compose.yml
-      service: script-app-setup
-    # Override:
-    build:
-      args:
-        SETUP_SCRIPT_DIR: speedtesttracker/app
-    env_file:
-      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/app-setup.env
+      - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app/setup:/homelab/logs/setup:rw
 
   tinyauth:
     extends:

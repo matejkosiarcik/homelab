@@ -1,14 +1,16 @@
 FROM rust:1.100-slim@sha256:ad7ede69a91f2774ba938f9beeb7971568f056854f269b7be7b27cfb4d72062e AS entrypoint_rust_builder_final
 USER root
 WORKDIR /workdir
-RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_entrypoint_rust_build_aptcache \
-    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_entrypoint_rust_build_aptlibcache \
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab__components_entrypoint_rust_builder_entrypoint_rust_builder_final_aptcache \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab__components_entrypoint_rust_builder_entrypoint_rust_builder_final_aptlibcache \
     apt-get update --quiet=2 && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
         build-essential cmake file musl-tools perl retry >'/dev/null' && \
     rm --recursive --force /var/lib/apt/lists/* && \
     rustup target add "$(uname -m)-unknown-linux-musl"
-RUN cargo install sccache --locked
+ENV CARGO_TARGET_DIR=/target
+RUN --mount=type=cache,target=/target,sharing=locked,id=homelab__components_entrypoint_rust_builder_entrypoint_rust_builder_final_cargotargetcache \
+    cargo install sccache --locked
 COPY --chmod=0444 ./fetch-dependencies.sh ./compile.sh /workdir/
 COPY --from=shared_utils ./build-utils/validate-executable.sh /workdir/
 COPY --from=shared_utils ./entrypoint-rust-utils/Cargo.toml /workdir/.shared/entrypoint-rust-utils/
@@ -16,11 +18,12 @@ COPY --from=shared_utils ./entrypoint-rust-utils/macros/Cargo.toml /workdir/.sha
 ENV CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER="musl-gcc" \
     CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER="musl-gcc" \
     CC='musl-gcc' \
-    CARGO_INCREMENTAL=0 \
-    RUSTC_WRAPPER=sccache \
-    RUSTFLAGS='-C target-feature=+crt-static' \
-    SCCACHE_CACHE_SIZE=10G \
-    SCCACHE_DIR=/sccache
+    RUSTFLAGS='-C target-feature=+crt-static'
+# TODO: Re-enable sccache:
+# CARGO_INCREMENTAL=0
+# RUSTC_WRAPPER=sccache
+# SCCACHE_CACHE_SIZE=10G
+# SCCACHE_DIR=/sccache
 ARG HOMELAB_BUILD_ENV=dev
 ENV HOMELAB_BUILD_ENV="${HOMELAB_BUILD_ENV}"
 WORKDIR /workdir/build/service/entrypoint

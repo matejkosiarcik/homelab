@@ -8,7 +8,8 @@ RUN sh '/workdir/fetch-dependencies.sh'
 COPY --from=shared_utils ./entrypoint-rust-utils/src/*.rs /workdir/.shared/entrypoint-rust-utils/src/
 COPY --from=shared_utils ./entrypoint-rust-utils/macros/src/*.rs /workdir/.shared/entrypoint-rust-utils/macros/src/
 COPY ./entrypoint/main.rs /workdir/build/service/entrypoint/
-RUN --mount=type=cache,target=/sccache,sharing=locked,id=homelab_rust_sccache \
+RUN --mount=type=cache,target=/sccache,sharing=locked,id=homelab_tinyauth_app_entrypoint_rust_build_sccache \
+    --mount=type=cache,target=/target,sharing=locked,id=homelab_tinyauth_app_entrypoint_rust_build_cargotargetcache \
     sh '/workdir/compile.sh'
 
 ### App ###
@@ -16,8 +17,8 @@ RUN --mount=type=cache,target=/sccache,sharing=locked,id=homelab_rust_sccache \
 FROM --platform=$BUILDPLATFORM python:3.15.3-slim@sha256:0f67aa500f18586fe4e9bb124c4431661e28e5254fddab76027fc8b8fc751b8a AS tinyauth_gitman
 USER root
 WORKDIR /workdir
-RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_tinyauth_gitman_aptcache \
-    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_tinyauth_gitman_aptlibcache \
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_tinyauth_app_tinyauth_gitman_aptcache \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_tinyauth_app_tinyauth_gitman_aptlibcache \
     apt-get update --quiet=2 && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
         git retry >'/dev/null' && \
@@ -29,10 +30,10 @@ COPY --from=component_gitconfig /output/.gitconfig /root/
 ENV GITMAN_CACHE="/root/.gitcache" \
     PATH="/workdir/python-vendor/bin:/runtime/python/current/bin:${PATH}" \
     PYTHONPATH="/workdir/python-vendor"
-RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_gitcache \
+RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_tinyauth_app_tinyauth_gitman_gitcache \
     retry --times=3 -- gitman install --quiet --fetch
 WORKDIR /workdir/gitman-repositories/tinyauth
-RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_gitcache \
+RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_tinyauth_app_tinyauth_gitman_gitcache \
     if [ "$(git rev-parse --is-shallow-repository)" = 'true' ]; then \
         retry --times=3 -- git fetch --unshallow --tags origin; \
     else \
@@ -49,8 +50,8 @@ RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_gitman_g
 FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS tinyauth_build_tweak_paths
 USER root
 WORKDIR /workdir
-RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_tinyauth_tweak_paths_aptcache \
-    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_tinyauth_tweak_paths_aptlibcache \
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_tinyauth_app_tinyauth_build_tweak_paths_aptcache \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_tinyauth_app_tinyauth_build_tweak_paths_aptlibcache \
     apt-get update --quiet=2 && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
         moreutils perl >'/dev/null' && \
@@ -65,14 +66,14 @@ RUN sh '/workdir/tweak-paths.sh' && \
 FROM --platform=$BUILDPLATFORM node:26.15.1-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS tinyauth_frontend_build
 USER root
 WORKDIR /workdir/frontend
-RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_tinyauth_frontend_build_aptcache \
-    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_tinyauth_frontend_build_aptlibcache \
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_tinyauth_app_tinyauth_frontend_build_aptcache \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_tinyauth_app_tinyauth_frontend_build_aptlibcache \
     apt-get update --quiet=2 && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
         retry >'/dev/null' && \
     rm --recursive --force /var/lib/apt/lists/*
 COPY --from=component_npmconfig /output/.npmrc /root/
-RUN --mount=type=cache,target=/root/.npm,sharing=shared,id=homelab_nodejs_npmcache \
+RUN --mount=type=cache,target=/root/.npm,sharing=shared,id=homelab_tinyauth_app_tinyauth_frontend_build_npmcache \
     NODE_OPTIONS=--dns-result-order=ipv4first npm install --global --no-audit --no-fund --no-progress --loglevel=error corepack && \
     corepack enable
 COPY --from=tinyauth_build_tweak_paths /output/tinyauth/frontend/package.json /workdir/frontend/
@@ -93,13 +94,13 @@ RUN apk add --no-cache grep binutils file
 COPY --from=tinyauth_build_tweak_paths /output/tinyauth/ /workdir/
 COPY --from=tinyauth_gitman /output/tinyauth-version.txt /workdir/
 COPY --from=tinyauth_frontend_build /output/dist/ /workdir/internal/assets/dist/
-RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
+RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_tinyauth_app_tinyauth_build_gomodcache \
     go mod download
 ARG HOMELAB_BUILD_ENV=dev
 # Go parses the quotes in GOFLAGS to keep the compiler flags together
 # hadolint ignore=SC2090
-RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_go_gomodcache \
-    --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_go_gobuildcache \
+RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_tinyauth_app_tinyauth_build_gomodcache \
+    --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab_tinyauth_app_tinyauth_build_gobuildcache \
     case "${HOMELAB_BUILD_ENV}" in \
         dev) export GOFLAGS="'-gcflags=all=-N -l'" ;; \
         prod) export GOFLAGS='' ;; \

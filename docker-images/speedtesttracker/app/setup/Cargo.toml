@@ -1,0 +1,11 @@
+[package]
+name = "setup"
+version = "0.1.0"
+edition = "2024"
+
+[[bin]]
+name = "setup"
+path = "main.rs"
+
+[dependencies]
+entrypoint-utils = { path = "../../../.shared/entrypoint-rust-utils" }
