@@ -32,6 +32,7 @@ COPY --from=shared_utils ./entrypoint-rust-utils/src/*.rs /workdir/.shared/entry
 COPY --from=shared_utils ./entrypoint-rust-utils/macros/src/*.rs /workdir/.shared/entrypoint-rust-utils/macros/src/
 COPY ./entrypoint/main.rs /workdir/build/service/entrypoint/
 RUN --mount=type=cache,target=/sccache,sharing=locked,id=homelab_runwisp_app_entrypoint_rust_build_sccache \
+    --mount=type=cache,target=/target,sharing=locked,id=homelab_runwisp_app_entrypoint_rust_build_cargotargetcache \
     sh '/workdir/compile.sh'
 
 FROM docker:29.10.2@sha256:2e5afaf0dca61bfd7da2939d4d446772b9fdcd2f9da0d18a4613d4a454dfb30c AS docker_cli_source

@@ -9,6 +9,7 @@ COPY --from=shared_utils ./entrypoint-rust-utils/src/*.rs /workdir/.shared/entry
 COPY --from=shared_utils ./entrypoint-rust-utils/macros/src/*.rs /workdir/.shared/entrypoint-rust-utils/macros/src/
 COPY ./entrypoint/main.rs /workdir/build/service/entrypoint/
 RUN --mount=type=cache,target=/sccache,sharing=locked,id=homelab_favicons_app_entrypoint_rust_build_sccache \
+    --mount=type=cache,target=/target,sharing=locked,id=homelab_favicons_app_entrypoint_rust_build_cargotargetcache \
     sh '/workdir/compile.sh'
 
 FROM --platform=$BUILDPLATFORM python:3.15.3-slim@sha256:0f67aa500f18586fe4e9bb124c4431661e28e5254fddab76027fc8b8fc751b8a AS imagemagick_appimage_version

@@ -9,6 +9,7 @@ COPY --from=shared_utils ./entrypoint-rust-utils/src/*.rs /workdir/.shared/entry
 COPY --from=shared_utils ./entrypoint-rust-utils/macros/src/*.rs /workdir/.shared/entrypoint-rust-utils/macros/src/
 COPY ./backend/entrypoint/main.rs /workdir/build/service/entrypoint/
 RUN --mount=type=cache,target=/sccache,sharing=locked,id=homelab_smokeping_app_backend_entrypoint_rust_build_sccache \
+    --mount=type=cache,target=/target,sharing=locked,id=homelab_smokeping_app_backend_entrypoint_rust_build_cargotargetcache \
     sh '/workdir/compile.sh'
 
 FROM --platform=$BUILDPLATFORM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e AS smokeping_config

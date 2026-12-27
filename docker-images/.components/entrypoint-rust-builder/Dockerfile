@@ -8,7 +8,9 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab__componen
         build-essential cmake file musl-tools perl retry >'/dev/null' && \
     rm --recursive --force /var/lib/apt/lists/* && \
     rustup target add "$(uname -m)-unknown-linux-musl"
-RUN cargo install sccache --locked
+ENV CARGO_TARGET_DIR=/target
+RUN --mount=type=cache,target=/target,sharing=locked,id=homelab__components_entrypoint_rust_builder_entrypoint_rust_builder_final_cargotargetcache \
+    cargo install sccache --locked
 COPY --chmod=0444 ./fetch-dependencies.sh ./compile.sh /workdir/
 COPY --from=shared_utils ./build-utils/validate-executable.sh /workdir/
 COPY --from=shared_utils ./entrypoint-rust-utils/Cargo.toml /workdir/.shared/entrypoint-rust-utils/

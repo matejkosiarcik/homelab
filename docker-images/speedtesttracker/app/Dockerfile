@@ -29,6 +29,7 @@ COPY --from=shared_utils ./entrypoint-rust-utils/src/*.rs /workdir/.shared/entry
 COPY --from=shared_utils ./entrypoint-rust-utils/macros/src/*.rs /workdir/.shared/entrypoint-rust-utils/macros/src/
 COPY ./entrypoint/main.rs /workdir/build/service/entrypoint/
 RUN --mount=type=cache,target=/sccache,sharing=locked,id=homelab_speedtesttracker_app_entrypoint_rust_build_sccache \
+    --mount=type=cache,target=/target,sharing=locked,id=homelab_speedtesttracker_app_entrypoint_rust_build_cargotargetcache \
     sh '/workdir/compile.sh'
 
 FROM component_entrypoint_rust_builder AS setup_rust_build
@@ -39,6 +40,7 @@ COPY --from=shared_utils ./entrypoint-rust-utils/src/*.rs /workdir/.shared/entry
 COPY --from=shared_utils ./entrypoint-rust-utils/macros/src/*.rs /workdir/.shared/entrypoint-rust-utils/macros/src/
 COPY ./setup/main.rs /workdir/build/service/setup/
 RUN --mount=type=cache,target=/sccache,sharing=locked,id=homelab_speedtesttracker_app_setup_rust_build_sccache \
+    --mount=type=cache,target=/target,sharing=locked,id=homelab_speedtesttracker_app_setup_rust_build_cargotargetcache \
     RUST_BINARY_NAME=setup sh '/workdir/compile.sh'
 
 ### App config ####
