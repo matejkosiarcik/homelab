@@ -76,7 +76,7 @@ RUN --mount=type=cache,target=/sccache,sharing=locked,id=homelab_docker_socket_p
 
 ### App ###
 
-FROM linuxserver/socket-proxy:3.4.10@sha256:3089d0e7650e5dc15c1188c4a76424c6b940a99d3023cc1454c975d329e7cccd AS app
+FROM linuxserver/socket-proxy:3.4.11@sha256:82cd81286ce9b7378d33ed21163fab119dbd36682d165a9e6eff4355ab5fde59 AS app
 USER root
 WORKDIR /workdir
 RUN mkdir -p '/output/bin' '/output/lib' '/output/usr/bin' '/output/usr/lib' '/output/usr/sbin' && \
