@@ -29,7 +29,9 @@ log() {
 }
 
 git_root_dir="$(git rev-parse --show-toplevel)"
-is_ci="$( [ "${GITHUB_ACTIONS:-}" = 'true' ] || [ "${CIRCLECI:-}" = 'true' ] || [ "${CI:-}" = '1' ] || [ "${CI:-}" = 'true' ] && printf 'true' || printf 'false' )"
+is_circleci="$( [ "${CIRCLECI:-}" = 'true' ] && printf 'true' || printf 'false' )"
+is_github_actions="$( [ "${GITHUB_ACTIONS:-}" = 'true' ] && printf 'true' || printf 'false' )"
+is_ci="$( [ "${is_github_actions}" = 'true' ] || [ "${is_circleci}" = 'true' ] || [ "${CI:-}" = '1' ] || [ "${CI:-}" = 'true' ] && printf 'true' || printf 'false' )"
 
 LANG=en_US.UTF-8
 export LANG
@@ -78,7 +80,11 @@ tmpdir="$(mktemp -d)"
 # Set SOPS decryption key file
 current_user="$(whoami)"
 if [ "${is_ci}" = 'true' ]; then
-    SOPS_AGE_KEY_FILE="${git_root_dir}/secrets/keys/github-actions.txt"
+    if [ "${is_github_actions}" = 'true' ]; then
+        SOPS_AGE_KEY_FILE="${git_root_dir}/secrets/keys/github-actions.txt"
+    elif [ "${is_circleci}" = 'true' ]; then
+        SOPS_AGE_KEY_FILE="${git_root_dir}/secrets/keys/circle-ci.txt"
+    fi
 elif [ "${current_user}" = 'homelab' ]; then
     SOPS_AGE_KEY_FILE="${git_root_dir}/secrets/keys/server.txt"
 else
@@ -86,7 +92,7 @@ else
 fi
 export SOPS_AGE_KEY_FILE
 
-if [ "${GITHUB_ACTIONS:-}" = 'true' ] || [ "${CIRCLECI:-}" = 'true' ] || [ "${CI:-}" = '1' ] || [ "${CI:-}" = 'true' ]; then
+if [ "${is_ci}" = 'true' ]; then
     true # Check skipped on CI
 elif [ ! -e "${SOPS_AGE_KEY_FILE}" ]; then
     log ERROR 'SOPS_AGE_KEY_FILE not found'
@@ -112,10 +118,10 @@ load_secret() {
         exit 1
     fi
 
-    if [ "${GITHUB_ACTIONS:-}" = 'true' ] || [ "${CIRCLECI:-}" = 'true' ] || [ "${CI:-}" = '1' ] || [ "${CI:-}" = 'true' ]; then
+    if [ "${is_ci}" = 'true' ]; then
         main_secret='N/A'
 
-        # Add fallback for Dozzle private key/certificate for CI/CD pipelines
+        # Add fallback for Dozzle private key/certificate for CI/CD pipelines on CI environments
         if [ "${1}" = '.dozzle.agent.key' ]; then
             tmpdir_dozzle_agent_cert="$(mktemp -d "${tmpdir}/dozzle-agent.XXXXXX")"
             openssl genpkey -algorithm RSA -out "${tmpdir_dozzle_agent_cert}/key.pem" -pkeyopt rsa_keygen_bits:4096
