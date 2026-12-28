@@ -45,8 +45,8 @@ RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_redis_pr
 FROM golang:1.27.5-alpine@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa AS redis_prometheus_exporter_build
 USER root
 WORKDIR /workdir
-RUN apk add --no-cache grep binutils file
-COPY --from=shared_utils --chmod=0755 ./build-utils/retry.sh /usr/local/bin/retry
+RUN apk add --no-cache grep binutils file python3
+COPY --from=shared_utils --chmod=0755 ./build-utils/retry.py /usr/local/bin/retry
 COPY --from=redis_prometheus_exporter_gitman /output/redis-exporter-version.txt /workdir/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_redis_prometheus_exporter_redis_prometheus_exporter_build_gomodcache \
     version="$(cat '/workdir/redis-exporter-version.txt')" && \

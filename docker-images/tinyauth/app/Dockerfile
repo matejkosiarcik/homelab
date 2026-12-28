@@ -90,8 +90,8 @@ RUN corepack pnpm run build --base=/tinyauth/ && \
 FROM golang:1.27.5-alpine@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa AS tinyauth_build
 USER root
 WORKDIR /workdir
-RUN apk add --no-cache grep binutils file
-COPY --from=shared_utils --chmod=0755 ./build-utils/retry.sh /usr/local/bin/retry
+RUN apk add --no-cache grep binutils file python3
+COPY --from=shared_utils --chmod=0755 ./build-utils/retry.py /usr/local/bin/retry
 COPY --from=tinyauth_build_tweak_paths /output/tinyauth/ /workdir/
 COPY --from=tinyauth_gitman /output/tinyauth-version.txt /workdir/
 COPY --from=tinyauth_frontend_build /output/dist/ /workdir/internal/assets/dist/
