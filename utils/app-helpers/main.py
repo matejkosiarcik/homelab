@@ -474,7 +474,10 @@ def docker_build(main_config: MainConfig):
     if main_config.gha_cache_scope and main_config.app.app_type != "libretranslate":
         definition = json.loads(subprocess.check_output([*commands, "--print"], encoding="utf-8"))
         for target in definition["target"]:
-            scope = f"{main_config.gha_cache_scope}-{target}"
+            if target.startswith("component_"):
+                scope = f"{main_config.env_mode}-{target}"
+            else:
+                scope = f"{main_config.gha_cache_scope}-{target}"
             commands.append(f"--set={target}.cache-from=type=gha,scope={scope}")
             if main_config.gha_cache_write:
                 commands.append(f"--set={target}.cache-to=type=gha,scope={scope},mode=min")

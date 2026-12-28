@@ -17,8 +17,7 @@ COPY ./main.go /workdir/
 ARG HOMELAB_BUILD_ENV=dev
 # Go parses the quotes in GOFLAGS to keep the compiler flags together
 # hadolint ignore=SC2090
-RUN --network=none \
-    --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab__components_healthcheck_healthcheck_build_gomodcache \
+RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab__components_healthcheck_healthcheck_build_gomodcache \
     --mount=type=cache,target=/root/.cache/go-build,sharing=shared,id=homelab__components_healthcheck_healthcheck_build_gobuildcache \
     case "${HOMELAB_BUILD_ENV}" in \
         dev) export GOFLAGS="'-gcflags=all=-N -l'" ;; \
