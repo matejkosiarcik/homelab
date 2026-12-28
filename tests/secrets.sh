@@ -37,7 +37,7 @@ if [ "${BW_SESSION-}" = '' ]; then
 fi
 
 # Set SOPS decryption key file
-SOPS_AGE_KEY_FILE="${git_root_dir}/secrets/key.txt"
+SOPS_AGE_KEY_FILE="${git_root_dir}/secrets/keys/local.txt"
 export SOPS_AGE_KEY_FILE
 
 load_secret() {
@@ -48,7 +48,7 @@ load_secret() {
         exit 1
     fi
 
-    secret="$(sops --decrypt --config "${git_root_dir}/secrets/.sops.yml" "${git_root_dir}/secrets/secrets.enc.yml" | yq -r "${1}")"
+    secret="$(sops --decrypt --config "${git_root_dir}/secrets/.sops.yml" "${git_root_dir}/secrets/prod/secrets.enc.yml" | yq -r "${1}")"
     if [ "${secret}" = '' ] || [ "${secret}" = 'null' ] || [ "${secret}" = 'undefined' ]; then
         log ERROR "$(printf 'Could not load secret "%s"' "${1}")"
         exit 1

@@ -29,6 +29,7 @@ log() {
 }
 
 git_root_dir="$(git rev-parse --show-toplevel)"
+is_ci="$( [ "${GITHUB_ACTIONS:-}" = 'true' ] || [ "${CIRCLECI:-}" = 'true' ] || [ "${CI:-}" = '1' ] || [ "${CI:-}" = 'true' ] && printf 'true' || printf 'false' )"
 
 LANG=en_US.UTF-8
 export LANG
@@ -75,7 +76,14 @@ app_domain="$(get_app_domain "${app_dir_path}")"
 tmpdir="$(mktemp -d)"
 
 # Set SOPS decryption key file
-SOPS_AGE_KEY_FILE="${git_root_dir}/secrets/key.txt"
+current_user="$(whoami)"
+if [ "${is_ci}" = 'true' ]; then
+    SOPS_AGE_KEY_FILE="${git_root_dir}/secrets/keys/github-actions.txt"
+elif [ "${current_user}" = 'homelab' ]; then
+    SOPS_AGE_KEY_FILE="${git_root_dir}/secrets/keys/server.txt"
+else
+    SOPS_AGE_KEY_FILE="${git_root_dir}/secrets/keys/local.txt"
+fi
 export SOPS_AGE_KEY_FILE
 
 if [ "${GITHUB_ACTIONS:-}" = 'true' ] || [ "${CIRCLECI:-}" = 'true' ] || [ "${CI:-}" = '1' ] || [ "${CI:-}" = 'true' ]; then
@@ -124,7 +132,7 @@ load_secret() {
             rm --recursive --force "${tmpdir_dozzle_agent_cert}"
         fi
     else
-        main_secret="$(sops --decrypt --config "${git_root_dir}/secrets/.sops.yml" "${git_root_dir}/secrets/secrets.enc.yml" | yq -r "${1}")"
+        main_secret="$(sops --decrypt --config "${git_root_dir}/secrets/.sops.yml" "${git_root_dir}/secrets/prod/secrets.enc.yml" | yq -r "${1}")"
         if [ "${main_secret}" = '' ] || [ "${main_secret}" = 'null' ] || [ "${main_secret}" = 'undefined' ]; then
             log ERROR "$(printf 'Could not load secret "%s"' "${1}")"
             exit 1
