@@ -235,7 +235,7 @@ jobs:
                 || (github.event.pull_request.user.login == 'matejkosiarcik' && startsWith(github.head_ref, 'renovate/'))
               ))
             ) && 3 || 2 }}
-          attempt_delay: 2500
+          attempt_delay: 20000
 
       - name: Docker start
         run: |
