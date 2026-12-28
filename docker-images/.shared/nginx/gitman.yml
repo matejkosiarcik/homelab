@@ -42,7 +42,7 @@ sources:
 sources_locked:
   - repo: https://github.com/nginx/nginx.git
     name: nginx
-    rev: 85d351d1742301321ac71844524e611ef6ea4fe4
+    rev: a6e4d98bcac55fce38eafd4d1541dd56be755a42
     type: git
     params:
     sparse_paths:
@@ -68,7 +68,7 @@ sources_locked:
       -
   - repo: https://github.com/myguard-labs/nginx-zstd-module.git
     name: ngx_zstd
-    rev: 28570f34a0fb7485e5354db9e0cf064b1b43dfa8
+    rev: 4dbbf32d0cbbb8c9a774810b4404c270e0f99fe7
     type: git
     params:
     sparse_paths:
