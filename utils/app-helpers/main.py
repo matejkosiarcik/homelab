@@ -572,16 +572,15 @@ def app_archive(main_config: MainConfig):
             if stat.S_ISSOCK(path.lstat().st_mode):
                 raise ValueError(f"Cannot archive a Unix socket: {path}")
 
-    archive_dir.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(dir=archive_dir.parent) as temp_dir:
-        temp_path = Path(temp_dir) / archive_path.name
+    with tempfile.TemporaryDirectory(dir=Path(tempfile.gettempdir()).resolve()) as tmp_dir:
+        temp_path = Path(tmp_dir) / archive_path.name
         with tarfile.open(temp_path, "w:xz", preset=9 | lzma.PRESET_EXTREME) as archive:
             archive.add(data_dir, arcname="app-data")
         if archive_dir.is_symlink():
             archive_dir.unlink()
         elif archive_dir.exists():
             shutil.rmtree(archive_dir)
-        Path(temp_dir).rename(archive_dir)
+        Path(tmp_dir).rename(archive_dir)
     log.info("Archived %s to %s", data_dir, archive_path)
 
 
@@ -597,15 +596,15 @@ def app_unarchive(main_config: MainConfig):
         log.info("Would extract %s to %s", archive_path, data_dir)
         return
 
-    with tempfile.TemporaryDirectory(dir=app_dir) as temp_dir:
+    with tempfile.TemporaryDirectory(dir=Path(tempfile.gettempdir()).resolve()) as tmp_dir:
         with tarfile.open(archive_path, "r:xz") as archive:
             members = archive.getmembers()
             if not members or not members[0].isdir() or members[0].name != "app-data":
                 raise ValueError(f"Invalid app archive: {archive_path}")
             if any(not (member.name == "app-data" or member.name.startswith("app-data/")) for member in members):
                 raise ValueError(f"Invalid path in app archive: {archive_path}")
-            archive.extractall(temp_dir, members=members, filter="tar")
-        (Path(temp_dir) / "app-data").rename(data_dir)
+            archive.extractall(tmp_dir, members=members, filter="tar")
+        (Path(tmp_dir) / "app-data").rename(data_dir)
     log.info("Extracted %s to %s", archive_path, data_dir)
 
 
