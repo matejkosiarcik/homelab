@@ -102,7 +102,7 @@ def main(argv: list[str]) -> None:  # pylint: disable=too-many-locals
 
     parser = argparse.ArgumentParser(prog="task")
     subparsers = parser.add_subparsers(dest="subcommand", required=True)
-    for command in ["build", "debug-compose", "deploy", "install", "restart", "secrets", "start", "stop"]:
+    for command in ["archive", "build", "debug-compose", "deploy", "install", "restart", "secrets", "start", "stop", "unarchive"]:
         subcommand = subparsers.add_parser(command, help=f"{command.replace('-', ' ').capitalize()} on site servers")
         subcommand.add_argument("--mode", choices=["dev", "prod"], help="Mode; defaults to HOMELAB_ENV")
         subcommand.add_argument("--dry-run", action="store_true", help="Dry run")

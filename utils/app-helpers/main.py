@@ -551,6 +551,16 @@ def create_secrets(main_config: MainConfig):
     run_with_spinner(commands, *DEPLOY_STEP_LABELS["secrets"], docker_log_file, False)
 
 
+def app_archive():
+    print("App archive not implemented yet.")
+    sys.exit(1)
+
+
+def app_unarchive():
+    print("App unarchive not implemented yet.")
+    sys.exit(1)
+
+
 def run_main_command(command: str, main_config: MainConfig):
     main_config.docker_compose_args = [
         "--file",
@@ -588,7 +598,9 @@ def run_main_command(command: str, main_config: MainConfig):
         sys.exit(1)
 
     # Execute commands
-    if command == "build":
+    if command == "archive":
+        app_archive()
+    elif command == "build":
         docker_build(main_config)
     elif command == "debug-compose":
         docker_debug_compose(main_config)
@@ -616,6 +628,8 @@ def run_main_command(command: str, main_config: MainConfig):
         docker_stop(main_config)
     elif command == "secrets":
         create_secrets(main_config)
+    elif command == "unarchive":
+        app_unarchive()
     else:
         log.error("Unrecognized command '%s'", command)
         sys.exit(1)
@@ -625,6 +639,7 @@ def main(argv):
     parser = argparse.ArgumentParser(prog="task")
     subparsers = parser.add_subparsers(dest="subcommand")
     subcommands = [
+        subparsers.add_parser("archive", help="Archive this app"),
         subparsers.add_parser("build", help="Build this app"),
         subparsers.add_parser("debug-compose", help="Dump resolved compose config for this app"),
         subparsers.add_parser(
@@ -635,6 +650,7 @@ def main(argv):
         subparsers.add_parser("secrets", help="Create secrets for this app"),
         subparsers.add_parser("start", help="Start app"),
         subparsers.add_parser("stop", help="Stop app"),
+        subparsers.add_parser("unarchive", help="Unarchive this app"),
     ]
     for subcommand in subcommands:
         subcommand_name = subcommand.prog.split(" ")[-1]
@@ -690,7 +706,7 @@ def main(argv):
         gha_cache_write=getattr(args, "gha_cache_write", False),
     )
 
-    if command not in ["build", "debug-compose", "deploy", "restart", "secrets", "start", "stop"]:
+    if command not in ["archive", "build", "debug-compose", "deploy", "restart", "secrets", "start", "stop", "unarchive"]:
         log.error("Unrecognized command: %s", command)
         sys.exit(1)
 
