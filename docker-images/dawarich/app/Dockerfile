@@ -22,7 +22,7 @@ RUN apk add --no-cache tzdata && \
 
 ### App ###
 
-FROM freikin/dawarich:1.26.4@sha256:6c74f72f8739360f1df153febeb0b9e4151d245d618eaedbc5225d467d578742 AS app
+FROM freikin/dawarich:1.26.5@sha256:6432398a52e483930f6bdde02875ca8742e9be6973f9b65365f376fa2395c635 AS app
 USER root
 WORKDIR /var/app
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_dawarich_app_app_aptcache \
@@ -86,7 +86,7 @@ COPY --from=app --chown=homelab:homelab /output/var/app/ /output/var/app/
 
 ### Final ###
 
-FROM freikin/dawarich:1.26.4@sha256:6c74f72f8739360f1df153febeb0b9e4151d245d618eaedbc5225d467d578742 AS final
+FROM freikin/dawarich:1.26.5@sha256:6432398a52e483930f6bdde02875ca8742e9be6973f9b65365f376fa2395c635 AS final
 USER root
 RUN rm -rf '/usr/share/zoneinfo' '/var/app'
 COPY --from=prefinal /output/ /

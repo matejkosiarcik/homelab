@@ -45,7 +45,7 @@ COPY --chown=homelab:homelab ./icons/favicon.ico ./icons/favicon.png /output/app
 
 ### Final ###
 
-FROM rnwood/smtp4dev:3.21.0@sha256:d5a9bbbab36dde9f8e838378fd06ad4c244d83adafaeb37c27270b15aed31b83 AS final
+FROM rnwood/smtp4dev:3.21.2@sha256:5f0564ecfb6b77c59987e8186a197efb408f61d64a7637b5ed4525aa45519933 AS final
 USER root
 RUN rm -rf '/usr/share/zoneinfo'
 COPY --from=prefinal /output/ /
