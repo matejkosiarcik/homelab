@@ -46,12 +46,13 @@ FROM golang:1.27.5-alpine@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f366835
 USER root
 WORKDIR /workdir
 RUN apk add --no-cache grep binutils file
+COPY --from=shared_utils --chmod=0755 ./build-utils/retry.sh /usr/local/bin/retry
 COPY --from=redis_prometheus_exporter_gitman /output/redis-exporter-version.txt /workdir/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_redis_prometheus_exporter_redis_prometheus_exporter_build_gomodcache \
     version="$(cat '/workdir/redis-exporter-version.txt')" && \
     go mod init 'homelab-redis-exporter-build' && \
-    go get "github.com/oliver006/redis_exporter@${version}" && \
-    go mod download
+    retry --times=3 --delay=10 -- go get "github.com/oliver006/redis_exporter@${version}" && \
+    retry --times=3 --delay=10 -- go mod download
 ARG HOMELAB_BUILD_ENV=dev
 # Go parses the quotes in GOFLAGS to keep the compiler flags together
 # hadolint ignore=SC2090
@@ -64,7 +65,7 @@ RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_redis_promet
     esac && \
     version="$(cat '/workdir/redis-exporter-version.txt')" && \
     mkdir -p '/output' && \
-    CGO_ENABLED='0' GOOS='linux' go build -installsuffix cgo -ldflags="-s -w -buildid= -X main.BuildVersion=${version#v}" -buildvcs=false -trimpath -o '/output/redis_exporter' 'github.com/oliver006/redis_exporter' && \
+    CGO_ENABLED='0' GOOS='linux' retry --times=3 --delay=10 -- go build -installsuffix cgo -ldflags="-s -w -buildid= -X main.BuildVersion=${version#v}" -buildvcs=false -trimpath -o '/output/redis_exporter' 'github.com/oliver006/redis_exporter' && \
     strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/output/redis_exporter' && \
     chmod 0111 '/output/redis_exporter'
 COPY --from=shared_utils ./build-utils/validate-executable.sh /workdir/

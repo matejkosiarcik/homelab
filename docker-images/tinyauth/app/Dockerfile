@@ -91,11 +91,12 @@ FROM golang:1.27.5-alpine@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f366835
 USER root
 WORKDIR /workdir
 RUN apk add --no-cache grep binutils file
+COPY --from=shared_utils --chmod=0755 ./build-utils/retry.sh /usr/local/bin/retry
 COPY --from=tinyauth_build_tweak_paths /output/tinyauth/ /workdir/
 COPY --from=tinyauth_gitman /output/tinyauth-version.txt /workdir/
 COPY --from=tinyauth_frontend_build /output/dist/ /workdir/internal/assets/dist/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_tinyauth_app_tinyauth_build_gomodcache \
-    go mod download
+    retry --times=3 --delay=10 -- go mod download
 ARG HOMELAB_BUILD_ENV=dev
 # Go parses the quotes in GOFLAGS to keep the compiler flags together
 # hadolint ignore=SC2090
@@ -108,7 +109,7 @@ RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_tinyauth_app
     esac && \
     version="$(cat '/workdir/tinyauth-version.txt')" && \
     mkdir -p '/output' && \
-    CGO_ENABLED='0' GOOS='linux' go build -installsuffix cgo -ldflags="-s -w -buildid= -X github.com/tinyauthapp/tinyauth/internal/model.Version=${version}" -buildvcs=false -trimpath -o '/output/tinyauth' './cmd/tinyauth' && \
+    CGO_ENABLED='0' GOOS='linux' retry --times=3 --delay=10 -- go build -installsuffix cgo -ldflags="-s -w -buildid= -X github.com/tinyauthapp/tinyauth/internal/model.Version=${version}" -buildvcs=false -trimpath -o '/output/tinyauth' './cmd/tinyauth' && \
     strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/output/tinyauth' && \
     chmod 0111 '/output/tinyauth'
 COPY --from=shared_utils ./build-utils/validate-executable.sh '/workdir/'

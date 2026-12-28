@@ -43,12 +43,12 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_minio_cli
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_minio_client_minio_mc_build_aptlibcache \
     apt-get update --quiet=2 && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
-        binutils file >'/dev/null' && \
+        binutils file retry >'/dev/null' && \
     rm --recursive --force /var/lib/apt/lists/*
 COPY --from=minio_mc_gitman /output/gitman-repositories/minio-mc/ ./minio-mc/
 WORKDIR /workdir/minio-mc
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_minio_client_minio_mc_build_gomodcache \
-    go mod download
+    retry --times=3 --delay=10 -- go mod download
 ARG HOMELAB_BUILD_ENV=dev
 # Go parses the quotes in GOFLAGS to keep the compiler flags together
 # hadolint ignore=SC2090
@@ -60,7 +60,7 @@ RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_minio_client
         *) printf 'Unsupported build environment: %s\n' "${HOMELAB_BUILD_ENV}" >&2; exit 1 ;; \
     esac && \
     mkdir --parents '/output' && \
-    CGO_ENABLED='0' GOOS='linux' go build -installsuffix cgo -o '/output/mc' -ldflags='-s -w -buildid=' -buildvcs=false -trimpath && \
+    CGO_ENABLED='0' GOOS='linux' retry --times=3 --delay=10 -- go build -installsuffix cgo -o '/output/mc' -ldflags='-s -w -buildid=' -buildvcs=false -trimpath && \
     strip --strip-all --remove-section='.comment' '/output/mc' && \
     chmod 0111 '/output/mc'
 WORKDIR /workdir

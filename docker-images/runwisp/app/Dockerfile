@@ -142,14 +142,14 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_runwisp_a
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_runwisp_app_runwisp_build_backend_aptlibcache \
     apt-get update --quiet=2 && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
-        binutils file >'/dev/null' && \
+        binutils file retry >'/dev/null' && \
     rm --recursive --force /var/lib/apt/lists/*
 COPY --from=runwisp_build_tweak_paths /output/runwisp/ ./runwisp/
 COPY --from=runwisp_build_frontend /output/build/ ./runwisp/apps/runwisp/internal/ui/dist/
 COPY --from=runwisp_build_frontend /output/build/ ./runwisp/apps/runwisp/internal/ui/dist/runwisp/
 WORKDIR /workdir/runwisp/apps/runwisp
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_runwisp_app_runwisp_build_backend_gomodcache \
-    go mod download
+    retry --times=3 --delay=10 -- go mod download
 ARG HOMELAB_BUILD_ENV=dev
 # Go parses the quotes in GOFLAGS to keep the compiler flags together
 # hadolint ignore=SC2090
@@ -161,7 +161,7 @@ RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_runwisp_app_
         *) printf 'Unsupported build environment: %s\n' "${HOMELAB_BUILD_ENV}" >&2; exit 1 ;; \
     esac && \
     mkdir --parents '/output' && \
-    RELEASE=1 bash -o pipefail -c 'source "./scripts/metadata.sh" && CGO_ENABLED="0" GOOS="linux" go build -installsuffix cgo -ldflags "$(runner_ldflags) -buildid= -s -w" -buildvcs=false -trimpath -o "/output/runwisp" "./cmd/runwisp"' && \
+    RELEASE=1 bash -o pipefail -c 'source "./scripts/metadata.sh" && CGO_ENABLED="0" GOOS="linux" retry --times=3 --delay=10 -- go build -installsuffix cgo -ldflags "$(runner_ldflags) -buildid= -s -w" -buildvcs=false -trimpath -o "/output/runwisp" "./cmd/runwisp"' && \
     strip --strip-all --remove-section='.comment' '/output/runwisp' && \
     chmod 0111 '/output/runwisp'
 WORKDIR /workdir

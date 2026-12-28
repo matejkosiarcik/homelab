@@ -44,18 +44,19 @@ FROM golang:1.27.5-alpine@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f366835
 USER root
 WORKDIR /workdir
 RUN apk add --no-cache grep binutils file git
+COPY --from=shared_utils --chmod=0755 ./build-utils/retry.sh /usr/local/bin/retry
 COPY ./redis-tls.patch /workdir/
 COPY --from=ncp_gitman /output/npm-cache-proxy-version.txt /workdir/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_npmcache_app_ncp_build_gomodcache \
     version="$(cat '/workdir/npm-cache-proxy-version.txt')" && \
-    go mod download "github.com/pkgems/npm-cache-proxy@${version}" && \
+    retry --times=3 --delay=10 -- go mod download "github.com/pkgems/npm-cache-proxy@${version}" && \
     source_dir="$(go list -m -f '{{.Dir}}' "github.com/pkgems/npm-cache-proxy@${version}")" && \
     cp -R "${source_dir}/." /workdir/ && \
     chmod -R u+w /workdir && \
     git apply --check redis-tls.patch && \
     git apply redis-tls.patch
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_npmcache_app_ncp_build_gomodcache \
-    go mod download
+    retry --times=3 --delay=10 -- go mod download
 ARG HOMELAB_BUILD_ENV=dev
 # Go parses the quotes in GOFLAGS to keep the compiler flags together
 # hadolint ignore=SC2090
@@ -67,7 +68,7 @@ RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_npmcache_app
         *) printf 'Unsupported build environment: %s\n' "${HOMELAB_BUILD_ENV}" >&2; exit 1 ;; \
     esac && \
     mkdir -p /output && \
-    CGO_ENABLED='0' GOOS='linux' go build -mod=mod -ldflags='-s -w -buildid=' -installsuffix cgo -o '/output/ncp' -buildvcs=false -trimpath '.' && \
+    CGO_ENABLED='0' GOOS='linux' retry --times=3 --delay=10 -- go build -mod=mod -ldflags='-s -w -buildid=' -installsuffix cgo -o '/output/ncp' -buildvcs=false -trimpath '.' && \
     strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/output/ncp' && \
     chmod 0111 '/output/ncp'
 COPY --from=shared_utils ./build-utils/validate-executable.sh /workdir/

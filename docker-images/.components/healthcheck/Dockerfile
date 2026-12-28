@@ -12,7 +12,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab__componen
 COPY ./go.mod ./go.sum /workdir/
 ENV CC="musl-gcc"
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab__components_healthcheck_healthcheck_build_gomodcache \
-    retry --times=3 -- go mod download
+    retry --times=3 --delay=10 -- go mod download
 COPY ./main.go /workdir/
 ARG HOMELAB_BUILD_ENV=dev
 # Go parses the quotes in GOFLAGS to keep the compiler flags together
@@ -26,7 +26,7 @@ RUN --network=none \
         *) printf 'Unsupported build environment: %s\n' "${HOMELAB_BUILD_ENV}" >&2; exit 1 ;; \
     esac && \
     mkdir -p '/output' && \
-    CGO_ENABLED='0' GOOS='linux' go build -ldflags='-s -w -buildid=' -installsuffix cgo -o '/output/healthcheck' -buildvcs=false -trimpath '.' && \
+    CGO_ENABLED='0' GOOS='linux' retry --times=3 --delay=10 -- go build -ldflags='-s -w -buildid=' -installsuffix cgo -o '/output/healthcheck' -buildvcs=false -trimpath '.' && \
     strip --strip-all --remove-section='.comment' --remove-section='.note.go.buildid' --remove-section='.note.gnu.build-id' '/output/healthcheck' && \
     chmod 0111 '/output/healthcheck'
 COPY --from=build_utils /validate-executable.sh /workdir/
