@@ -29,9 +29,9 @@ log() {
 }
 
 git_root_dir="$(git rev-parse --show-toplevel)"
-is_circleci="$( [ "${CIRCLECI:-}" = 'true' ] && printf 'true' || printf 'false' )"
-is_github_actions="$( [ "${GITHUB_ACTIONS:-}" = 'true' ] && printf 'true' || printf 'false' )"
-is_ci="$( [ "${is_github_actions}" = 'true' ] || [ "${is_circleci}" = 'true' ] || [ "${CI:-}" = '1' ] || [ "${CI:-}" = 'true' ] && printf 'true' || printf 'false' )"
+is_circleci="$([ "${CIRCLECI:-}" = 'true' ] && printf 'true' || printf 'false')"
+is_github_actions="$([ "${GITHUB_ACTIONS:-}" = 'true' ] && printf 'true' || printf 'false')"
+is_ci="$([ "${is_github_actions}" = 'true' ] || [ "${is_circleci}" = 'true' ] || [ "${CI:-}" = '1' ] || [ "${CI:-}" = 'true' ] && printf 'true' || printf 'false')"
 
 LANG=en_US.UTF-8
 export LANG
