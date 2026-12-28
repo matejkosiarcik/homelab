@@ -22,6 +22,9 @@ rules:
 
   line-length:
     max: 300
+    # SOPS ciphertext cannot be wrapped
+    ignore: |
+      secrets/**/secrets.enc.yml
 
   # prettier does only 1 space between content and comment
   comments:
