@@ -35,6 +35,16 @@ jobs:
             NODE_OPTIONS=--dns-result-order=ipv4first npm install --prefer-offline --no-progress --no-audit --no-fund --loglevel=error --global '@go-task/cli'
             python3 -m pip install --quiet --no-compile --break-system-packages --require-hashes --requirement "${CIRCLE_WORKING_DIRECTORY}/docker-images/.components/yq/requirements.txt"
       - run:
+          name: Setup SOPS key
+          command: |
+            set -euf
+            if [ -z "${SECRETS_SOPS_AGE_KEY:-}" ]; then
+              printf 'SECRETS_SOPS_AGE_KEY is not available\n' >&2
+              exit 1
+            fi
+            umask 0400
+            printf '%s\n' "${SECRETS_SOPS_AGE_KEY}" >"${CIRCLE_WORKING_DIRECTORY}/secrets/keys/circle-ci.txt"
+      - run:
           name: Prepare secrets on << parameters.server >>
           environment:
             PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1

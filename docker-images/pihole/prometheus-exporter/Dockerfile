@@ -49,14 +49,14 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_pihole_pr
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_pihole_prometheus_exporter_pihole_prometheus_exporter_build_aptlibcache \
     apt-get update --quiet=2 && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
-        binutils file >'/dev/null' && \
+        binutils file retry >'/dev/null' && \
     rm --recursive --force /var/lib/apt/lists/*
 COPY --from=pihole_prometheus_exporter_gitman /output/pihole-exporter-version.txt /workdir/
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_pihole_prometheus_exporter_pihole_prometheus_exporter_build_gomodcache \
     version="$(cat '/workdir/pihole-exporter-version.txt')" && \
     go mod init 'homelab-pihole-exporter-build' && \
-    go get "github.com/eko/pihole-exporter@${version}" && \
-    go mod download
+    retry --times=3 --delay=10 -- go get "github.com/eko/pihole-exporter@${version}" && \
+    retry --times=3 --delay=10 -- go mod download
 ARG HOMELAB_BUILD_ENV=dev
 # Go parses the quotes in GOFLAGS to keep the compiler flags together
 # hadolint ignore=SC2090
@@ -69,7 +69,7 @@ RUN --mount=type=cache,target=/go/pkg/mod,sharing=shared,id=homelab_pihole_prome
     esac && \
     version="$(cat '/workdir/pihole-exporter-version.txt')" && \
     mkdir --parents '/output' && \
-    CGO_ENABLED='0' GOOS='linux' go build -installsuffix cgo -ldflags="-s -w -buildid= -X main.version=${version}" -buildvcs=false -trimpath -o '/output/pihole-exporter' 'github.com/eko/pihole-exporter' && \
+    CGO_ENABLED='0' GOOS='linux' retry --times=3 --delay=10 -- go build -installsuffix cgo -ldflags="-s -w -buildid= -X main.version=${version}" -buildvcs=false -trimpath -o '/output/pihole-exporter' 'github.com/eko/pihole-exporter' && \
     strip --strip-all --remove-section='.comment' '/output/pihole-exporter' && \
     chmod 0111 '/output/pihole-exporter'
 COPY --from=shared_utils ./build-utils/validate-executable.sh /workdir/

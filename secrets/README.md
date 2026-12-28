@@ -4,16 +4,35 @@ Commands to work with SOPS:
 
 ```sh
 cd "$(git rev-parse --show-toplevel)/secrets"
+```
 
+## Initial setup
+
+```sh
 # Generate key (only once)
-age-keygen -o './key.txt'
+age-keygen -o './keys/<key>.txt'
+```
 
-# Set encryption key
-export SOPS_AGE_KEY_FILE="$(git rev-parse --show-toplevel)/secrets/key.txt"
+## Encryption
 
-# Decrypt file
-sops --decrypt --config './.sops.yml' './secrets.enc.yml' >'./secrets.raw.yml'
+```sh
+# Encrypt files
+for dir in dev prod; do
+  sops --encrypt --config './.sops.yml' "./${dir}/secrets.raw.yml" >"./${dir}/secrets.enc.yml"
+done
+```
 
-# Encrypt file
-sops --encrypt --config './.sops.yml' './secrets.raw.yml' >'./secrets.enc.yml'
+## Decryption
+
+```sh
+# Add encryption key to environment
+export SOPS_AGE_KEY_FILE="$(git rev-parse --show-toplevel)/secrets/keys/local.txt"
+
+# Decrypt files
+for dir in dev prod; do
+  sops --decrypt --config './.sops.yml' "./${dir}/secrets.enc.yml" >"./${dir}/secrets.raw.yml"
+done
+
+# Remove encryption key from environment
+unset SOPS_AGE_KEY_FILE
 ```

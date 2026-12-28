@@ -5,14 +5,18 @@ import collections
 import grp
 import json
 import logging
+import lzma
 import math
 import os
 import pty
 import random
 import re
 import shutil
+import stat
 import subprocess
 import sys
+import tarfile
+import tempfile
 import threading
 import time
 from dataclasses import dataclass, field
@@ -551,6 +555,60 @@ def create_secrets(main_config: MainConfig):
     run_with_spinner(commands, *DEPLOY_STEP_LABELS["secrets"], docker_log_file, False)
 
 
+def app_archive(main_config: MainConfig):
+    data_dir = app_dir / "app-data"
+    archive_dir = git_dir / "docker-compose" / main_config.app.app_type / "archives"
+    archive_path = archive_dir / "app-data.tar.xz"
+    if not data_dir.is_dir() or data_dir.is_symlink():
+        raise ValueError(f"App data directory does not exist or is a symlink: {data_dir}")
+
+    if main_config.is_dryrun:
+        log.info("Would archive %s to %s", data_dir, archive_path)
+        return
+
+    for directory, _, filenames in os.walk(data_dir):
+        for filename in filenames:
+            path = Path(directory) / filename
+            if stat.S_ISSOCK(path.lstat().st_mode):
+                raise ValueError(f"Cannot archive a Unix socket: {path}")
+
+    with tempfile.TemporaryDirectory(dir=Path(tempfile.gettempdir()).resolve()) as tmp_dir:
+        temp_path = Path(tmp_dir) / archive_path.name
+        # The LZMA extreme flag is valid but omitted from the preset type annotation
+        with tarfile.open(temp_path, "w:xz", preset=9 | lzma.PRESET_EXTREME) as archive:  # pyright: ignore[reportArgumentType]
+            archive.add(data_dir, arcname="app-data")
+        if archive_dir.is_symlink():
+            archive_dir.unlink()
+        elif archive_dir.exists():
+            shutil.rmtree(archive_dir)
+        Path(tmp_dir).rename(archive_dir)
+    log.info("Archived %s to %s", data_dir, archive_path)
+
+
+def app_unarchive(main_config: MainConfig):
+    data_dir = app_dir / "app-data"
+    archive_path = git_dir / "docker-compose" / main_config.app.app_type / "archives" / "app-data.tar.xz"
+    if data_dir.exists() or data_dir.is_symlink():
+        raise FileExistsError(f"App data already exists: {data_dir}")
+    if not archive_path.is_file():
+        raise FileNotFoundError(f"App archive not found: {archive_path}")
+
+    if main_config.is_dryrun:
+        log.info("Would extract %s to %s", archive_path, data_dir)
+        return
+
+    with tempfile.TemporaryDirectory(dir=Path(tempfile.gettempdir()).resolve()) as tmp_dir:
+        with tarfile.open(archive_path, "r:xz") as archive:
+            members = archive.getmembers()
+            if not members or not members[0].isdir() or members[0].name != "app-data":
+                raise ValueError(f"Invalid app archive: {archive_path}")
+            if any(not (member.name == "app-data" or member.name.startswith("app-data/")) for member in members):
+                raise ValueError(f"Invalid path in app archive: {archive_path}")
+            archive.extractall(tmp_dir, members=members, filter="tar")
+        (Path(tmp_dir) / "app-data").rename(data_dir)
+    log.info("Extracted %s to %s", archive_path, data_dir)
+
+
 def run_main_command(command: str, main_config: MainConfig):
     main_config.docker_compose_args = [
         "--file",
@@ -588,7 +646,9 @@ def run_main_command(command: str, main_config: MainConfig):
         sys.exit(1)
 
     # Execute commands
-    if command == "build":
+    if command == "archive":
+        app_archive(main_config)
+    elif command == "build":
         docker_build(main_config)
     elif command == "debug-compose":
         docker_debug_compose(main_config)
@@ -616,6 +676,8 @@ def run_main_command(command: str, main_config: MainConfig):
         docker_stop(main_config)
     elif command == "secrets":
         create_secrets(main_config)
+    elif command == "unarchive":
+        app_unarchive(main_config)
     else:
         log.error("Unrecognized command '%s'", command)
         sys.exit(1)
@@ -625,6 +687,7 @@ def main(argv):
     parser = argparse.ArgumentParser(prog="task")
     subparsers = parser.add_subparsers(dest="subcommand")
     subcommands = [
+        subparsers.add_parser("archive", help="Archive this app"),
         subparsers.add_parser("build", help="Build this app"),
         subparsers.add_parser("debug-compose", help="Dump resolved compose config for this app"),
         subparsers.add_parser(
@@ -635,6 +698,7 @@ def main(argv):
         subparsers.add_parser("secrets", help="Create secrets for this app"),
         subparsers.add_parser("start", help="Start app"),
         subparsers.add_parser("stop", help="Stop app"),
+        subparsers.add_parser("unarchive", help="Unarchive this app"),
     ]
     for subcommand in subcommands:
         subcommand_name = subcommand.prog.split(" ")[-1]
@@ -690,7 +754,7 @@ def main(argv):
         gha_cache_write=getattr(args, "gha_cache_write", False),
     )
 
-    if command not in ["build", "debug-compose", "deploy", "restart", "secrets", "start", "stop"]:
+    if command not in ["archive", "build", "debug-compose", "deploy", "restart", "secrets", "start", "stop", "unarchive"]:
         log.error("Unrecognized command: %s", command)
         sys.exit(1)
 

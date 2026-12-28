@@ -29,6 +29,9 @@ log() {
 }
 
 git_root_dir="$(git rev-parse --show-toplevel)"
+is_circleci="$([ "${CIRCLECI:-}" = 'true' ] && printf 'true' || printf 'false')"
+is_github_actions="$([ "${GITHUB_ACTIONS:-}" = 'true' ] && printf 'true' || printf 'false')"
+is_ci="$([ "${is_github_actions}" = 'true' ] || [ "${is_circleci}" = 'true' ] || [ "${CI:-}" = '1' ] || [ "${CI:-}" = 'true' ] && printf 'true' || printf 'false')"
 
 LANG=en_US.UTF-8
 export LANG
@@ -75,10 +78,21 @@ app_domain="$(get_app_domain "${app_dir_path}")"
 tmpdir="$(mktemp -d)"
 
 # Set SOPS decryption key file
-SOPS_AGE_KEY_FILE="${git_root_dir}/secrets/key.txt"
+current_user="$(whoami)"
+if [ "${is_ci}" = 'true' ]; then
+    if [ "${is_github_actions}" = 'true' ]; then
+        SOPS_AGE_KEY_FILE="${git_root_dir}/secrets/keys/github-actions.txt"
+    elif [ "${is_circleci}" = 'true' ]; then
+        SOPS_AGE_KEY_FILE="${git_root_dir}/secrets/keys/circle-ci.txt"
+    fi
+elif [ "${current_user}" = 'homelab' ]; then
+    SOPS_AGE_KEY_FILE="${git_root_dir}/secrets/keys/server.txt"
+else
+    SOPS_AGE_KEY_FILE="${git_root_dir}/secrets/keys/local.txt"
+fi
 export SOPS_AGE_KEY_FILE
 
-if [ "${GITHUB_ACTIONS:-}" = 'true' ] || [ "${CIRCLECI:-}" = 'true' ] || [ "${CI:-}" = '1' ] || [ "${CI:-}" = 'true' ]; then
+if [ "${is_ci}" = 'true' ]; then
     true # Check skipped on CI
 elif [ ! -e "${SOPS_AGE_KEY_FILE}" ]; then
     log ERROR 'SOPS_AGE_KEY_FILE not found'
@@ -104,10 +118,10 @@ load_secret() {
         exit 1
     fi
 
-    if [ "${GITHUB_ACTIONS:-}" = 'true' ] || [ "${CIRCLECI:-}" = 'true' ] || [ "${CI:-}" = '1' ] || [ "${CI:-}" = 'true' ]; then
+    if [ "${is_ci}" = 'true' ]; then
         main_secret='N/A'
 
-        # Add fallback for Dozzle private key/certificate for CI/CD pipelines
+        # Add fallback for Dozzle private key/certificate for CI/CD pipelines on CI environments
         if [ "${1}" = '.dozzle.agent.key' ]; then
             tmpdir_dozzle_agent_cert="$(mktemp -d "${tmpdir}/dozzle-agent.XXXXXX")"
             openssl genpkey -algorithm RSA -out "${tmpdir_dozzle_agent_cert}/key.pem" -pkeyopt rsa_keygen_bits:4096
@@ -124,7 +138,7 @@ load_secret() {
             rm --recursive --force "${tmpdir_dozzle_agent_cert}"
         fi
     else
-        main_secret="$(sops --decrypt --config "${git_root_dir}/secrets/.sops.yml" "${git_root_dir}/secrets/secrets.enc.yml" | yq -r "${1}")"
+        main_secret="$(sops --decrypt --config "${git_root_dir}/secrets/.sops.yml" "${git_root_dir}/secrets/prod/secrets.enc.yml" | yq -r "${1}")"
         if [ "${main_secret}" = '' ] || [ "${main_secret}" = 'null' ] || [ "${main_secret}" = 'undefined' ]; then
             log ERROR "$(printf 'Could not load secret "%s"' "${1}")"
             exit 1

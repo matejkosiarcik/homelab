@@ -2,6 +2,12 @@ version: "3"
 silent: true
 
 tasks:
+  archive:
+    desc: Archive all apps
+    dir: "{{.USER_WORKING_DIR}}"
+    cmds:
+      - python3 '{{.ROOT_DIR}}/../../../../utils/server-helpers/main.py' archive {{.CLI_ARGS}}
+
   build:
     desc: Build all apps
     dir: "{{.USER_WORKING_DIR}}"
@@ -55,3 +61,9 @@ tasks:
     dir: "{{.USER_WORKING_DIR}}"
     cmds:
       - python3 '{{.ROOT_DIR}}/../../../../utils/server-helpers/main.py' stop {{.CLI_ARGS}}
+
+  unarchive:
+    desc: Unarchive all apps
+    dir: "{{.USER_WORKING_DIR}}"
+    cmds:
+      - python3 '{{.ROOT_DIR}}/../../../../utils/server-helpers/main.py' unarchive {{.CLI_ARGS}}

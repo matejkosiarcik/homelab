@@ -3,7 +3,7 @@
   "extends": [
     "config:recommended",
     "group:allDigest",
-    ":disableDependencyDashboard"
+    ":dependencyDashboard"
   ],
   "ignorePaths": [
     "renovate.json"

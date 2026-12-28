@@ -151,6 +151,7 @@ def main(argv: list[str]):
     parser = argparse.ArgumentParser(prog="task")
     subparsers = parser.add_subparsers(dest="subcommand")
     subcommands = [
+        subparsers.add_parser("archive", help="Archive all docker apps"),
         subparsers.add_parser("build", help="Build docker images for all docker apps"),
         subparsers.add_parser("debug-compose", help="Dump resolved compose configs for all docker apps"),
         subparsers.add_parser("deploy", help="Deploy all docker apps (build + stop + start)"),
@@ -159,6 +160,7 @@ def main(argv: list[str]):
         subparsers.add_parser("secrets", help="Create secrets for all docker apps"),
         subparsers.add_parser("start", help="Start all docker apps"),
         subparsers.add_parser("stop", help="Stop all docker apps"),
+        subparsers.add_parser("unarchive", help="Unarchive all docker apps"),
     ]
     for subcommand in subcommands:
         subcommand_name = subcommand.prog.split(" ")[-1]
@@ -210,7 +212,7 @@ def main(argv: list[str]):
         server_install()
         return
 
-    if command in ["build", "debug-compose", "deploy", "restart", "secrets", "start", "stop"]:
+    if command in ["archive", "build", "debug-compose", "deploy", "restart", "secrets", "start", "stop", "unarchive"]:
         server_action(command, main_config)
         return
 

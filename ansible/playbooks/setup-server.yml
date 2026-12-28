@@ -68,6 +68,7 @@
           - python3
           - python3-pip
           - python3-venv
+          - retry
           - rfkill
           - rsync
           - smartmontools
@@ -470,7 +471,7 @@
           exit 0
         fi
 
-        go install github.com/go-task/task/v3/cmd/task@latest
+        retry --times=3 --delay=10 -- go install github.com/go-task/task/v3/cmd/task@latest
         printf 'CHANGED\n'
 
     - name: Install SOPS
@@ -486,7 +487,7 @@
           exit 0
         fi
 
-        go install github.com/getsops/sops/v3/cmd/sops@latest
+        retry --times=3 --delay=10 -- go install github.com/getsops/sops/v3/cmd/sops@latest
         printf 'CHANGED\n'
 
     ## Python ##
@@ -815,13 +816,48 @@
         src: "{{ playbook_dir }}/../../secrets/{{ item.file }}"
         dest: "{{ ansible_facts['env']['HOME'] }}/git/homelab/secrets/{{ item.file }}"
       loop:
-        - file: ".sops.yml"
-        - file: "key.txt"
-        - file: "secrets.enc.yml"
+        - file: "prod/secrets.enc.yml"
+
+    - name: Detect secrets key
+      register: detect_secrets_key
+      changed_when: "'CHANGED' in detect_secrets_key.stdout"
+      args:
+        executable: "{{ bash_path.stdout }}"
+        chdir: "{{ ansible_facts['env']['HOME'] }}/git/homelab/secrets"
+      ansible.builtin.shell: |
+        set -eufo pipefail
+        source "${HOME}/.profile"
+
+        if [ ! -f "${PWD}/keys/server.txt" ] || [ "$(wc -c < "${PWD}/keys/server.txt")" -eq 0 ]; then
+          printf 'CHANGED\n'
+        fi
+
+    - name: Sync secrets key
+      register: sync_secrets_key
+      when: detect_secrets_key.changed
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../../secrets/{{ item.file }}"
+        dest: "{{ ansible_facts['env']['HOME'] }}/git/homelab/secrets/{{ item.file }}"
+      loop:
+        - file: "keys/server.key"
+
+    - name: Validate secrets key
+      register: validate_secrets_key
+      args:
+        executable: "{{ bash_path.stdout }}"
+        chdir: "{{ ansible_facts['env']['HOME'] }}/git/homelab/secrets"
+      ansible.builtin.shell: |
+        set -eufo pipefail
+        source "${HOME}/.profile"
+
+        if [ ! -f "${PWD}/keys/server.txt" ] || [ "$(wc -c < "${PWD}/keys/server.txt")" -eq 0 ]; then
+          printf 'SOPS secrets key at <homelab-git-repository>/secrets/keys/server.txt is missing or empty\n' >&2
+          exit 1
+        fi
 
     - name: Update secrets
       register: update_secrets
-      when: git_clone_homelab.changed or git_current_site_symlink.changed or git_current_server_symlink.changed or update_git_homelab.changed or sync_secrets.changed
+      when: git_clone_homelab.changed or git_current_site_symlink.changed or git_current_server_symlink.changed or update_git_homelab.changed or sync_secrets.changed or sync_secrets_key.changed
       changed_when: "'CHANGED' in update_secrets.stdout"
       args:
         executable: "{{ bash_path.stdout }}"

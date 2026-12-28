@@ -183,6 +183,18 @@ jobs:
           task --version
           printf '\n'
 
+      - name: Setup SOPS key
+        env:
+          SECRETS_SOPS_AGE_KEY: ${{ secrets.SECRETS_SOPS_AGE_KEY }}
+        run: |
+          set -euf
+          if [ -z "${SECRETS_SOPS_AGE_KEY}" ]; then
+            printf 'SECRETS_SOPS_AGE_KEY is not available\n' >&2
+            exit 1
+          fi
+          umask 0400
+          printf '%s\n' "${SECRETS_SOPS_AGE_KEY}" >"${GITHUB_WORKSPACE}/secrets/keys/github-actions.txt"
+
       - name: Setup secrets
         run: |
           set -euf
@@ -223,7 +235,7 @@ jobs:
                 || (github.event.pull_request.user.login == 'matejkosiarcik' && startsWith(github.head_ref, 'renovate/'))
               ))
             ) && 3 || 2 }}
-          attempt_delay: 2500
+          attempt_delay: 20000
 
       - name: Docker start
         run: |
