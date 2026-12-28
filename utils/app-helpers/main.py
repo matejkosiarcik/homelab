@@ -574,7 +574,8 @@ def app_archive(main_config: MainConfig):
 
     with tempfile.TemporaryDirectory(dir=Path(tempfile.gettempdir()).resolve()) as tmp_dir:
         temp_path = Path(tmp_dir) / archive_path.name
-        with tarfile.open(temp_path, "w:xz", preset=9 | lzma.PRESET_EXTREME) as archive:
+        # The LZMA extreme flag is valid but omitted from the preset type annotation
+        with tarfile.open(temp_path, "w:xz", preset=9 | lzma.PRESET_EXTREME) as archive:  # pyright: ignore[reportArgumentType]
             archive.add(data_dir, arcname="app-data")
         if archive_dir.is_symlink():
             archive_dir.unlink()
