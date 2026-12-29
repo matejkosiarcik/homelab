@@ -25,9 +25,9 @@
     "promise-socket": "^8.0.0",
     "sharp": "^0.35.6",
     "sharp-ico": "^0.1.5",
-    "tar": "^8.2.2",
+    "tar": "^8.2.3",
     "tslib": "^2.9.1",
-    "user-agents": "^2.1.286",
+    "user-agents": "^2.1.288",
     "winston": "^3.19.0",
     "yaml": "^2.9.1"
   },

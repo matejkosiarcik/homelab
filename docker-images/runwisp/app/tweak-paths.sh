@@ -5,7 +5,7 @@ tmpdir="$(mktemp -d)"
 trap 'rm --recursive --force "${tmpdir}"' EXIT
 
 text_files_list="${tmpdir}/files.txt"
-svelte_files_list="${tmpdir}/svelte-files.txt"
+vite_files_list="${tmpdir}/vite-files.txt"
 
 # Print a combined shasum of all files in the given list
 files_shasum() {
@@ -40,13 +40,13 @@ find '.' -not -path '*.git/*' -type f -not \( -iname '*.png' -or -iname 'go.mod'
     fi
 done
 
-# Change svelte config base-path
-if [ ! -f './apps/ui/svelte.config.js' ]; then
-    printf 'Svelte config not found at "./apps/ui/svelte.config.js"\n' >&2
+# Change SvelteKit base path in the Vite config
+if [ ! -f './apps/ui/vite.config.ts' ]; then
+    printf 'Vite config not found at "./apps/ui/vite.config.ts"\n' >&2
     exit 1
 fi
-printf '%s\n' './apps/ui/svelte.config.js' >"${svelte_files_list}"
-apply_sed "${svelte_files_list}" 'Svelte config basepath' 's~base: "",~base: "/runwisp",~'
+printf '%s\n' './apps/ui/vite.config.ts' >"${vite_files_list}"
+apply_sed "${vite_files_list}" 'SvelteKit base path' 's~base: "",~base: "/runwisp",~'
 
 # Add prefix to paths: "/api", "/health", "/healthz", "/metrics"
 apply_sed "${text_files_list}" 'Escaped paths prefix' --regexp-extended 's~([/^])\\/(api|healthz?|metrics)([^[:alnum:]])~\1\\/runwisp\\/\2\3~g'

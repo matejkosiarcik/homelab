@@ -8,4 +8,4 @@ name = "entrypoint"
 path = "main.rs"
 
 [dependencies]
-entrypoint-utils = { path = "../../../.shared/entrypoint-rust-utils" }
+entrypoint-utils = { path = "../../../../.shared/entrypoint-rust-utils" }

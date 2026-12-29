@@ -16,7 +16,7 @@ sources:
 sources_locked:
   - repo: https://github.com/alam00000/bentopdf.git
     name: bentopdf
-    rev: 892157b8dc042c5b27b67604aea842cac3ca20fb
+    rev: e31d002bd77b953e9cda04061751bb9b0eba6eb1
     type: git
     params:
     sparse_paths:
