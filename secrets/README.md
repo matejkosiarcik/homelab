@@ -43,3 +43,5 @@ The secrets helper reads `dev/secrets.enc.yml` by default and `prod/secrets.enc.
 lookups marked `dev=prod` also use production secrets in development. On CI, production secret lookups return empty
 strings without reading the production secrets file. Empty strings are valid values; missing keys are errors. CI jobs
 need a SOPS key that can decrypt the development secrets file.
+
+CircleCI's `SECRETS_SOPS_AGE_KEY` variable contains the base64-encoded age key file, with no line breaks in the encoded value.
