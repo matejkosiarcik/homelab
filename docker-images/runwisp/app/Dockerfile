@@ -118,7 +118,9 @@ RUN test -d '/workdir/source/apps' && \
         mkdir --parents "$(dirname "${target}")" && \
         cp "${file}" "${target}" || exit 1 && \
     true; done && \
-    cp '/workdir/source/apps/ui/tsconfig.json' '/workdir/source/apps/ui/vite.config.ts' '/output/runwisp/apps/ui/'
+    cp '/workdir/source/apps/ui/tsconfig.json' '/workdir/source/apps/ui/vite.config.ts' '/output/runwisp/apps/ui/' && \
+    mkdir --parents '/output/runwisp/apps/ui/src' && \
+    cp '/workdir/source/apps/ui/src/app.html' '/output/runwisp/apps/ui/src/'
 COPY --from=runwisp_build_tweak_paths /output/runwisp/package.json /output/runwisp/bun.lock /output/runwisp/bunfig.toml /output/runwisp/
 
 FROM oven/bun:1.5.0-debian@sha256:5093ee12bc622d7a9bff71ead39a6f248e68d4161646ed6a208daa9464464709 AS runwisp_build_frontend
