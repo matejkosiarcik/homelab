@@ -27,7 +27,7 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/internal/checksum v1.11.22 // indirect
 	github.com/aws/aws-sdk-go-v2/service/internal/presigned-url v1.14.21 // indirect
 	github.com/aws/aws-sdk-go-v2/service/internal/s3shared v1.21.3 // indirect
-	github.com/aws/smithy-go v1.33.0 // indirect
+	github.com/aws/smithy-go v1.33.1 // indirect
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
 	github.com/dustin/go-humanize v1.1.0 // indirect
 	github.com/google/uuid v1.6.0 // indirect
@@ -42,7 +42,7 @@ require (
 	github.com/rogpeppe/go-internal v1.16.0 // indirect
 	github.com/xdg-go/scram v1.4.1 // indirect
 	github.com/xdg-go/stringprep v1.0.5 // indirect
-	github.com/youmark/pkcs8 v0.0.0-20240726163527-a2c0da244d78 // indirect
+	github.com/youmark/pkcs8 v0.0.0-20261229062344-9cfb1fd311db // indirect
 	go.uber.org/atomic v1.12.0 // indirect
 	golang.org/x/crypto v0.62.0 // indirect
 	golang.org/x/net v0.65.0 // indirect
