@@ -23,6 +23,12 @@ Generic resources:
   <!-- textlint-enable -->
 - DockerHub mirroring docs: <https://docs.docker.com/docker-hub/mirror/#run-a-registry-as-a-pull-through-cache>
 
+## Secrets
+
+Generate the following values and store them in SOPS:
+
+- `app.http_secret`: `openssl rand -hex 16`
+
 ## Before initial installation
 
 - Follow general [guide](../../docs/Checklist%20for%20new%20docker-apps.md)

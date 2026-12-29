@@ -31,9 +31,10 @@ jobs:
           command: |
             set -euf
             apk update --no-cache
-            apk add --no-cache apache2-utils bash coreutils git grep jq moreutils nodejs npm py3-pip python3 sed
+            apk add --no-cache apache2-utils bash coreutils git go grep jq moreutils nodejs npm py3-pip python3 sed
             NODE_OPTIONS=--dns-result-order=ipv4first npm install --prefer-offline --no-progress --no-audit --no-fund --loglevel=error --global '@go-task/cli'
             python3 -m pip install --quiet --no-compile --break-system-packages --require-hashes --requirement "${CIRCLE_WORKING_DIRECTORY}/docker-images/.components/yq/requirements.txt"
+            GOBIN=/usr/local/bin go install github.com/getsops/sops/v3/cmd/sops@latest
       - run:
           name: Setup SOPS key
           command: |
@@ -42,8 +43,8 @@ jobs:
               printf 'SECRETS_SOPS_AGE_KEY is not available\n' >&2
               exit 1
             fi
-            umask 0400
-            printf '%s\n' "${SECRETS_SOPS_AGE_KEY}" >"${CIRCLE_WORKING_DIRECTORY}/secrets/keys/circle-ci.txt"
+            umask 077
+            printf '%s' "${SECRETS_SOPS_AGE_KEY}" | base64 -d >"${CIRCLE_WORKING_DIRECTORY}/secrets/keys/circle-ci.txt"
       - run:
           name: Prepare secrets on << parameters.server >>
           environment:

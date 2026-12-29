@@ -9,6 +9,12 @@
 - GitHub: <https://github.com/gethomepage/homepage>
 - GHCR registry: <https://github.com/gethomepage/homepage/pkgs/container/homepage>
 
+## Secrets
+
+Generate the following values and store them in SOPS:
+
+- `app.secret_key`: `openssl rand -base64 32`
+
 ## Before initial installation
 
 - Follow general [guide](../../docs/Checklist%20for%20new%20docker-apps.md)

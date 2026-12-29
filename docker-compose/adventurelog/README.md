@@ -17,6 +17,12 @@ Frontend:
 
 - GHCR registry: <https://github.com/seanmorley15/AdventureLog/pkgs/container/adventurelog-frontend>
 
+## Secrets
+
+Generate the following values and store them in SOPS:
+
+- `app.secret_key`: `openssl rand -hex 32`
+
 ## Before initial installation
 
 - Follow general [guide](../../docs/Checklist%20for%20new%20docker-apps.md)

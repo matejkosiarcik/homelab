@@ -10,6 +10,12 @@
 - GitHub: <https://github.com/go-vikunja/vikunja>
 - DockerHub: <https://hub.docker.com/r/vikunja/vikunja>
 
+## Secrets
+
+Generate the following values and store them in SOPS:
+
+- `app.secret_key`: `openssl rand -hex 32`
+
 ## Before initial installation
 
 - Follow general [guide](../../docs/Checklist%20for%20new%20docker-apps.md)

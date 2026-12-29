@@ -248,6 +248,14 @@ flowchart TB
         subgraph raspberry_pi_4b_2g["Raspberry Pi 4B 2GB"]
             direction TB
 
+            subgraph raspberry_pi_4b_2g_infrastructure["Infrastructure"]
+                direction TB
+                subgraph raspberry_pi_4b_2g_infrastructure_row[" "]
+                    direction LR
+                    ntp("<div class='custom-node'><img src='../../../../icons/ntp.png' /><p>NTP<br/>(planned)</p></div>")
+                end
+            end
+
             subgraph raspberry_pi_4b_2g_monitoring["Monitoring"]
                 direction TB
                 subgraph raspberry_pi_4b_2g_monitoring_row[" "]
@@ -275,7 +283,7 @@ flowchart TB
                 end
             end
 
-            class raspberry_pi_4b_2g_monitoring_row,raspberry_pi_4b_2g_media_row,raspberry_pi_4b_2g_miscellaneous_row no_border
+            class raspberry_pi_4b_2g_infrastructure_row,raspberry_pi_4b_2g_monitoring_row,raspberry_pi_4b_2g_media_row,raspberry_pi_4b_2g_miscellaneous_row no_border
         end
 
         raspberry_pi_4b_4g ~~~ raspberry_pi_4b_2g
@@ -283,6 +291,6 @@ flowchart TB
 
     odroid_h4_ultra ~~~ odroid_h3 ~~~ raspberry_pi_4b_servers
 
-    class odroid_h4_ultra_dns,odroid_h4_ultra_infrastructure,odroid_h4_ultra_monitoring,odroid_h4_ultra_ai,odroid_h4_ultra_media,odroid_h4_ultra_data,odroid_h4_ultra_smart_home,odroid_h4_ultra_notifications,odroid_h4_ultra_miscellaneous,odroid_h3_dns,odroid_h3_monitoring,odroid_h3_data,raspberry_pi_4b_4g_monitoring,raspberry_pi_4b_4g_infrastructure,raspberry_pi_4b_2g_monitoring,raspberry_pi_4b_2g_media,raspberry_pi_4b_2g_miscellaneous role
+    class odroid_h4_ultra_dns,odroid_h4_ultra_infrastructure,odroid_h4_ultra_monitoring,odroid_h4_ultra_ai,odroid_h4_ultra_media,odroid_h4_ultra_data,odroid_h4_ultra_smart_home,odroid_h4_ultra_notifications,odroid_h4_ultra_miscellaneous,odroid_h3_dns,odroid_h3_monitoring,odroid_h3_data,raspberry_pi_4b_4g_monitoring,raspberry_pi_4b_4g_infrastructure,raspberry_pi_4b_2g_infrastructure,raspberry_pi_4b_2g_monitoring,raspberry_pi_4b_2g_media,raspberry_pi_4b_2g_miscellaneous role
     class raspberry_pi_4b_servers no_border
-    class gitcache_github,npmcache,netalertx,motioneye,tvheadend,vaultwarden planned
+    class gitcache_github,npmcache,ntp,netalertx,motioneye,tvheadend,vaultwarden planned

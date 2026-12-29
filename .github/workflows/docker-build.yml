@@ -144,6 +144,15 @@ jobs:
           attempt_limit: 3
           attempt_delay: 2500
 
+      - name: Install Sops dependency
+        uses: Wandalen/wretry.action@v3.8.0
+        with:
+          action: nhedger/setup-sops@v3.0.0
+          attempt_limit: 3
+          attempt_delay: 2500
+          with: |
+            version: "latest"
+
       - name: Install Pip dependencies
         run: |
           set -euf
@@ -192,8 +201,8 @@ jobs:
             printf 'SECRETS_SOPS_AGE_KEY is not available\n' >&2
             exit 1
           fi
-          umask 0400
-          printf '%s\n' "${SECRETS_SOPS_AGE_KEY}" >"${GITHUB_WORKSPACE}/secrets/keys/github-actions.txt"
+          umask 077
+          printf '%s' "${SECRETS_SOPS_AGE_KEY}" | base64 -d >"${GITHUB_WORKSPACE}/secrets/keys/github-actions.txt"
 
       - name: Setup secrets
         run: |
