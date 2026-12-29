@@ -68,7 +68,7 @@ sources_locked:
       -
   - repo: https://github.com/schweikert/fping.git
     name: fping
-    rev: 52b87583338738e44660ae23f8545903bb68b59b
+    rev: 1881f710da0b9f631c097f799c18c413e62c88bf
     type: git
     params:
     sparse_paths:
