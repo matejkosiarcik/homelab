@@ -31,9 +31,10 @@ jobs:
           command: |
             set -euf
             apk update --no-cache
-            apk add --no-cache apache2-utils bash coreutils git grep jq moreutils nodejs npm py3-pip python3 sed
+            apk add --no-cache apache2-utils bash coreutils git grep jq moreutils nodejs npm py3-pip python3 retry sed
             NODE_OPTIONS=--dns-result-order=ipv4first npm install --prefer-offline --no-progress --no-audit --no-fund --loglevel=error --global '@go-task/cli'
             python3 -m pip install --quiet --no-compile --break-system-packages --require-hashes --requirement "${CIRCLE_WORKING_DIRECTORY}/docker-images/.components/yq/requirements.txt"
+            retry --times=3 --delay=10 -- go install github.com/getsops/sops/v3/cmd/sops@latest
       - run:
           name: Setup SOPS key
           command: |
