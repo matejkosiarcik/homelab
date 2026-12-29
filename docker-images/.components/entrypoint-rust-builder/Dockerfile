@@ -1,4 +1,4 @@
-FROM rust:1.101-slim@sha256:dd77d35fe86fff5409f650e7af7a216f5d9aa7b13ce1f28d2c964335b6aacb4c AS entrypoint_rust_builder_final
+FROM rust:1.101-slim@sha256:80ef3a39857119e38e07dec5b547e64e0834a0454a94786fd3b4addf82d18f97 AS entrypoint_rust_builder_final
 USER root
 WORKDIR /workdir
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab__components_entrypoint_rust_builder_entrypoint_rust_builder_final_aptcache \
