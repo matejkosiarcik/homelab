@@ -92,9 +92,7 @@ else
 fi
 export SOPS_AGE_KEY_FILE
 
-if [ "${is_ci}" = 'true' ]; then
-    true # Check skipped on CI
-elif [ ! -e "${SOPS_AGE_KEY_FILE}" ]; then
+if [ ! -e "${SOPS_AGE_KEY_FILE}" ]; then
     log ERROR 'SOPS_AGE_KEY_FILE not found'
     exit 1
 fi
