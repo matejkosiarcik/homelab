@@ -5,6 +5,8 @@ import net from 'node:net';
 import os from 'node:os';
 import process from 'node:process';
 import path from 'node:path';
+import { Writable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
 import { faker } from '@faker-js/faker';
 import { Locator } from '@playwright/test';
@@ -141,18 +143,18 @@ export async function dnsLookup(domain: string, transport: 'tcp' | 'udp', type: 
 }
 
 export async function extractTar(file: string, destination: string): Promise<void> {
-    await new Promise((resolve, reject) => {
-        const stream = fs.createReadStream(file)
-            .pipe(lzma.createDecompressor())
-            .pipe(
-                tar.x({
-                    strip: 1,
-                    C: destination,
-                }),
-            );
-        stream.on('error', (error) => reject(error));
-        stream.on('finish', () => resolve(true));
-    });
+    const chunks: Buffer[] = [];
+    await pipeline(
+        fs.createReadStream(file),
+        lzma.createDecompressor(),
+        new Writable({
+            write(chunk: Buffer, _encoding, callback) {
+                chunks.push(chunk);
+                callback();
+            },
+        }),
+    );
+    await tar.x({ input: Buffer.concat(chunks), strip: 1, cwd: destination });
 }
 
 export type HomelabDomain = {
