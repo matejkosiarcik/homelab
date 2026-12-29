@@ -295,6 +295,7 @@ convert_image_full "${tmpdir}/other/graphics-card.png" "${output_dir}/graphics-c
 convert_image_full "${tmpdir}/other/iot.png" "${output_dir}/iot.png"
 convert_image_full "${tmpdir}/other/litestream-custom.svg" "${output_dir}/litestream.png"
 convert_image_full "${tmpdir}/other/iot.png" "${output_dir}/localthings.png"
+convert_image_full "${tmpdir}/other/ntp.png" "${output_dir}/ntp.png"
 convert_image_full "${tmpdir}/other/odroid.png" "${output_dir}/odroid.png"
 convert_image_full "${tmpdir}/other/old-tv.png" "${output_dir}/old-tv.png"
 convert_image_full "${tmpdir}/other/open-router.png" "${output_dir}/open-router.png"
