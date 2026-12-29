@@ -44,4 +44,5 @@ lookups marked `dev=prod` also use production secrets in development. On CI, pro
 strings without reading the production secrets file. Empty strings are valid values; missing keys are errors. CI jobs
 need a SOPS key that can decrypt the development secrets file.
 
-CircleCI's `SECRETS_SOPS_AGE_KEY` variable contains the base64-encoded age key file, with no line breaks in the encoded value.
+The `SECRETS_SOPS_AGE_KEY` variable in CircleCI and GitHub Actions contains the base64-encoded age key file, with no
+line breaks in the encoded value.
