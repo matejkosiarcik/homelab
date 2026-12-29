@@ -124,7 +124,8 @@ load_secret() {
         fi
     fi
 
-    main_secret="$(sops --decrypt --config "${git_root_dir}/secrets/.sops.yml" "${git_root_dir}/secrets/${secret_mode}/secrets.enc.yml" | yq -r "${1}")"
+    decrypted_secrets="$(sops --decrypt --config "${git_root_dir}/secrets/.sops.yml" "${git_root_dir}/secrets/${secret_mode}/secrets.enc.yml")" || return 1
+    main_secret="$(printf '%s\n' "${decrypted_secrets}" | yq -r "${1}")" || return 1
     if [ "${main_secret}" = 'null' ] || [ "${main_secret}" = 'undefined' ]; then
         log ERROR "$(printf 'Could not load secret "%s" from %s secrets' "${1}" "${secret_mode}")"
         return 1

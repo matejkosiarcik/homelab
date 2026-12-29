@@ -201,7 +201,7 @@ jobs:
             printf 'SECRETS_SOPS_AGE_KEY is not available\n' >&2
             exit 1
           fi
-          umask 0400
+          umask 077
           printf '%s\n' "${SECRETS_SOPS_AGE_KEY}" >"${GITHUB_WORKSPACE}/secrets/keys/github-actions.txt"
 
       - name: Setup secrets
