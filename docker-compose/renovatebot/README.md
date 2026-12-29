@@ -12,6 +12,15 @@
 - DockerHub: <https://hub.docker.com/r/renovate/renovate>
 - RunWisp: <https://docs.runwisp.com>
 
+## Secrets
+
+Generate the following values and store them in SOPS:
+
+- `runwisp.api_token`: `openssl rand -hex 32`
+- `runwisp.viewer_api_token`: `openssl rand -hex 32`
+
+Store the development viewer password in `runwisp.viewer_user`; it is used as written.
+
 ## Before initial installation
 
 - Follow general [guide](../../docs/Checklist%20for%20new%20docker-apps.md)

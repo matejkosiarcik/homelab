@@ -17,6 +17,24 @@ LinuxServer (unofficial):
 
 The MongoDB image uses the official MongoDB image with mTLS plus password auth.
 
+## Secrets
+
+Generate the following values and store them in SOPS:
+
+Generate a PKCS#12 keystore for the instance's `app.keystore`. Set the domain and IP to the addresses used by the development instance:
+
+```sh
+unifi_domain=localhost
+unifi_ip=127.0.0.1
+openssl genrsa -out ca.key 4096
+openssl req -x509 -new -nodes -key './ca.key' -sha256 -days 3651 -subj '/C=SK/ST=SK/L=Bratislava/O=Homelab/OU=Homelab/CN=Homelab' -out './ca.crt'
+openssl req -new -newkey rsa:2048 -nodes -sha256 -subj "/CN=${unifi_domain}/OU=Homelab/O=Homelab/L=Bratislava/ST=SK/C=SK" -keyout './server.key' -out './server.csr'
+printf '%s\n' "subjectAltName = DNS:${unifi_domain}, DNS:unifi, IP:${unifi_ip}" >'./extfile.cnf'
+openssl x509 -req -in './server.csr' -CA './ca.crt' -CAkey './ca.key' -CAcreateserial -out './server.crt' -days 3650 -sha256 -extfile './extfile.cnf'
+openssl pkcs12 -export -name unifi -in './server.crt' -inkey './server.key' -certfile './ca.crt' -out keystore -passout 'pass:aircontrolenterprise'
+# base64 <'./keystore' | tr -d '\n' | pbcopy
+```
+
 ## Note for Healtcheck
 
 This is good `/status`:

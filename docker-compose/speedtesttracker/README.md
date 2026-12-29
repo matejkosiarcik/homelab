@@ -16,6 +16,12 @@ LinuxServer (unofficial):
 - LinuxServer GitHub: <https://github.com/linuxserver/docker-speedtest-tracker>
 - LinuxServer DockerHub: <https://hub.docker.com/r/linuxserver/speedtest-tracker>
 
+## Secrets
+
+Generate the following values and store them in SOPS:
+
+- `app.app_key`: `printf 'base64:' && openssl rand -base64 32`
+
 ## Before initial installation
 
 - Follow general [guide](../../docs/Checklist%20for%20new%20docker-apps.md)

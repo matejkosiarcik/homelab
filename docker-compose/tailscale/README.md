@@ -14,6 +14,12 @@
 - GitHub: <https://github.com/tailscale/tailscale>
 - DockerHub: <https://hub.docker.com/r/tailscale/tailscale>
 
+## Secrets
+
+Generate the following values and store them in SOPS:
+
+- `app.auth_key` - Tailscale auth key
+
 ## Before initial installation
 
 - Make sure the _auth-key_ in secrets is valid and not expired

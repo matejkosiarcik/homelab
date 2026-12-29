@@ -12,6 +12,18 @@ WayVNC:
 
 - GitHub: <https://github.com/any1/wayvnc>
 
+## Secrets
+
+Generate the following values and store them in SOPS:
+
+Generate a key pair for the instance's `wayvnc.rsa_private_key` and `wayvnc.rsa_public_key`:
+
+```sh
+ssh-keygen -m pem -f './rsa_key.pem' -t rsa -N ''
+# base64 <'./rsa_key.pem' | tr -d '\n' | pbcopy
+# base64 <'./rsa_key.pem.pub' | tr -d '\n' | pbcopy
+```
+
 ## Services
 
 - `wayvnc` - attaches to the host Wayland session and controls it (private)

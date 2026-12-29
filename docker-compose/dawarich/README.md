@@ -10,6 +10,13 @@
 - GitHub: <https://github.com/Freika/dawarich>
 - DockerHub: <https://hub.docker.com/r/freikin/dawarich>
 
+## Secrets
+
+Generate the following values and store them in SOPS:
+
+- `app.secret_key_base`
+- `decryptor.secret_key`
+
 ## Before initial installation
 
 - Follow general [guide](../../docs/Checklist%20for%20new%20docker-apps.md)

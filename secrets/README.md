@@ -36,3 +36,7 @@ done
 # Remove encryption key from environment
 unset SOPS_AGE_KEY_FILE
 ```
+
+## Runtime secret selection
+
+The secrets helper reads `dev/secrets.enc.yml` by default and `prod/secrets.enc.yml` in production mode. Individual lookups marked `dev=prod` also use production secrets in development. Empty strings are valid values; missing keys are errors. CI jobs need a SOPS key that can decrypt the selected files.
