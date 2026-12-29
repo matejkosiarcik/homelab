@@ -124,6 +124,11 @@ load_secret() {
         fi
     fi
 
+    if [ "${is_ci}" = 'true' ] && [ "${secret_mode}" = 'prod' ]; then
+        printf '\n'
+        return
+    fi
+
     decrypted_secrets="$(sops --decrypt --config "${git_root_dir}/secrets/.sops.yml" "${git_root_dir}/secrets/${secret_mode}/secrets.enc.yml")" || return 1
     main_secret="$(printf '%s\n' "${decrypted_secrets}" | yq -r "${1}")" || return 1
     if [ "${main_secret}" = 'null' ] || [ "${main_secret}" = 'undefined' ]; then
