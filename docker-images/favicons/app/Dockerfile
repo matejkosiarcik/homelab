@@ -77,61 +77,18 @@ RUN tag="$(cat '/workdir/imagemagick-tag.txt')" && \
     find '/workdir/imagemagick/bin' -mindepth 1 -maxdepth 1 -not \( -name 'magick' -or -name 'convert' \) -exec rm --force {} \; && \
     find '/workdir/imagemagick/shared/bin' -mindepth 1 -maxdepth 1 -not \( -name 'magick' -or -name 'convert' \) -exec rm --force {} \; && \
     find '/workdir/imagemagick/lib' -mindepth 1 -maxdepth 1 -type d -not \( -name 'ImageMagick-*' -or -name 'sharun-preload' \) -exec rm --recursive --force {} \; && \
-    find '/workdir/imagemagick/lib' -path '*/ImageMagick-*/modules-*/coders/*' -not \( -name 'icon.*' -or -name 'png.*' -or -name 'webp.*' \) -exec rm --force {} \; && \
+    find '/workdir/imagemagick/lib' -path '*/ImageMagick-*/modules-*/coders/*' -not \( -name 'icon.*' -or -name 'png.*' -or -name 'svg.*' -or -name 'webp.*' -or -name 'xml.*' \) -exec rm --force {} \; && \
     find '/workdir/imagemagick/lib' -path '*/ImageMagick-*/modules-*/*' -name 'filters' -prune -exec rm --recursive --force {} \; && \
-    find '/workdir/imagemagick/lib' -mindepth 1 -maxdepth 1 \( -type f -or -type l \) \
-        -not \( \
-            -name 'ld-linux-*' -or \
-            -name 'libanl.so*' -or \
-            -name 'libbrotlicommon.so*' -or \
-            -name 'libbrotlidec.so*' -or \
-            -name 'libbz*.so*' -or \
-            -name 'libc.so*' -or \
-            -name 'libcrypt.so*' -or \
-            -name 'libdl.so*' -or \
-            -name 'libexpat.so*' -or \
-            -name 'libfftw*.so*' -or \
-            -name 'libfontconfig.so*' -or \
-            -name 'libfreetype.so*' -or \
-            -name 'libfribidi.so*' -or \
-            -name 'libgcc_s.so*' -or \
-            -name 'libglib-*.*.so*' -or \
-            -name 'libgomp.so*' -or \
-            -name 'libgraphite*.so*' -or \
-            -name 'libharfbuzz.so*' -or \
-            -name 'liblcms*.so*' -or \
-            -name 'liblqr-*.so*' -or \
-            -name 'libltdl.so*' -or \
-            -name 'libm.so*' -or \
-            -name 'libMagickCore-*.*.so*' -or \
-            -name 'libMagickWand-*.*.so*' -or \
-            -name 'libpcre*-*.so*' -or \
-            -name 'libpng*.so*' -or \
-            -name 'libpthread.so*' -or \
-            -name 'libraqm.so*' -or \
-            -name 'libresolv.so*' -or \
-            -name 'librt.so*' -or \
-            -name 'libsharpyuv.so*' -or \
-            -name 'libutil.so*' -or \
-            -name 'libwebp.so*' -or \
-            -name 'libwebpdemux.so*' -or \
-            -name 'libwebpmux.so*' -or \
-            -name 'libX11.so*' -or \
-            -name 'libXau.so*' -or \
-            -name 'libxcb.so*' -or \
-            -name 'libXdmcp.so*' -or \
-            -name 'libXext.so*' -or \
-            -name 'libxml*.so*' -or \
-            -name 'libz.so*' \
-        \) -exec rm --recursive --force {} \; && \
     coders_dir="$(find '/workdir/imagemagick/lib' -type d -path '*/ImageMagick-*/modules-*/coders' -print -quit | sed --regexp-extended 's~^/workdir/imagemagick/lib~~')" && \
     printf '%s\n' '+' '+/sharun-preload' "+${coders_dir}" >'/workdir/imagemagick/lib/lib.path'
-COPY ./test-icons/test.png ./test-icons/test.ico /workdir/test-icons/
+COPY ./test-icons/test.png ./test-icons/test.ico ./test-icons/test.svg /workdir/test-icons/
 ENV PATH="/workdir/imagemagick/bin:${PATH}"
 RUN tmpdir="$(mktemp --directory)" && \
     mkdir --parents "${tmpdir}/ico2png" "${tmpdir}/png2png" && \
     magick convert -background none -auto-orient '/workdir/test-icons/test.ico' "${tmpdir}/ico2png/test.png" && \
     magick convert -background none -resize 100x100 -auto-orient '/workdir/test-icons/test.png' "${tmpdir}/png2png/test.png" && \
+    magick '/workdir/test-icons/test.svg' -resize '64x64^' -gravity center -extent 64x64 "${tmpdir}/svg.png" && \
+    test "$(magick identify -format '%w %h' "${tmpdir}/svg.png")" = '64 64' && \
     rm --recursive --force "${tmpdir}" && \
     chmod 0111 '/workdir/imagemagick/bin/magick' '/workdir/imagemagick/bin/convert' && \
     mkdir --parents '/output' && \
@@ -190,16 +147,27 @@ USER root
 WORKDIR /workdir
 COPY ./package-lock.json ./package.json /workdir/
 COPY --from=component_npmconfig /output/.npmrc /root/
+COPY --from=shared_utils ./build-utils/prepare-rolldown.sh /workdir/build-utils/
 RUN --mount=type=cache,target=/root/.npm,sharing=shared,id=homelab_favicons_app_nodejs_build_npmcache \
-    NODE_OPTIONS=--dns-result-order=ipv4first npm ci --no-audit --no-fund --no-progress --no-save --loglevel=error --prefer-offline
+    NODE_OPTIONS=--dns-result-order=ipv4first npm ci --no-audit --no-fund --no-progress --no-save --loglevel=error --prefer-offline && \
+    sh '/workdir/build-utils/prepare-rolldown.sh'
 COPY ./tsconfig.json /workdir/
 COPY ./src/*.ts /workdir/src/
-RUN npm run build && \
-    npx modclean --patterns default:safe --run --error-halt && \
-    npx node-prune && \
-    npm prune --production && \
-    mkdir --parents '/output' && \
-    cp --archive '/workdir/package.json' '/workdir/node_modules' '/workdir/dist' '/output/'
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_favicons_app_nodejs_build_aptcache \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_favicons_app_nodejs_build_aptlibcache \
+    apt-get update --quiet=2 && \
+    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
+        binutils-multiarch file >'/dev/null' && \
+    rm --recursive --force /var/lib/apt/lists/*
+COPY ./vite.config.mts ./rollup.config.mjs ./terser.json /workdir/
+COPY --from=shared_utils ./build-utils/package-node-executable.sh ./build-utils/validate-executable.sh /workdir/build-utils/
+ARG TARGETARCH
+RUN --mount=type=cache,target=/root/.pkg-cache,sharing=shared,id=homelab_favicons_app_pkgcache \
+    if [ "$(uname -m)" = 'x86_64' ] && ! grep -qw 'avx2' /proc/cpuinfo; then \
+        export NAPI_RS_FORCE_WASI=error; \
+    fi && \
+    npm run build && \
+    sh '/workdir/build-utils/package-node-executable.sh' '/workdir/dist/main.js' '/output/favicons'
 
 ### Prefinal ###
 
@@ -210,11 +178,7 @@ COPY --from=component_fs_placeholders --chown=0:0 --chmod=1755 /output/empty.d/ 
 COPY --from=component_user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /etc/
 COPY --from=component_user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
 COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/
-COPY --from=nodejs_build --chown=homelab:homelab --chmod=0444 /output/package.json /homelab/
-COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/node_modules/
-COPY --from=nodejs_build --chown=homelab:homelab /output/node_modules/ /homelab/node_modules/
-COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/dist/
-COPY --from=nodejs_build --chown=homelab:homelab /output/dist/ /homelab/dist/
+COPY --from=nodejs_build --chown=homelab:homelab --chmod=0500 /output/favicons /homelab/
 COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/imagemagick/
 COPY --from=imagemagick_final --chown=homelab:homelab /output/imagemagick/ /homelab/imagemagick/
 COPY --from=urls_config_3 --chown=homelab:homelab --chmod=0444 /output/urls.json /homelab/
@@ -242,7 +206,7 @@ COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 
 ### Final ###
 
-FROM gcr.io/distroless/nodejs26-debian13:latest@sha256:351a33934f885827006929ac6195ad0b6dacd860f039285affa9ff7f23daa578 AS final
+FROM gcr.io/distroless/base-debian13:latest@sha256:923cd61432dc06a56a66d41059814c462411d341c2e5aec92f3f281667a6dd69 AS final
 USER root
 RUN --mount=type=bind,from=component_busybox,source=/output/bin/busybox,target=/tmp/busybox,readonly \
     ["/tmp/busybox", "rm", "-rf", "/usr/share/zoneinfo"]
@@ -253,7 +217,7 @@ ENV FAVICON_PASSWORD="" \
     HOMELAB_CONTAINER_NAME="favicons" \
     HOMELAB_CONTAINER_VARIANT="default" \
     NODE_OPTIONS="--dns-result-order=ipv4first" \
-    PATH="/nodejs/bin:/usr/bin:/bin:/homelab/imagemagick/bin:${PATH}" \
+    PATH="/usr/bin:/bin:/homelab/imagemagick/bin:${PATH}" \
     TZ="UTC"
 ARG HOMELAB_APP_FULLNAME="placeholder" \
     HOMELAB_APP_SHORTNAME="placeholder" \

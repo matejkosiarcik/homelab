@@ -9,7 +9,6 @@ import dotevn from 'dotenv';
 import { execa } from 'execa';
 import express, { type Request, type Response } from 'express';
 import png2ico from 'png-to-ico';
-import sharp from 'sharp';
 import { CookieJar } from 'tough-cookie';
 import { Log } from './log.ts';
 
@@ -107,10 +106,9 @@ async function extractLargestPngFromIco(icoImage: Buffer): Promise<Buffer> {
         let maxSize = 0;
         let biggestPngFile = '';
         for (const file of convertedPngs) {
-            const buffer = await fsx.readFile(path.join(tmpDir, file.name));
-            const meta = await sharp(buffer).metadata();
-            if (meta.width * meta.height > maxSize) {
-                maxSize = meta.width * meta.height;
+            const { width, height } = await imageDimensions(path.join(tmpDir, file.name));
+            if (width * height > maxSize) {
+                maxSize = width * height;
                 biggestPngFile = file.name;
             }
         }
@@ -119,31 +117,32 @@ async function extractLargestPngFromIco(icoImage: Buffer): Promise<Buffer> {
             throw new Error('No PNG extracted from ICO');
         }
 
-        let biggestPng = await fsx.readFile(path.join(tmpDir, biggestPngFile));
-
-        const image = sharp(biggestPng);
-        return image.png().toBuffer();
+        return await fsx.readFile(path.join(tmpDir, biggestPngFile));
     } finally {
         await fsx.rm(tmpDir, { recursive: true, force: true });
     }
 }
 
+async function imageDimensions(input: string | Buffer): Promise<{ width: number; height: number }> {
+    const result = typeof input === 'string'
+        ? await execa('magick', ['identify', '-format', '%w %h', input])
+        : await execa('magick', ['identify', '-format', '%w %h', '-'], { input });
+    const [width, height] = result.stdout.split(' ').map(Number);
+    if (!width || !height) {
+        throw new Error('Could not determine image dimensions');
+    }
+    return { width, height };
+}
+
 /**
- * Converts PNG to PNG
- * Usually just passes the PNG as is
- * But if the source is too big, it downsizes it to 64x64 px
+ * Converts PNG to PNG, downsizing images larger than 64x64 px
  */
 async function convertPngToPng(pngImage: Buffer): Promise<Buffer> {
-    const image = sharp(pngImage);
-    const metadata = await image.metadata();
-    let outputPng: Buffer;
-    if (metadata.width > 64 || metadata.height > 64) {
-        outputPng = await image.resize(64, 64, { fit: 'inside' }).png().toBuffer();
-    } else {
-        outputPng = await image.png().toBuffer();
-    }
-
-    return outputPng;
+    const { stdout } = await execa('magick', ['-', '-resize', '64x64>', 'png:-'], {
+        input: pngImage,
+        encoding: 'buffer',
+    });
+    return Buffer.from(stdout);
 }
 
 /**
@@ -159,11 +158,16 @@ async function convertIcoToPng(icoImage: Buffer): Promise<Buffer> {
 async function convertPngToIco(pngImage: Buffer): Promise<Buffer> {
     const sizes = [32, 16];
     const pngs: Buffer[] = [];
-    const image = sharp(pngImage);
-    const metadata = await image.metadata();
+    const { width, height } = await imageDimensions(pngImage);
     for (const size of sizes) {
-        if (metadata.width < size || metadata.height < size) { continue; }
-        pngs.push(await image.resize(size, size, { fit: 'inside' }).png().toBuffer());
+        if (width < size || height < size) {
+            continue;
+        }
+        const { stdout } = await execa('magick', ['-', '-resize', `${size}x${size}`, 'png:-'], {
+            input: pngImage,
+            encoding: 'buffer',
+        });
+        pngs.push(Buffer.from(stdout));
     }
 
     if (pngs.length === 0) {
@@ -180,7 +184,11 @@ async function convertIcoToIco(icoImage: Buffer): Promise<Buffer> {
 }
 
 async function convertSvgToPng(svgImage: Buffer): Promise<Buffer> {
-    return await sharp(svgImage).resize(64, 64).png().toBuffer();
+    const { stdout } = await execa('magick', ['svg:-', '-resize', '64x64^', '-gravity', 'center', '-extent', '64x64', 'png:-'], {
+        input: svgImage,
+        encoding: 'buffer',
+    });
+    return Buffer.from(stdout);
 }
 
 async function convertSvgToIco(svgImage: Buffer): Promise<Buffer> {
