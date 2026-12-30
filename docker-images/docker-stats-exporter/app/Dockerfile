@@ -17,10 +17,11 @@ COPY --from=shared_utils ./stunnel/gitman.yml /workdir/
 ENV GITMAN_CACHE="/root/.gitcache" \
     PATH="/workdir/python-vendor/bin:/runtime/python/current/bin:${PATH}" \
     PYTHONPATH="/workdir/python-vendor"
+# Keep the checkout and Git operations in one step so the cache remains available
+# hadolint ignore=DL3003
 RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_docker_stats_exporter_app_stunnel_version_gitcache \
-    retry --times=3 -- gitman install --quiet --fetch
-WORKDIR /workdir/gitman-repositories/stunnel
-RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_docker_stats_exporter_app_stunnel_version_gitcache \
+    retry --times=3 -- gitman install --quiet --fetch && \
+    cd /workdir/gitman-repositories/stunnel && \
     if [ "$(git rev-parse --is-shallow-repository)" = 'true' ]; then \
         retry --times=3 -- git fetch --unshallow origin; \
     fi && \
