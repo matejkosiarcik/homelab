@@ -24,6 +24,8 @@ esac
 
 target="$(uname -m)-unknown-linux-musl"
 binary_name="${RUST_BINARY_NAME:-entrypoint}"
+RUSTFLAGS="${RUSTFLAGS:-} -L native=$(rustc --print target-libdir --target "${target}")/self-contained"
+export RUSTFLAGS
 cargo build --locked --offline --release --target "${target}"
 mkdir -p '/output'
 cp "${CARGO_TARGET_DIR}/${target}/release/${binary_name}" "/output/${binary_name}"
