@@ -3,7 +3,7 @@
 ### Dependencies ###
 
 FROM component_entrypoint_rust_builder AS entrypoint_rust_build
-COPY ./entrypoint/Cargo.toml ./entrypoint/Cargo.lock /workdir/build/service/entrypoint/
+COPY --from=shared_utils ./entrypoint-rust-project/Cargo.toml ./entrypoint-rust-project/Cargo.lock /workdir/build/service/entrypoint/
 RUN sh '/workdir/fetch-dependencies.sh'
 COPY --from=shared_utils ./entrypoint-rust-utils/src/*.rs /workdir/.shared/entrypoint-rust-utils/src/
 COPY --from=shared_utils ./entrypoint-rust-utils/macros/src/*.rs /workdir/.shared/entrypoint-rust-utils/macros/src/
@@ -30,10 +30,11 @@ COPY --from=component_gitconfig /output/.gitconfig /root/
 ENV GITMAN_CACHE="/root/.gitcache" \
     PATH="/workdir/python-vendor/bin:/runtime/python/current/bin:${PATH}" \
     PYTHONPATH="/workdir/python-vendor"
+# Keep the checkout and Git operations in one step so the cache remains available
+# hadolint ignore=DL3003
 RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_nginx_app_nginx_gitman_gitcache \
-    retry --times=3 -- gitman install --quiet --fetch
-WORKDIR /workdir/gitman-repositories/nginx
-RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_nginx_app_nginx_gitman_gitcache \
+    retry --times=3 -- gitman install --quiet --fetch && \
+    cd /workdir/gitman-repositories/nginx && \
     if [ "$(git rev-parse --is-shallow-repository)" = 'true' ]; then \
         retry --times=3 -- git fetch --unshallow --tags origin; \
     else \
