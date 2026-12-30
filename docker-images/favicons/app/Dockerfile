@@ -12,88 +12,6 @@ RUN --mount=type=cache,target=/sccache,sharing=locked,id=homelab_favicons_app_en
     --mount=type=cache,target=/target,sharing=locked,id=homelab_favicons_app_entrypoint_rust_build_cargotargetcache \
     sh '/workdir/compile.sh'
 
-FROM --platform=$BUILDPLATFORM python:3.15.3-slim@sha256:0f67aa500f18586fe4e9bb124c4431661e28e5254fddab76027fc8b8fc751b8a AS imagemagick_appimage_version
-USER root
-WORKDIR /workdir
-RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_favicons_app_imagemagick_appimage_version_aptcache \
-    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_favicons_app_imagemagick_appimage_version_aptlibcache \
-    apt-get update --quiet=2 && \
-    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
-        git retry >'/dev/null' && \
-    rm --recursive --force /var/lib/apt/lists/*
-COPY --from=component_gitman /runtime/python/ /runtime/python/
-COPY --from=component_gitman /output/python-vendor/ /workdir/python-vendor/
-COPY ./imagemagick-appimage/gitman.yml /workdir/
-COPY --from=component_gitconfig /output/.gitconfig /root/
-ENV GITMAN_CACHE="/root/.gitcache" \
-    PATH="/workdir/python-vendor/bin:/runtime/python/current/bin:${PATH}" \
-    PYTHONPATH="/workdir/python-vendor"
-RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_favicons_app_imagemagick_appimage_version_gitcache \
-    retry --times=3 -- gitman install --quiet --fetch
-WORKDIR /workdir/gitman-repositories/imagemagick-appimage
-RUN --mount=type=cache,target=/root/.gitcache,sharing=locked,id=homelab_favicons_app_imagemagick_appimage_version_gitcache \
-    if [ "$(git rev-parse --is-shallow-repository)" = 'true' ]; then \
-        retry --times=3 -- git fetch --unshallow origin; \
-    fi && \
-    tag="$(git tag --merged HEAD --list | grep --extended-regexp '^[0-9]+(\.[0-9]+)+-[0-9]+@' | sort --version-sort | tail --lines 1)" && \
-    version="$(printf '%s\n' "${tag}" | sed --quiet --regexp-extended 's~^([0-9]+(\.[0-9]+)+-[0-9]+)@.*$~\1~p')" && \
-    test -n "${version}" && \
-    mkdir --parents '/output' && \
-    printf '%s\n' "${tag}" >'/output/imagemagick-tag.txt' && \
-    printf '%s\n' "${version}" >'/output/imagemagick-version.txt'
-
-FROM debian:13.8-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS imagemagick_final
-USER root
-WORKDIR /workdir
-RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_favicons_app_imagemagick_final_aptcache \
-    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_favicons_app_imagemagick_final_aptlibcache \
-    apt-get update --quiet=2 && \
-    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
-        ca-certificates curl >'/dev/null' && \
-    rm --recursive --force /var/lib/apt/lists/*
-COPY --from=imagemagick_appimage_version /output/imagemagick-tag.txt /output/imagemagick-version.txt /workdir/
-RUN tag="$(cat '/workdir/imagemagick-tag.txt')" && \
-    version="$(cat '/workdir/imagemagick-version.txt')" && \
-    encoded_tag="$(printf '%s\n' "${tag}" | sed 's~@~%40~g')" && \
-    asset="ImageMagick-${version}-anylinux-$(uname --machine).AppImage" && \
-    tmpdir="$(mktemp --directory)" && \
-    curl --fail --silent --show-error --location --retry 5 --retry-connrefused --retry-max-time 60 \
-        --output "${tmpdir}/release.html" \
-        "https://github.com/pkgforge-dev/ImageMagick-AppImage/releases/expanded_assets/${encoded_tag}" && \
-    expected_sha256="$(grep --fixed-strings "aria-label=\"Copy to clipboard digest for ${asset}\"" "${tmpdir}/release.html" | sed --quiet --regexp-extended 's~.*value="sha256:([0-9a-f]{64})".*~\1~p')" && \
-    test "${#expected_sha256}" -eq 64 && \
-    curl --fail --silent --show-error --location --retry 5 --retry-connrefused --retry-max-time 60 \
-        --output "${tmpdir}/ImageMagick.AppImage" \
-        "https://github.com/pkgforge-dev/ImageMagick-AppImage/releases/download/${encoded_tag}/${asset}" && \
-    printf '%s  %s\n' "${expected_sha256}" "${tmpdir}/ImageMagick.AppImage" >"${tmpdir}/ImageMagick.AppImage.sha256" && \
-    sha256sum --check --status "${tmpdir}/ImageMagick.AppImage.sha256" && \
-    chmod a+x "${tmpdir}/ImageMagick.AppImage" && \
-    "${tmpdir}/ImageMagick.AppImage" --appimage-extract && \
-    mv "./AppDir" '/workdir/imagemagick' && \
-    rm --recursive --force "${tmpdir}" && \
-    find '/workdir/imagemagick' -mindepth 1 -maxdepth 1 -not -type d -exec rm --force {} \; && \
-    find '/workdir/imagemagick' -mindepth 1 -maxdepth 1 -type d -not \( -name 'bin' -or -name 'lib' -or -name 'shared' \) -exec rm --recursive --force {} \; && \
-    find '/workdir/imagemagick/shared' -mindepth 1 -maxdepth 1 -not \( -name 'bin' -or -name 'lib' \) -exec rm --force {} \; && \
-    find '/workdir/imagemagick/bin' -mindepth 1 -maxdepth 1 -not \( -name 'magick' -or -name 'convert' \) -exec rm --force {} \; && \
-    find '/workdir/imagemagick/shared/bin' -mindepth 1 -maxdepth 1 -not \( -name 'magick' -or -name 'convert' \) -exec rm --force {} \; && \
-    find '/workdir/imagemagick/lib' -mindepth 1 -maxdepth 1 -type d -not \( -name 'ImageMagick-*' -or -name 'sharun-preload' \) -exec rm --recursive --force {} \; && \
-    find '/workdir/imagemagick/lib' -path '*/ImageMagick-*/modules-*/coders/*' -not \( -name 'icon.*' -or -name 'png.*' -or -name 'svg.*' -or -name 'webp.*' -or -name 'xml.*' \) -exec rm --force {} \; && \
-    find '/workdir/imagemagick/lib' -path '*/ImageMagick-*/modules-*/*' -name 'filters' -prune -exec rm --recursive --force {} \; && \
-    coders_dir="$(find '/workdir/imagemagick/lib' -type d -path '*/ImageMagick-*/modules-*/coders' -print -quit | sed --regexp-extended 's~^/workdir/imagemagick/lib~~')" && \
-    printf '%s\n' '+' '+/sharun-preload' "+${coders_dir}" >'/workdir/imagemagick/lib/lib.path'
-COPY ./test-icons/test.png ./test-icons/test.ico ./test-icons/test.svg /workdir/test-icons/
-ENV PATH="/workdir/imagemagick/bin:${PATH}"
-RUN tmpdir="$(mktemp --directory)" && \
-    mkdir --parents "${tmpdir}/ico2png" "${tmpdir}/png2png" && \
-    magick convert -background none -auto-orient '/workdir/test-icons/test.ico' "${tmpdir}/ico2png/test.png" && \
-    magick convert -background none -resize 100x100 -auto-orient '/workdir/test-icons/test.png' "${tmpdir}/png2png/test.png" && \
-    magick '/workdir/test-icons/test.svg' -resize '64x64^' -gravity center -extent 64x64 "${tmpdir}/svg.png" && \
-    test "$(magick identify -format '%w %h' "${tmpdir}/svg.png")" = '64 64' && \
-    rm --recursive --force "${tmpdir}" && \
-    chmod 0111 '/workdir/imagemagick/bin/magick' '/workdir/imagemagick/bin/convert' && \
-    mkdir --parents '/output' && \
-    mv '/workdir/imagemagick' '/output/imagemagick'
-
 ### App config ###
 
 FROM --platform=$BUILDPLATFORM component_yq AS urls_config_1
@@ -159,6 +77,7 @@ RUN --mount=type=cache,target=/root/.npm,sharing=shared,id=homelab_favicons_app_
     sh '/workdir/build-utils/prepare-rolldown.sh'
 COPY ./tsconfig.json /workdir/
 COPY ./src/*.ts /workdir/src/
+COPY ./test-icons/test.png ./test-icons/test.ico ./test-icons/test.svg /workdir/test-icons/
 COPY ./vite.config.mts ./rollup.config.mjs ./terser.json /workdir/
 COPY --from=shared_utils ./build-utils/package-node-executable.sh ./build-utils/validate-executable.sh /workdir/build-utils/
 ARG TARGETARCH
@@ -166,8 +85,10 @@ RUN --mount=type=cache,target=/root/.pkg-cache,sharing=shared,id=homelab_favicon
     if [ "$(uname -m)" = 'x86_64' ] && ! grep -qw 'avx2' /proc/cpuinfo; then \
         export NAPI_RS_FORCE_WASI=error; \
     fi && \
+    npm test && \
     npm run build && \
-    sh '/workdir/build-utils/package-node-executable.sh' '/workdir/dist/main.js' '/output/favicons'
+    sh '/workdir/build-utils/package-node-executable.sh' '/workdir/dist/main.js' '/output/favicons' && \
+    cp '/workdir/node_modules/@resvg/resvg-wasm/index_bg.wasm' '/output/resvg.wasm'
 
 ### Prefinal ###
 
@@ -179,8 +100,7 @@ COPY --from=component_user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd
 COPY --from=component_user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
 COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/
 COPY --from=nodejs_build --chown=homelab:homelab --chmod=0500 /output/favicons /homelab/
-COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/imagemagick/
-COPY --from=imagemagick_final --chown=homelab:homelab /output/imagemagick/ /homelab/imagemagick/
+COPY --from=nodejs_build --chown=homelab:homelab --chmod=0400 /output/resvg.wasm /homelab/
 COPY --from=urls_config_3 --chown=homelab:homelab --chmod=0444 /output/urls.json /homelab/
 COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/icons/
 COPY --chown=homelab:homelab ./icons/*.png /homelab/icons/
@@ -217,7 +137,6 @@ ENV FAVICON_PASSWORD="" \
     HOMELAB_CONTAINER_NAME="favicons" \
     HOMELAB_CONTAINER_VARIANT="default" \
     NODE_OPTIONS="--dns-result-order=ipv4first" \
-    PATH="/usr/bin:/bin:/homelab/imagemagick/bin:${PATH}" \
     TZ="UTC"
 ARG HOMELAB_APP_FULLNAME="placeholder" \
     HOMELAB_APP_SHORTNAME="placeholder" \

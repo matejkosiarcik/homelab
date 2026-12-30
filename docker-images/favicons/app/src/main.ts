@@ -2,14 +2,12 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import fsx from 'node:fs/promises';
 import https from 'node:https';
-import os from 'node:os';
 import path from 'node:path';
 import axios, { AxiosRequestConfig, type AxiosResponse } from 'axios';
 import dotevn from 'dotenv';
-import { execa } from 'execa';
 import express, { type Request, type Response } from 'express';
-import png2ico from 'png-to-ico';
 import { CookieJar } from 'tough-cookie';
+import { convertIcoToIco, convertIcoToPng, convertPngToIco, convertPngToPng, convertSvgToIco, convertSvgToPng } from './image.ts';
 import { Log } from './log.ts';
 
 if (fs.existsSync('.env')) {
@@ -86,115 +84,6 @@ function upstreamUrl(imagePath: string): string {
 
     const resolvedPath = faviconPath.replace(upstreamUrl.path, URL.parse(upstreamUrl.target)!.pathname);
     return upstreamUrl.target + resolvedPath;
-}
-
-/**
- * Extract largest Image component from an ICO image
- * The output is usually a PNG, but can be other formats, depending what was inside the ICO
- */
-async function extractLargestPngFromIco(icoImage: Buffer): Promise<Buffer> {
-    const tmpDir = await fsx.mkdtemp(path.join(os.tmpdir(), 'favicons-'));
-    try {
-        const tmpIco = path.join(tmpDir, 'favicon.ico');
-        await fsx.writeFile(tmpIco, icoImage);
-
-        await execa('magick', ['convert', '-background', 'none', '-auto-orient', tmpIco, path.join(tmpDir, 'favicon.png')]);
-
-        // Find the biggest PNG
-        const files = await fsx.readdir(tmpDir, { withFileTypes: true, recursive: false });
-        const convertedPngs = files.filter(el => el.isFile() && el.name.endsWith('.png'));
-        let maxSize = 0;
-        let biggestPngFile = '';
-        for (const file of convertedPngs) {
-            const { width, height } = await imageDimensions(path.join(tmpDir, file.name));
-            if (width * height > maxSize) {
-                maxSize = width * height;
-                biggestPngFile = file.name;
-            }
-        }
-
-        if (!biggestPngFile) {
-            throw new Error('No PNG extracted from ICO');
-        }
-
-        return await fsx.readFile(path.join(tmpDir, biggestPngFile));
-    } finally {
-        await fsx.rm(tmpDir, { recursive: true, force: true });
-    }
-}
-
-async function imageDimensions(input: string | Buffer): Promise<{ width: number; height: number }> {
-    const result = typeof input === 'string'
-        ? await execa('magick', ['identify', '-format', '%w %h', input])
-        : await execa('magick', ['identify', '-format', '%w %h', '-'], { input });
-    const [width, height] = result.stdout.split(' ').map(Number);
-    if (!width || !height) {
-        throw new Error('Could not determine image dimensions');
-    }
-    return { width, height };
-}
-
-/**
- * Converts PNG to PNG, downsizing images larger than 64x64 px
- */
-async function convertPngToPng(pngImage: Buffer): Promise<Buffer> {
-    const { stdout } = await execa('magick', ['-', '-resize', '64x64>', 'png:-'], {
-        input: pngImage,
-        encoding: 'buffer',
-    });
-    return Buffer.from(stdout);
-}
-
-/**
- * Converts ICO to PNG
- * Usually just passes the PNG as is
- * But if the source is too big, it downsizes it to 64x64 px
- */
-async function convertIcoToPng(icoImage: Buffer): Promise<Buffer> {
-    const pngBuffer = await extractLargestPngFromIco(icoImage);
-    return await convertPngToPng(pngBuffer);
-}
-
-async function convertPngToIco(pngImage: Buffer): Promise<Buffer> {
-    const sizes = [32, 16];
-    const pngs: Buffer[] = [];
-    const { width, height } = await imageDimensions(pngImage);
-    for (const size of sizes) {
-        if (width < size || height < size) {
-            continue;
-        }
-        const { stdout } = await execa('magick', ['-', '-resize', `${size}x${size}`, 'png:-'], {
-            input: pngImage,
-            encoding: 'buffer',
-        });
-        pngs.push(Buffer.from(stdout));
-    }
-
-    if (pngs.length === 0) {
-        // Fallback in case the source PNG is too small for predefined sizes
-        pngs.push(pngImage);
-    }
-
-    return await png2ico(pngs);
-}
-
-async function convertIcoToIco(icoImage: Buffer): Promise<Buffer> {
-    const pngBuffer = await extractLargestPngFromIco(icoImage);
-    return convertPngToIco(pngBuffer);
-}
-
-async function convertSvgToPng(svgImage: Buffer): Promise<Buffer> {
-    const { stdout } = await execa('magick', ['svg:-', '-resize', '64x64^', '-gravity', 'center', '-extent', '64x64', 'png:-'], {
-        input: svgImage,
-        encoding: 'buffer',
-    });
-    return Buffer.from(stdout);
-}
-
-async function convertSvgToIco(svgImage: Buffer): Promise<Buffer> {
-    const png = await convertSvgToPng(svgImage);
-    const output = await convertPngToIco(png);
-    return output;
 }
 
 function hashImage(image: Buffer): string {
