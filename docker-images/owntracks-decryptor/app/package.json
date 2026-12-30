@@ -24,7 +24,6 @@
   "devDependencies": {
     "@tsconfig/strictest": "^2.0.9",
     "@types/express": "^5.0.6",
-    "@types/libsodium-wrappers": "^0.8.2",
     "@types/node": "^26.6.12",
     "@yao-pkg/pkg": "^6.27.0",
     "npm-run-all2": "^9.1.0",
