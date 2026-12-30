@@ -14,7 +14,7 @@
     "date-fns": "^4.4.0",
     "simple-assert": "^2.0.0",
     "sleep-promise": "^9.1.0",
-    "tsx": "^4.23.16",
+    "tsx": "^4.23.18",
     "typescript": "^7.1.2",
     "winston": "^3.19.0"
   },
