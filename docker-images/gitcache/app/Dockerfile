@@ -14,21 +14,32 @@ RUN --mount=type=cache,target=/sccache,sharing=locked,id=homelab_gitcache_app_en
 
 ### App ###
 
-FROM node:26.15.1-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS nodejs_build
+FROM --platform=$BUILDPLATFORM node:26.15.1-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS nodejs_build
 USER root
 WORKDIR /workdir
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_gitcache_app_nodejs_build_aptcache \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_gitcache_app_nodejs_build_aptlibcache \
+    apt-get update --quiet=2 && \
+    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
+        binutils-multiarch file >'/dev/null' && \
+    rm --recursive --force /var/lib/apt/lists/*
 COPY ./package-lock.json ./package.json /workdir/
 COPY --from=component_npmconfig /output/.npmrc /root/
+COPY --from=shared_utils ./build-utils/prepare-rolldown.sh /workdir/build-utils/
 RUN --mount=type=cache,target=/root/.npm,sharing=shared,id=homelab_gitcache_app_nodejs_build_npmcache \
-    NODE_OPTIONS=--dns-result-order=ipv4first npm ci --no-audit --no-fund --no-progress --no-save --loglevel=error --prefer-offline
+    NODE_OPTIONS=--dns-result-order=ipv4first npm ci --no-audit --no-fund --no-progress --no-save --loglevel=error --prefer-offline && \
+    sh '/workdir/build-utils/prepare-rolldown.sh'
 COPY ./tsconfig.json /workdir/
 COPY ./src/*.ts /workdir/src/
-RUN npm run build && \
-    npx modclean --patterns default:safe --run --error-halt && \
-    npx node-prune && \
-    npm prune --production && \
-    mkdir --parents '/output' && \
-    cp --archive '/workdir/package.json' '/workdir/node_modules' '/workdir/dist' '/output/'
+COPY ./vite.config.mts ./rollup.config.mjs ./terser.json /workdir/
+COPY --from=shared_utils ./build-utils/package-node-executable.sh ./build-utils/validate-executable.sh /workdir/build-utils/
+ARG TARGETARCH
+RUN --mount=type=cache,target=/root/.pkg-cache,sharing=shared,id=homelab_gitcache_app_nodejs_build_pkgcache \
+    if [ "$(uname -m)" = 'x86_64' ] && ! grep -qw 'avx2' /proc/cpuinfo; then \
+        export NAPI_RS_FORCE_WASI=error; \
+    fi && \
+    npm run build && \
+    sh '/workdir/build-utils/package-node-executable.sh' '/workdir/dist/main.js' '/output/main'
 
 ### Prefinal ###
 
@@ -39,11 +50,7 @@ COPY --from=component_fs_placeholders --chown=0:0 --chmod=1755 /output/empty.d/ 
 COPY --from=component_user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd /etc/
 COPY --from=component_user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
 COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/
-COPY --from=nodejs_build --chown=homelab:homelab --chmod=0444 /output/package.json /homelab/
-COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/node_modules/
-COPY --from=nodejs_build --chown=homelab:homelab /output/node_modules/ /homelab/node_modules/
-COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/dist/
-COPY --from=nodejs_build --chown=homelab:homelab /output/dist/ /homelab/dist/
+COPY --from=nodejs_build --chown=homelab:homelab --chmod=0500 /output/main /homelab/
 COPY --from=entrypoint_rust_build --chown=homelab:homelab --chmod=0100 /output/entrypoint /homelab/
 
 FROM scratch AS prefinal
@@ -66,7 +73,7 @@ COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 
 ### Final ###
 
-FROM gcr.io/distroless/nodejs26-debian13:latest@sha256:351a33934f885827006929ac6195ad0b6dacd860f039285affa9ff7f23daa578 AS final
+FROM gcr.io/distroless/static-debian13:latest@sha256:4c2cd1dee442c9a99924a378c7c126fac8fef14771579ef567c3f2bdd7a5122a AS final
 USER root
 RUN --mount=type=bind,from=component_busybox,source=/output/bin/busybox,target=/tmp/busybox,readonly \
     ["/tmp/busybox", "rm", "-rf", "/usr/share/zoneinfo"]
@@ -76,7 +83,7 @@ ENV HOME="/home/homelab" \
     HOMELAB_CONTAINER_NAME="gitcache" \
     HOMELAB_CONTAINER_VARIANT="default" \
     NODE_OPTIONS="--dns-result-order=ipv4first" \
-    PATH="/nodejs/bin:/usr/bin:/bin:${PATH}" \
+    PATH="/usr/bin:/bin:${PATH}" \
     PGPASSWORD="" \
     REDIS_PASSWORD="" \
     TZ="UTC"
