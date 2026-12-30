@@ -52,7 +52,7 @@ COPY --chown=homelab:homelab --chmod=0444 ./config.js ./test-config.js /output/u
 
 ### Final ###
 
-FROM renovate/renovate:45.59.1-full@sha256:80a0bf7b88bc9c295926289c285d0bf144f2708b373e3280a9b78f86bb2e6cfc AS final
+FROM renovate/renovate:45.60.0-full@sha256:0f62033906dde7a634339200c5af3134c2a12f7d8df05313c3d1a3577e672975 AS final
 USER root
 RUN --mount=type=bind,from=prefinal,source=/etc/passwd,target=/etc/passwd,readonly \
     --mount=type=bind,from=prefinal,source=/etc/group,target=/etc/group,readonly \
