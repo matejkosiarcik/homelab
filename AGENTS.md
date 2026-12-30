@@ -9,7 +9,7 @@ Use curly braces for control flow, including `if`/`else`, loops, and `try`/`catc
 condition and its body on separate lines, including for single-statement bodies.
 Place `else`, `catch`, and `finally` on the same line as the preceding closing brace.
 
-Usually add a blank line after a complete control-flow block, such as an `if`, loop, or `try`/`catch` block, when
+Usually add an empty line after a complete control-flow block, such as an `if`, loop, or `try`/`catch` block, when
 another statement follows.
 For multiline arrays, maps, and objects, put each element or entry on its own line.
 
