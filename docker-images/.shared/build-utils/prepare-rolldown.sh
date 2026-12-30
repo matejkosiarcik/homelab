@@ -18,12 +18,12 @@ if [ "$(uname -m)" = 'x86_64' ] && ! grep -qw 'avx2' /proc/cpuinfo; then
     for source in "${tmpdir}"/node_modules/*; do
         [ -d "${source}" ] || continue
         case "$(basename "${source}")" in
-            @*)
-                for scoped in "${source}"/*; do
-                    [ -d "${scoped}" ] && copy_missing "${scoped}"
-                done
-                ;;
-            *) copy_missing "${source}" ;;
+        @*)
+            for scoped in "${source}"/*; do
+                [ -d "${scoped}" ] && copy_missing "${scoped}"
+            done
+            ;;
+        *) copy_missing "${source}" ;;
         esac
     done
 fi

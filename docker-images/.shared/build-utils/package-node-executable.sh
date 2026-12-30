@@ -7,9 +7,12 @@ if [ "$#" -ne 2 ]; then
 fi
 
 case "${TARGETARCH:?TARGETARCH must be set}" in
-    amd64) arch='x64' ;;
-    arm64) arch='arm64' ;;
-    *) printf 'Unsupported target architecture: %s\n' "${TARGETARCH}" >&2; exit 1 ;;
+amd64) arch='x64' ;;
+arm64) arch='arm64' ;;
+*)
+    printf 'Unsupported target architecture: %s\n' "${TARGETARCH}" >&2
+    exit 1
+    ;;
 esac
 node_major="$(node --print 'process.versions.node.split(".")[0]')"
 tmpdir="$(mktemp -d)"
