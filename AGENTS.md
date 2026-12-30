@@ -5,6 +5,14 @@ Do not end comments with a period.
 When adding an item to an alphabetically sorted list or other sorted collection, insert it in the appropriate position
 and preserve the existing alphabetical order.
 
+Use curly braces for control flow, including `if`/`else`, loops, and `try`/`catch`/`finally`. Put each control-flow
+condition and its body on separate lines, including for single-statement bodies.
+Place `else`, `catch`, and `finally` on the same line as the preceding closing brace.
+
+Usually add an empty line after a complete control-flow block, such as an `if`, loop, or `try`/`catch` block, when
+another statement follows.
+For multiline arrays, maps, and objects, put each element or entry on its own line.
+
 ## Modern, idiomatic changes
 
 - Use current, idiomatic practices for the language or configuration format being edited.
@@ -24,6 +32,8 @@ Each app has multiple types of directories it uses, namely:
 
 ## JavaScript and TypeScript
 
+- Prefer Node.js built-in APIs or established npm packages over implementing equivalent functionality from scratch.
+- Prefer array `includes` over chains of equality or inequality comparisons against the same value.
 - Use Axios for API requests in Playwright tests and other Node.js scripts.
 
 ## Rust

@@ -17,18 +17,29 @@ RUN --mount=type=cache,target=/sccache,sharing=locked,id=homelab_prebudget_entry
 FROM node:26.15.1-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS nodejs_backend_build
 USER root
 WORKDIR /workdir
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_prebudget_nodejs_backend_build_aptcache \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_prebudget_nodejs_backend_build_aptlibcache \
+    apt-get update --quiet=2 && \
+    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
+        binutils-multiarch file >'/dev/null' && \
+    rm --recursive --force /var/lib/apt/lists/*
 COPY ./backend/package-lock.json ./backend/package.json /workdir/
 COPY --from=component_npmconfig /output/.npmrc /root/
+COPY --from=shared_utils ./build-utils/prepare-rolldown.sh /workdir/build-utils/
 RUN --mount=type=cache,target=/root/.npm,sharing=shared,id=homelab_prebudget_nodejs_backend_build_npmcache \
-    NODE_OPTIONS=--dns-result-order=ipv4first npm ci --no-audit --no-fund --no-progress --no-save --loglevel=error --prefer-offline
+    NODE_OPTIONS=--dns-result-order=ipv4first npm ci --no-audit --no-fund --no-progress --no-save --loglevel=error --prefer-offline && \
+    sh '/workdir/build-utils/prepare-rolldown.sh'
 COPY ./backend/tsconfig.json /workdir/
 COPY ./backend/src/*.ts /workdir/src/
-RUN npm run build && \
-    npx modclean --patterns default:safe --run --error-halt && \
-    npx node-prune && \
-    npm prune --production && \
-    mkdir --parents '/output' && \
-    cp --archive '/workdir/package.json' '/workdir/node_modules' '/workdir/dist' '/output/'
+COPY ./backend/vite.config.mts ./backend/rollup.config.mjs ./backend/terser.json /workdir/
+COPY --from=shared_utils ./build-utils/package-node-executable.sh ./build-utils/validate-executable.sh /workdir/build-utils/
+ARG TARGETARCH
+RUN --mount=type=cache,target=/root/.pkg-cache,sharing=shared,id=homelab_prebudget_nodejs_backend_build_pkgcache \
+    if [ "$(uname -m)" = 'x86_64' ] && ! grep -qw 'avx2' /proc/cpuinfo; then \
+        export NAPI_RS_FORCE_WASI=error; \
+    fi && \
+    npm run build && \
+    sh '/workdir/build-utils/package-node-executable.sh' '/workdir/dist/main.js' '/output/prebudget'
 
 FROM node:26.15.1-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS nodejs_frontend_build
 USER root
@@ -56,11 +67,7 @@ COPY --from=component_user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd
 COPY --from=component_user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
 COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/
 COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/logs/
-COPY --from=nodejs_backend_build --chown=homelab:homelab --chmod=0444 /output/package.json /homelab/
-COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/node_modules/
-COPY --from=nodejs_backend_build --chown=homelab:homelab /output/node_modules/ /homelab/node_modules/
-COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/dist/
-COPY --from=nodejs_backend_build --chown=homelab:homelab /output/dist/ /homelab/dist/
+COPY --from=nodejs_backend_build --chown=homelab:homelab --chmod=0500 /output/prebudget /homelab/
 COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/www/
 COPY --from=nodejs_frontend_build --chown=homelab:homelab /output/dist/ /homelab/www/
 COPY --from=entrypoint_rust_build --chown=homelab:homelab --chmod=0100 /output/entrypoint /homelab/
@@ -89,9 +96,10 @@ COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 
 ### Final ###
 
-FROM node:26.15.1-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS final
+FROM gcr.io/distroless/static-debian13:latest@sha256:4c2cd1dee442c9a99924a378c7c126fac8fef14771579ef567c3f2bdd7a5122a AS final
 USER root
-RUN rm --recursive --force '/usr/share/zoneinfo'
+RUN --mount=type=bind,from=component_busybox,source=/output/bin/busybox,target=/tmp/busybox,readonly \
+    ["/tmp/busybox", "rm", "-rf", "/usr/share/zoneinfo"]
 COPY --from=prefinal /output/ /
 WORKDIR /homelab
 ENV HOME="/home/homelab" \

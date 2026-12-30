@@ -2,15 +2,12 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import fsx from 'node:fs/promises';
 import https from 'node:https';
-import os from 'node:os';
 import path from 'node:path';
 import axios, { AxiosRequestConfig, type AxiosResponse } from 'axios';
 import dotevn from 'dotenv';
-import { execa } from 'execa';
 import express, { type Request, type Response } from 'express';
-import png2ico from 'png-to-ico';
-import sharp from 'sharp';
 import { CookieJar } from 'tough-cookie';
+import { convertIcoToIco, convertIcoToPng, convertPngToIco, convertPngToPng, convertSvgToIco, convertSvgToPng } from './image.ts';
 import { Log } from './log.ts';
 
 if (fs.existsSync('.env')) {
@@ -87,106 +84,6 @@ function upstreamUrl(imagePath: string): string {
 
     const resolvedPath = faviconPath.replace(upstreamUrl.path, URL.parse(upstreamUrl.target)!.pathname);
     return upstreamUrl.target + resolvedPath;
-}
-
-/**
- * Extract largest Image component from an ICO image
- * The output is usually a PNG, but can be other formats, depending what was inside the ICO
- */
-async function extractLargestPngFromIco(icoImage: Buffer): Promise<Buffer> {
-    const tmpDir = await fsx.mkdtemp(path.join(os.tmpdir(), 'favicons-'));
-    try {
-        const tmpIco = path.join(tmpDir, 'favicon.ico');
-        await fsx.writeFile(tmpIco, icoImage);
-
-        await execa('magick', ['convert', '-background', 'none', '-auto-orient', tmpIco, path.join(tmpDir, 'favicon.png')]);
-
-        // Find the biggest PNG
-        const files = await fsx.readdir(tmpDir, { withFileTypes: true, recursive: false });
-        const convertedPngs = files.filter(el => el.isFile() && el.name.endsWith('.png'));
-        let maxSize = 0;
-        let biggestPngFile = '';
-        for (const file of convertedPngs) {
-            const buffer = await fsx.readFile(path.join(tmpDir, file.name));
-            const meta = await sharp(buffer).metadata();
-            if (meta.width * meta.height > maxSize) {
-                maxSize = meta.width * meta.height;
-                biggestPngFile = file.name;
-            }
-        }
-
-        if (!biggestPngFile) {
-            throw new Error('No PNG extracted from ICO');
-        }
-
-        let biggestPng = await fsx.readFile(path.join(tmpDir, biggestPngFile));
-
-        const image = sharp(biggestPng);
-        return image.png().toBuffer();
-    } finally {
-        await fsx.rm(tmpDir, { recursive: true, force: true });
-    }
-}
-
-/**
- * Converts PNG to PNG
- * Usually just passes the PNG as is
- * But if the source is too big, it downsizes it to 64x64 px
- */
-async function convertPngToPng(pngImage: Buffer): Promise<Buffer> {
-    const image = sharp(pngImage);
-    const metadata = await image.metadata();
-    let outputPng: Buffer;
-    if (metadata.width > 64 || metadata.height > 64) {
-        outputPng = await image.resize(64, 64, { fit: 'inside' }).png().toBuffer();
-    } else {
-        outputPng = await image.png().toBuffer();
-    }
-
-    return outputPng;
-}
-
-/**
- * Converts ICO to PNG
- * Usually just passes the PNG as is
- * But if the source is too big, it downsizes it to 64x64 px
- */
-async function convertIcoToPng(icoImage: Buffer): Promise<Buffer> {
-    const pngBuffer = await extractLargestPngFromIco(icoImage);
-    return await convertPngToPng(pngBuffer);
-}
-
-async function convertPngToIco(pngImage: Buffer): Promise<Buffer> {
-    const sizes = [32, 16];
-    const pngs: Buffer[] = [];
-    const image = sharp(pngImage);
-    const metadata = await image.metadata();
-    for (const size of sizes) {
-        if (metadata.width < size || metadata.height < size) { continue; }
-        pngs.push(await image.resize(size, size, { fit: 'inside' }).png().toBuffer());
-    }
-
-    if (pngs.length === 0) {
-        // Fallback in case the source PNG is too small for predefined sizes
-        pngs.push(pngImage);
-    }
-
-    return await png2ico(pngs);
-}
-
-async function convertIcoToIco(icoImage: Buffer): Promise<Buffer> {
-    const pngBuffer = await extractLargestPngFromIco(icoImage);
-    return convertPngToIco(pngBuffer);
-}
-
-async function convertSvgToPng(svgImage: Buffer): Promise<Buffer> {
-    return await sharp(svgImage).resize(64, 64).png().toBuffer();
-}
-
-async function convertSvgToIco(svgImage: Buffer): Promise<Buffer> {
-    const png = await convertSvgToPng(svgImage);
-    const output = await convertPngToIco(png);
-    return output;
 }
 
 function hashImage(image: Buffer): string {

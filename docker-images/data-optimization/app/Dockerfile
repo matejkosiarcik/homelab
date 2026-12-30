@@ -14,21 +14,32 @@ RUN --mount=type=cache,target=/sccache,sharing=locked,id=homelab_data_optimizati
 
 ### App ###
 
-FROM node:26.15.1-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS nodejs_main_build
+FROM --platform=$BUILDPLATFORM node:26.15.1-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS nodejs_main_build
 USER root
 WORKDIR /workdir
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_data_optimization_app_nodejs_main_build_aptcache \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_data_optimization_app_nodejs_main_build_aptlibcache \
+    apt-get update --quiet=2 && \
+    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
+        binutils-multiarch file >'/dev/null' && \
+    rm --recursive --force /var/lib/apt/lists/*
 COPY ./package-lock.json ./package.json /workdir/
 COPY --from=component_npmconfig /output/.npmrc /root/
+COPY --from=shared_utils ./build-utils/prepare-rolldown.sh /workdir/build-utils/
 RUN --mount=type=cache,target=/root/.npm,sharing=shared,id=homelab_data_optimization_app_nodejs_main_build_npmcache \
-    NODE_OPTIONS=--dns-result-order=ipv4first npm ci --no-audit --no-fund --no-progress --no-save --loglevel=error --prefer-offline
+    NODE_OPTIONS=--dns-result-order=ipv4first npm ci --no-audit --no-fund --no-progress --no-save --loglevel=error --prefer-offline && \
+    sh '/workdir/build-utils/prepare-rolldown.sh'
 COPY ./tsconfig.json /workdir/
 COPY ./src/*.ts /workdir/src/
-RUN npm run build && \
-    npx modclean --patterns default:safe --run --error-halt && \
-    npx node-prune && \
-    npm prune --production && \
-    mkdir --parents '/output' && \
-    cp --archive '/workdir/package.json' '/workdir/node_modules' '/workdir/dist' '/output/'
+COPY ./vite.config.mts ./rollup.config.mjs ./terser.json /workdir/
+COPY --from=shared_utils ./build-utils/package-node-executable.sh ./build-utils/validate-executable.sh /workdir/build-utils/
+ARG TARGETARCH
+RUN --mount=type=cache,target=/root/.pkg-cache,sharing=shared,id=homelab_data_optimization_app_nodejs_main_build_pkgcache \
+    if [ "$(uname -m)" = 'x86_64' ] && ! grep -qw 'avx2' /proc/cpuinfo; then \
+        export NAPI_RS_FORCE_WASI=error; \
+    fi && \
+    npm run build && \
+    sh '/workdir/build-utils/package-node-executable.sh' '/workdir/dist/main.js' '/output/main'
 
 ### Prefinal ###
 
@@ -40,11 +51,7 @@ COPY --from=component_user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd
 COPY --from=component_user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
 COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/
 COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/logs/
-COPY --from=nodejs_main_build --chown=homelab:homelab --chmod=0444 /output/package.json /homelab/
-COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/node_modules/
-COPY --from=nodejs_main_build --chown=homelab:homelab /output/node_modules/ /homelab/node_modules/
-COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/dist/
-COPY --from=nodejs_main_build --chown=homelab:homelab /output/dist/ /homelab/dist/
+COPY --from=nodejs_main_build --chown=homelab:homelab --chmod=0500 /output/main /homelab/
 COPY --from=shared_utils --chown=homelab:homelab --chmod=0555 ./cron-utils/cron-wrapper.sh /homelab/
 COPY --from=entrypoint_rust_build --chown=homelab:homelab --chmod=0100 /output/entrypoint /homelab/
 COPY --chown=homelab:homelab --chmod=0444 ./crontab.cron /homelab/
@@ -71,13 +78,13 @@ COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 
 ### Final ###
 
-FROM node:26.15.1-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS final
+FROM debian:13.8-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS final
 USER root
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_data_optimization_app_final_aptcache \
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_data_optimization_app_final_aptlibcache \
     apt-get update --quiet=2 && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
-        ghostscript imagemagick jq libreoffice && \
+        file ghostscript imagemagick jq libreoffice && \
     rm --recursive --force /var/lib/apt/lists/* && \
     rm --recursive --force '/usr/share/zoneinfo'
 COPY --from=prefinal /output/ /
