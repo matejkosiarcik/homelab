@@ -32,6 +32,7 @@ Each app has multiple types of directories it uses, namely:
 
 ## JavaScript and TypeScript
 
+- Keep npm's minimum release age at two days, consistent with Renovate.
 - Prefer Node.js built-in APIs or established npm packages over implementing equivalent functionality from scratch.
 - Prefer array `includes` over chains of equality or inequality comparisons against the same value.
 - Use Axios for API requests in Playwright tests and other Node.js scripts.
