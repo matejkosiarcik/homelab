@@ -9,7 +9,7 @@ fn main() -> Result<()> {
 
     logging::info("Starting Gotify setup");
     let mut supervisor = Supervisor::new(false)?;
-    supervisor.start_main_forwarding(Command::new("/nodejs/bin/node").args(["/homelab/dist/main.js"]))?;
+    supervisor.start_main_forwarding(&mut Command::new("/homelab/setup"))?;
     let code = supervisor.run_forever()?;
     drop(supervisor);
     process::exit_on_failure(code)

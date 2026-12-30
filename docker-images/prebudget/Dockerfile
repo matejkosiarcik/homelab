@@ -17,6 +17,12 @@ RUN --mount=type=cache,target=/sccache,sharing=locked,id=homelab_prebudget_entry
 FROM node:26.15.1-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS nodejs_backend_build
 USER root
 WORKDIR /workdir
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_prebudget_nodejs_backend_build_aptcache \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_prebudget_nodejs_backend_build_aptlibcache \
+    apt-get update --quiet=2 && \
+    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
+        binutils-multiarch file >'/dev/null' && \
+    rm --recursive --force /var/lib/apt/lists/*
 COPY ./backend/package-lock.json ./backend/package.json /workdir/
 COPY --from=component_npmconfig /output/.npmrc /root/
 COPY --from=shared_utils ./build-utils/prepare-rolldown.sh /workdir/build-utils/
@@ -25,12 +31,6 @@ RUN --mount=type=cache,target=/root/.npm,sharing=shared,id=homelab_prebudget_nod
     sh '/workdir/build-utils/prepare-rolldown.sh'
 COPY ./backend/tsconfig.json /workdir/
 COPY ./backend/src/*.ts /workdir/src/
-RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_prebudget_nodejs_backend_build_aptcache \
-    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_prebudget_nodejs_backend_build_aptlibcache \
-    apt-get update --quiet=2 && \
-    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
-        binutils-multiarch file >'/dev/null' && \
-    rm --recursive --force /var/lib/apt/lists/*
 COPY ./backend/vite.config.mts ./backend/rollup.config.mjs ./backend/terser.json /workdir/
 COPY --from=shared_utils ./build-utils/package-node-executable.sh ./build-utils/validate-executable.sh /workdir/build-utils/
 ARG TARGETARCH
