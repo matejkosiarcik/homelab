@@ -47,7 +47,8 @@ COPY --chown=homelab:homelab ./icons/favicon.ico ./icons/favicon.png /output/app
 
 FROM rnwood/smtp4dev:3.22.1@sha256:49204aca6bc645adcf4e912eba924583a85f489e7613daeb6b62bfb7bc0f82de AS final
 USER root
-RUN rm -rf '/usr/share/zoneinfo'
+RUN test -f '/app/smtp4dev.dll' && \
+    rm -rf '/usr/share/zoneinfo'
 COPY --from=prefinal /output/ /
 ENV HOME="/home/homelab" \
     HOMELAB_CONTAINER_NAME="smtp4dev" \

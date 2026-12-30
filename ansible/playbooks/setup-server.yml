@@ -435,19 +435,16 @@
 
     - name: Configure NPM
       register: npm_config_file
-      ansible.builtin.blockinfile:
-        path: "{{ ansible_facts['env']['HOME'] }}/.npmrc"
-        marker: "; {mark} ANSIBLE ;"
-        insertafter: EOF
-        create: true
-        prepend_newline: true
-        block: |
+      ansible.builtin.copy:
+        dest: "{{ ansible_facts['env']['HOME'] }}/.npmrc"
+        mode: "0600"
+        content: |
           fetch-retries=5
           fetch-retry-factor=10
           fetch-retry-maxtimeout=60000
           fetch-retry-mintimeout=1000
           ignore-scripts=true
-          min-release-age=1
+          min-release-age=2
         # TODO: Also add: registry=https://npmcache.matejhome.com
 
     - name: Update NPM packages

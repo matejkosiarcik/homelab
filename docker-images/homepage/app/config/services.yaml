@@ -599,6 +599,35 @@
             ping: nodeexporter-raspberry-pi-4b-4g.matejhome.com
             icon: /icons/nodeexporter.png
 
+    - PruneMate:
+        - PruneMate - Odroid H3:
+            id: disabled-prunemate-odroid-h3
+            description: Docker Resource Cleanup
+            href: https://prunemate-odroid-h3.matejhome.com
+            ping: prunemate-odroid-h3.matejhome.com
+            icon: /icons/prunemate.png
+
+        - PruneMate - Odroid H4 Ultra:
+            id: disabled-prunemate-odroid-h4-ultra
+            description: Docker Resource Cleanup
+            href: https://prunemate-odroid-h4-ultra.matejhome.com
+            ping: prunemate-odroid-h4-ultra.matejhome.com
+            icon: /icons/prunemate.png
+
+        - PruneMate - Raspberry Pi 4B 2GB:
+            id: disabled-prunemate-raspberry-pi-4b-2g
+            description: Docker Resource Cleanup
+            href: https://prunemate-raspberry-pi-4b-2g.matejhome.com
+            ping: prunemate-raspberry-pi-4b-2g.matejhome.com
+            icon: /icons/prunemate.png
+
+        - PruneMate - Raspberry Pi 4B 4GB:
+            id: disabled-prunemate-raspberry-pi-4b-4g
+            description: Docker Resource Cleanup
+            href: https://prunemate-raspberry-pi-4b-4g.matejhome.com
+            ping: prunemate-raspberry-pi-4b-4g.matejhome.com
+            icon: /icons/prunemate.png
+
 - Other Apps:
     - AdventureLog:
         description: Trip Planner

@@ -83,6 +83,9 @@ layout:
     NodeExporter:
       style: row
       columns: 4
+    PruneMate:
+      style: row
+      columns: 4
   AI:
     style: row
     columns: 1
