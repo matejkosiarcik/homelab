@@ -12,6 +12,9 @@ Nginx forwards web and playback requests to port 8096.
 Production exposes UDP port 7359 for client discovery and passes the host's graphics devices under `/dev/dri`
 to Jellyfin for hardware acceleration.
 
+The entrypoint checks the syntax of an existing XML configuration before startup.
+The setup worker checks the generated XML configuration before enabling metrics.
+
 ## Docs
 
 Jellyfin (official):

@@ -1,6 +1,33 @@
 use anyhow::{Context, Result, ensure};
 use std::{fs, path::Path};
 
+/// Check matching files directly inside a configuration directory
+pub fn check_directory(
+    directory: impl AsRef<Path>,
+    extensions: &[&str],
+    check: impl Fn(&Path) -> Result<()>,
+) -> Result<()> {
+    let directory = directory.as_ref();
+    let mut paths = fs::read_dir(directory)
+        .with_context(|| format!("read configuration directory {}", directory.display()))?
+        .map(|entry| entry.map(|entry| entry.path()))
+        .collect::<std::io::Result<Vec<_>>>()
+        .with_context(|| format!("list configuration directory {}", directory.display()))?;
+    paths.sort();
+
+    for path in paths {
+        if path
+            .extension()
+            .and_then(|extension| extension.to_str())
+            .is_some_and(|ext| extensions.contains(&ext))
+        {
+            check(&path)?;
+        }
+    }
+
+    Ok(())
+}
+
 /// Check a single CBOR value and reject trailing data
 pub fn check_cbor(path: impl AsRef<Path>) -> Result<()> {
     let path = path.as_ref();
@@ -100,6 +127,18 @@ mod tests {
         let path = directory.path().join("config");
         fs::write(&path, b"\x01\x02")?;
         assert!(check_cbor(&path).is_err());
+        Ok(())
+    }
+
+    #[test]
+    fn checks_only_matching_files_in_directory() -> Result<()> {
+        let directory = tempfile::tempdir()?;
+        fs::write(directory.path().join("ignored.txt"), "not YAML: [")?;
+        fs::write(directory.path().join("valid.yaml"), "name: example")?;
+        check_directory(directory.path(), &["yaml", "yml"], |path| check_yaml(path))?;
+
+        fs::write(directory.path().join("invalid.yml"), "name: [")?;
+        assert!(check_directory(directory.path(), &["yaml", "yml"], |path| check_yaml(path)).is_err());
         Ok(())
     }
 }

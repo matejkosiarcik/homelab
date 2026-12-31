@@ -1,6 +1,6 @@
 use entrypoint_utils::prelude::*;
 use entrypoint_utils::supervisor::Supervisor;
-use entrypoint_utils::{environment, envsubst, healthcheck, logging, process, volume};
+use entrypoint_utils::{config, environment, envsubst, healthcheck, logging, process, volume};
 use std::process::Command;
 use std::time::Duration;
 
@@ -17,9 +17,11 @@ fn main() -> Result<()> {
     )?;
     logging::info("Docker API is available");
 
+    // Render config file
     logging::info("Rendering config");
     let config = environment::get("RUNWISP_CONFIG")?;
     envsubst::render_file_with_mode("/homelab/runwisp.toml", &config, 0o600)?;
+    config::check_toml(&config)?;
     logging::info("RunWisp config rendered successfully");
 
     logging::info("Validating RunWisp config");

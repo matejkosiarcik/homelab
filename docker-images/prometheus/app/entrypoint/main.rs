@@ -1,6 +1,6 @@
 use entrypoint_utils::prelude::*;
 use entrypoint_utils::supervisor::Supervisor;
-use entrypoint_utils::{logging, process, volume};
+use entrypoint_utils::{config, logging, process, volume};
 use std::process::Command;
 
 mod utils;
@@ -16,6 +16,10 @@ fn main() -> Result<()> {
     let mut decoded_variables = Vec::new();
     utils::process_template("/homelab/web.yml", WEB_CONFIG, &mut decoded_variables)?;
     utils::process_template("/homelab/prometheus.yml", PROMETHEUS_CONFIG, &mut decoded_variables)?;
+
+    // Check rendered configuration syntax
+    config::check_yaml(WEB_CONFIG)?;
+    config::check_yaml(PROMETHEUS_CONFIG)?;
 
     process::run_check_exit("promtool", ["check", "web-config", WEB_CONFIG])?;
     process::run_check_exit("promtool", ["check", "config", PROMETHEUS_CONFIG])?;

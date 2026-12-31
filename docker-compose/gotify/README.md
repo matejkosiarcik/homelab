@@ -11,6 +11,8 @@ Self-registration is disabled.
 The setup service provisions the application, and Gotify stores messages and accounts in
 `app-data/app/data/gotify.db`.
 
+The app entrypoint checks the dotenv configuration, and the setup entrypoint checks its JSON configuration files.
+
 ## Docs
 
 Gotify server:

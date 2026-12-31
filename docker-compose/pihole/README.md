@@ -13,6 +13,8 @@ Nginx serves the administration interface at `/admin`.
 The setup service runs the Pi-hole CLI through SockGuard and the Docker socket proxy.
 Prometheus collects Pi-hole metrics at `/metrics` and SockGuard metrics at `/docker-sockguard/metrics`.
 
+The entrypoint checks the syntax of an existing Pi-hole TOML configuration before startup.
+
 ## Docs
 
 PiHole:

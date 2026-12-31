@@ -13,6 +13,8 @@ Production delays startup by ten seconds.
 
 Gotify delivers alerts using the token supplied in the application environment.
 
+The entrypoint checks the syntax of the generated YAML configuration before starting Gatus.
+
 ## Docs
 
 - <!-- textlint-disable -->

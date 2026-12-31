@@ -13,6 +13,8 @@ The instance mounts `app-data/app/data` at `/config` to preserve settings and de
 Nginx forwards dashboard and API requests to port 8123.
 The dashboard refers to devices by the entity IDs listed below.
 
+The entrypoint checks the syntax of the managed YAML configuration, dashboards and scripts before linking them.
+
 ## Docs
 
 - Generic installation tutorial: <https://www.home-assistant.io/installation>

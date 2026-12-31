@@ -1,5 +1,5 @@
 use entrypoint_utils::prelude::*;
-use entrypoint_utils::{logging, process, volume};
+use entrypoint_utils::{config, logging, process, volume};
 use std::fs;
 
 mod utils;
@@ -16,6 +16,11 @@ fn main() -> Result<()> {
         "/homelab/logs/entrypoint",
         "/homelab/logs/healthcheck",
     ])?;
+
+    // Check application configuration
+    config::check_yaml("/homelab/config/configuration.yaml")?;
+    config::check_directory("/homelab/config/dashboards", &["yaml", "yml"], |path| config::check_yaml(path))?;
+    config::check_directory("/homelab/config/scripts", &["yaml", "yml"], |path| config::check_yaml(path))?;
 
     logging::info("Linking Home Assistant configuration");
     utils::link_regular_files("/homelab/config", CONFIG_DIRECTORY)?;

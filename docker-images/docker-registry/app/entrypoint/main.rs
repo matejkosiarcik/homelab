@@ -1,6 +1,6 @@
 use entrypoint_utils::prelude::*;
 use entrypoint_utils::supervisor::Supervisor;
-use entrypoint_utils::{envsubst, healthcheck, logging, process, volume};
+use entrypoint_utils::{config, envsubst, healthcheck, logging, process, volume};
 use std::process::Command;
 use std::time::Duration;
 
@@ -20,6 +20,9 @@ fn main() -> Result<()> {
     logging::info("Redis is available");
 
     envsubst::render_file("/homelab/config.yml", CONFIG)?;
+
+    // Check rendered configuration syntax
+    config::check_yaml(CONFIG)?;
 
     logging::info("Starting Docker Registry");
     let mut supervisor = Supervisor::new(false)?;

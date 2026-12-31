@@ -1,11 +1,14 @@
 use entrypoint_utils::prelude::*;
 use entrypoint_utils::supervisor::Supervisor;
-use entrypoint_utils::{logging, process, volume};
+use entrypoint_utils::{config, logging, process, volume};
 use std::process::Command;
 
 #[entrypoint]
 fn main() -> Result<()> {
     volume::check_writable_directories(&["/homelab/logs/entrypoint", "/homelab/logs/healthcheck"])?;
+
+    // Check application configuration
+    config::check_json("/homelab/urls.json")?;
 
     logging::info("Starting Favicons");
     let mut supervisor = Supervisor::new(false)?;
