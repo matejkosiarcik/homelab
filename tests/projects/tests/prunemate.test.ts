@@ -59,9 +59,10 @@ test.describe(app.title, () => {
 
             const invalidUsers = [
                 { username: () => 'matej', password: lazy(() => faker.string.alpha(10)) },
+                { username: lazy(() => faker.string.alpha(10)), password: lazy(() => faker.string.alpha(10)), random: true },
             ];
             for (const user of invalidUsers) {
-                test(`UI: Unsuccessful login with wrong password - User ${user.username()}`, async ({ page }) => {
+                test(`UI: Unsuccessful login - ${user.random ? 'Random user' : `User ${user.username()}`}`, async ({ page }) => {
                     await test.step('Open login', async () => {
                         await page.goto(`${instance.url}/login`);
                     });
