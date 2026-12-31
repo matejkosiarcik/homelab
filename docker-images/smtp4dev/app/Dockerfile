@@ -45,7 +45,7 @@ COPY --chown=homelab:homelab ./icons/favicon.ico ./icons/favicon.png /output/app
 
 ### Final ###
 
-FROM rnwood/smtp4dev:3.22.1@sha256:49204aca6bc645adcf4e912eba924583a85f489e7613daeb6b62bfb7bc0f82de AS final
+FROM rnwood/smtp4dev:3.23.0@sha256:0d2cf2958f6d4ebdfc0e6f89c6a986c048d994aad0878707bfa2524842561fba AS final
 USER root
 RUN test -f '/app/smtp4dev.dll' && \
     rm -rf '/usr/share/zoneinfo'
