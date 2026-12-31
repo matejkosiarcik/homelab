@@ -1,4 +1,4 @@
 #!/bin/sh
 set -euf
 
-'/homelab/main'
+'/homelab/data_optimization'

@@ -5,5 +5,4 @@ set -eu
 : "${PRUNEMATE_AUTH_PASSWORD_HASH:?PRUNEMATE_AUTH_PASSWORD_HASH must be set}"
 : "${PRUNEMATE_SECRET:?PRUNEMATE_SECRET must be set}"
 
-stunnel /homelab/stunnel.conf &
 exec python3 /app/prunemate.py

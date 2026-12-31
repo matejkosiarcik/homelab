@@ -14,10 +14,13 @@ The `prunemate.keep` label protects matching containers, images and networks fro
 The container uses UTC.
 PruneMate uses _Europe/Bratislava_ for its schedule and application timestamps.
 
-PruneMate connects to the three [PruneMate agents](../prunemate-agent/README.md) using mutual TLS.
+PruneMate connects to the four [PruneMate agents](../prunemate-agent/README.md) using mutual TLS.
 The remote host certificates are mounted under `/homelab/prunemate-certs`.
-For the built-in local host, stunnel provides mutual TLS between PruneMate and SockGuard.
-SockGuard restricts Docker API access to inventory and prune endpoints.
+For the built-in local host, PruneMate connects to the shared [Docker mock](../../docker-images/docker-mock/) service on the internal network.
+The mock reports an empty local host for Docker inventory and returns successful no-op prune results.
+It covers Docker Engine API v1.47 and the newer image attestation endpoint as a stateless empty daemon.
+Resource lookups return 404, while creation and other mutation requests return no-op responses without storing state.
+Streaming requests and protocol upgrades return HTTP 501 without establishing a stream.
 The stats endpoints require an API key in the `X-API-Key` header or an authenticated session.
 
 The image contains a read-only [config.json](../../docker-images/prunemate/app/config.json).

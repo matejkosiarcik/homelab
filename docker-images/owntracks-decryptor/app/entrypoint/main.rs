@@ -9,7 +9,7 @@ fn main() -> Result<()> {
 
     logging::info("Starting OwnTracks Decryptor");
     let mut supervisor = Supervisor::new(false)?;
-    supervisor.start_main_forwarding(&mut Command::new("/homelab/main"))?;
+    supervisor.start_main_forwarding(&mut Command::new("/homelab/owntracks_decryptor"))?;
     let code = supervisor.run_forever()?;
     drop(supervisor);
     process::exit_on_failure(code)

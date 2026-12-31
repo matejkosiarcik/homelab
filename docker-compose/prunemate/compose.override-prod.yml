@@ -6,10 +6,7 @@ services:
   app:
     <<: *common-service-options
 
-  docker-sockguard:
-    <<: *common-service-options
-
-  docker-socket-proxy:
+  docker-mock:
     <<: *common-service-options
 
   tinyauth:

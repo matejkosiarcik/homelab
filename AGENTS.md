@@ -1,6 +1,7 @@
 # Homelab repository instructions
 
 Follow the repository's established coding guidelines, standards, and conventions when making changes.
+Follow the repository's `.editorconfig` settings, including file-specific indentation and whitespace rules.
 Do not end comments with a period.
 When adding an item to an alphabetically sorted list or other sorted collection, insert it in the appropriate position
 and preserve the existing alphabetical order.

@@ -769,8 +769,8 @@ gatus)
     printf 'PIHOLE_2__DOCKER_SOCKGUARD_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.pihole_2.metrics.prometheus_user' dev=prod)" >>"${initial_output}/app.env"
     printf 'PIHOLE_3__DOCKER_SOCKGUARD_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.pihole_3.metrics.prometheus_user' dev=prod)" >>"${initial_output}/app.env"
     printf 'PIHOLE_4__DOCKER_SOCKGUARD_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.pihole_4.metrics.prometheus_user' dev=prod)" >>"${initial_output}/app.env"
-    printf 'PRUNEMATE__DOCKER_SOCKGUARD_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.prunemate.metrics.prometheus_user' dev=prod)" >>"${initial_output}/app.env"
     printf 'PRUNEMATE_AGENT_ODROID_H3__DOCKER_SOCKGUARD_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.prunemate_agent_odroid_h3.metrics.prometheus_user' dev=prod)" >>"${initial_output}/app.env"
+    printf 'PRUNEMATE_AGENT_ODROID_H4_ULTRA__DOCKER_SOCKGUARD_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.prunemate_agent_odroid_h4_ultra.metrics.prometheus_user' dev=prod)" >>"${initial_output}/app.env"
     printf 'PRUNEMATE_AGENT_RASPBERRY_PI_4B_2G__DOCKER_SOCKGUARD_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.prunemate_agent_raspberry_pi_4b_2g.metrics.prometheus_user' dev=prod)" >>"${initial_output}/app.env"
     printf 'PRUNEMATE_AGENT_RASPBERRY_PI_4B_4G__DOCKER_SOCKGUARD_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.prunemate_agent_raspberry_pi_4b_4g.metrics.prometheus_user' dev=prod)" >>"${initial_output}/app.env"
     printf 'RENOVATEBOT__DOCKER_SOCKGUARD_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.renovatebot.metrics.prometheus_user' dev=prod)" >>"${initial_output}/app.env"
@@ -849,6 +849,7 @@ gatus)
     printf 'PROMETHEUS__PROXY_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.prometheus.metrics.prometheus_user' dev=prod)" >>"${initial_output}/app.env"
     printf 'PRUNEMATE__PROXY_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.prunemate.metrics.prometheus_user' dev=prod)" >>"${initial_output}/app.env"
     printf 'PRUNEMATE_AGENT_ODROID_H3__PROXY_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.prunemate_agent_odroid_h3.metrics.prometheus_user' dev=prod)" >>"${initial_output}/app.env"
+    printf 'PRUNEMATE_AGENT_ODROID_H4_ULTRA__PROXY_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.prunemate_agent_odroid_h4_ultra.metrics.prometheus_user' dev=prod)" >>"${initial_output}/app.env"
     printf 'PRUNEMATE_AGENT_RASPBERRY_PI_4B_2G__PROXY_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.prunemate_agent_raspberry_pi_4b_2g.metrics.prometheus_user' dev=prod)" >>"${initial_output}/app.env"
     printf 'PRUNEMATE_AGENT_RASPBERRY_PI_4B_4G__PROXY_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.prunemate_agent_raspberry_pi_4b_4g.metrics.prometheus_user' dev=prod)" >>"${initial_output}/app.env"
     printf 'RENOVATEBOT__PROXY_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.renovatebot.metrics.prometheus_user' dev=prod)" >>"${initial_output}/app.env"
@@ -1673,8 +1674,8 @@ prometheus)
     printf 'PIHOLE_2__DOCKER_SOCKGUARD_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.pihole_2.metrics.prometheus_user' dev=prod)" >>"${initial_output}/app.env"
     printf 'PIHOLE_3__DOCKER_SOCKGUARD_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.pihole_3.metrics.prometheus_user' dev=prod)" >>"${initial_output}/app.env"
     printf 'PIHOLE_4__DOCKER_SOCKGUARD_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.pihole_4.metrics.prometheus_user' dev=prod)" >>"${initial_output}/app.env"
-    printf 'PRUNEMATE__DOCKER_SOCKGUARD_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.prunemate.metrics.prometheus_user' dev=prod)" >>"${initial_output}/app.env"
     printf 'PRUNEMATE_AGENT_ODROID_H3__DOCKER_SOCKGUARD_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.prunemate_agent_odroid_h3.metrics.prometheus_user' dev=prod)" >>"${initial_output}/app.env"
+    printf 'PRUNEMATE_AGENT_ODROID_H4_ULTRA__DOCKER_SOCKGUARD_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.prunemate_agent_odroid_h4_ultra.metrics.prometheus_user' dev=prod)" >>"${initial_output}/app.env"
     printf 'PRUNEMATE_AGENT_RASPBERRY_PI_4B_2G__DOCKER_SOCKGUARD_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.prunemate_agent_raspberry_pi_4b_2g.metrics.prometheus_user' dev=prod)" >>"${initial_output}/app.env"
     printf 'PRUNEMATE_AGENT_RASPBERRY_PI_4B_4G__DOCKER_SOCKGUARD_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.prunemate_agent_raspberry_pi_4b_4g.metrics.prometheus_user' dev=prod)" >>"${initial_output}/app.env"
     printf 'RENOVATEBOT__DOCKER_SOCKGUARD_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.renovatebot.metrics.prometheus_user' dev=prod)" >>"${initial_output}/app.env"
@@ -1753,6 +1754,7 @@ prometheus)
     printf 'PROMETHEUS__PROXY_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.prometheus.metrics.prometheus_user' dev=prod)" >>"${initial_output}/app.env"
     printf 'PRUNEMATE__PROXY_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.prunemate.metrics.prometheus_user' dev=prod)" >>"${initial_output}/app.env"
     printf 'PRUNEMATE_AGENT_ODROID_H3__PROXY_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.prunemate_agent_odroid_h3.metrics.prometheus_user' dev=prod)" >>"${initial_output}/app.env"
+    printf 'PRUNEMATE_AGENT_ODROID_H4_ULTRA__PROXY_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.prunemate_agent_odroid_h4_ultra.metrics.prometheus_user' dev=prod)" >>"${initial_output}/app.env"
     printf 'PRUNEMATE_AGENT_RASPBERRY_PI_4B_2G__PROXY_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.prunemate_agent_raspberry_pi_4b_2g.metrics.prometheus_user' dev=prod)" >>"${initial_output}/app.env"
     printf 'PRUNEMATE_AGENT_RASPBERRY_PI_4B_4G__PROXY_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.prunemate_agent_raspberry_pi_4b_4g.metrics.prometheus_user' dev=prod)" >>"${initial_output}/app.env"
     printf 'RENOVATEBOT__PROXY_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.renovatebot.metrics.prometheus_user' dev=prod)" >>"${initial_output}/app.env"
@@ -1817,7 +1819,7 @@ prunemate)
     encoded_server_ca="$(load_secret '.prunemate.agent.server_ca')"
     encoded_client_cert="$(load_secret '.prunemate.agent.client_cert')"
     encoded_client_key="$(load_secret '.prunemate.agent.client_key')"
-    for agent in odroid-h3 raspberry-pi-4b-2g raspberry-pi-4b-4g; do
+    for agent in odroid-h3 odroid-h4-ultra raspberry-pi-4b-2g raspberry-pi-4b-4g; do
         agent_dir="${initial_output}/certs/prunemate-agents/${agent}"
         mkdir -p "${agent_dir}"
         printf '%s' "${encoded_server_ca}" | base64 -d >"${agent_dir}/ca.pem"
@@ -2411,7 +2413,7 @@ esac
 
 # SockGuard certificates for Docker socket proxy and clients
 case "${app_type}" in
-dockerstats | dozzleagent | ntfy | pihole | prunemate | prunemate-agent | renovatebot)
+dockerstats | dozzleagent | ntfy | pihole | prunemate-agent | renovatebot)
     mtls_server_dir='certs/docker-socket-proxy-server'
     mtls_client_ca_dir='certs/docker-socket-proxy-client'
     mtls_client_dir="${mtls_client_ca_dir}/docker-sockguard"
@@ -2422,7 +2424,7 @@ dockerstats | dozzleagent | ntfy | pihole | prunemate | prunemate-agent | renova
 
     if [ "${app_type}" != prunemate-agent ]; then
         case "${app_type}" in
-        dockerstats | dozzleagent | prunemate)
+        dockerstats | dozzleagent)
             sockguard_client='app'
             ;;
         ntfy | pihole)

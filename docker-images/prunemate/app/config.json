@@ -9,6 +9,12 @@
         },
         {
             "enabled": true,
+            "name": "odroid-h4-ultra",
+            "tls": "odroid-h4-ultra",
+            "url": "tcp://prunemate-agent-odroid-h4-ultra.matejhome.com:2376"
+        },
+        {
+            "enabled": true,
             "name": "raspberry-pi-4b-2g",
             "tls": "raspberry-pi-4b-2g",
             "url": "tcp://prunemate-agent-raspberry-pi-4b-2g.matejhome.com:2376"

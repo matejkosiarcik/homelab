@@ -39,7 +39,7 @@ RUN --mount=type=cache,target=/root/.pkg-cache,sharing=shared,id=homelab_data_op
         export NAPI_RS_FORCE_WASI=error; \
     fi && \
     npm run build && \
-    sh '/workdir/build-utils/package-node-executable.sh' '/workdir/dist/main.js' '/output/main'
+    sh '/workdir/build-utils/package-node-executable.sh' '/workdir/dist/main.js' '/output/data_optimization'
 
 ### Prefinal ###
 
@@ -51,7 +51,7 @@ COPY --from=component_user_setup --chown=0:0 --chmod=0444 /etc/group /etc/passwd
 COPY --from=component_user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
 COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/
 COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/logs/
-COPY --from=nodejs_main_build --chown=homelab:homelab --chmod=0500 /output/main /homelab/
+COPY --from=nodejs_main_build --chown=homelab:homelab --chmod=0500 /output/data_optimization /homelab/
 COPY --from=shared_utils --chown=homelab:homelab --chmod=0555 ./cron-utils/cron-wrapper.sh /homelab/
 COPY --from=entrypoint_rust_build --chown=homelab:homelab --chmod=0100 /output/entrypoint /homelab/
 COPY --chown=homelab:homelab --chmod=0444 ./crontab.cron /homelab/

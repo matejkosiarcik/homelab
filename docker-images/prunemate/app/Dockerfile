@@ -37,7 +37,7 @@ COPY --from=component_user_setup --chown=0:0 --chmod=0400 /etc/shadow /etc/
 COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/
 COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1700 /output/empty.d/ /homelab/app/
 COPY --from=entrypoint_rust_build --chown=homelab:homelab --chmod=0100 /output/entrypoint /homelab/
-COPY --chown=homelab:homelab --chmod=0444 ./config.json ./stunnel.conf /homelab/
+COPY --chown=homelab:homelab --chmod=0444 ./config.json /homelab/
 
 FROM scratch AS prefinal
 USER root
@@ -52,7 +52,6 @@ COPY --from=component_fs_placeholders --chown=0:0 --chmod=1755 /output/empty.d/ 
 COPY --from=component_fs_placeholders --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/share/zoneinfo/
 COPY --from=component_tzdata --chown=0:0 /output/usr/share/zoneinfo/ /output/usr/share/zoneinfo/
 COPY --from=component_fs_placeholders --chown=0:0 --chmod=1755 /output/empty.d/ /output/usr/bin/
-COPY --from=component_stunnel --chown=0:0 --chmod=0111 /output/stunnel /output/usr/bin/stunnel
 COPY --from=component_healthcheck --chown=0:0 --chmod=0111 /output/healthcheck /output/usr/bin/
 COPY --from=component_ca_certificates /output/ /output/
 COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/home/homelab/
@@ -87,7 +86,7 @@ ENV HOME="/home/homelab" \
     PRUNEMATE_CERTS_DIR="/homelab/prunemate-certs" \
     PRUNEMATE_CONFIG="/homelab/config.json" \
     PRUNEMATE_COOKIE_SECURE="true" \
-    PRUNEMATE_DOCKER_HOST="tcp://127.0.0.1:2376" \
+    PRUNEMATE_DOCKER_HOST="tcp://docker-mock:2375" \
     PRUNEMATE_HISTORY="/homelab/data/history.json" \
     PRUNEMATE_LAST_RUN="/homelab/data/last_run_key" \
     PRUNEMATE_LOCK="/homelab/data/prunemate.lock" \
@@ -112,6 +111,6 @@ LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.vendor="Matej Kosiarcik" \
     org.opencontainers.image.version="1.0.0"
 USER homelab:homelab
-HEALTHCHECK --interval=10s --start-period=2m --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{url: 'http://localhost:8080/healthz'}", "--endpoint", "{url: 'tcpl://:2376'}" ]
+HEALTHCHECK --interval=10s --start-period=2m --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{url: 'http://localhost:8080/healthz'}" ]
 ENTRYPOINT [ "/homelab/entrypoint" ]
 CMD []

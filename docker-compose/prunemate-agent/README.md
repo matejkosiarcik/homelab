@@ -19,7 +19,7 @@ The file server provides the PruneMate agent favicon.
 
 Add the base64-encoded PEM values `client_ca`, `client_cert`, `client_key`, `server_ca`, `server_cert`, and `server_key`
 under `prunemate.agent`.
-The agents share the server certificate and key, and the server certificate contains all three agent domains as DNS subject
+The agents share the server certificate and key, and the server certificate contains all four agent domains as DNS subject
 alternative names.
 PruneMate uses the client certificate and key to connect to the agents, and the agents use the client CA to verify it.
 The client certificate has the common name `prunemate-agent-app`.
@@ -37,7 +37,7 @@ Because all agents share a server key, compromise of one agent exposes the serve
 sh docker-compose/prunemate-agent/secrets.sh
 ```
 
-Add `metrics.prometheus_user` under each of `prunemate_agent_odroid_h3`, `prunemate_agent_raspberry_pi_4b_2g`, and `prunemate_agent_raspberry_pi_4b_4g`.
+Add `metrics.prometheus_user` under each of `prunemate_agent_odroid_h3`, `prunemate_agent_odroid_h4_ultra`, `prunemate_agent_raspberry_pi_4b_2g`, and `prunemate_agent_raspberry_pi_4b_4g`.
 
 ## Before initial installation
 
