@@ -34,8 +34,9 @@ RUN --mount=type=cache,target=/sccache,sharing=locked,id=homelab_speedtesttracke
 
 FROM component_entrypoint_rust_builder AS setup_rust_build
 WORKDIR /workdir/build/service/setup
-COPY ./setup/Cargo.toml ./setup/Cargo.lock /workdir/build/service/setup/
-RUN sh '/workdir/fetch-dependencies.sh'
+COPY --from=shared_utils ./entrypoint-rust-project/Cargo.toml ./entrypoint-rust-project/Cargo.lock /workdir/build/service/setup/
+RUN sed -i '/^\[\[bin\]\]/,/^path =/ s~^name = "entrypoint"$~name = "setup"~' Cargo.toml && \
+    sh '/workdir/fetch-dependencies.sh'
 COPY --from=shared_utils ./entrypoint-rust-utils/src/*.rs /workdir/.shared/entrypoint-rust-utils/src/
 COPY --from=shared_utils ./entrypoint-rust-utils/macros/src/*.rs /workdir/.shared/entrypoint-rust-utils/macros/src/
 COPY ./setup/main.rs /workdir/build/service/setup/
