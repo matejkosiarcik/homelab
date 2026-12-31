@@ -38,9 +38,9 @@ services:
       dockerfile: Dockerfile
     container_name: ${DOCKER_COMPOSE_APP_SHORTNAME}-docker-mock
     image: ${DOCKER_COMPOSE_APP_SHORTNAME}-docker-mock:latest
-    tmpfs:
-      - /homelab/logs/entrypoint:rw,async,noatime,nodiratime,nodev,noexec,nosuid,mode=1700,uid=${DOCKER_COMPOSE_UID},gid=${DOCKER_COMPOSE_GID}
-      - /homelab/logs/healthcheck:rw,async,noatime,nodiratime,nodev,noexec,nosuid,mode=1700,uid=${DOCKER_COMPOSE_UID},gid=${DOCKER_COMPOSE_GID}
+    volumes:
+      - ${DOCKER_COMPOSE_APP_PATH}/app-logs/docker-mock/entrypoint:/homelab/logs/entrypoint:rw
+      - ${DOCKER_COMPOSE_APP_PATH}/app-logs/docker-mock/healthcheck:/homelab/logs/healthcheck:rw
 
   tinyauth:
     extends:
