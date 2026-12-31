@@ -47,7 +47,7 @@ RUN --mount=type=cache,target=/sccache,sharing=locked,id=homelab_speedtesttracke
 
 ### App config ###
 
-FROM linuxserver/speedtest-tracker:1.18.0@sha256:a46e1e0869bfe4b793560218b82a31619e6f770b86808f0a4e4903d1960fb1a1 AS speedtesttracker_config
+FROM linuxserver/speedtest-tracker:1.19.0@sha256:d28fc3e10bd9b888b12f8ca695549c8e1166ff4dec7d4c7b5f036e5481211909 AS speedtesttracker_config
 USER root
 WORKDIR /workdir
 RUN mkdir -p '/output/crontabs' && \
@@ -121,7 +121,7 @@ COPY --from=component_fs_placeholders --chown=0:0 --chmod=0444 /output/empty.txt
 
 ### Final ###
 
-FROM linuxserver/speedtest-tracker:1.18.0@sha256:a46e1e0869bfe4b793560218b82a31619e6f770b86808f0a4e4903d1960fb1a1 AS final
+FROM linuxserver/speedtest-tracker:1.19.0@sha256:d28fc3e10bd9b888b12f8ca695549c8e1166ff4dec7d4c7b5f036e5481211909 AS final
 USER root
 RUN --mount=type=bind,from=prefinal,source=/etc/passwd,target=/etc/passwd,readonly \
     --mount=type=bind,from=prefinal,source=/etc/group,target=/etc/group,readonly \
