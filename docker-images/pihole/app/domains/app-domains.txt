@@ -21,8 +21,8 @@
 10.1.12.21 dockerstats-odroid-h4-ultra.matejhome.com
 10.1.12.22 dozzleagent-odroid-h4-ultra.matejhome.com
 10.1.12.23 nodeexporter-odroid-h4-ultra.matejhome.com
-10.1.12.3 unbound-monika-1.matejhome.com
 10.1.12.24 prunemate-agent-odroid-h4-ultra.matejhome.com
+10.1.12.3 unbound-monika-1.matejhome.com
 10.1.12.31 unificontroller.matejhome.com
 10.1.12.32 omadacontroller.matejhome.com
 10.1.12.33 certbot.matejhome.com
