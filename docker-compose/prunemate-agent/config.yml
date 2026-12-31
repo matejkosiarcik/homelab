@@ -1,0 +1,51 @@
+app:
+  name: PruneMate Agent - <<server>>
+
+apache:
+  metrics-endpoints:
+    - path: /*/metrics
+  routes:
+    - path: /docker-sockguard/metrics
+      target: http://docker-sockguard:8080/metrics
+    - path: [/docker-sockguard, /docker-sockguard/]
+      target: http://denied
+    - path: /
+      target: http://file-server:8080
+
+nginx:
+  metrics-endpoints:
+    - path: /*/metrics
+  routes:
+    - path: /docker-sockguard/metrics
+      target: http://docker-sockguard:8080/metrics
+    - path: [/docker-sockguard, /docker-sockguard/]
+      target: http://denied
+    - path: /
+      target: http://file-server:8080
+
+favicons:
+  default: /favicon.png
+
+gatus:
+  enabled: true
+  type: [http, tcp]
+  additional_ports:
+    tcp:
+      - 2376
+  endpoints:
+    - path: /docker-sockguard/metrics
+      authentication:
+        basic: prometheus
+
+healthchecks:
+  - slug: certificator
+
+prometheus:
+  enabled: true
+  endpoints:
+    - path: /.nginx/metrics
+      auth:
+        type: basic
+    - path: /docker-sockguard/metrics
+      auth:
+        type: basic

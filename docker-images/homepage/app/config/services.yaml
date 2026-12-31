@@ -600,11 +600,10 @@
             icon: /icons/nodeexporter.png
 
     - PruneMate:
-        - PruneMate - Odroid H3:
-            id: disabled-prunemate-odroid-h3
+        - PruneMate Agent - Odroid H3:
             description: Docker Resource Cleanup
-            href: https://prunemate-odroid-h3.matejhome.com
-            ping: prunemate-odroid-h3.matejhome.com
+            href: https://prunemate-agent-odroid-h3.matejhome.com
+            ping: prunemate-agent-odroid-h3.matejhome.com
             icon: /icons/prunemate.png
 
         - PruneMate:
@@ -616,7 +615,7 @@
               type: customapi
               url: https://prunemate.matejhome.com/api/stats
               headers:
-                X-API-Key: "{{HOMEPAGE_VAR__PRUNEMATE_ODROID_H4_ULTRA__APIKEY}}"
+                X-API-Key: "{{HOMEPAGE_VAR__PRUNEMATE__APIKEY}}"
               mappings:
                 - field: pruneRuns
                   label: Prune Runs
@@ -626,18 +625,16 @@
                 - field: spaceReclaimedHuman
                   label: Space Saved
 
-        - PruneMate - Raspberry Pi 4B 2GB:
-            id: disabled-prunemate-raspberry-pi-4b-2g
+        - PruneMate Agent - Raspberry Pi 4B 2GB:
             description: Docker Resource Cleanup
-            href: https://prunemate-raspberry-pi-4b-2g.matejhome.com
-            ping: prunemate-raspberry-pi-4b-2g.matejhome.com
+            href: https://prunemate-agent-raspberry-pi-4b-2g.matejhome.com
+            ping: prunemate-agent-raspberry-pi-4b-2g.matejhome.com
             icon: /icons/prunemate.png
 
-        - PruneMate - Raspberry Pi 4B 4GB:
-            id: disabled-prunemate-raspberry-pi-4b-4g
+        - PruneMate Agent - Raspberry Pi 4B 4GB:
             description: Docker Resource Cleanup
-            href: https://prunemate-raspberry-pi-4b-4g.matejhome.com
-            ping: prunemate-raspberry-pi-4b-4g.matejhome.com
+            href: https://prunemate-agent-raspberry-pi-4b-4g.matejhome.com
+            ping: prunemate-agent-raspberry-pi-4b-4g.matejhome.com
             icon: /icons/prunemate.png
 
 - Other Apps:

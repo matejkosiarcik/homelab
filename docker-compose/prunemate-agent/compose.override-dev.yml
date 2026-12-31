@@ -1,0 +1,33 @@
+x-definitions:
+  common-service-options: &common-service-options
+    restart: "no"
+
+services:
+  docker-sockguard:
+    <<: *common-service-options
+    ports:
+      - 127.0.0.1:2376:2375
+
+  docker-socket-proxy:
+    <<: *common-service-options
+
+  file-server:
+    <<: *common-service-options
+
+  tinyauth:
+    <<: *common-service-options
+
+  certificator:
+    <<: *common-service-options
+
+  nginx:
+    <<: *common-service-options
+    ports:
+      - 127.0.0.1:8080:8080
+      - 127.0.0.1:8443:8443
+
+  nginx-prometheus-exporter:
+    <<: *common-service-options
+
+  favicons:
+    <<: *common-service-options

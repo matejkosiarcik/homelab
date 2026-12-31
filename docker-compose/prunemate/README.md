@@ -14,7 +14,8 @@ The `prunemate.keep` label protects matching containers, images and networks fro
 The container uses UTC.
 PruneMate uses _Europe/Bratislava_ for its schedule and application timestamps.
 
-PruneMate supports mutual TLS for additional Docker hosts only.
+PruneMate connects to the three [PruneMate agents](../prunemate-agent/README.md) using mutual TLS.
+The remote host certificates are mounted under `/homelab/prunemate-certs`.
 For the built-in local host, stunnel provides mutual TLS between PruneMate and SockGuard.
 SockGuard restricts Docker API access to inventory and prune endpoints.
 The stats endpoints require an API key in the `X-API-Key` header or an authenticated session.

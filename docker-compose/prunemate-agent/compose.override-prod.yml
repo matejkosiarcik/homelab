@@ -1,0 +1,38 @@
+x-definitions:
+  common-service-options: &common-service-options
+    restart: unless-stopped
+
+services:
+  docker-sockguard:
+    <<: *common-service-options
+    ports:
+      - ${DOCKER_COMPOSE_NETWORK_IP}:2376:2375
+
+  docker-socket-proxy:
+    <<: *common-service-options
+
+  file-server:
+    <<: *common-service-options
+
+  tinyauth:
+    <<: *common-service-options
+
+  certificator:
+    <<: *common-service-options
+
+  nginx:
+    <<: *common-service-options
+    ports:
+      - ${DOCKER_COMPOSE_NETWORK_IP}:80:8080
+      - ${DOCKER_COMPOSE_NETWORK_IP}:443:8443
+
+  nginx-prometheus-exporter:
+    <<: *common-service-options
+
+  favicons:
+    <<: *common-service-options
+
+networks:
+  external-network:
+    driver_opts:
+      com.docker.network.host_ipv4: ${DOCKER_COMPOSE_NETWORK_IP}
