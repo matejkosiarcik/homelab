@@ -28,6 +28,7 @@
   ],
   "frequency": "weekly",
   "min_age_hours": 24,
+  "protect_label": "prunemate.keep",
   "prune_build_cache": true,
   "prune_containers": true,
   "prune_images": true,
