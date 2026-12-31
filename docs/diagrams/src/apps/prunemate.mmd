@@ -64,9 +64,11 @@ flowchart LR
     subgraph others_2["Others"]
         healthchecks("<div class='custom-node'><img src='../../../../icons/healthchecks.png' /><p>Healthchecks</p></div>")
         certbot("<div class='custom-node'><img src='../../../../icons/lets-encrypt.png' /><p>Certbot</p></div>")
+        prunemate_agent("<div class='custom-node'><img src='../../../../icons/prunemate.png' /><p>PruneMate<br/>agents</p></div>")
 
         certificator -.->|"report status"| healthchecks
         certificator -->|"download certificate"| certbot
+        prunemate -->|"Docker API with mTLS :2376"| prunemate_agent
     end
 
     certificator & app ~~~ others_2
