@@ -1,7 +1,7 @@
-import { createApp } from './app.ts';
+import { createServer } from './server.ts';
 
-const app = createApp();
+const server = createServer();
 
-app.listen(2375, '0.0.0.0', () => {
+server.listen(2375, '0.0.0.0', () => {
     console.log('Docker mock listening on port 2375');
 });

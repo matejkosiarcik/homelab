@@ -18,7 +18,9 @@ PruneMate connects to the four [PruneMate agents](../prunemate-agent/README.md) 
 The remote host certificates are mounted under `/homelab/prunemate-certs`.
 For the built-in local host, PruneMate connects to a [Docker mock](../../docker-images/docker-mock/) on the internal network.
 The mock reports an empty local host for Docker inventory and returns successful no-op prune results.
-It supports the Docker API endpoints used by PruneMate and rejects unsupported requests.
+It covers Docker Engine API v1.47 and the newer image attestation endpoint as a stateless empty daemon.
+Resource lookups return 404, while creation and other mutation requests return no-op responses without storing state.
+Streaming requests and protocol upgrades return HTTP 501 without establishing a stream.
 The stats endpoints require an API key in the `X-API-Key` header or an authenticated session.
 
 The image contains a read-only [config.json](../../docker-images/prunemate/app/config.json).

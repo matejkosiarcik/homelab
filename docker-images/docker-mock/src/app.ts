@@ -1,4 +1,5 @@
 import express from 'express';
+import { addExtraRoutes } from './extra-routes.ts';
 
 export function createApp() {
     const app = express();
@@ -66,6 +67,8 @@ export function createApp() {
     docker.post('/build/prune', (_request, response) => {
         response.json({ CachesDeleted: [], SpaceReclaimed: 0 });
     });
+
+    addExtraRoutes(docker);
 
     app.use(/^\/v\d+\.\d+(?=\/|$)/, docker);
     app.use(docker);
