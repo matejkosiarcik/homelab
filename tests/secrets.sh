@@ -354,7 +354,6 @@ rm --force './.secrets.env'
 
     printf 'PRUNEMATE__MATEJ_PASSWORD=%s\n' "$(load_secret '.prunemate.app.matej_user')"
     printf 'PRUNEMATE__API_KEY=%s\n' "$(load_secret '.prunemate.app.api_key')"
-    printf 'PRUNEMATE__DOCKER_SOCKGUARD_PROMETHEUS_PASSWORD=%s\n' "$(load_secret '.prunemate.metrics.prometheus_user')"
     printf 'PRUNEMATE__PROXY_PROMETHEUS_PASSWORD=%s\n' "$(load_secret '.prunemate.metrics.prometheus_user')"
 
     printf 'PRUNEMATE_AGENT_ODROID_H3__DOCKER_SOCKGUARD_PROMETHEUS_PASSWORD=%s\n' "$(load_secret '.prunemate_agent_odroid_h3.metrics.prometheus_user')"

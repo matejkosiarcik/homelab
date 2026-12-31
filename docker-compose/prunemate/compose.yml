@@ -28,29 +28,19 @@ services:
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/prunemate-agents/odroid-h4-ultra:/homelab/prunemate-certs/odroid-h4-ultra:ro
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/prunemate-agents/raspberry-pi-4b-2g:/homelab/prunemate-certs/raspberry-pi-4b-2g:ro
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/prunemate-agents/raspberry-pi-4b-4g:/homelab/prunemate-certs/raspberry-pi-4b-4g:ro
-      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/docker-sockguard-client/app/client.crt:/homelab/tls-certs/client/docker-sockguard/cert.pem:ro
-      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/docker-sockguard-client/app/client.key:/homelab/tls-certs/client/docker-sockguard/key.pem:ro
-      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/docker-sockguard-server/ca.crt:/homelab/tls-certs/client/docker-sockguard/ca.pem:ro
 
-  docker-sockguard:
+  docker-mock:
     extends:
       file: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-compose/.shared/compose.yml
-      service: docker-sockguard
-
-  docker-socket-proxy:
-    extends:
-      file: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-compose/.shared/compose.yml
-      service: docker-socket-proxy
-    # Override:
-    environment:
-      BUILD: "1"
-      CONTAINERS: "1"
-      IMAGES: "1"
-      NETWORKS: "1"
-      POST: "1"
-      SYSTEM: "1"
-      VERSION: "1"
-      VOLUMES: "1"
+      service: template
+    build:
+      context: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-images/prunemate/docker-mock
+      dockerfile: Dockerfile
+    container_name: ${DOCKER_COMPOSE_APP_SHORTNAME}-docker-mock
+    image: ${DOCKER_COMPOSE_APP_SHORTNAME}-docker-mock:latest
+    tmpfs:
+      - /homelab/logs/entrypoint:rw,async,noatime,nodiratime,nodev,noexec,nosuid,mode=1700,uid=${DOCKER_COMPOSE_UID},gid=${DOCKER_COMPOSE_GID}
+      - /homelab/logs/healthcheck:rw,async,noatime,nodiratime,nodev,noexec,nosuid,mode=1700,uid=${DOCKER_COMPOSE_UID},gid=${DOCKER_COMPOSE_GID}
 
   tinyauth:
     extends:
