@@ -1,0 +1,80 @@
+x-definitions: {}
+
+name: ${DOCKER_COMPOSE_APP_SHORTNAME}
+
+services:
+  app:
+    extends:
+      file: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-compose/.shared/compose.yml
+      service: app
+    # Override:
+    build:
+      context: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-images/prunemate/app
+      dockerfile: Dockerfile
+    env_file:
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/app.env
+    volumes:
+      - ${DOCKER_COMPOSE_APP_PATH}/app-data/app/data:/homelab/data:rw
+      - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app/default:/homelab/logs/app:rw
+      - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app/entrypoint:/homelab/logs/entrypoint:rw
+      - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app/healthcheck:/homelab/logs/healthcheck:rw
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/docker-sockguard-client/app/client.crt:/homelab/tls-certs/client/docker-sockguard/cert.pem:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/docker-sockguard-client/app/client.key:/homelab/tls-certs/client/docker-sockguard/key.pem:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/docker-sockguard-server/ca.crt:/homelab/tls-certs/client/docker-sockguard/ca.pem:ro
+
+  docker-sockguard:
+    extends:
+      file: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-compose/.shared/compose.yml
+      service: docker-sockguard
+
+  docker-socket-proxy:
+    extends:
+      file: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-compose/.shared/compose.yml
+      service: docker-socket-proxy
+    # Override:
+    environment:
+      BUILD: "1"
+      CONTAINERS: "1"
+      IMAGES: "1"
+      NETWORKS: "1"
+      POST: "1"
+      SYSTEM: "1"
+      VERSION: "1"
+      VOLUMES: "1"
+
+  tinyauth:
+    extends:
+      file: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-compose/.shared/compose.yml
+      service: tinyauth
+
+  certificator:
+    extends:
+      file: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-compose/.shared/compose.yml
+      service: certificator
+
+  nginx:
+    extends:
+      file: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-compose/.shared/compose.yml
+      service: nginx
+
+  nginx-prometheus-exporter:
+    extends:
+      file: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-compose/.shared/compose.yml
+      service: nginx-prometheus-exporter
+
+  favicons:
+    extends:
+      file: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-compose/.shared/compose.yml
+      service: favicons
+
+networks:
+  default:
+    driver: none
+  external-network:
+    name: ${DOCKER_COMPOSE_APP_SHORTNAME}-external-network
+    driver: bridge
+    internal: false
+  internal-network:
+    name: ${DOCKER_COMPOSE_APP_SHORTNAME}-internal-network
+    driver: bridge
+    internal: true

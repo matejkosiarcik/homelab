@@ -1,0 +1,12 @@
+{
+    "day_of_week": "sun",
+    "frequency": "weekly",
+    "min_age_hours": 24,
+    "prune_build_cache": true,
+    "prune_containers": true,
+    "prune_images": true,
+    "prune_networks": true,
+    "prune_volumes": false,
+    "schedule_enabled": true,
+    "time": "06:00"
+}

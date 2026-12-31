@@ -23,8 +23,12 @@ flowchart LR
         nginx_prometheus_exporter("<div class='custom-node'><img src='../../../../icons/prometheus.png' /><p>Nginx<br/>prometheus<br/>exporter</p></div>")
         certificator("<div class='custom-node'><img src='../../../../icons/certificator.png' /><p>Certificator</p></div>")
         favicons("<div class='custom-node'><img src='../../../../icons/picture.png' /><p>Favicons</p></div>")
-        prunemate("<div class='custom-node'><img src='../../../../icons/prunemate.png' /><p>PruneMate</p></div>")
-        class prunemate strong_border;
+        subgraph app["PruneMate container"]
+            prunemate("<div class='custom-node'><img src='../../../../icons/prunemate.png' /><p>PruneMate</p></div>")
+            prunemate_stunnel("<div class='custom-node'><img src='../../../../icons/stunnel.png' /><p>stunnel</p></div>")
+            prunemate -->|"localhost:2376"| prunemate_stunnel
+        end
+        style app fill:#ffffff00,stroke:#aabbccff,stroke-width:5px,rx:8px,ry:8px;
         tinyauth("<div class='custom-node'><img src='../../../../icons/tinyauth.png' /><p>Tinyauth</p></div>")
         docker_sockguard("<div class='custom-node'><img src='../../../../icons/docker-sockguard.png' /><p>Docker<br/>Sockguard</p></div>")
         subgraph docker_socket_proxy["Docker socket proxy container"]
@@ -42,7 +46,7 @@ flowchart LR
         nginx_prometheus_exporter -->|"status socket"| nginx_proxy -->|"/.nginx/metrics"| nginx_prometheus_exporter
         nginx_proxy -->|"/favicon.{ico,png}"| favicons
         favicons -.->|"use"| prunemate
-        prunemate -.->|"Docker TCP with mTLS"| docker_sockguard -.->|"Docker TCP with mTLS"| docker_socket_stunnel
+        prunemate_stunnel -.->|"Docker TCP with mTLS"| docker_sockguard -.->|"Docker TCP with mTLS"| docker_socket_stunnel
         docker_socket_haproxy -.->|"docker sock"| docker
         nginx_proxy -->|"/docker-sockguard/metrics"| docker_sockguard
     end
@@ -65,4 +69,4 @@ flowchart LR
         certificator -->|"download certificate"| certbot
     end
 
-    certificator & prunemate ~~~ others_2
+    certificator & app ~~~ others_2

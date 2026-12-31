@@ -352,6 +352,11 @@ rm --force './.secrets.env'
     printf 'PROMETHEUS__PROMETHEUS_PASSWORD=%s\n' "$(load_secret '.prometheus.metrics.prometheus_user')"
     printf 'PROMETHEUS__PROXY_PROMETHEUS_PASSWORD=%s\n' "$(load_secret '.prometheus.metrics.prometheus_user')"
 
+    printf 'PRUNEMATE_ODROID_H4_ULTRA__MATEJ_PASSWORD=%s\n' "$(load_secret '.prunemate_odroid_h4_ultra.app.matej_user')"
+    printf 'PRUNEMATE_ODROID_H4_ULTRA__API_KEY=%s\n' "$(load_secret '.prunemate_odroid_h4_ultra.app.api_key')"
+    printf 'PRUNEMATE_ODROID_H4_ULTRA__DOCKER_SOCKGUARD_PROMETHEUS_PASSWORD=%s\n' "$(load_secret '.prunemate_odroid_h4_ultra.metrics.prometheus_user')"
+    printf 'PRUNEMATE_ODROID_H4_ULTRA__PROXY_PROMETHEUS_PASSWORD=%s\n' "$(load_secret '.prunemate_odroid_h4_ultra.metrics.prometheus_user')"
+
     printf 'RENOVATEBOT__MATEJ_PASSWORD=%s\n' "$(load_secret '.renovatebot.runwisp.admin_user')"
     printf 'RENOVATEBOT__RUNWISP_ADMIN_PASSWORD=%s\n' "$(load_secret '.renovatebot.runwisp.admin_user')"
     printf 'RENOVATEBOT__RUNWISP_PROMETHEUS_PASSWORD=%s\n' "$(load_secret '.renovatebot.metrics.prometheus_user')"

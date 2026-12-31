@@ -1,0 +1,5 @@
+app:
+  type: prunemate
+
+network:
+  ip: 10.1.12.24
