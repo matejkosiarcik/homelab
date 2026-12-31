@@ -5,6 +5,7 @@
 10.1.10.21 dockerstats-odroid-h3.matejhome.com
 10.1.10.22 dozzleagent-odroid-h3.matejhome.com
 10.1.10.23 nodeexporter-odroid-h3.matejhome.com
+10.1.10.24 prunemate-agent-odroid-h3.matejhome.com
 10.1.10.3 unbound-monika-2.matejhome.com
 10.1.10.31 data.matejhome.com
 10.1.10.32 gatus-2.matejhome.com
@@ -80,8 +81,10 @@
 10.1.14.21 dockerstats-raspberry-pi-4b-2g.matejhome.com
 10.1.14.22 dozzleagent-raspberry-pi-4b-2g.matejhome.com
 10.1.14.23 nodeexporter-raspberry-pi-4b-2g.matejhome.com
+10.1.14.24 prunemate-agent-raspberry-pi-4b-2g.matejhome.com
 10.1.14.31 tailscale.matejhome.com
 10.1.16.21 dockerstats-raspberry-pi-4b-4g.matejhome.com
 10.1.16.22 dozzleagent-raspberry-pi-4b-4g.matejhome.com
 10.1.16.23 nodeexporter-raspberry-pi-4b-4g.matejhome.com
+10.1.16.24 prunemate-agent-raspberry-pi-4b-4g.matejhome.com
 10.1.16.31 vnc-raspberry-pi-4b-4g.matejhome.com

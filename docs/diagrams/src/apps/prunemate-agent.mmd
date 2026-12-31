@@ -1,0 +1,29 @@
+---
+title: PruneMate Agent
+config:
+    theme: dark
+    flowchart:
+        diagramPadding: 50
+---
+
+flowchart LR
+    subgraph agent["PruneMate Agent"]
+        nginx("<div class='custom-node'><img src='../../../../icons/nginx.png' /><p>Nginx</p></div>")
+        tinyauth("<div class='custom-node'><img src='../../../../icons/tinyauth.png' /><p>Tinyauth</p></div>")
+        certificator("<div class='custom-node'><img src='../../../../icons/certificator.png' /><p>Certificator</p></div>")
+        favicons("<div class='custom-node'><img src='../../../../icons/picture.png' /><p>Favicons</p></div>")
+        exporter("<div class='custom-node'><img src='../../../../icons/prometheus.png' /><p>Nginx exporter</p></div>")
+        sockguard("<div class='custom-node'><img src='../../../../icons/docker-sockguard.png' /><p>SockGuard</p></div>")
+        proxy("<div class='custom-node'><img src='../../../../icons/haproxy.png' /><p>Socket proxy<br/>and stunnel</p></div>")
+        files("<div class='custom-node'><img src='../../../../icons/picture.png' /><p>File server</p></div>")
+        nginx -->|"auth"| tinyauth
+        nginx -->|"/"| files
+        nginx -->|"/docker-sockguard/metrics"| sockguard
+        nginx -->|"favicon"| favicons
+        nginx -->|"metrics"| exporter
+        certificator -.->|"certificate"| nginx
+        sockguard -->|"mTLS"| proxy
+    end
+    main("<div class='custom-node'><img src='../../../../icons/prunemate.png' /><p>PruneMate</p></div>") -->|"Docker API, mTLS :2376"| sockguard
+    monitor("<div class='custom-node'><img src='../../../../icons/prometheus.png' /><p>Monitoring</p></div>") -->|"HTTPS :443"| nginx
+    proxy -->|"Docker socket"| docker("<div class='custom-node'><img src='../../../../icons/docker.png' /><p>Docker host</p></div>")

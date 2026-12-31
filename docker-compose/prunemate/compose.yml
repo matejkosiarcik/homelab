@@ -11,6 +11,12 @@ services:
     build:
       context: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-images/prunemate/app
       dockerfile: Dockerfile
+    dns:
+      - 10.1.12.6
+      - 10.1.10.6
+    networks:
+      - external-network
+      - internal-network
     env_file:
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/app.env
     volumes:
@@ -18,6 +24,9 @@ services:
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app/default:/homelab/logs/app:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app/entrypoint:/homelab/logs/entrypoint:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app/healthcheck:/homelab/logs/healthcheck:rw
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/prunemate-agents/odroid-h3:/homelab/prunemate-certs/odroid-h3:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/prunemate-agents/raspberry-pi-4b-2g:/homelab/prunemate-certs/raspberry-pi-4b-2g:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/prunemate-agents/raspberry-pi-4b-4g:/homelab/prunemate-certs/raspberry-pi-4b-4g:ro
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/docker-sockguard-client/app/client.crt:/homelab/tls-certs/client/docker-sockguard/cert.pem:ro
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/docker-sockguard-client/app/client.key:/homelab/tls-certs/client/docker-sockguard/key.pem:ro
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/docker-sockguard-server/ca.crt:/homelab/tls-certs/client/docker-sockguard/ca.pem:ro

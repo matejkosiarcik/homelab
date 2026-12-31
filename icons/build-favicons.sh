@@ -106,6 +106,7 @@ build_favicons unbound 'docker-images/file-server/app/files/unbound' "${input_di
 build_favicons unbound-blackhole 'docker-images/file-server/app/files/unbound-blackhole' "${input_dir}/gitman-repositories/dashboard-icons/svg/unbound.svg"
 build_favicons dozzleagent 'docker-images/file-server/app/files/dozzleagent' "${input_dir}/prebuild/dozzleagent.png"
 build_favicons prebudget 'docker-images/prebudget/icons' "${input_dir}/prebuild/prebudget.png"
+build_favicons prunemate-agent 'docker-images/file-server/app/files/prunemate-agent' "${input_dir}/gitman-repositories/dashboard-icons/svg/prunemate.svg"
 build_favicons renovatebot 'docker-images/file-server/app/files/renovatebot' "${tmpdir}/other/renovatebot.png"
 build_favicons smtp4dev 'docker-images/smtp4dev/app/icons' "${tmpdir}/other/smtp4dev-favicon.png"
 

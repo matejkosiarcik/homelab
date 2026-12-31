@@ -270,6 +270,14 @@ export const apps = {
             { url: 'https://prunemate.matejhome.com', title: 'PruneMate' },
         ],
     },
+    prunemateAgent: {
+        title: 'PruneMate Agent',
+        instances: [
+            { url: 'https://prunemate-agent-odroid-h3.matejhome.com', title: 'Odroid H3' },
+            { url: 'https://prunemate-agent-raspberry-pi-4b-2g.matejhome.com', title: 'Raspberry Pi 4B 2GB' },
+            { url: 'https://prunemate-agent-raspberry-pi-4b-4g.matejhome.com', title: 'Raspberry Pi 4B 4GB' },
+        ],
+    },
     renovatebot: {
         title: 'Renovatebot',
         instances: [

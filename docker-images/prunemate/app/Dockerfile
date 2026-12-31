@@ -84,6 +84,7 @@ ENV HOME="/home/homelab" \
     PRUNEMATE_API_KEY="" \
     PRUNEMATE_AUTH_PASSWORD_HASH="" \
     PRUNEMATE_AUTH_USER="matej" \
+    PRUNEMATE_CERTS_DIR="/homelab/prunemate-certs" \
     PRUNEMATE_CONFIG="/homelab/config.json" \
     PRUNEMATE_COOKIE_SECURE="true" \
     PRUNEMATE_DOCKER_HOST="tcp://127.0.0.1:2376" \
