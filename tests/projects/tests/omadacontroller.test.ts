@@ -37,8 +37,7 @@ test.describe(app.title, () => {
             createMetricsDeniedTest(instance.url);
             createProxyTests(instance.url, { type: 'nginx' });
             createApiRootTest(instance.url);
-            // createApiRootTest(`${instance.url}:8443`, { title: 'portal' });
-            createTcpTests(instance.url, [80, 443, 29814, 29815, 29816]); // TODO: Add also ports 8080, 8443
+            createTcpTests(instance.url, [80, 443, 29811, 29812, 29813, 29814, 29815, 29816, 29817]);
             createFaviconTests(instance.url);
 
             test('API: Readiness endpoint', async () => {
