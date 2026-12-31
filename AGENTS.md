@@ -19,7 +19,7 @@ For multiline arrays, maps, and objects, put each element or entry on its own li
   Wrap long lines at natural breaks, such as after a colon or semicolon.
 - Document the resulting configuration and omit the history of changes that led to it.
 - Treat the configuration as the source of truth.
-  When changing a stack, update the Description section in its Compose README in the same change.
+  When changing a stack, update the Description section in its Compose readme in the same change.
   Follow the [PruneMate example](docker-compose/prunemate/README.md) for new stacks.
 
 ## Modern, idiomatic changes
@@ -84,7 +84,7 @@ Each app has multiple types of directories it uses, namely:
 
 - Write readable Rust entrypoints under `docker-images/<service>/entrypoint/`.
   Entrypoint conversions do not need to retain the original shell script.
-- In Rust, Go, and JavaScript entrypoints, separate startup sections with blank lines.
+- In Rust, Go, and JavaScript entrypoints, separate startup sections with empty lines.
   Start each section with a short comment explaining its purpose and omit equivalent shell commands.
 - Preserve startup behavior, including volume checks, file operations, environment, errors, and process handoff.
 - Check that `/homelab/logs/healthcheck` is writable at startup when the container mounts it, including as tmpfs.

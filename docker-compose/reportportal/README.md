@@ -10,7 +10,7 @@ ReportPortal collects test runs through `/api/` and displays them at `/ui/`.
 Nginx routes `/jobs/` and `/analyzer` to separate services for background work and failure analysis.
 
 The stack includes a database migration service, PostgreSQL, RabbitMQ and OpenSearch.
-Application files and OpenSearch indexes persist separately in `app-data/app/data` and `app-data/opensearch/data`.
+Application files and OpenSearch indices persist separately in `app-data/app/data` and `app-data/opensearch/data`.
 
 ## Docs
 
