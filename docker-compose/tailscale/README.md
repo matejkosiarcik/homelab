@@ -11,6 +11,8 @@ A separate web service provides the browser interface on port 8088.
 
 Nginx routes `/healthz` and `/metrics` directly to the tailnet service on port 9002.
 
+The tailnet entrypoint checks each versioned `.hujson` file for valid JSON5 syntax before starting Tailscale.
+
 ## Docs
 
 - Docs: <https://tailscale.com/docs>

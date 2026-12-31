@@ -1,6 +1,6 @@
 use entrypoint_utils::prelude::*;
 use entrypoint_utils::supervisor::Supervisor;
-use entrypoint_utils::{files, logging, process, volume};
+use entrypoint_utils::{config, files, logging, process, volume};
 use std::process::Command;
 
 #[entrypoint]
@@ -13,6 +13,9 @@ fn main() -> Result<()> {
 
     files::copy_directory_contents("/homelab/original/app/.next/server/pages", "/app/.next/server/pages")?;
     files::copy_directory_contents("/homelab/config", "/app/config")?;
+
+    // Check application configuration
+    config::check_directory("/homelab/config", &["yaml", "yml"], |path| config::check_yaml(path))?;
 
     logging::info("Starting Crossroad");
     let mut supervisor = Supervisor::new(false)?;

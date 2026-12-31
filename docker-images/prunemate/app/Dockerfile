@@ -4,6 +4,20 @@
 
 FROM anoniemerd/prunemate:latest@sha256:e18233c23046fc5632617f8d13750897b001b20dc1c78693131ea2955208f0c6 AS prunemate_source
 
+FROM --platform=$BUILDPLATFORM debian:13.8-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS prunemate_patch
+USER root
+WORKDIR /workdir
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_prunemate_app_patch_aptcache \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_prunemate_app_patch_aptlibcache \
+    apt-get update --quiet=2 && \
+    DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
+        git >'/dev/null' && \
+    rm --recursive --force /var/lib/apt/lists/*
+COPY ./healthchecks.patch /workdir/
+COPY --from=prunemate_source /app/prunemate.py /workdir/
+RUN git apply --check '/workdir/healthchecks.patch' && \
+    git apply '/workdir/healthchecks.patch'
+
 FROM debian:13.8-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS prunemate_package
 USER root
 WORKDIR /workdir
@@ -58,7 +72,8 @@ COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1700 /outp
 COPY --from=component_fs_placeholders --chown=homelab:homelab --chmod=1700 /output/empty.d/ /output/homelab/
 COPY --from=homelab_dir --chown=homelab:homelab /homelab/ /output/homelab/
 COPY --from=prunemate_package --chown=homelab:homelab /output/python-vendor/ /output/homelab/python-vendor/
-COPY --from=prunemate_source --chown=homelab:homelab /app/prunemate.py /output/app/
+COPY --from=prunemate_patch --chown=homelab:homelab /workdir/prunemate.py /output/app/
+COPY --chown=homelab:homelab --chmod=0444 ./homelab_healthchecks.py /output/app/
 COPY --from=prunemate_source --chown=homelab:homelab /app/templates/*.html /output/app/templates/
 COPY --from=prunemate_source --chown=homelab:homelab /app/static/*.png /app/static/*.svg /output/app/static/
 COPY --from=prunemate_source --chown=homelab:homelab /app/static/css/*.css /output/app/static/css/
@@ -76,6 +91,7 @@ WORKDIR /app
 ENV HOME="/home/homelab" \
     HOMELAB_CONTAINER_NAME="prunemate" \
     HOMELAB_CONTAINER_VARIANT="default" \
+    HOMELAB_HEALTHCHECK_URL="" \
     PATH="/usr/bin:/bin:/homelab/python-vendor/bin:${PATH}" \
     PYTHONDONTWRITEBYTECODE="1" \
     PYTHONPATH="/homelab/python-vendor" \

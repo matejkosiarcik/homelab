@@ -13,6 +13,8 @@ A separate widgets service reads its credentials from `app-secrets/widgets.env`.
 The allowed hosts include the instance domain and `app:3000`.
 Development requests use port 8443 on the instance domain.
 
+The entrypoint checks the syntax of the managed YAML configuration before starting Homepage.
+
 ## Docs
 
 - Homepage: <https://gethomepage.dev>

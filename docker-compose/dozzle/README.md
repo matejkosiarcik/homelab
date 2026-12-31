@@ -12,6 +12,8 @@ The server uses the simple authentication provider and disables container action
 The browser connects to the central server through Nginx.
 Each [Dozzle agent](../dozzleagent/README.md) handles Docker access on its own host.
 
+The entrypoint checks the syntax of the mounted users YAML file before starting Dozzle.
+
 ## Docs
 
 - Homepage: <https://dozzle.dev>

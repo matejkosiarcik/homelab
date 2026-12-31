@@ -11,6 +11,13 @@ It prunes unused images, stopped containers, unused networks and build cache old
 Volume pruning is disabled.
 The `prunemate.keep` label protects matching containers, images and networks from cleanup.
 
+PruneMate sends a start ping to Healthchecks when scheduled pruning begins and reports the run status on completion.
+An unreachable host or a failed prune operation marks the run as failed, including failures on the local Docker mock.
+PruneMate continues with the remaining operations after an individual operation fails.
+Manual runs and skipped jobs send no pings.
+The secrets helper supplies `HOMELAB_HEALTHCHECK_URL` in `app.env`.
+An empty URL disables pings.
+
 The container uses UTC.
 PruneMate uses _Europe/Bratislava_ for its schedule and application timestamps.
 
@@ -24,6 +31,7 @@ Streaming requests and protocol upgrades return HTTP 501 without establishing a 
 The stats endpoints require an API key in the `X-API-Key` header or an authenticated session.
 
 The image contains a read-only [config.json](../../docker-images/prunemate/app/config.json).
+The entrypoint checks that it is readable and contains valid JSON.
 Edit that file and rebuild the image to change settings.
 The startup warning about the read-only configuration directory is expected.
 PruneMate stores statistics, run history and scheduler state separately in the writable `app-data/app/data` directory.

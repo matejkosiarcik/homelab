@@ -1814,6 +1814,7 @@ prunemate)
     printf 'PRUNEMATE_API_KEY="%s"\n' "${api_key}" >>"${initial_output}/app.env"
     printf 'PRUNEMATE_AUTH_PASSWORD_HASH="%s"\n' "${matej_hash}" >>"${initial_output}/app.env"
     printf 'PRUNEMATE_SECRET="%s"\n' "${session_secret}" >>"${initial_output}/app.env"
+    write_healthcheck_url "${app_full_name_machine}" app
 
     # Remote Docker API certificates
     encoded_server_ca="$(load_secret '.prunemate.agent.server_ca')"

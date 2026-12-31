@@ -12,6 +12,8 @@ Registration is closed in production and open in development.
 
 The configured site URL determines the links that Healthchecks generates for the instance.
 
+The setup entrypoint checks the syntax of its generated JSON configuration before starting.
+
 ## Docs
 
 - Docs:

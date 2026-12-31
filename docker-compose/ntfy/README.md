@@ -12,6 +12,8 @@ The iOS client must use the same server URL as `NTFY_BASE_URL`.
 The application keeps its message cache and data in separate directories under `app-data/app`.
 The setup service runs administrative commands through SockGuard and the Docker socket proxy.
 
+The entrypoint checks the syntax of the YAML configuration before starting ntfy.
+
 ## Docs
 
 - Docs: <https://docs.ntfy.sh>

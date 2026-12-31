@@ -1,6 +1,6 @@
 use entrypoint_utils::prelude::*;
 use entrypoint_utils::supervisor::Supervisor;
-use entrypoint_utils::{envsubst, healthcheck, logging, process, volume};
+use entrypoint_utils::{config, envsubst, healthcheck, logging, process, volume};
 use std::process::Command;
 use std::time::Duration;
 
@@ -21,6 +21,9 @@ fn main() -> Result<()> {
 
     logging::info("Rendering config");
     envsubst::render_file("/homelab/sockguard.yaml", CONFIG)?;
+
+    // Check rendered configuration syntax
+    config::check_yaml(CONFIG)?;
 
     logging::info("Validating config");
     process::run_check_exit("sockguard", ["validate", "-c", CONFIG])?;

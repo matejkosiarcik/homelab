@@ -12,6 +12,8 @@ Public registration is disabled in production and enabled in development.
 The database and uploaded files have separate mounts.
 Back up both `app-data/app/db` and `app-data/app/files` to preserve tasks and their attachments.
 
+The entrypoint checks the syntax of the YAML configuration before starting Vikunja.
+
 ## Docs
 
 - Docs: <https://vikunja.io/docs>

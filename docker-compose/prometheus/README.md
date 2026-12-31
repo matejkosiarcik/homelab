@@ -11,6 +11,8 @@ It keeps 30 days of time series data in `app-data/app/data`.
 
 Nginx forwards the query interface and HTTP API to port 9090.
 
+The entrypoint checks the syntax of the rendered YAML configuration before running the Prometheus validation commands.
+
 ## Docs
 
 PiHole:

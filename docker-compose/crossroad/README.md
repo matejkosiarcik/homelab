@@ -12,6 +12,8 @@ Rebuild the image to publish changes to the directory.
 
 The allowed hosts include the configured public address and the internal service address `app:3000`.
 
+The entrypoint checks the syntax of the managed YAML configuration before starting the application.
+
 ## Docs
 
 For general homepage docs go to [homepage](../homepage/README.md).
