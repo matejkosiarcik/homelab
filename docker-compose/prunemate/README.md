@@ -16,9 +16,9 @@ PruneMate uses _Europe/Bratislava_ for its schedule and application timestamps.
 
 PruneMate connects to the four [PruneMate agents](../prunemate-agent/README.md) using mutual TLS.
 The remote host certificates are mounted under `/homelab/prunemate-certs`.
-For the built-in local host, PruneMate connects to a Docker mock on the internal network.
-The mock currently returns HTTP 200 only at `/` and does not implement the Docker API.
-The local host will appear disconnected until the mock API is implemented.
+For the built-in local host, PruneMate connects to a [Docker mock](../../docker-images/docker-mock/) on the internal network.
+The mock reports an empty local host for Docker inventory and returns successful no-op prune results.
+It supports the Docker API endpoints used by PruneMate and rejects unsupported requests.
 The stats endpoints require an API key in the `X-API-Key` header or an authenticated session.
 
 The image contains a read-only [config.json](../../docker-images/prunemate/app/config.json).

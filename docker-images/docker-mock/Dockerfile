@@ -8,8 +8,8 @@ RUN sh '/workdir/fetch-dependencies.sh'
 COPY --from=shared_utils ./entrypoint-rust-utils/src/*.rs /workdir/.shared/entrypoint-rust-utils/src/
 COPY --from=shared_utils ./entrypoint-rust-utils/macros/src/*.rs /workdir/.shared/entrypoint-rust-utils/macros/src/
 COPY ./entrypoint/main.rs /workdir/build/service/entrypoint/
-RUN --mount=type=cache,target=/sccache,sharing=locked,id=homelab_prunemate_docker_mock_entrypoint_rust_build_sccache \
-    --mount=type=cache,target=/target,sharing=locked,id=homelab_prunemate_docker_mock_entrypoint_rust_build_cargotargetcache \
+RUN --mount=type=cache,target=/sccache,sharing=locked,id=homelab_docker_mock_entrypoint_rust_build_sccache \
+    --mount=type=cache,target=/target,sharing=locked,id=homelab_docker_mock_entrypoint_rust_build_cargotargetcache \
     sh '/workdir/compile.sh'
 
 ### App ###
@@ -17,8 +17,8 @@ RUN --mount=type=cache,target=/sccache,sharing=locked,id=homelab_prunemate_docke
 FROM --platform=$BUILDPLATFORM node:26.15.1-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS nodejs_build
 USER root
 WORKDIR /workdir
-RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_prunemate_docker_mock_nodejs_build_aptcache \
-    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_prunemate_docker_mock_nodejs_build_aptlibcache \
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_docker_mock_nodejs_build_aptcache \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked,id=homelab_docker_mock_nodejs_build_aptlibcache \
     apt-get update --quiet=2 && \
     DEBIAN_FRONTEND=noninteractive DEBCONF_TERSE=yes DEBCONF_NOWARNINGS=yes apt-get install --quiet=2 --yes --no-install-recommends --no-install-suggests \
         binutils-multiarch file >'/dev/null' && \
@@ -26,18 +26,20 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=homelab_prunemate
 COPY ./package-lock.json ./package.json /workdir/
 COPY --from=component_npmconfig /output/.npmrc /root/
 COPY --from=shared_utils ./build-utils/prepare-rolldown.sh /workdir/build-utils/
-RUN --mount=type=cache,target=/root/.npm,sharing=shared,id=homelab_prunemate_docker_mock_nodejs_build_npmcache \
+RUN --mount=type=cache,target=/root/.npm,sharing=shared,id=homelab_docker_mock_nodejs_build_npmcache \
     NODE_OPTIONS=--dns-result-order=ipv4first npm ci --no-audit --no-fund --no-progress --no-save --loglevel=error --prefer-offline && \
     sh '/workdir/build-utils/prepare-rolldown.sh'
 COPY ./tsconfig.json /workdir/
 COPY ./src/*.ts /workdir/src/
+COPY ./tests/*.ts /workdir/tests/
 COPY ./vite.config.mts ./rollup.config.mjs ./terser.json /workdir/
 COPY --from=shared_utils ./build-utils/package-node-executable.sh ./build-utils/validate-executable.sh /workdir/build-utils/
 ARG TARGETARCH
-RUN --mount=type=cache,target=/root/.pkg-cache,sharing=shared,id=homelab_prunemate_docker_mock_nodejs_build_pkgcache \
+RUN --mount=type=cache,target=/root/.pkg-cache,sharing=shared,id=homelab_docker_mock_nodejs_build_pkgcache \
     if [ "$(uname -m)" = 'x86_64' ] && ! grep -qw 'avx2' /proc/cpuinfo; then \
         export NAPI_RS_FORCE_WASI=error; \
     fi && \
+    npm test && \
     npm run build && \
     sh '/workdir/build-utils/package-node-executable.sh' '/workdir/dist/main.js' '/output/docker_mock'
 
@@ -80,7 +82,7 @@ RUN --mount=type=bind,from=component_busybox,source=/output/bin/busybox,target=/
 COPY --from=prefinal /output/ /
 WORKDIR /homelab
 ENV HOME="/home/homelab" \
-    HOMELAB_CONTAINER_NAME="prunemate-docker-mock" \
+    HOMELAB_CONTAINER_NAME="docker-mock" \
     HOMELAB_CONTAINER_VARIANT="default" \
     NODE_OPTIONS="--dns-result-order=ipv4first" \
     PATH="/usr/bin:/bin:${PATH}" \

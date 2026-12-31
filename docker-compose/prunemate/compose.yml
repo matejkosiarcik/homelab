@@ -34,7 +34,7 @@ services:
       file: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-compose/.shared/compose.yml
       service: template
     build:
-      context: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-images/prunemate/docker-mock
+      context: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-images/docker-mock
       dockerfile: Dockerfile
     container_name: ${DOCKER_COMPOSE_APP_SHORTNAME}-docker-mock
     image: ${DOCKER_COMPOSE_APP_SHORTNAME}-docker-mock:latest
