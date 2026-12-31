@@ -31,7 +31,7 @@ fn main() -> Result<()> {
 }
 ```
 
-- `config::check_cbor`, `check_env`, `check_json`, `check_json5`, `check_toml`, `check_xml`, and `check_yaml` check that
+- `config::check_cbor`, `check_env`, `check_json`, `check_toml`, `check_xml`, and `check_yaml` check that
   a file can be read and parsed in the named format.
   These checks validate syntax, not application-specific settings.
   `check_env` uses dotenv syntax without changing the environment, `check_cbor` accepts one value, `check_yaml` accepts
