@@ -17,6 +17,7 @@ reqwest = { version = "0.13.6", default-features = false, features = ["blocking"
 roxmltree = "0.21"
 rustls = { version = "0.23.49", default-features = false, features = ["aws_lc_rs", "std"] }
 serde_json = { version = "1.0.158", features = ["arbitrary_precision"] }
+serde_json5 = "0.2"
 shellexpand = { version = "3.1.2", default-features = false, features = ["base-0"] }
 signal-hook = "0.4.7"
 tempfile = "3.27.0"

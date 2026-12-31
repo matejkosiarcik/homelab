@@ -8,8 +8,8 @@ fn main() -> Result<()> {
     // Check writable log directories
     volume::check_writable_directories(&["/homelab/logs/entrypoint", "/homelab/logs/healthcheck"])?;
 
-    // Validate the versioned Tailscale configuration as JSON
-    config::check_directory("/homelab/config", &["hujson"], |path| config::check_json(path))?;
+    // Validate the versioned Tailscale configuration as JSON5
+    config::check_directory("/homelab/config", &["hujson"], |path| config::check_json5(path))?;
 
     // Start Tailscale
     logging::info("Starting Tailscale");

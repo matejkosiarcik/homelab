@@ -58,6 +58,15 @@ pub fn check_json(path: impl AsRef<Path>) -> Result<()> {
     Ok(())
 }
 
+/// Check JSON5 syntax
+pub fn check_json5(path: impl AsRef<Path>) -> Result<()> {
+    let path = path.as_ref();
+    let contents = fs::read_to_string(path).with_context(|| format!("read JSON5 configuration {}", path.display()))?;
+    serde_json5::Deserializer::from_str(&contents)
+        .with_context(|| format!("parse JSON5 configuration {}", path.display()))?;
+    Ok(())
+}
+
 /// Check TOML syntax
 pub fn check_toml(path: impl AsRef<Path>) -> Result<()> {
     let path = path.as_ref();
@@ -105,6 +114,7 @@ mod tests {
         check_fixture(|path| check_cbor(path), b"\xa1\x61a\x01", b"\xa1\x61a")?;
         check_fixture(|path| check_env(path), b"NAME='value'\n", b"NAME='unterminated\n")?;
         check_fixture(|path| check_json(path), br#"{"name": 1e9999}"#, br#"{"name": }"#)?;
+        check_fixture(|path| check_json5(path), b"{name: Infinity,}", b"{name: }")?;
         check_fixture(|path| check_toml(path), b"name = 1\n", b"name = [\n")?;
         check_fixture(|path| check_xml(path), b"<config><name/></config>", b"<config><name></config>")?;
         check_fixture(|path| check_yaml(path), b"name: [1, 2]\n", b"name: [1, 2\n")?;
