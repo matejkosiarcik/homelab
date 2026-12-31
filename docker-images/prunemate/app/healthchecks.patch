@@ -1,0 +1,60 @@
+--- a/prunemate.py
++++ b/prunemate.py
+@@ -29,4 +29,6 @@
+ from apscheduler.triggers.cron import CronTrigger
+ from zoneinfo import ZoneInfo
++
++from homelab_healthchecks import monitor_prune
+
+ # optional docker import (best-effort)
+@@ -1495,4 +1497,5 @@
+             result["space"] += int(r.get("SpaceReclaimed") or 0)
+         except Exception as e:
++            result["error"] = "Failed to prune containers"
+             log(f"[{host_name}] Error pruning containers: {e}")
+
+@@ -1505,4 +1508,5 @@
+             result["space"] += int(r.get("SpaceReclaimed") or 0)
+         except Exception as e:
++            result["error"] = "Failed to prune images"
+             log(f"[{host_name}] Error pruning images: {e}")
+
+@@ -1514,4 +1518,5 @@
+             result["networks"] = len(r.get("NetworksDeleted") or [])
+         except Exception as e:
++            result["error"] = "Failed to prune networks"
+             log(f"[{host_name}] Error pruning networks: {e}")
+
+@@ -1526,4 +1531,5 @@
+             result["space"] += int(r.get("SpaceReclaimed") or 0)
+         except Exception as e:
++            result["error"] = "Failed to prune volumes"
+             log(f"[{host_name}] Error pruning volumes: {e}")
+
+@@ -1541,4 +1547,5 @@
+             result["space"] += int(r.get("SpaceReclaimed") or 0)
+         except Exception as e:
++            result["error"] = "Failed to prune build cache"
+             log(f"[{host_name}] Error pruning build cache: {e}")
+
+@@ -1588,5 +1595,6 @@
+
+
+-def run_prune_job(origin: str = "unknown", wait: bool = False, allow_volumes: bool = True):
++@monitor_prune
++def run_prune_job(start_check, origin: str = "unknown", wait: bool = False, allow_volumes: bool = True):
+     """Execute Docker pruning based on current configuration.
+
+@@ -1630,4 +1638,5 @@
+             return False
+
++        start_check()
+         started = time.monotonic()
+         all_hosts = get_all_hosts()
+@@ -1657,5 +1666,5 @@
+                 for key in totals:
+                     totals[key] += result[key]
+-                host_results.append({"name": host_name, "success": True, **result})
++                host_results.append({"name": host_name, "success": "error" not in result, **result})
+             except Exception as e:
+                 log(f"[{host_name}] Unexpected error during prune: {e}")
