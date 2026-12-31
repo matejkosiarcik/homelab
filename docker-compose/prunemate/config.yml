@@ -1,5 +1,5 @@
 app:
-  name: PruneMate - <<server>>
+  name: PruneMate
 
 apache:
   metrics-endpoints:
