@@ -25,6 +25,7 @@ services:
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app/entrypoint:/homelab/logs/entrypoint:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app/healthcheck:/homelab/logs/healthcheck:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/prunemate-agents/odroid-h3:/homelab/prunemate-certs/odroid-h3:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/prunemate-agents/odroid-h4-ultra:/homelab/prunemate-certs/odroid-h4-ultra:ro
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/prunemate-agents/raspberry-pi-4b-2g:/homelab/prunemate-certs/raspberry-pi-4b-2g:ro
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/prunemate-agents/raspberry-pi-4b-4g:/homelab/prunemate-certs/raspberry-pi-4b-4g:ro
       - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/docker-sockguard-client/app/client.crt:/homelab/tls-certs/client/docker-sockguard/cert.pem:ro

@@ -43,12 +43,12 @@ printf '%s\n' \
     'basicConstraints=critical,CA:FALSE' \
     'keyUsage=critical,digitalSignature' \
     'extendedKeyUsage=serverAuth' \
-    'subjectAltName=DNS:prunemate-agent-odroid-h3.matejhome.com,DNS:prunemate-agent-raspberry-pi-4b-2g.matejhome.com,DNS:prunemate-agent-raspberry-pi-4b-4g.matejhome.com' \
+    'subjectAltName=DNS:prunemate-agent-odroid-h3.matejhome.com,DNS:prunemate-agent-odroid-h4-ultra.matejhome.com,DNS:prunemate-agent-raspberry-pi-4b-2g.matejhome.com,DNS:prunemate-agent-raspberry-pi-4b-4g.matejhome.com' \
     >"${tmpdir}/server.ext"
 run_openssl x509 -req -sha256 -days 365 -CAcreateserial \
     -in "${tmpdir}/server.csr" -CA "${tmpdir}/server_ca.pem" -CAkey "${tmpdir}/server_ca.key" \
     -extfile "${tmpdir}/server.ext" -out "${tmpdir}/server_cert.pem"
-for agent in odroid-h3 raspberry-pi-4b-2g raspberry-pi-4b-4g; do
+for agent in odroid-h3 odroid-h4-ultra raspberry-pi-4b-2g raspberry-pi-4b-4g; do
     agent_domain="prunemate-agent-${agent}.matejhome.com"
     run_openssl verify -CAfile "${tmpdir}/server_ca.pem" -purpose sslserver \
         -verify_hostname "${agent_domain}" "${tmpdir}/server_cert.pem"
