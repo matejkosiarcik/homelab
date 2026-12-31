@@ -129,6 +129,18 @@ target "component_python" {
   dockerfile = "Dockerfile"
 }
 
+target "component_stunnel" {
+  args = {
+    HOMELAB_BUILD_ENV = "${DOCKER_COMPOSE_ENV}"
+  }
+  context    = "${HOMELAB_REPO_ROOT}/docker-images/.components/stunnel"
+  dockerfile = "Dockerfile"
+  contexts = {
+    build_utils      = "${HOMELAB_REPO_ROOT}/docker-images/.shared/build-utils"
+    component_gitman = "target:component_gitman"
+  }
+}
+
 target "component_supercronic" {
   args = {
     HOMELAB_BUILD_ENV = "${DOCKER_COMPOSE_ENV}"
