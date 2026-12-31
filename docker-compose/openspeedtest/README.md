@@ -1,6 +1,15 @@
 # OpenSpeedTest
 
-![diagram](../../docs/diagrams/out/apps/openspeedtest.png)
+## Description
+
+Compose architecture diagram:
+
+![Compose architecture diagram](../../docs/diagrams/out/apps/openspeedtest.png)
+
+OpenSpeedTest measures throughput between the browser and this server.
+Nginx terminates HTTPS and forwards test traffic over HTTP to port 3000 to reduce processing overhead.
+
+The stack has no persistent test result database.
 
 ## Docs
 

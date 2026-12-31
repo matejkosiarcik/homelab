@@ -1,6 +1,16 @@
 # Adventure Log
 
-![adventurelog](../../docs/diagrams/out/apps/adventurelog.png)
+## Description
+
+Compose architecture diagram:
+
+![Compose architecture diagram](../../docs/diagrams/out/apps/adventurelog.png)
+
+AdventureLog stores location data in PostGIS and uploaded media in `app-data/app/media`.
+Nginx sends account, administration, media and static file requests to the backend.
+The frontend handles the main site on port 3000.
+
+Gatus checks the backend separately through `/backend/`.
 
 ## Docs
 

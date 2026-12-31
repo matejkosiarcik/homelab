@@ -1,6 +1,16 @@
 # TP-Link Omada SDN Controller
 
-![diagram](../../docs/diagrams/out/apps/omadacontroller.png)
+## Description
+
+Compose architecture diagram:
+
+![Compose architecture diagram](../../docs/diagrams/out/apps/omadacontroller.png)
+
+The Omada controller manages TP-Link network devices and keeps its state in `app-data/app/data`.
+Nginx connects to the management interface over HTTPS on port 443 in production and 8443 in development.
+
+Production publishes UDP ports 19810, 27001 and 29810 and TCP ports 29811 through 29817
+for discovery and device communication.
 
 ## Docs
 

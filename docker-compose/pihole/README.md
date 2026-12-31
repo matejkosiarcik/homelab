@@ -1,6 +1,17 @@
 # Pi-hole
 
-![diagram](../../docs/diagrams/out/apps/pihole.png)
+## Description
+
+Compose architecture diagram:
+
+![Compose architecture diagram](../../docs/diagrams/out/apps/pihole.png)
+
+Pi-hole filters DNS requests on TCP and UDP port 53 in production.
+Development binds both protocols to port 8053 on the loopback interface.
+Nginx serves the administration interface at `/admin`.
+
+The setup service runs the Pi-hole CLI through SockGuard and the Docker socket proxy.
+Prometheus collects Pi-hole metrics at `/metrics` and SockGuard metrics at `/docker-sockguard/metrics`.
 
 ## Docs
 

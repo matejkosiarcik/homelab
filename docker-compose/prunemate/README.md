@@ -1,0 +1,43 @@
+# PruneMate
+
+## Description
+
+Compose architecture diagram:
+
+![Compose architecture diagram](../../docs/diagrams/out/apps/prunemate.png)
+
+PruneMate runs every Sunday at 06:00 in the _Europe/Bratislava_ time zone.
+It prunes unused images, stopped containers, unused networks and build cache older than 24 hours.
+Volume pruning is disabled.
+The `prunemate.keep` label protects matching containers, images and networks from cleanup.
+
+The container uses UTC.
+PruneMate uses _Europe/Bratislava_ for its schedule and application timestamps.
+
+PruneMate supports mutual TLS for additional Docker hosts only.
+For the built-in local host, stunnel provides mutual TLS between PruneMate and SockGuard.
+SockGuard restricts Docker API access to inventory and prune endpoints.
+The stats endpoints require an API key in the `X-API-Key` header or an authenticated session.
+
+The image contains a read-only [config.json](../../docker-images/prunemate/app/config.json).
+Edit that file and rebuild the image to change settings.
+The startup warning about the read-only configuration directory is expected.
+PruneMate stores statistics, run history and scheduler state separately in the writable `app-data/app/data` directory.
+
+## Docs
+
+- GitHub: <https://github.com/anoniemerd/PruneMate>
+- Installation: <https://prunemate.org/installation.html>
+
+## Before initial installation
+
+- Follow the general [guide](../../docs/Checklist%20for%20new%20docker-apps.md)
+- Generate user password hash using the command below and store it with the matching password in the secrets file
+
+```sh
+docker run --interactive --tty --rm --env "PASSWORD=$(pbpaste)" anoniemerd/prunemate:latest sh -c 'exec python /app/prunemate.py --gen-hash "$PASSWORD"' | pbcopy
+```
+
+## After initial installation
+
+- N/A

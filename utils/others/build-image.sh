@@ -34,7 +34,11 @@ set -- docker buildx bake \
     image
 
 if [ -n "${image_platform}" ]; then
-    set -- "${@}" --set "image.platform=${image_platform}"
+    set -- "${@}" \
+        --set "component_busybox.platform=${image_platform}" \
+        --set "component_entrypoint_rust_builder.platform=${image_platform}" \
+        --set "component_healthcheck.platform=${image_platform}" \
+        --set "image.platform=${image_platform}"
 fi
 
 exec "${@}"

@@ -1,6 +1,14 @@
 # Uptime Kuma
 
-![diagram](../../docs/diagrams/out/apps/uptimekuma.png)
+## Description
+
+Compose architecture diagram:
+
+![Compose architecture diagram](../../docs/diagrams/out/apps/uptimekuma.png)
+
+Uptime Kuma runs the monitoring dashboard and checks configured through its web interface.
+The application stores monitor settings and history in `app-data/app/data`, mounted at `/app/data`.
+Nginx forwards requests to port 3001.
 
 ## Docs
 

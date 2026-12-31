@@ -1,6 +1,17 @@
 # RenovateBot
 
-![diagram](../../docs/diagrams/out/apps/renovatebot.png)
+## Description
+
+Compose architecture diagram:
+
+![Compose architecture diagram](../../docs/diagrams/out/apps/renovatebot.png)
+
+Renovate checks the configured repositories for dependency updates.
+At startup the container validates its configuration with a dry run and waits for RunWisp to start jobs.
+
+Nginx serves RunWisp at `/runwisp/`.
+RunWisp keeps its data in `app-data/runwisp/data` and uses SockGuard and the Docker socket proxy
+to execute jobs in the Renovate container.
 
 ## Docs
 

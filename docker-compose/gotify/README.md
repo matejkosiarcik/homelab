@@ -1,6 +1,15 @@
 # Gotify
 
-![diagram](../../docs/diagrams/out/apps/gotify.png)
+## Description
+
+Compose architecture diagram:
+
+![Compose architecture diagram](../../docs/diagrams/out/apps/gotify.png)
+
+Gotify receives application notifications and makes them available to connected clients.
+Self-registration is disabled.
+The setup service provisions the application, and Gotify stores messages and accounts in
+`app-data/app/data/gotify.db`.
 
 ## Docs
 

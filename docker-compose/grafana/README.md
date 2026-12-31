@@ -1,6 +1,15 @@
 # Grafana
 
-![diagram](../../docs/diagrams/out/apps/grafana.png)
+## Description
+
+Compose architecture diagram:
+
+![Compose architecture diagram](../../docs/diagrams/out/apps/grafana.png)
+
+Grafana uses the configured external URL for links and requires secure cookies with `SameSite=Strict`.
+The application keeps dashboards and settings in `app-data/app/data`.
+
+Prometheus authenticates to the metrics endpoint with HTTP Basic authentication using the `prometheus` account.
 
 ## Docs
 

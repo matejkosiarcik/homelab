@@ -1,6 +1,15 @@
 # DoneTick
 
-![diagram](../../docs/diagrams/out/apps/donetick.png)
+## Description
+
+Compose architecture diagram:
+
+![Compose architecture diagram](../../docs/diagrams/out/apps/donetick.png)
+
+DoneTick keeps tasks and household data in the SQLite database `app-data/app/data/donetick.db`.
+Nginx forwards the web interface and API to port 2021.
+Production disables signups and development allows new accounts.
+The application reads its JWT signing secret from the environment.
 
 ## Docs
 

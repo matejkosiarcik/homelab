@@ -21,6 +21,7 @@ services:
           component_jinja: target:component_jinja
           component_nginxfmt: target:component_nginxfmt
           component_npmconfig: target:component_npmconfig
+          component_stunnel: target:component_stunnel
           component_supercronic: target:component_supercronic
           component_tzdata: target:component_tzdata
           component_user_setup: target:component_user_setup

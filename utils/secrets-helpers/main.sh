@@ -769,6 +769,7 @@ gatus)
     printf 'PIHOLE_2__DOCKER_SOCKGUARD_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.pihole_2.metrics.prometheus_user' dev=prod)" >>"${initial_output}/app.env"
     printf 'PIHOLE_3__DOCKER_SOCKGUARD_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.pihole_3.metrics.prometheus_user' dev=prod)" >>"${initial_output}/app.env"
     printf 'PIHOLE_4__DOCKER_SOCKGUARD_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.pihole_4.metrics.prometheus_user' dev=prod)" >>"${initial_output}/app.env"
+    printf 'PRUNEMATE_ODROID_H4_ULTRA__DOCKER_SOCKGUARD_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.prunemate_odroid_h4_ultra.metrics.prometheus_user' dev=prod)" >>"${initial_output}/app.env"
     printf 'RENOVATEBOT__DOCKER_SOCKGUARD_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.renovatebot.metrics.prometheus_user' dev=prod)" >>"${initial_output}/app.env"
 
     # Redis metrics credentials #
@@ -843,6 +844,7 @@ gatus)
     printf 'PLANKA__PROXY_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.planka.metrics.prometheus_user' dev=prod)" >>"${initial_output}/app.env"
     printf 'PREBUDGET__PROXY_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.grafana.metrics.prometheus_user' dev=prod)" >>"${initial_output}/app.env"
     printf 'PROMETHEUS__PROXY_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.prometheus.metrics.prometheus_user' dev=prod)" >>"${initial_output}/app.env"
+    printf 'PRUNEMATE_ODROID_H4_ULTRA__PROXY_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.prunemate_odroid_h4_ultra.metrics.prometheus_user' dev=prod)" >>"${initial_output}/app.env"
     printf 'RENOVATEBOT__PROXY_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.renovatebot.metrics.prometheus_user' dev=prod)" >>"${initial_output}/app.env"
     printf 'REPORTPORTAL__PROXY_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.reportportal.metrics.prometheus_user' dev=prod)" >>"${initial_output}/app.env"
     printf 'SAMBA_DATA__PROXY_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.samba_data.metrics.prometheus_user' dev=prod)" >>"${initial_output}/app.env"
@@ -1093,6 +1095,7 @@ homepage)
     printf 'HOMEPAGE_VAR__PIHOLE_3__PASSWORD="%s"\n' "$(load_secret '.pihole_3.app.admin_user' dev=prod)" >>"${initial_output}/app.env"
     printf 'HOMEPAGE_VAR__PIHOLE_4__PASSWORD="%s"\n' "$(load_secret '.pihole_4.app.admin_user' dev=prod)" >>"${initial_output}/app.env"
     printf 'HOMEPAGE_VAR__PROMETHEUS__PASSWORD="%s"\n' "$(load_secret '.prometheus.app.homelab_viewer_user' dev=prod)" >>"${initial_output}/app.env"
+    printf 'HOMEPAGE_VAR__PRUNEMATE_ODROID_H4_ULTRA__APIKEY="%s"\n' "$(load_secret '.prunemate_odroid_h4_ultra.app.api_key' dev=prod)" >>"${initial_output}/app.env"
     printf 'HOMEPAGE_VAR__SPEEDTESTTRACKER__APIKEY="%s"\n' "$(load_secret '.speedtesttracker.app.api_key_readonly' dev=prod)" >>"${initial_output}/app.env"
     printf 'HOMEPAGE_VAR__UNIFICONTROLLER__PASSWORD="%s"\n' "$(load_secret '.unificontroller.app.homelab_viewer_user' dev=prod)" >>"${initial_output}/app.env"
     printf 'HOMEPAGE_VAR__VIKUNJA__APIKEY="%s"\n' "$(load_secret '.vikunja.app.matej_api_key_readonly' dev=prod)" >>"${initial_output}/app.env"
@@ -1664,6 +1667,7 @@ prometheus)
     printf 'PIHOLE_2__DOCKER_SOCKGUARD_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.pihole_2.metrics.prometheus_user' dev=prod)" >>"${initial_output}/app.env"
     printf 'PIHOLE_3__DOCKER_SOCKGUARD_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.pihole_3.metrics.prometheus_user' dev=prod)" >>"${initial_output}/app.env"
     printf 'PIHOLE_4__DOCKER_SOCKGUARD_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.pihole_4.metrics.prometheus_user' dev=prod)" >>"${initial_output}/app.env"
+    printf 'PRUNEMATE_ODROID_H4_ULTRA__DOCKER_SOCKGUARD_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.prunemate_odroid_h4_ultra.metrics.prometheus_user' dev=prod)" >>"${initial_output}/app.env"
     printf 'RENOVATEBOT__DOCKER_SOCKGUARD_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.renovatebot.metrics.prometheus_user' dev=prod)" >>"${initial_output}/app.env"
 
     # Redis metrics credentials #
@@ -1738,6 +1742,7 @@ prometheus)
     printf 'PLANKA__PROXY_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.planka.metrics.prometheus_user' dev=prod)" >>"${initial_output}/app.env"
     printf 'PREBUDGET__PROXY_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.prebudget.metrics.prometheus_user' dev=prod)" >>"${initial_output}/app.env"
     printf 'PROMETHEUS__PROXY_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.prometheus.metrics.prometheus_user' dev=prod)" >>"${initial_output}/app.env"
+    printf 'PRUNEMATE_ODROID_H4_ULTRA__PROXY_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.prunemate_odroid_h4_ultra.metrics.prometheus_user' dev=prod)" >>"${initial_output}/app.env"
     printf 'RENOVATEBOT__PROXY_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.renovatebot.metrics.prometheus_user' dev=prod)" >>"${initial_output}/app.env"
     printf 'REPORTPORTAL__PROXY_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.reportportal.metrics.prometheus_user' dev=prod)" >>"${initial_output}/app.env"
     printf 'SAMBA_DATA__PROXY_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.samba_data.metrics.prometheus_user' dev=prod)" >>"${initial_output}/app.env"
@@ -1785,6 +1790,26 @@ prometheus)
     write_healthcheck_url "${app_full_name_machine}" certificator
 
     # Favicons are configured by write_upstream_auth
+    ;;
+
+prunemate)
+    # Preload #
+    matej_hash="$(load_secret ".${app_full_name_key}.app.matej_password_hash")"
+    api_key="$(load_secret ".${app_full_name_key}.app.api_key")"
+    session_secret="$(load_secret ".${app_full_name_key}.app.session_secret")"
+    printf 'PRUNEMATE_API_KEY="%s"\n' "${api_key}" >>"${initial_output}/app.env"
+    printf 'PRUNEMATE_AUTH_PASSWORD_HASH="%s"\n' "${matej_hash}" >>"${initial_output}/app.env"
+    printf 'PRUNEMATE_SECRET="%s"\n' "${session_secret}" >>"${initial_output}/app.env"
+
+    # Proxy #
+    write_default_proxy_users "${app_full_name_key}"
+
+    # Certificator #
+    write_certificator_users
+    write_healthcheck_url "${app_full_name_machine}" certificator
+
+    # Favicons #
+    touch "${initial_output}/favicons.env"
     ;;
 
 renovatebot)
@@ -2264,6 +2289,7 @@ vnc)
     ;;
 esac
 
+# Redis server and client certificates for apps that require Redis connections
 case "${app_type}" in
 dawarich | dockercache | gitcache | npmcache)
     redis_tls_dir="${initial_output}/certs/redis-server"
@@ -2285,6 +2311,7 @@ dawarich | dockercache | gitcache | npmcache)
     ;;
 esac
 
+# Postgres server certificates for apps that require Postgres connections
 case "${app_type}" in
 adventurelog | dawarich)
     write_postgres_cert postgis "${initial_output}/certs/postgres-server"
@@ -2297,6 +2324,7 @@ gitcache | planka | reportportal)
     ;;
 esac
 
+# Postgres client certificates for apps that require Postgres connections
 case "${app_type}" in
 adventurelog | dawarich | gitcache | planka | reportportal)
     postgres_client_ca_dir="${initial_output}/certs/postgres-client"
@@ -2336,8 +2364,9 @@ adventurelog | dawarich | gitcache | planka | reportportal)
     ;;
 esac
 
+# SockGuard certificates for Docker socket proxy and clients
 case "${app_type}" in
-dockerstats | dozzleagent | ntfy | pihole | renovatebot)
+dockerstats | dozzleagent | ntfy | pihole | prunemate | renovatebot)
     mtls_server_dir='certs/docker-socket-proxy-server'
     mtls_client_ca_dir='certs/docker-socket-proxy-client'
     mtls_client_dir="${mtls_client_ca_dir}/docker-sockguard"
@@ -2347,7 +2376,7 @@ dockerstats | dozzleagent | ntfy | pihole | renovatebot)
     write_mtls_cert_for_client sockguard "${initial_output}/${mtls_client_dir}" "${initial_output}/${mtls_client_ca_dir}"
 
     case "${app_type}" in
-    dockerstats | dozzleagent)
+    dockerstats | dozzleagent | prunemate)
         sockguard_client='app'
         ;;
     ntfy | pihole)

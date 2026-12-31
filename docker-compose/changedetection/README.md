@@ -1,6 +1,15 @@
 # Changedetection
 
-![diagram](../../docs/diagrams/out/apps/changedetection.png)
+## Description
+
+Compose architecture diagram:
+
+![Compose architecture diagram](../../docs/diagrams/out/apps/changedetection.png)
+
+ChangeDetection monitors web pages and stores its watches and snapshots in `app-data/app/data`.
+For pages that require JavaScript, the application connects to a separate Playwright browser at
+`ws://sockpuppetbrowser:3000`.
+Nginx forwards the web interface to the application on port 5000.
 
 ## Docs
 

@@ -1,8 +1,16 @@
 # Smtp4Dev
 
-> Local smtp server for development
+## Description
 
-![diagram](../../docs/diagrams/out/apps/smtp4dev.png)
+Compose architecture diagram:
+
+![Compose architecture diagram](../../docs/diagrams/out/apps/smtp4dev.png)
+
+smtp4dev captures outgoing mail from applications for inspection.
+The production stack accepts SMTP on TCP port 25.
+Nginx forwards the mailbox interface to port 5000.
+
+Captured messages persist in `app-data/app/data`.
 
 ## Docs
 

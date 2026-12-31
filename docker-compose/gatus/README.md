@@ -1,6 +1,17 @@
 # Gatus
 
-![diagram](../../docs/diagrams/out/apps/gatus.png)
+## Description
+
+Compose architecture diagram:
+
+![Compose architecture diagram](../../docs/diagrams/out/apps/gatus.png)
+
+Gatus builds its monitoring configuration from application and server settings plus the extra checks in
+`docker-images/gatus/app/extra-entries.yml`.
+Gatus records check results in SQLite under `app-data/app/data`.
+Production delays startup by ten seconds.
+
+Gotify delivers alerts using the token supplied in the application environment.
 
 ## Docs
 

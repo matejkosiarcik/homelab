@@ -264,6 +264,12 @@ export const apps = {
             { url: 'https://prometheus.matejhome.com', title: 'Main' },
         ],
     },
+    prunemate: {
+        title: 'PruneMate',
+        instances: [
+            { url: 'https://prunemate-odroid-h4-ultra.matejhome.com', title: 'Odroid H4 Ultra' },
+        ],
+    },
     renovatebot: {
         title: 'Renovatebot',
         instances: [

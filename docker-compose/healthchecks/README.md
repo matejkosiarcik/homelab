@@ -1,6 +1,16 @@
 # Healthchecks.io
 
-![diagram](../../docs/diagrams/out/apps/healthchecks.png)
+## Description
+
+Compose architecture diagram:
+
+![Compose architecture diagram](../../docs/diagrams/out/apps/healthchecks.png)
+
+Healthchecks monitors scheduled jobs through incoming pings.
+The setup service initializes the application and SQLite stores check state in `app-data/app/data/database.db`.
+Registration is closed in production and open in development.
+
+The configured site URL determines the links that Healthchecks generates for the instance.
 
 ## Docs
 

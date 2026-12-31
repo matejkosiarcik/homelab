@@ -1,6 +1,14 @@
 # Docker cache proxy
 
-![diagram](../../docs/diagrams/out/apps/dockercache.png)
+## Description
+
+Compose architecture diagram:
+
+![Compose architecture diagram](../../docs/diagrams/out/apps/dockercache.png)
+
+The registry acts as a pull-through cache for the upstream registry configured for the instance.
+Docker clients request images through the mirror and the registry keeps downloaded layers in `app-data/app/data`.
+Redis caches registry metadata.
 
 ## Docs
 

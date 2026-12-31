@@ -1,6 +1,16 @@
 # Dozzle agent
 
-![diagram](../../docs/diagrams/out/apps/dozzleagent.png)
+## Description
+
+Compose architecture diagram:
+
+![Compose architecture diagram](../../docs/diagrams/out/apps/dozzleagent.png)
+
+Each agent identifies its host to the [Dozzle server](../dozzle/README.md) and listens on TCP port 7007.
+The agent uses a certificate and private key for the connection.
+
+SockGuard and the Docker socket proxy allow container inspection, log streaming, events and host information.
+Nginx serves SockGuard metrics at `/docker-sockguard/metrics`.
 
 ## Docs
 
@@ -10,7 +20,8 @@ Look for [dozzle](../dozzle/README.md)
 
 Generate the following values and store them in SOPS:
 
-Use a matching key and certificate for `dozzle.agent.key` and `dozzle.agent.cert`. Dozzle loads the production pair even in development, so use that same pair for the development agent.
+Use a matching key and certificate for `dozzle.agent.key` and `dozzle.agent.cert`.
+Dozzle loads the production pair even in development, so use that same pair for the development agent.
 
 ```sh
 openssl genpkey -algorithm RSA -out './key.pem' -pkeyopt rsa_keygen_bits:4096

@@ -608,11 +608,23 @@
             icon: /icons/prunemate.png
 
         - PruneMate - Odroid H4 Ultra:
-            id: disabled-prunemate-odroid-h4-ultra
             description: Docker Resource Cleanup
             href: https://prunemate-odroid-h4-ultra.matejhome.com
             ping: prunemate-odroid-h4-ultra.matejhome.com
             icon: /icons/prunemate.png
+            widget:
+              type: customapi
+              url: https://prunemate-odroid-h4-ultra.matejhome.com/api/stats
+              headers:
+                X-API-Key: "{{HOMEPAGE_VAR__PRUNEMATE_ODROID_H4_ULTRA__APIKEY}}"
+              mappings:
+                - field: pruneRuns
+                  label: Prune Runs
+                  format: number
+                - field: lastRunText
+                  label: Last Run
+                - field: spaceReclaimedHuman
+                  label: Space Saved
 
         - PruneMate - Raspberry Pi 4B 2GB:
             id: disabled-prunemate-raspberry-pi-4b-2g

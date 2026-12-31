@@ -1,6 +1,16 @@
 # Vikunja
 
-![diagram](../../docs/diagrams/out/apps/vikunja.png)
+## Description
+
+Compose architecture diagram:
+
+![Compose architecture diagram](../../docs/diagrams/out/apps/vikunja.png)
+
+Vikunja serves the task interface and API on port 3456 behind Nginx.
+Public registration is disabled in production and enabled in development.
+
+The database and uploaded files have separate mounts.
+Back up both `app-data/app/db` and `app-data/app/files` to preserve tasks and their attachments.
 
 ## Docs
 

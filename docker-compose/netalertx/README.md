@@ -1,6 +1,14 @@
 # NetAlertX
 
-![diagram](../../docs/diagrams/out/apps/netalertx.png)
+## Description
+
+Compose architecture diagram:
+
+![Compose architecture diagram](../../docs/diagrams/out/apps/netalertx.png)
+
+NetAlertX is a network device discovery and monitoring tool.
+This directory contains an architecture diagram and upstream installation references.
+It has no Compose definition or instance configuration.
 
 ## Docs
 

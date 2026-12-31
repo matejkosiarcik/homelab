@@ -1,6 +1,16 @@
 # Crossroad
 
-![diagram](../../docs/diagrams/out/apps/crossroad.png)
+## Description
+
+Compose architecture diagram:
+
+![Compose architecture diagram](../../docs/diagrams/out/apps/crossroad.png)
+
+Crossroad provides a directory of links to homelab services.
+The image builds the dashboard from the application list and service templates in `docker-images/crossroad/app/config`.
+Rebuild the image to publish changes to the directory.
+
+The allowed hosts include the configured public address and the internal service address `app:3000`.
 
 ## Docs
 
