@@ -267,7 +267,7 @@ export const apps = {
     prunemate: {
         title: 'PruneMate',
         instances: [
-            { url: 'https://prunemate-odroid-h4-ultra.matejhome.com', title: 'Odroid H4 Ultra' },
+            { url: 'https://prunemate.matejhome.com', title: 'PruneMate' },
         ],
     },
     renovatebot: {

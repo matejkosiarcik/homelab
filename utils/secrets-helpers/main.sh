@@ -769,7 +769,7 @@ gatus)
     printf 'PIHOLE_2__DOCKER_SOCKGUARD_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.pihole_2.metrics.prometheus_user' dev=prod)" >>"${initial_output}/app.env"
     printf 'PIHOLE_3__DOCKER_SOCKGUARD_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.pihole_3.metrics.prometheus_user' dev=prod)" >>"${initial_output}/app.env"
     printf 'PIHOLE_4__DOCKER_SOCKGUARD_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.pihole_4.metrics.prometheus_user' dev=prod)" >>"${initial_output}/app.env"
-    printf 'PRUNEMATE_ODROID_H4_ULTRA__DOCKER_SOCKGUARD_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.prunemate_odroid_h4_ultra.metrics.prometheus_user' dev=prod)" >>"${initial_output}/app.env"
+    printf 'PRUNEMATE__DOCKER_SOCKGUARD_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.prunemate_odroid_h4_ultra.metrics.prometheus_user' dev=prod)" >>"${initial_output}/app.env"
     printf 'RENOVATEBOT__DOCKER_SOCKGUARD_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.renovatebot.metrics.prometheus_user' dev=prod)" >>"${initial_output}/app.env"
 
     # Redis metrics credentials #
@@ -844,7 +844,7 @@ gatus)
     printf 'PLANKA__PROXY_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.planka.metrics.prometheus_user' dev=prod)" >>"${initial_output}/app.env"
     printf 'PREBUDGET__PROXY_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.grafana.metrics.prometheus_user' dev=prod)" >>"${initial_output}/app.env"
     printf 'PROMETHEUS__PROXY_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.prometheus.metrics.prometheus_user' dev=prod)" >>"${initial_output}/app.env"
-    printf 'PRUNEMATE_ODROID_H4_ULTRA__PROXY_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.prunemate_odroid_h4_ultra.metrics.prometheus_user' dev=prod)" >>"${initial_output}/app.env"
+    printf 'PRUNEMATE__PROXY_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.prunemate_odroid_h4_ultra.metrics.prometheus_user' dev=prod)" >>"${initial_output}/app.env"
     printf 'RENOVATEBOT__PROXY_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.renovatebot.metrics.prometheus_user' dev=prod)" >>"${initial_output}/app.env"
     printf 'REPORTPORTAL__PROXY_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.reportportal.metrics.prometheus_user' dev=prod)" >>"${initial_output}/app.env"
     printf 'SAMBA_DATA__PROXY_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.samba_data.metrics.prometheus_user' dev=prod)" >>"${initial_output}/app.env"
@@ -1667,7 +1667,7 @@ prometheus)
     printf 'PIHOLE_2__DOCKER_SOCKGUARD_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.pihole_2.metrics.prometheus_user' dev=prod)" >>"${initial_output}/app.env"
     printf 'PIHOLE_3__DOCKER_SOCKGUARD_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.pihole_3.metrics.prometheus_user' dev=prod)" >>"${initial_output}/app.env"
     printf 'PIHOLE_4__DOCKER_SOCKGUARD_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.pihole_4.metrics.prometheus_user' dev=prod)" >>"${initial_output}/app.env"
-    printf 'PRUNEMATE_ODROID_H4_ULTRA__DOCKER_SOCKGUARD_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.prunemate_odroid_h4_ultra.metrics.prometheus_user' dev=prod)" >>"${initial_output}/app.env"
+    printf 'PRUNEMATE__DOCKER_SOCKGUARD_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.prunemate_odroid_h4_ultra.metrics.prometheus_user' dev=prod)" >>"${initial_output}/app.env"
     printf 'RENOVATEBOT__DOCKER_SOCKGUARD_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.renovatebot.metrics.prometheus_user' dev=prod)" >>"${initial_output}/app.env"
 
     # Redis metrics credentials #
@@ -1742,7 +1742,7 @@ prometheus)
     printf 'PLANKA__PROXY_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.planka.metrics.prometheus_user' dev=prod)" >>"${initial_output}/app.env"
     printf 'PREBUDGET__PROXY_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.prebudget.metrics.prometheus_user' dev=prod)" >>"${initial_output}/app.env"
     printf 'PROMETHEUS__PROXY_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.prometheus.metrics.prometheus_user' dev=prod)" >>"${initial_output}/app.env"
-    printf 'PRUNEMATE_ODROID_H4_ULTRA__PROXY_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.prunemate_odroid_h4_ultra.metrics.prometheus_user' dev=prod)" >>"${initial_output}/app.env"
+    printf 'PRUNEMATE__PROXY_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.prunemate_odroid_h4_ultra.metrics.prometheus_user' dev=prod)" >>"${initial_output}/app.env"
     printf 'RENOVATEBOT__PROXY_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.renovatebot.metrics.prometheus_user' dev=prod)" >>"${initial_output}/app.env"
     printf 'REPORTPORTAL__PROXY_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.reportportal.metrics.prometheus_user' dev=prod)" >>"${initial_output}/app.env"
     printf 'SAMBA_DATA__PROXY_PROMETHEUS_PASSWORD="%s"\n' "$(load_secret '.samba_data.metrics.prometheus_user' dev=prod)" >>"${initial_output}/app.env"

@@ -607,14 +607,14 @@
             ping: prunemate-odroid-h3.matejhome.com
             icon: /icons/prunemate.png
 
-        - PruneMate - Odroid H4 Ultra:
+        - PruneMate:
             description: Docker Resource Cleanup
-            href: https://prunemate-odroid-h4-ultra.matejhome.com
-            ping: prunemate-odroid-h4-ultra.matejhome.com
+            href: https://prunemate.matejhome.com
+            ping: prunemate.matejhome.com
             icon: /icons/prunemate.png
             widget:
               type: customapi
-              url: https://prunemate-odroid-h4-ultra.matejhome.com/api/stats
+              url: https://prunemate.matejhome.com/api/stats
               headers:
                 X-API-Key: "{{HOMEPAGE_VAR__PRUNEMATE_ODROID_H4_ULTRA__APIKEY}}"
               mappings:
