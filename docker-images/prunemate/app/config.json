@@ -1,38 +1,38 @@
 {
-    "day_of_week": "sun",
-    "docker_hosts": [
-        {
-            "enabled": true,
-            "name": "odroid-h3",
-            "tls": "odroid-h3",
-            "url": "tcp://prunemate-agent-odroid-h3.matejhome.com:2376"
-        },
-        {
-            "enabled": true,
-            "name": "odroid-h4-ultra",
-            "tls": "odroid-h4-ultra",
-            "url": "tcp://prunemate-agent-odroid-h4-ultra.matejhome.com:2376"
-        },
-        {
-            "enabled": true,
-            "name": "raspberry-pi-4b-2g",
-            "tls": "raspberry-pi-4b-2g",
-            "url": "tcp://prunemate-agent-raspberry-pi-4b-2g.matejhome.com:2376"
-        },
-        {
-            "enabled": true,
-            "name": "raspberry-pi-4b-4g",
-            "tls": "raspberry-pi-4b-4g",
-            "url": "tcp://prunemate-agent-raspberry-pi-4b-4g.matejhome.com:2376"
-        }
-    ],
-    "frequency": "weekly",
-    "min_age_hours": 24,
-    "prune_build_cache": true,
-    "prune_containers": true,
-    "prune_images": true,
-    "prune_networks": true,
-    "prune_volumes": false,
-    "schedule_enabled": true,
-    "time": "06:00"
+  "day_of_week": "sun",
+  "docker_hosts": [
+    {
+      "enabled": true,
+      "name": "odroid-h3",
+      "tls": "odroid-h3",
+      "url": "tcp://prunemate-agent-odroid-h3.matejhome.com:2376"
+    },
+    {
+      "enabled": true,
+      "name": "odroid-h4-ultra",
+      "tls": "odroid-h4-ultra",
+      "url": "tcp://prunemate-agent-odroid-h4-ultra.matejhome.com:2376"
+    },
+    {
+      "enabled": true,
+      "name": "raspberry-pi-4b-2g",
+      "tls": "raspberry-pi-4b-2g",
+      "url": "tcp://prunemate-agent-raspberry-pi-4b-2g.matejhome.com:2376"
+    },
+    {
+      "enabled": true,
+      "name": "raspberry-pi-4b-4g",
+      "tls": "raspberry-pi-4b-4g",
+      "url": "tcp://prunemate-agent-raspberry-pi-4b-4g.matejhome.com:2376"
+    }
+  ],
+  "frequency": "weekly",
+  "min_age_hours": 24,
+  "prune_build_cache": true,
+  "prune_containers": true,
+  "prune_images": true,
+  "prune_networks": true,
+  "prune_volumes": false,
+  "schedule_enabled": true,
+  "time": "06:00"
 }
