@@ -27,7 +27,7 @@ fn main() -> Result<()> {
 
     logging::info("Starting GitCache");
     let mut supervisor = Supervisor::new(false)?;
-    supervisor.start_main_forwarding(&mut Command::new("/homelab/main"))?;
+    supervisor.start_main_forwarding(&mut Command::new("/homelab/git_cache"))?;
     let code = supervisor.run_forever()?;
     drop(supervisor);
     process::exit_on_failure(code)

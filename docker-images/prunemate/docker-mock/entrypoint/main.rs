@@ -11,7 +11,7 @@ fn main() -> Result<()> {
     // Start the Docker mock
     logging::info("Starting Docker mock");
     let mut supervisor = Supervisor::new(false)?;
-    supervisor.start_main_forwarding(&mut Command::new("/homelab/main"))?;
+    supervisor.start_main_forwarding(&mut Command::new("/homelab/docker_mock"))?;
     let code = supervisor.run_forever()?;
     drop(supervisor);
     process::exit_on_failure(code)

@@ -9,7 +9,7 @@ fn main() -> Result<()> {
 
     logging::info("Starting Homepage widgets");
     let mut supervisor = Supervisor::new(false)?;
-    supervisor.start_main_forwarding(&mut Command::new("/homelab/main"))?;
+    supervisor.start_main_forwarding(&mut Command::new("/homelab/homepage_widgets"))?;
     let code = supervisor.run_forever()?;
     drop(supervisor);
     process::exit_on_failure(code)
