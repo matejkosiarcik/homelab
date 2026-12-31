@@ -16,7 +16,7 @@ PruneMate uses _Europe/Bratislava_ for its schedule and application timestamps.
 
 PruneMate connects to the four [PruneMate agents](../prunemate-agent/README.md) using mutual TLS.
 The remote host certificates are mounted under `/homelab/prunemate-certs`.
-For the built-in local host, PruneMate connects to a [Docker mock](../../docker-images/docker-mock/) on the internal network.
+For the built-in local host, PruneMate connects to the shared [Docker mock](../../docker-images/docker-mock/) service on the internal network.
 The mock reports an empty local host for Docker inventory and returns successful no-op prune results.
 It covers Docker Engine API v1.47 and the newer image attestation endpoint as a stateless empty daemon.
 Resource lookups return 404, while creation and other mutation requests return no-op responses without storing state.

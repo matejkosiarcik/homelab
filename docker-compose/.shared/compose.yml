@@ -151,6 +151,19 @@ services:
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/apache-prometheus-exporter/entrypoint:/homelab/logs/entrypoint:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/apache-prometheus-exporter/healthcheck:/homelab/logs/healthcheck:rw
 
+  docker-mock:
+    extends:
+      service: template
+    # Override:
+    build:
+      context: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-images/docker-mock
+      dockerfile: Dockerfile
+    container_name: ${DOCKER_COMPOSE_APP_SHORTNAME}-docker-mock
+    image: ${DOCKER_COMPOSE_APP_SHORTNAME}-docker-mock:latest
+    volumes:
+      - ${DOCKER_COMPOSE_APP_PATH}/app-logs/docker-mock/entrypoint:/homelab/logs/entrypoint:rw
+      - ${DOCKER_COMPOSE_APP_PATH}/app-logs/docker-mock/healthcheck:/homelab/logs/healthcheck:rw
+
   docker-sockguard:
     extends:
       service: template
