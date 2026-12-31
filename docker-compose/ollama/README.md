@@ -1,6 +1,17 @@
 # Ollama
 
-![diagram](../../docs/diagrams/out/apps/ollama.png)
+## Description
+
+Compose architecture diagram:
+
+![Compose architecture diagram](../../docs/diagrams/out/apps/ollama.png)
+
+Ollama serves its model API through Nginx on the instance URL.
+The internal API listens on port 11434.
+Gatus checks the endpoint with the `homelab-viewer` account.
+
+Downloaded models persist in `app-data/app/data`, mounted at `/home/homelab/.ollama`.
+Use that same mount when pulling models with a temporary container.
 
 ## Docs
 

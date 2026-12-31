@@ -1,6 +1,17 @@
 # Homepage
 
-![diagram](../../docs/diagrams/out/apps/homepage.png)
+## Description
+
+Compose architecture diagram:
+
+![Compose architecture diagram](../../docs/diagrams/out/apps/homepage.png)
+
+Homepage presents the homelab dashboard with links and service widgets.
+The main application serves the dashboard on port 3000.
+A separate widgets service reads its credentials from `app-secrets/widgets.env`.
+
+The allowed hosts include the instance domain and `app:3000`.
+Development requests use port 8443 on the instance domain.
 
 ## Docs
 

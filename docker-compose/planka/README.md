@@ -1,6 +1,16 @@
 # Planka
 
-![diagram](../../docs/diagrams/out/apps/planka.png)
+## Description
+
+Compose architecture diagram:
+
+![Compose architecture diagram](../../docs/diagrams/out/apps/planka.png)
+
+Planka stores board data in PostgreSQL and mounts `app-data/app/data` at `/app/data` for application files.
+The database connection uses TLS with full certificate and host name verification.
+
+Nginx forwards board and API requests to port 1337.
+The default administrator credentials come from the application environment.
 
 ## Docs
 

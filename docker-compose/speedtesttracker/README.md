@@ -1,6 +1,17 @@
 # SpeedTest Tracker
 
-![diagram](../../docs/diagrams/out/apps/speedtesttracker.png)
+## Description
+
+Compose architecture diagram:
+
+![Compose architecture diagram](../../docs/diagrams/out/apps/speedtesttracker.png)
+
+Speedtest Tracker runs an internet speed test at 15 minutes past each hour in production.
+Development runs a test every five minutes.
+Results persist in the SQLite database at `app-data/app/data/database.sqlite`.
+
+The public dashboard is disabled.
+Nginx connects to the application over HTTPS on port 443.
 
 ## Docs
 

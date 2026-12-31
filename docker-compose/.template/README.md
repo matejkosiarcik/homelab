@@ -1,6 +1,12 @@
 # Template
 
-![diagram](../../docs/diagrams/out/apps/.template.png)
+## Description
+
+Compose architecture diagram:
+
+![Compose architecture diagram](../../docs/diagrams/out/apps/.template.png)
+
+<!-- Describe the configured behavior, access paths and persistent data for this stack -->
 
 ## Docs
 

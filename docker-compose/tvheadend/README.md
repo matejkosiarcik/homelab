@@ -1,6 +1,16 @@
 # Tvheadend
 
-![diagram](../../docs/diagrams/out/apps/tvheadend.png)
+## Description
+
+Compose architecture diagram:
+
+![Compose architecture diagram](../../docs/diagrams/out/apps/tvheadend.png)
+
+Tvheadend uses the host's DVB devices at `/dev/dvb` in production.
+It stores configuration in `app-data/app/data` and recordings in `app-data/app/recordings`.
+
+Nginx forwards web requests to port 9981.
+Production also publishes TCP port 9982 directly for HTSP clients.
 
 ## Docs
 

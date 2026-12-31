@@ -1,6 +1,16 @@
 # Ntfy
 
-![diagram](../../docs/diagrams/out/apps/ntfy.png)
+## Description
+
+Compose architecture diagram:
+
+![Compose architecture diagram](../../docs/diagrams/out/apps/ntfy.png)
+
+ntfy accepts notifications over HTTP and through its SMTP listener on port 25 in production.
+The iOS client must use the same server URL as `NTFY_BASE_URL`.
+
+The application keeps its message cache and data in separate directories under `app-data/app`.
+The setup service runs administrative commands through SockGuard and the Docker socket proxy.
 
 ## Docs
 

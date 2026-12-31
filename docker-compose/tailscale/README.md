@@ -1,6 +1,15 @@
 # Tailscale
 
-![diagram](../../docs/diagrams/out/apps/tailscale.png)
+## Description
+
+Compose architecture diagram:
+
+![Compose architecture diagram](../../docs/diagrams/out/apps/tailscale.png)
+
+The tailnet service maintains the Tailscale connection and stores node state in `app-data/app/data`.
+A separate web service provides the browser interface on port 8088.
+
+Nginx routes `/healthz` and `/metrics` directly to the tailnet service on port 9002.
 
 ## Docs
 

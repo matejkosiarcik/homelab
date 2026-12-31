@@ -1,6 +1,16 @@
 # VNC
 
-![diagram](../../docs/diagrams/out/apps/vnc.png)
+## Description
+
+Compose architecture diagram:
+
+![Compose architecture diagram](../../docs/diagrams/out/apps/vnc.png)
+
+The browser connects to noVNC through Nginx.
+noVNC listens on port 6080 and connects to WayVNC at `app-wayvnc:5900` on the internal network.
+
+In production, WayVNC mounts the host user's runtime directory at `/run/user/${DOCKER_COMPOSE_UID}`
+to access the Wayland session.
 
 ## Docs
 

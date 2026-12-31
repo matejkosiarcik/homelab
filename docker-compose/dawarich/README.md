@@ -1,6 +1,17 @@
 # Dawarich
 
-![diagram](../../docs/diagrams/out/apps/dawarich.png)
+## Description
+
+Compose architecture diagram:
+
+![Compose architecture diagram](../../docs/diagrams/out/apps/dawarich.png)
+
+Dawarich stores location history in PostGIS and uses Redis for the Sidekiq job queue.
+The web application and worker share the public files, storage and watched import directory.
+Place files for automatic import in `app-data/app/watched`.
+
+Nginx sends application requests to port 3000.
+Prometheus collects application metrics at `/metrics` and Redis metrics at `/redis/metrics`.
 
 ## Docs
 

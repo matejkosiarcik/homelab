@@ -1,6 +1,15 @@
 # Prometheus
 
-![diagram](../../docs/diagrams/out/apps/prometheus.png)
+## Description
+
+Compose architecture diagram:
+
+![Compose architecture diagram](../../docs/diagrams/out/apps/prometheus.png)
+
+Prometheus collects metrics from the scrape endpoints configured for homelab services.
+It keeps 30 days of time series data in `app-data/app/data`.
+
+Nginx forwards the query interface and HTTP API to port 9090.
 
 ## Docs
 

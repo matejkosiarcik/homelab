@@ -1,6 +1,17 @@
 # Vaultwarden
 
-![diagram](../../docs/diagrams/out/apps/vaultwarden.png)
+## Description
+
+Compose architecture diagram:
+
+![Compose architecture diagram](../../docs/diagrams/out/apps/vaultwarden.png)
+
+Vaultwarden serves the web vault and client API at the configured instance URL.
+Public signups are disabled.
+The server sends email through smtp4dev on port 25.
+
+Vault data persists in `app-data/app/data`.
+Nginx forwards web and API requests to the application on port 80.
 
 ## Docs
 

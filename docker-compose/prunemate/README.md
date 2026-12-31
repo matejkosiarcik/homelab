@@ -6,25 +6,23 @@ Compose architecture diagram:
 
 ![Compose architecture diagram](../../docs/diagrams/out/apps/prunemate.png)
 
-The configuration schedules cleanup every Sunday at 06:00 _Europe/Bratislava_ time.
-It prunes unused images, stopped containers, unused networks, and build cache older than 24 hours.
+PruneMate runs every Sunday at 06:00 in the _Europe/Bratislava_ time zone.
+It prunes unused images, stopped containers, unused networks and build cache older than 24 hours.
 Volume pruning is disabled.
-The `prunemate.keep` label protects matching containers, images, and networks from cleanup
+The `prunemate.keep` label protects matching containers, images and networks from cleanup.
 
-The container uses _UTC_, while PruneMate uses _Europe/Bratislava_ for its schedule and application timestamps
+The container uses UTC.
+PruneMate uses _Europe/Bratislava_ for its schedule and application timestamps.
 
-The local Docker connection uses stunnel because PruneMate supports mTLS for additional hosts but not its built-in local host.
-SockGuard restricts the Docker API to inventory and prune endpoints.
+PruneMate supports mutual TLS for additional Docker hosts only.
+For the built-in local host, stunnel provides mutual TLS between PruneMate and SockGuard.
+SockGuard restricts Docker API access to inventory and prune endpoints.
+The stats endpoints require an API key in the `X-API-Key` header or an authenticated session.
 
-The stats endpoints require the configured API key in the `X-API-Key` header or an authenticated session
-
-The image contains a read-only `config.json`.
-Change the repository file and rebuild the image to update settings.
-An existing `config.json` in the data directory is no longer used and is not deleted.
-Statistics, run history, and scheduler state remain in the writable data directory
-
-PruneMate reports that the configuration directory is not writable.
-Its warning also mentions statistics and history, but those are configured separately in the writable data directory
+The image contains a read-only [config.json](../../docker-images/prunemate/app/config.json).
+Edit that file and rebuild the image to change settings.
+The startup warning about the read-only configuration directory is expected.
+PruneMate stores statistics, run history and scheduler state separately in the writable `app-data/app/data` directory.
 
 ## Docs
 

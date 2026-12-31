@@ -1,6 +1,17 @@
 # UniFi Controller
 
-![diagram](../../docs/diagrams/out/apps/unificontroller.png)
+## Description
+
+Compose architecture diagram:
+
+![Compose architecture diagram](../../docs/diagrams/out/apps/unificontroller.png)
+
+The UniFi Network application connects to a dedicated MongoDB service.
+The stack stores controller configuration in `app-data/app/data` and database files in `app-data/mongodb/data`.
+
+Nginx connects to the controller over HTTPS on port 8443.
+Production also publishes device communication ports directly, including TCP 8080 for inform requests
+and UDP 10001 for discovery.
 
 ## Docs
 
@@ -21,7 +32,8 @@ The MongoDB image uses the official MongoDB image with mTLS plus password auth.
 
 Generate the following values and store them in SOPS:
 
-Generate a PKCS#12 keystore for the instance's `app.keystore`. Set the domain and IP to the addresses used by the development instance:
+Generate a PKCS#12 keystore for the instance's `app.keystore`.
+Set the domain and IP to the addresses used by the development instance:
 
 ```sh
 unifi_domain=localhost

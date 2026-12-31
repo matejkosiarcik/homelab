@@ -1,6 +1,17 @@
 # NodeExporter
 
-![diagram](../../docs/diagrams/out/apps/nodeexporter.png)
+## Description
+
+Compose architecture diagram:
+
+![Compose architecture diagram](../../docs/diagrams/out/apps/nodeexporter.png)
+
+Node Exporter publishes host resource metrics for Prometheus at `/metrics`.
+In production, the exporter mounts the host root filesystem read-only at `/host` with `rslave` propagation
+so it can see new host mounts.
+
+Nginx forwards requests to the exporter on port 9100.
+The separate file server supplies the favicon.
 
 ## Docs
 

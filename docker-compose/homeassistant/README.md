@@ -1,6 +1,17 @@
 # Home Assistant
 
-![diagram](../../docs/diagrams/out/apps/homeassistant.png)
+## Description
+
+Compose architecture diagram:
+
+![Compose architecture diagram](../../docs/diagrams/out/apps/homeassistant.png)
+
+Home Assistant runs the home automation dashboard and device integrations.
+The setup service prepares the application configuration.
+The instance mounts `app-data/app/data` at `/config` to preserve settings and device registrations.
+
+Nginx forwards dashboard and API requests to port 8123.
+The dashboard refers to devices by the entity IDs listed below.
 
 ## Docs
 
@@ -25,7 +36,8 @@
 
 - Finish the remaining onboarding steps
 - Create access tokens for `homelab-viewer` and `homelab-admin` required by other apps
-- Connect smart devices. Use these exact names and identifiers from the list of devices below.
+- Connect smart devices.
+  Use these exact names and identifiers from the list of devices below.
 
 Devices:
 
@@ -35,8 +47,9 @@ Devices:
 | TV Box (Xiaomi) | Android TV Remote | `Living Room TV Box` | `living_room_tv_box` | `livingroom-tvbox.matejhome.com` |
 
 The TCL TV dashboard mirrors the Xiaomi TV Box controls and assumes the TV supports the
-[Android TV Remote integration](https://www.home-assistant.io/integrations/androidtv_remote/). Pair the TV with that
-integration using its network domain and the on-screen pairing code, and ensure the remote entity is named
-`remote.living_room_tv`. The dashboard also expects `media_player.living_room_tv` from a compatible media player
-integration. Set its entity ID in Home Assistant if necessary. Available commands and power-on behavior depend on the
-TV model, firmware, and active app.
+[Android TV Remote integration](https://www.home-assistant.io/integrations/androidtv_remote/).
+Pair the TV using its network domain and the on-screen pairing code.
+Name the remote entity `remote.living_room_tv`.
+The dashboard also expects `media_player.living_room_tv` from a compatible media player integration.
+Set its entity ID in Home Assistant if necessary.
+Available commands and power-on behavior depend on the TV model, firmware, and active app.

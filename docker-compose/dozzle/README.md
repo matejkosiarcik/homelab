@@ -1,6 +1,16 @@
 # Dozzle server
 
-![diagram](../../docs/diagrams/out/apps/dozzle.png)
+## Description
+
+Compose architecture diagram:
+
+![Compose architecture diagram](../../docs/diagrams/out/apps/dozzle.png)
+
+Dozzle aggregates logs from the configured Odroid and Raspberry Pi agents over TCP port 7007.
+The server uses the simple authentication provider and disables container actions.
+
+The browser connects to the central server through Nginx.
+Each [Dozzle agent](../dozzleagent/README.md) handles Docker access on its own host.
 
 ## Docs
 

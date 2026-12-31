@@ -1,6 +1,16 @@
-# Wikipedia
+# Kiwix
 
-![diagram](../../docs/diagrams/out/apps/kiwix.png)
+## Description
+
+Compose architecture diagram:
+
+![Compose architecture diagram](../../docs/diagrams/out/apps/kiwix.png)
+
+Kiwix serves offline reference collections from ZIM archives.
+Each instance mounts its own `app-data/app/data` directory read-only at `/homelab/data`.
+The Wikipedia and Wiktionary instances use separate collections.
+
+Nginx forwards searches and article requests to Kiwix on port 8080.
 
 ## Docs
 

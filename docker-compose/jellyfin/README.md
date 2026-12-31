@@ -1,6 +1,16 @@
 # Jellyfin
 
-![diagram](../../docs/diagrams/out/apps/jellyfin.png)
+## Description
+
+Compose architecture diagram:
+
+![Compose architecture diagram](../../docs/diagrams/out/apps/jellyfin.png)
+
+Jellyfin stores its server configuration and library metadata in `app-data/app/data`, mounted at `/config`.
+Nginx forwards web and playback requests to port 8096.
+
+Production exposes UDP port 7359 for client discovery and passes the host's graphics devices under `/dev/dri`
+to Jellyfin for hardware acceleration.
 
 ## Docs
 

@@ -1,6 +1,14 @@
 # Koffan
 
-![diagram](../../docs/diagrams/out/apps/koffan.png)
+## Description
+
+Compose architecture diagram:
+
+![Compose architecture diagram](../../docs/diagrams/out/apps/koffan.png)
+
+Koffan serves a shared shopping list on port 8080 behind Nginx.
+The application reads the shared password from `APP_PASSWORD`.
+List data persists in `app-data/app/data`.
 
 ## Docs
 

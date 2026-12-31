@@ -1,6 +1,14 @@
 # ActualBudget
 
-![diagram](../../docs/diagrams/out/apps/actualbudget.png)
+## Description
+
+Compose architecture diagram:
+
+![Compose architecture diagram](../../docs/diagrams/out/apps/actualbudget.png)
+
+Actual Budget clients use the same HTTPS address for the web interface and budget synchronization.
+Nginx forwards requests to the sync server on port 5006.
+The server stores its data in `app-data/app/data`, mounted at `/homelab/data`.
 
 ## Docs
 

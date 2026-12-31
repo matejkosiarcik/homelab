@@ -1,6 +1,14 @@
 # MotionEye
 
-![diagram](../../docs/diagrams/out/apps/motioneye.png)
+## Description
+
+Compose architecture diagram:
+
+![Compose architecture diagram](../../docs/diagrams/out/apps/motioneye.png)
+
+MotionEye keeps camera settings in `app-data/app/etc` and media in `app-data/app/lib`.
+Nginx routes the control interface to port 8765 and the live stream at `/stream` to port 9081.
+Gatus checks the stream separately from the main page.
 
 ## Docs
 

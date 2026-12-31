@@ -1,6 +1,16 @@
 # SmokePing
 
-![diagram](../../docs/diagrams/out/apps/smokeping.png)
+## Description
+
+Compose architecture diagram:
+
+![Compose architecture diagram](../../docs/diagrams/out/apps/smokeping.png)
+
+SmokePing measures network latency and packet loss.
+The backend writes measurements to `app-data/app/data`.
+The frontend mounts the same directory read-only to render graphs.
+
+Nginx forwards browser requests to the frontend on port 8080.
 
 ## Docs
 

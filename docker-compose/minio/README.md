@@ -1,6 +1,17 @@
 # MinIO
 
-![diagram](../../docs/diagrams/out/apps/minio.png)
+## Description
+
+Compose architecture diagram:
+
+![Compose architecture diagram](../../docs/diagrams/out/apps/minio.png)
+
+MinIO serves the S3 API and browser console on the same HTTPS host.
+Nginx forwards `/ui/` to the console on port 9001 and the root route to the S3 API on port 9000.
+Use the root URL as the endpoint for S3 clients.
+
+The setup service initializes MinIO and object data persists in `app-data/app/data`.
+Prometheus collects cluster metrics from `/minio/v2/metrics/cluster`.
 
 ## Docs
 
