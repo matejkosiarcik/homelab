@@ -1,5 +1,5 @@
 use entrypoint_utils::prelude::*;
-use entrypoint_utils::{environment, logging, process, supervisor::Supervisor, volume};
+use entrypoint_utils::{config, environment, logging, process, supervisor::Supervisor, volume};
 use std::process::Command;
 
 #[entrypoint]
@@ -13,7 +13,10 @@ fn main() -> Result<()> {
     ])?;
 
     // Check the application configuration
+    logging::info("Validating PruneMate config file");
     volume::check_readonly_files(&["/homelab/config.json"])?;
+    config::check_json("/homelab/config.json")?;
+    logging::info("PruneMate config is valid");
 
     // Require application authentication
     environment::check_multiple(["PRUNEMATE_API_KEY", "PRUNEMATE_AUTH_PASSWORD_HASH", "PRUNEMATE_SECRET"])?;

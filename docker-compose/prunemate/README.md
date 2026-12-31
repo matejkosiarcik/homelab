@@ -24,6 +24,7 @@ Streaming requests and protocol upgrades return HTTP 501 without establishing a 
 The stats endpoints require an API key in the `X-API-Key` header or an authenticated session.
 
 The image contains a read-only [config.json](../../docker-images/prunemate/app/config.json).
+The entrypoint checks that it is readable and contains valid JSON.
 Edit that file and rebuild the image to change settings.
 The startup warning about the read-only configuration directory is expected.
 PruneMate stores statistics, run history and scheduler state separately in the writable `app-data/app/data` directory.

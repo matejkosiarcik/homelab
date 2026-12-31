@@ -31,6 +31,11 @@ fn main() -> Result<()> {
 }
 ```
 
+- `config::check_cbor`, `check_env`, `check_json`, `check_json5`, `check_toml`, `check_xml`, and `check_yaml` check that
+  a file can be read and parsed in the named format.
+  These checks validate syntax, not application-specific settings.
+  `check_env` uses dotenv syntax without changing the environment, `check_cbor` accepts one value, `check_yaml` accepts
+  multiple documents, and `check_xml` accepts UTF-8 XML without DTDs
 - `logging::trace`, `debug`, `info`, `warn`, and `error` use the `log` facade and initialize `env_logger` on first use
   unless another logger is already installed. Output goes to stderr and `/homelab/logs/entrypoint/log.txt` with UTC
   timestamps and one prefix per line. The file is created or truncated at initialization; if it cannot be opened, a

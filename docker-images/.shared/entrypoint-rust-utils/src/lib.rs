@@ -1,5 +1,6 @@
 pub mod base64;
 pub mod certificate;
+pub mod config;
 #[cfg(unix)]
 pub mod cron;
 pub mod docker;
