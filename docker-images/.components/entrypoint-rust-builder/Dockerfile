@@ -16,12 +16,18 @@ COPY --chmod=0444 ./fetch-dependencies.sh ./compile.sh /workdir/
 COPY --from=shared_utils ./build-utils/validate-executable.sh /workdir/
 COPY --from=shared_utils ./entrypoint-rust-utils/Cargo.toml /workdir/.shared/entrypoint-rust-utils/
 COPY --from=shared_utils ./entrypoint-rust-utils/macros/Cargo.toml /workdir/.shared/entrypoint-rust-utils/macros/
-ENV CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER="musl-gcc" \
+ENV CARGO_INCREMENTAL=1 \
+    CARGO_PROFILE_DEV_CODEGEN_UNITS=8 \
+    CARGO_PROFILE_DEV_LTO=off \
+    CARGO_PROFILE_DEV_OPT_LEVEL=0 \
+    CARGO_PROFILE_RELEASE_CODEGEN_UNITS=8 \
+    CARGO_PROFILE_RELEASE_LTO=off \
+    CARGO_PROFILE_RELEASE_OPT_LEVEL=0 \
+    CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER="musl-gcc" \
     CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER="musl-gcc" \
     CC='musl-gcc' \
-    RUSTFLAGS='-C target-feature=+crt-static -C relocation-model=pic -C link-self-contained=no -C link-arg=-static-pie -C link-arg=-Wl,--no-dynamic-linker'
+    RUSTFLAGS='-C target-feature=+crt-static -C relocation-model=pic -C link-self-contained=no -C link-arg=-fuse-ld=mold -C link-arg=-static-pie -C link-arg=-Wl,--no-dynamic-linker'
 # TODO: Re-enable sccache:
-# CARGO_INCREMENTAL=0
 # RUSTC_WRAPPER=sccache
 # SCCACHE_CACHE_SIZE=10G
 # SCCACHE_DIR=/sccache

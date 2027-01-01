@@ -7,7 +7,7 @@ services:
     <<: *common-service-options
     environment:
       APP_DEBUG: "true"
-      SPEEDTEST_SCHEDULE: "*/5 * * * *"
+      SPEEDTEST_SCHEDULE: "*/10 * * * *"
 
   tinyauth:
     <<: *common-service-options
