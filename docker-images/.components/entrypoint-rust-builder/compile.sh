@@ -13,7 +13,18 @@ target="$(uname -m)-unknown-linux-musl"
 binary_name="${RUST_BINARY_NAME:-entrypoint}"
 RUSTFLAGS="${RUSTFLAGS:-} -L native=$(rustc --print target-libdir --target "${target}")/self-contained"
 export RUSTFLAGS
-cargo build --locked --offline --release --target "${target}"
+
+mode="${1:-}"
+set -- --locked --offline --release --target "${target}"
+if [ "${mode}" = '--dependencies' ]; then
+    # Keep compiled dependencies in the image and incremental state in cache mounts
+    mkdir -p "${CARGO_TARGET_DIR}/${target}/release"
+    ln -s /incremental "${CARGO_TARGET_DIR}/${target}/release/incremental"
+    cargo build "$@" --package entrypoint-utils
+    exit 0
+fi
+
+cargo build "$@"
 mkdir -p '/output'
 cp "${CARGO_TARGET_DIR}/${target}/release/${binary_name}" "/output/${binary_name}"
 strip --strip-all --remove-section='.comment' --remove-section='.note.gnu.build-id' "/output/${binary_name}"

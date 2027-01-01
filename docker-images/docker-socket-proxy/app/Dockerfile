@@ -3,13 +3,9 @@
 ### Dependencies ###
 
 FROM component_entrypoint_rust_builder AS entrypoint_rust_build
-COPY --from=shared_utils ./entrypoint-rust-project/Cargo.toml ./entrypoint-rust-project/Cargo.lock /workdir/build/service/entrypoint/
-RUN sh '/workdir/fetch-dependencies.sh'
-COPY --from=shared_utils ./entrypoint-rust-utils/src/*.rs /workdir/.shared/entrypoint-rust-utils/src/
-COPY --from=shared_utils ./entrypoint-rust-utils/macros/src/*.rs /workdir/.shared/entrypoint-rust-utils/macros/src/
 COPY ./entrypoint/main.rs /workdir/build/service/entrypoint/
 RUN --mount=type=cache,target=/sccache,sharing=locked,id=homelab_docker_socket_proxy_app_entrypoint_rust_build_sccache \
-    --mount=type=cache,target=/target,sharing=locked,id=homelab_docker_socket_proxy_app_entrypoint_rust_build_cargotargetcache \
+    --mount=type=cache,target=/incremental,sharing=locked,id=homelab_docker_socket_proxy_app_entrypoint_rust_build_incrementalcache \
     sh '/workdir/compile.sh'
 
 ### App ###

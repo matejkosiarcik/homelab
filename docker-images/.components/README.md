@@ -38,13 +38,15 @@ The BusyBox component provides a stripped musl executable at
 The error pages component builds the shared Apache and Nginx error pages under
 `/output/dist/out/` using the shared HTML error templates.
 
-The Rust entrypoint component provides a target-platform musl builder and the shared Rust utility manifests.
+The Rust entrypoint component precompiles `entrypoint-utils`, its procedural macros and their dependencies
+for each target platform using the shared Cargo manifest and lockfile.
 Development and production entrypoints use Cargo's release profile with incremental compilation,
 eight codegen units, optimization level zero and LTO disabled.
 The builder applies the same settings to Cargo's dev profile and links musl executables with mold.
-Copy the service's `Cargo.toml` and `Cargo.lock` into the builder, then run `sh /workdir/fetch-dependencies.sh`.
-Copy the shared utility sources and the service's Rust sources, then run `sh /workdir/compile.sh`
+Copy the service's Rust sources into `/workdir/build/service/entrypoint/` and run `sh /workdir/compile.sh`
 to produce the validated `/output/entrypoint`.
+Mount a separate cache for each binary at `/incremental` so Cargo can reuse local edits
+while the precompiled dependencies remain visible under `/target`.
 See the Gatus Dockerfile for the expected paths.
 
 The user setup component provides `/etc/passwd`, `/etc/group`, and `/etc/shadow` with the `homelab` account.
