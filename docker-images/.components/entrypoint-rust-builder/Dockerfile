@@ -31,6 +31,12 @@ ENV CARGO_INCREMENTAL=1 \
 # RUSTC_WRAPPER=sccache
 # SCCACHE_CACHE_SIZE=10G
 # SCCACHE_DIR=/sccache
+WORKDIR /workdir/build/service/entrypoint
+COPY --from=shared_utils ./entrypoint-rust-project/Cargo.toml ./entrypoint-rust-project/Cargo.lock ./
+RUN sh '/workdir/fetch-dependencies.sh'
+COPY --from=shared_utils ./entrypoint-rust-utils/src/*.rs /workdir/.shared/entrypoint-rust-utils/src/
+COPY --from=shared_utils ./entrypoint-rust-utils/macros/src/*.rs /workdir/.shared/entrypoint-rust-utils/macros/src/
+RUN --mount=type=cache,target=/incremental,sharing=locked,id=homelab__components_entrypoint_rust_builder_entrypoint_rust_builder_final_incrementalcache \
+    sh '/workdir/compile.sh' --dependencies
 ARG HOMELAB_BUILD_ENV=dev
 ENV HOMELAB_BUILD_ENV="${HOMELAB_BUILD_ENV}"
-WORKDIR /workdir/build/service/entrypoint

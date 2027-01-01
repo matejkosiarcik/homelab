@@ -42,6 +42,9 @@ services:
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app/entrypoint:/homelab/logs/entrypoint:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app/healthcheck:/homelab/logs/healthcheck:rw
       - ${DOCKER_COMPOSE_APP_PATH}/app-logs/app/setup:/homelab/logs/setup:rw
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/postgres-client/app/client.crt:/homelab/certs/postgres-client/postgres-client.crt:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/postgres-client/app/client.key:/homelab/certs/postgres-client/postgres-client.key:ro
+      - ${DOCKER_COMPOSE_APP_PATH}/app-secrets/certs/postgres-server/postgres.crt:/homelab/certs/postgres-server/postgres.crt:ro
 
   tinyauth:
     extends:
@@ -67,6 +70,11 @@ services:
     extends:
       file: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-compose/.shared/compose.yml
       service: favicons
+
+  postgres:
+    extends:
+      file: ${DOCKER_COMPOSE_REPOROOT_PATH}/docker-compose/.shared/compose.yml
+      service: postgres
 
 networks:
   default:
