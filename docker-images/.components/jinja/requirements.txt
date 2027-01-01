@@ -8,9 +8,9 @@ jinja2==3.1.6 \
     --hash=sha256:0137fb05990d35f1275a587e9aee6d56da821fc83491a0fb838183be43f66d6d \
     --hash=sha256:85ece4451f492d0c13c5dd7c13a64681a86afae63a5f347908daf103ce6d2f67
     # via jinja2-cli
-jinja2-cli==1.1.0 \
-    --hash=sha256:07f59525f530f89e1e9c0f6578f6546089837630ccc3fcb0337d9d0ca22e0a48 \
-    --hash=sha256:1fe2d9a3aafd895ce93f9cbdb325a2b173c3204b818cddbcde434e50337496cd
+jinja2-cli==1.1.1 \
+    --hash=sha256:1faf8c4d8dd11a391f5e76002ec4ca5c986e49dac28a6984c05a563e82ee45f1 \
+    --hash=sha256:8b3f06cadaa6205c07007a2bc44031ba2e6d13d4644147ddcdc398594708a9db
     # via -r requirements.in
 markupsafe==3.0.4 \
     --hash=sha256:007e1ffd9bf65bb6ee96df7b258fc632a4868dd5566037986c64781f35a36e98 \
