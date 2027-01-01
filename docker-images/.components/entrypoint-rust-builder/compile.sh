@@ -2,7 +2,7 @@
 set -eu
 
 case "${HOMELAB_BUILD_ENV:-dev}" in
-dev|prod) ;;
+dev | prod) ;;
 *)
     printf 'Unsupported build environment: %s\n' "${HOMELAB_BUILD_ENV}" >&2
     exit 1
