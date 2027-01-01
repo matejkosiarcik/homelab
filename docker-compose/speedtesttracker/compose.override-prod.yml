@@ -24,6 +24,9 @@ services:
   favicons:
     <<: *common-service-options
 
+  postgres:
+    <<: *common-service-options
+
 networks:
   external-network:
     driver_opts:

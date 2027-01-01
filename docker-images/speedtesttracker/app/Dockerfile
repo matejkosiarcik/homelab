@@ -44,8 +44,6 @@ RUN --mount=type=cache,target=/sccache,sharing=locked,id=homelab_speedtesttracke
     --mount=type=cache,target=/target,sharing=locked,id=homelab_speedtesttracker_app_setup_rust_build_cargotargetcache \
     RUST_BINARY_NAME=setup sh '/workdir/compile.sh'
 
-### App config ####
-
 ### App config ###
 
 FROM linuxserver/speedtest-tracker:1.19.0@sha256:d28fc3e10bd9b888b12f8ca695549c8e1166ff4dec7d4c7b5f036e5481211909 AS speedtesttracker_config
@@ -124,11 +122,17 @@ COPY --from=component_fs_placeholders --chown=0:0 --chmod=0444 /output/empty.txt
 
 FROM linuxserver/speedtest-tracker:1.19.0@sha256:d28fc3e10bd9b888b12f8ca695549c8e1166ff4dec7d4c7b5f036e5481211909 AS final
 USER root
+# Enforce server verification and let the Rust entrypoint handle PostgreSQL readiness
 RUN --mount=type=bind,from=prefinal,source=/etc/passwd,target=/etc/passwd,readonly \
     --mount=type=bind,from=prefinal,source=/etc/group,target=/etc/group,readonly \
     rm -rf '/usr/share/zoneinfo' && \
-    chown -R homelab:homelab '/app' '/config' '/etc/logrotate.d' '/etc/crontabs' '/var/lib/nginx' && \
-    ln -sf '/config/database.sqlite' '/app/www/database/database.sqlite'
+    sed -i "s~'sslmode' => 'prefer'~'sslmode' => 'verify-full'~" '/app/www/config/database.php' && \
+    grep -Fq "'sslmode' => 'verify-full'" '/app/www/config/database.php' && \
+    init_script='/etc/s6-overlay/s6-rc.d/init-speedtest-tracker-config/run' && \
+    sed -i '/^elif .*"pgsql".*then$/,/^fi$/ { /^fi$/!d; }' "${init_script}" && \
+    bash -n "${init_script}" && \
+    ! grep -q 'pg_isready' "${init_script}" && \
+    chown -R homelab:homelab '/app' '/config' '/etc/logrotate.d' '/etc/crontabs' '/var/lib/nginx'
 COPY --from=prefinal /output/ /
 ARG GID=1000 \
     UID=1000
@@ -140,8 +144,12 @@ ENV ADMIN_EMAIL="" \
     CHART_DATETIME_FORMAT="d M H:i" \
     DASHBOARD_POLLING="5s" \
     DATETIME_FORMAT="Y-m-d (D) H:i:s" \
-    DB_CONNECTION="sqlite" \
-    DB_DATABASE="/config/database.sqlite" \
+    DB_CONNECTION="pgsql" \
+    DB_DATABASE="database" \
+    DB_HOST="postgres" \
+    DB_PASSWORD="" \
+    DB_PORT="5432" \
+    DB_USERNAME="postgres" \
     DEFAULT_CHART_RANGE="week" \
     DISPLAY_TIMEZONE="Europe/Bratislava" \
     FORCE_HTTPS="true" \
@@ -160,6 +168,10 @@ ENV ADMIN_EMAIL="" \
     NOTIFICATION_POLLING="5s" \
     PATH="/usr/bin:/bin:${PATH}" \
     PGID="${GID}" \
+    PGSSLCERT="/homelab/certs/postgres-client/postgres-client.crt" \
+    PGSSLKEY="/homelab/certs/postgres-client/postgres-client.key" \
+    PGSSLMODE="verify-full" \
+    PGSSLROOTCERT="/homelab/certs/postgres-server/postgres.crt" \
     PUBLIC_DASHBOARD="false" \
     PUID="${UID}" \
     RESULTS_POLLING="5s" \
@@ -180,6 +192,6 @@ LABEL dev.dozzle.icon="none" \
     org.opencontainers.image.vendor="Matej Kosiarcik" \
     org.opencontainers.image.version="1.0.0"
 USER root
-HEALTHCHECK --interval=10s --start-period=30s --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{url: 'http://localhost:80/api/healthcheck', noRedirect: true}", "--endpoint", "{url: 'https://localhost:443/api/healthcheck', insecure: true}", "--endpoint", "{url: 'file:///homelab/tmpfs/status.txt', body: \"started\\n\"}", "--endpoint", "{url: 'process:///supercronic'}" ]
+HEALTHCHECK --interval=10s --start-period=3m --timeout=5s --retries=2 CMD [ "healthcheck", "--endpoint", "{url: 'http://localhost:80/api/healthcheck', noRedirect: true}", "--endpoint", "{url: 'https://localhost:443/api/healthcheck', insecure: true}", "--endpoint", "{url: 'file:///homelab/tmpfs/status.txt', body: \"started\\n\"}", "--endpoint", "{url: 'process:///supercronic'}" ]
 ENTRYPOINT [ "/homelab/entrypoint" ]
 CMD []

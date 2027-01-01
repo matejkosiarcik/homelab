@@ -2027,12 +2027,14 @@ smtp4dev)
 speedtesttracker)
     # Preload #
     matej_password="$(load_secret ".${app_full_name_key}.app.matej_user")"
+    postgres_password="$(load_secret ".${app_full_name_key}.postgres.user")"
     speedtest_run_token="$(load_secret ".${app_full_name_key}.app.api_key_writeonly")"
     speedtest_read_token="$(load_secret ".${app_full_name_key}.app.api_key_readonly")"
     app_key="$(load_secret ".${app_full_name_key}.app.app_key")"
     matej_email='matej@matejhome.com'
     printf 'matej-email,%s\n' "${matej_email}" >>"${initial_output}/.secrets.csv"
     printf 'matej,%s\n' "${matej_password}" >>"${initial_output}/.secrets.csv"
+    printf 'postgres,%s\n' "${postgres_password}" >>"${initial_output}/.secrets.csv"
     printf 'api-token-writeonly,%s\n' "${speedtest_run_token}" >>"${initial_output}/.secrets.csv"
     printf 'api-token-readonly,%s\n' "${speedtest_read_token}" >>"${initial_output}/.secrets.csv"
     printf 'app-key,%s\n' "${app_key}" >>"${initial_output}/.secrets.csv"
@@ -2047,6 +2049,10 @@ speedtesttracker)
     printf 'MAIL_USERNAME=""\n' >>"${initial_output}/app.env"
 
     printf 'SPEEDTEST_RUN_TOKEN="%s"\n' "${speedtest_run_token}" >>"${initial_output}/app.env"
+
+    # Postgres #
+    printf 'DB_PASSWORD="%s"\n' "${postgres_password}" >>"${initial_output}/app.env"
+    printf 'POSTGRES_PASSWORD="%s"\n' "${postgres_password}" >>"${initial_output}/postgres.env"
 
     # Proxy #
     write_default_proxy_users "${app_full_name_key}"
@@ -2364,7 +2370,7 @@ case "${app_type}" in
 adventurelog | dawarich)
     write_postgres_cert postgis "${initial_output}/certs/postgres-server"
     ;;
-gitcache | planka | reportportal)
+gitcache | planka | reportportal | speedtesttracker)
     write_postgres_cert postgres "${initial_output}/certs/postgres-server"
     ;;
 *)
@@ -2374,7 +2380,7 @@ esac
 
 # Postgres client certificates for apps that require Postgres connections
 case "${app_type}" in
-adventurelog | dawarich | gitcache | planka | reportportal)
+adventurelog | dawarich | gitcache | planka | reportportal | speedtesttracker)
     postgres_client_ca_dir="${initial_output}/certs/postgres-client"
     write_mtls_ca client postgres "${postgres_client_ca_dir}"
 
@@ -2385,7 +2391,7 @@ adventurelog | dawarich | gitcache | planka | reportportal)
     dawarich)
         postgres_clients='app-main app-sidekiq'
         ;;
-    gitcache | planka)
+    gitcache | planka | speedtesttracker)
         postgres_clients='app'
         ;;
     reportportal)

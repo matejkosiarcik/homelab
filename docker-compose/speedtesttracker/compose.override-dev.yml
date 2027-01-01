@@ -26,3 +26,6 @@ services:
 
   favicons:
     <<: *common-service-options
+
+  postgres:
+    <<: *common-service-options
