@@ -39,6 +39,9 @@ The error pages component builds the shared Apache and Nginx error pages under
 `/output/dist/out/` using the shared HTML error templates.
 
 The Rust entrypoint component provides a target-platform musl builder and the shared Rust utility manifests.
+Development and production entrypoints use Cargo's release profile with incremental compilation,
+eight codegen units, optimization level zero and LTO disabled.
+The builder applies the same settings to Cargo's dev profile and links musl executables with mold.
 Copy the service's `Cargo.toml` and `Cargo.lock` into the builder, then run `sh /workdir/fetch-dependencies.sh`.
 Copy the shared utility sources and the service's Rust sources, then run `sh /workdir/compile.sh`
 to produce the validated `/output/entrypoint`.
