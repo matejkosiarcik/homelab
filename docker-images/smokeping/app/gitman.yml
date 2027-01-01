@@ -55,7 +55,7 @@ sources_locked:
       -
   - repo: https://github.com/oetiker/rrdtool-1.x.git
     name: rrdtool
-    rev: ddfa8383743a3c094e91ca33068eadbc7e3382ab
+    rev: e572f70967740fe78e84af0a22e9d15c1ec7e8c1
     type: git
     params:
     sparse_paths:
@@ -68,7 +68,7 @@ sources_locked:
       -
   - repo: https://github.com/schweikert/fping.git
     name: fping
-    rev: 1881f710da0b9f631c097f799c18c413e62c88bf
+    rev: 1cc70b856962b234302ca64a5545183b68b180c9
     type: git
     params:
     sparse_paths:
