@@ -27,7 +27,7 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/internal/checksum v1.11.24 // indirect
 	github.com/aws/aws-sdk-go-v2/service/internal/presigned-url v1.14.23 // indirect
 	github.com/aws/aws-sdk-go-v2/service/internal/s3shared v1.21.5 // indirect
-	github.com/aws/smithy-go v1.33.1 // indirect
+	github.com/aws/smithy-go v1.34.0 // indirect
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
 	github.com/dustin/go-humanize v1.1.0 // indirect
 	github.com/google/uuid v1.6.0 // indirect

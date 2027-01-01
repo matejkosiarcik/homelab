@@ -107,7 +107,7 @@ sources_locked:
       -
   - repo: https://github.com/walkxcode/dashboard-icons.git
     name: dashboard-icons
-    rev: a3b1928ca23eb004d33577c7473474aeb0d58bef
+    rev: d48edaaa9ee9ba390294d558e30497944d43532a
     type: git
     params:
     sparse_paths:

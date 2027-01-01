@@ -42,7 +42,7 @@ sources:
 sources_locked:
   - repo: https://github.com/apache/apr-util.git
     name: apr-util
-    rev: 8dc9e895ab8566654068a0cbb43eb56d4d561bcc
+    rev: ab9f629a125e37b98f93a32541187ae42c0c6b1b
     type: git
     params:
     sparse_paths:
@@ -55,7 +55,7 @@ sources_locked:
       -
   - repo: https://github.com/apache/apr.git
     name: apr
-    rev: ac3cdbac5cd5afca2b53557a3ae1583b94c22f68
+    rev: 9642486bb1babe20dc170c74808d6952af54c0db
     type: git
     params:
     sparse_paths:
@@ -68,7 +68,7 @@ sources_locked:
       -
   - repo: https://github.com/apache/httpd.git
     name: httpd
-    rev: 5956135f856702248c24d73eeb768a4c7ad98895
+    rev: fd943d0394c69f50e3888dabf10fdb9910dcfeac
     type: git
     params:
     sparse_paths:
