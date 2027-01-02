@@ -10,7 +10,7 @@ RUN --mount=type=cache,target=/sccache,sharing=locked,id=homelab_actualbudget_ap
 
 ### App ###
 
-FROM actualbudget/actual-server:26.12.0@sha256:8d54b6672b0f006b24280899baa16feb84f68b4e79b14040aaaed4227ebe3316 AS actualbudget_app
+FROM actualbudget/actual-server:27.1.0@sha256:aba87f6e8ab3461654e1b634806fc46ff45358d39b27e00af8ba9a06c086ae89 AS actualbudget_app
 USER root
 WORKDIR /workdir
 RUN mkdir -p '/output/app' && \
